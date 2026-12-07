@@ -6,8 +6,6 @@ use App\Models\User;
 use App\Modules\Identity\Actions\SendOneTimeCode;
 use App\Modules\Identity\Models\OneTimeCode;
 use App\Modules\Identity\Support\MobileNumber;
-use App\Modules\Platform\Integrations\Contracts\SmsGateway;
-use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -22,7 +20,7 @@ class MobileVerificationTest extends TestCase
         app(SendOneTimeCode::class)->handle($user, $purpose, $channel);
 
         /** @var FakeMessaging $fake */
-        $fake = $channel === 'sms' ? app(SmsGateway::class) : app(WhatsAppGateway::class);
+        $fake = $channel === 'sms' ? app(FakeMessaging::class) : app(FakeMessaging::class);
         $last = end($fake->sent);
         preg_match('/(?<!\d)\d{6}(?!\d)/', json_encode($last) ?: '', $m);
 
@@ -101,7 +99,7 @@ class MobileVerificationTest extends TestCase
         $this->actingAs($user)->post(route('identity.mobile.send'), ['channel' => 'sms'])->assertSessionHasNoErrors();
 
         /** @var FakeMessaging $sms */
-        $sms = app(SmsGateway::class);
+        $sms = app(FakeMessaging::class);
         $this->assertCount(1, array_filter($sms->sent, fn ($m) => ($m['channel'] ?? 'sms') === 'sms'));
         $this->assertSame(1, OneTimeCode::whereNull('consumed_at')->count(), 'Older codes are cancelled when a new one is sent.');
     }

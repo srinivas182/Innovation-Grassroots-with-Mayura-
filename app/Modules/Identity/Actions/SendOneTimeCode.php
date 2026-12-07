@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Identity\Models\OneTimeCode;
 use App\Modules\Platform\Integrations\Contracts\SmsGateway;
 use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
+use App\Modules\Platform\Messaging\GuardedMessaging;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -52,11 +53,11 @@ class SendOneTimeCode
 
         $message = "Your Grassroots Enterprise code is {$code}. It expires in 10 minutes. Never share it.";
 
-        if ($channel === 'sms') {
-            $this->sms->send($user->mobile, $message);
-        } else {
-            $this->whatsApp->sendTemplate($user->mobile, 'one_time_code', ['code' => $code]);
-        }
+        // The person asked for this code a moment ago, so it goes even if they opted out of messages (S6-A2).
+        $mobile = $user->mobile;
+        GuardedMessaging::essential(fn () => $channel === 'sms'
+            ? $this->sms->send($mobile, $message)
+            : $this->whatsApp->sendTemplate($mobile, 'one_time_code', ['code' => $code]));
 
         return $record;
     }

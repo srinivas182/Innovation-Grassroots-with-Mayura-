@@ -33,3 +33,7 @@ Schedule::command('billing:renewals')->dailyAt('07:30')->timezone('Africa/Johann
 
 // S5-D2: supplier documents expiring in 30 and 7 days.
 Schedule::command('suppliers:expiry-reminders')->dailyAt('08:30')->timezone('Africa/Johannesburg')->withoutOverlapping();
+
+// S6-A1: WhatsApp check-ins (Mondays) and opportunity alerts (daily).
+Schedule::command('whatsapp:check-ins')->weeklyOn(1, '10:00')->timezone('Africa/Johannesburg')->withoutOverlapping();
+Schedule::command('opportunities:alerts')->dailyAt('10:00')->timezone('Africa/Johannesburg')->withoutOverlapping();

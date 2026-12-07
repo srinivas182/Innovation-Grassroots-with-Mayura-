@@ -49,4 +49,19 @@ return [
         'base_url' => env('JITSI_BASE_URL', 'https://meet.jit.si'),
     ],
 
+    // S6-A: Meta WhatsApp Cloud API (decision 3).
+    'whatsapp' => [
+        'token' => env('WHATSAPP_TOKEN'),
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'app_secret' => env('WHATSAPP_APP_SECRET'),
+        'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
+        'version' => env('WHATSAPP_API_VERSION', 'v21.0'),
+        // Null means: required with the live driver, not with the test driver.
+        'require_approved_templates' => env('WHATSAPP_REQUIRE_APPROVED_TEMPLATES'),
+    ],
+
+    // Incoming SMS (STOP and START). The provider calls /webhooks/sms?token=...
+    'sms' => [
+        'webhook_token' => env('SMS_WEBHOOK_TOKEN'),
+    ],
 ];

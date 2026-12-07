@@ -3,7 +3,6 @@
 namespace Tests\Feature\Identity;
 
 use App\Models\User;
-use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,7 +21,7 @@ class TwoStepLoginTest extends TestCase
     private function lastCode(): string
     {
         /** @var FakeMessaging $fake */
-        $fake = app(WhatsAppGateway::class);
+        $fake = app(FakeMessaging::class);
         preg_match('/(?<!\d)\d{6}(?!\d)/', json_encode(end($fake->sent)) ?: '', $m);
 
         return $m[0];

@@ -3,7 +3,7 @@
 namespace Tests\Feature\Ventures;
 
 use App\Models\User;
-use App\Modules\Platform\Integrations\Contracts\SmsGateway;
+use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Support\ReadinessScore;
@@ -174,7 +174,7 @@ class PitchAndDataRoomTest extends TestCase
         // The NDA is signed with a one-time code (S5-C2); the full flow is covered in PitchFeedTest.
         $reviewer->forceFill(['mobile' => '+27821234567'])->save();
         $this->actingAs($reviewer)->post(route('ventures.nda.code', $this->venture), ['channel' => 'sms'])->assertSessionHasNoErrors();
-        preg_match('/(?<!\d)\d{6}(?!\d)/', json_encode(end(app(SmsGateway::class)->sent)) ?: '', $m);
+        preg_match('/(?<!\d)\d{6}(?!\d)/', json_encode(end(app(FakeMessaging::class)->sent)) ?: '', $m);
         $this->actingAs($reviewer)->post(route('ventures.nda.accept', $this->venture), ['agree' => true, 'code' => $m[0]])->assertSessionHasNoErrors();
         $this->actingAs($reviewer)->get($url)->assertOk()->assertDownload();
 

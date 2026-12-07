@@ -12,6 +12,7 @@ import {
     Landmark,
     LayoutGrid,
     LifeBuoy,
+    MessageSquareText,
     Rocket,
     Settings2,
     ShieldCheck,
@@ -150,6 +151,12 @@ export const staffNavItems: NavItem[] = [
         title: 'Billing',
         url: '/admin/billing',
         icon: Settings2,
+        roles: ['admin'],
+    },
+    {
+        title: 'Messaging',
+        url: '/admin/messaging',
+        icon: MessageSquareText,
         roles: ['admin'],
     },
 ];

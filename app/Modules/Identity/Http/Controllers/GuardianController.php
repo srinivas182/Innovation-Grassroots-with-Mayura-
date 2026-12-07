@@ -10,6 +10,7 @@ use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Integrations\Contracts\SmsGateway;
+use App\Modules\Platform\Messaging\GuardedMessaging;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -65,7 +66,9 @@ class GuardianController extends Controller
             'code_hash' => Hash::make($code), 'code_expires_at' => now()->addMinutes(10),
             'code_attempts' => 0, 'code_sent_at' => now(),
         ]);
-        $sms->send($consent->guardian_mobile, "Your Grassroots Enterprise guardian code is {$code}. It expires in 10 minutes.");
+        // Asked for by the guardian a moment ago, so it is sent even after an opt-out (S6-A2).
+        $mobile = $consent->guardian_mobile;
+        GuardedMessaging::essential(fn () => $sms->send($mobile, "Your Grassroots Enterprise guardian code is {$code}. It expires in 10 minutes."));
 
         return back()->with('status', 'code-sent');
     }

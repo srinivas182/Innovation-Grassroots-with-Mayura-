@@ -5,7 +5,6 @@ namespace Tests\Feature\Ecosystem;
 use App\Models\User;
 use App\Modules\Ecosystem\Models\FundingApplication;
 use App\Modules\Ecosystem\Models\FundingProgramme;
-use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
 use Database\Seeders\FundingProgrammesSeeder;
 use Database\Seeders\RolesSeeder;
@@ -101,7 +100,7 @@ class FundingHubTest extends TestCase
         $this->artisan('funding:deadline-alerts')->expectsOutput('Sent 0 deadline reminders.');
 
         /** @var FakeMessaging $fake */
-        $fake = app(WhatsAppGateway::class);
+        $fake = app(FakeMessaging::class);
         $this->assertCount(1, $fake->sentTo((string) $user->mobile));
         $this->assertSame('funding_deadline', $fake->sentTo((string) $user->mobile)[0]['template']);
         $this->assertCount(0, $fake->sentTo((string) $submitted->mobile));

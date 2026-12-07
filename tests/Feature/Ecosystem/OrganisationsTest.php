@@ -14,7 +14,6 @@ use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Models\TeamGoal;
-use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
 use Database\Seeders\FoundationTrackSeeder;
 use Database\Seeders\RolesSeeder;
@@ -141,7 +140,7 @@ class OrganisationsTest extends TestCase
 
         $this->actingAs($admin)->post(route('ecosystem.cohorts.invites', $cohort))->assertSessionHas('status', 'Sent 1 WhatsApp invitations.');
         /** @var FakeMessaging $whatsApp */
-        $whatsApp = app(WhatsAppGateway::class);
+        $whatsApp = app(FakeMessaging::class);
         $this->assertCount(1, $whatsApp->sentTo('+27821234567'));
 
         $thandi = User::factory()->create(['mobile' => '+27821234567']);
