@@ -3,12 +3,29 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Modules\Identity\Enums\AccountStatus;
+use App\Modules\Identity\Models\Profile;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Spatie\Permission\Traits\HasRoles;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property string|null $mobile
+ * @property Carbon|null $mobile_verified_at
+ * @property Carbon|null $date_of_birth
+ * @property AccountStatus $status
+ * @property string|null $active_role
+ * @property bool $two_step_enabled
+ * @property bool $low_data_mode
+ * @property string $preferred_channel
+ */
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -23,6 +40,16 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'mobile',
+        'mobile_verified_at',
+        'date_of_birth',
+        'status',
+        'active_role',
+        'two_step_enabled',
+        'low_data_mode',
+        'preferred_channel',
+        'invitation_code',
+        'terms_accepted_at',
     ];
 
     /**
@@ -45,6 +72,29 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'mobile_verified_at' => 'datetime',
+            'date_of_birth' => 'date',
+            'status' => AccountStatus::class,
+            'two_step_enabled' => 'boolean',
+            'low_data_mode' => 'boolean',
+            'terms_accepted_at' => 'datetime',
         ];
+    }
+
+    /** @return HasOne<Profile, $this> */
+    public function profile(): HasOne
+    {
+        return $this->hasOne(Profile::class);
+    }
+
+    /** @return list<string> */
+    public function roleNames(): array
+    {
+        return array_values($this->getRoleNames()->all());
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === AccountStatus::Active;
     }
 }

@@ -44,6 +44,11 @@ class HandleInertiaRequests extends Middleware
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
                 'user' => $request->user(),
+                'roles' => $request->user()?->roleNames() ?? [],
+                'activeRole' => $request->user()?->active_role,
+            ],
+            'flash' => [
+                'status' => fn () => $request->session()->get('status'),
             ],
         ]);
     }

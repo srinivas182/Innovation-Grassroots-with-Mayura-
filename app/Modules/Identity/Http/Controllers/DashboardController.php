@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Modules\Identity\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Identity\Support\NextStep;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class DashboardController extends Controller
+{
+    public function __invoke(Request $request): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $user->loadMissing('profile');
+
+        return Inertia::render('dashboard', [
+            'nextStep' => NextStep::for($user),
+            'profileProgress' => (int) round(count($user->profile?->completed_steps ?? []) / 2 * 100),
+        ]);
+    }
+}
