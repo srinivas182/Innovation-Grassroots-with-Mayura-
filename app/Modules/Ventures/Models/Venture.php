@@ -72,7 +72,6 @@ class Venture extends Model
         return 'slug';
     }
 
-    /** @return BelongsTo<Team, $this> */
     /** @return HasMany<VentureReview, $this> */
     public function reviews(): HasMany
     {
@@ -84,6 +83,7 @@ class Venture extends Model
         return $this->reviews()->whereIn('status', VentureReview::ACTIVE)->first();
     }
 
+    /** @return BelongsTo<Team, $this> */
     public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);

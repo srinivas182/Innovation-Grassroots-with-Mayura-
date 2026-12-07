@@ -34,7 +34,7 @@ class AnthropicAiDriver implements AiDriver
 
         $text = collect((array) $response->json('content', []))
             ->filter(fn ($block): bool => is_array($block) && ($block['type'] ?? null) === 'text')
-            ->map(fn ($block): string => is_array($block) ? (string) ($block['text'] ?? '') : '')
+            ->map(fn (array $block): string => (string) ($block['text'] ?? ''))
             ->implode("\n");
 
         return trim($text);

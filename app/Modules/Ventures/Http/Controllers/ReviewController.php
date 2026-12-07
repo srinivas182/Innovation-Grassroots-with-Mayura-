@@ -50,7 +50,7 @@ class ReviewController extends Controller
                     'id' => $m->id, 'body' => $m->body, 'fromStaff' => $m->from_staff, 'by' => $m->from_staff ? 'Review team' : $m->user?->name, 'at' => $m->created_at->diffForHumans(),
                 ]),
             ],
-            'history' => $venture->reviews()->get()->skip(1)->values()->map(fn (VentureReview $r): array => ['round' => $r->round, 'status' => $r->status, 'decided' => $r->decided_at?->toFormattedDateString()]),
+            'history' => $venture->reviews()->offset(1)->limit(20)->get()->map(fn (VentureReview $r): array => ['round' => $r->round, 'status' => $r->status, 'decided' => $r->decided_at?->toFormattedDateString()]),
         ]);
     }
 
