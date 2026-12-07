@@ -3,6 +3,7 @@
 namespace App\Modules\Ecosystem\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\Page;
 use App\Modules\Ecosystem\Support\Faqs;
 use App\Modules\Ecosystem\Support\ImpactMetrics;
@@ -57,7 +58,7 @@ class PublicSiteController extends Controller
     public function robots(): HttpResponse
     {
         $lines = app()->environment('production')
-            ? ['User-agent: *', 'Disallow: /dashboard', 'Disallow: /settings', 'Disallow: /learn', 'Disallow: /ventures', 'Disallow: /documents', 'Disallow: /admin', 'Disallow: /guardian', 'Disallow: /funding', 'Allow: /', '', 'Sitemap: '.url('/sitemap.xml')]
+            ? ['User-agent: *', 'Disallow: /dashboard', 'Disallow: /settings', 'Disallow: /learn', 'Disallow: /ventures', 'Disallow: /documents', 'Disallow: /admin', 'Disallow: /guardian', 'Disallow: /funding', 'Disallow: /organisations', 'Disallow: /cohorts', 'Disallow: /join', 'Allow: /', '', 'Sitemap: '.url('/sitemap.xml')]
             : ['User-agent: *', 'Disallow: /'];
 
         return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
@@ -68,6 +69,9 @@ class PublicSiteController extends Controller
         $urls = [url('/'), route('ecosystem.impact'), route('register'), route('login')];
         foreach (Page::whereNotNull('published_at')->orderBy('slug')->get() as $page) {
             $urls[] = $page->publicUrl();
+        }
+        foreach (Organisation::whereNotNull('verified_at')->orderBy('slug')->pluck('slug') as $slug) {
+            $urls[] = route('ecosystem.organisations.show', $slug);
         }
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
         foreach ($urls as $u) {

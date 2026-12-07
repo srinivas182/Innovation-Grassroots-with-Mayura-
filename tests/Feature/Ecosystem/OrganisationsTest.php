@@ -112,6 +112,7 @@ class OrganisationsTest extends TestCase
             ->assertSee('"@type":"Organization"', false)
             ->assertInertia(fn ($p) => $p->component('organisations/show')->where('organisation.verified', true)->where('programmes.0.name', 'Bootcamp'));
         $this->assertDatabaseHas('audit_events', ['action' => 'organisation.verified']);
+        $this->get('/sitemap.xml')->assertSee('/o/'.$organisation->slug, false);
     }
 
     public function test_starter_licence_limits_programmes_and_growth_price_comes_from_settings(): void
