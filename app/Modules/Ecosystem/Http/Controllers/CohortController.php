@@ -12,6 +12,7 @@ use App\Modules\Ecosystem\Support\CohortProgress;
 use App\Modules\Ecosystem\Support\Licences;
 use App\Modules\Identity\Support\MobileNumber;
 use App\Modules\Learning\Support\LearningRecord;
+use App\Modules\Mentorship\Models\JobApplication;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\Team;
@@ -256,7 +257,7 @@ class CohortController extends Controller
             if ($out === false) {
                 return;
             }
-            fputcsv($out, ['Organisation', 'Programme', 'Cohort', 'Participant', 'Email', 'Mobile', 'Age band', 'Province', 'Status', 'Foundation certificate', 'Team', 'Mentor', 'Venture', 'Venture stage', 'CIPC registered', 'Customers', 'Revenue (R)', 'Jobs created']);
+            fputcsv($out, ['Organisation', 'Programme', 'Cohort', 'Participant', 'Email', 'Mobile', 'Age band', 'Province', 'Status', 'Foundation certificate', 'Team', 'Mentor', 'Venture', 'Venture stage', 'CIPC registered', 'Customers', 'Revenue (R)', 'Jobs created (confirmed hires)']);
             foreach ($cohort->participants()->with('user.profile')->get() as $p) {
                 $team = $p->user_id !== null && isset($teamOf[$p->user_id]) ? $teams->get($teamOf[$p->user_id]) : null;
                 $venture = $team?->ventures->first();
@@ -269,7 +270,9 @@ class CohortController extends Controller
                     $p->user !== null && LearningRecord::hasFoundationCertificate($p->user) ? 'Yes' : 'No',
                     $team->name ?? '', $team !== null ? ($mentors->get($team->id)->mentor->name ?? '') : '',
                     $venture->name ?? '', $venture->stage->value ?? '', $venture?->cipc_number !== null ? 'Yes' : 'No',
-                    $goal('customers'), $goal('revenue'), $goal('jobs'),
+                    $goal('customers'), $goal('revenue'),
+                    // S6-B2: confirmed hires at the team's ventures.
+                    $team === null ? '' : (string) JobApplication::confirmedHires()->whereHas('job', fn ($q) => $q->whereIn('venture_id', $team->ventures->pluck('id')))->count(),
                 ]);
             }
             fclose($out);
