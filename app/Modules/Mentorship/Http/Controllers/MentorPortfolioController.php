@@ -58,7 +58,7 @@ class MentorPortfolioController extends Controller
             'signedIn' => $viewer !== null,
         ])->withViewData(['meta' => Seo::page($mentor->user->name.', mentor', $mentor->headline ?? 'Vetted mentor on Grassroots Enterprise', [[
             '@context' => 'https://schema.org', '@type' => 'Person', 'name' => $mentor->user->name, 'description' => $mentor->headline,
-            'knowsAbout' => array_values(array_merge($mentor->sectors ?? [], $mentor->expertise ?? [])), 'url' => url('/mentors/'.$mentor->id),
+            'knowsAbout' => array_merge($mentor->sectors ?? [], $mentor->expertise ?? []), 'url' => url('/mentors/'.$mentor->id),
         ]])]);
     }
 
