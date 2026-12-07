@@ -1,6 +1,7 @@
 import { type NavItem } from '@/types';
 import {
     BookOpenCheck,
+    Compass,
     FileText,
     GraduationCap,
     HandCoins,
@@ -13,6 +14,7 @@ import {
     ShieldCheck,
     UserCheck,
     Users,
+    UsersRound,
 } from 'lucide-react';
 
 /** Main navigation, shared by the sidebar (desktop) and the bottom tab bar (phones). Modules add items as they ship. */
@@ -26,6 +28,18 @@ export const mainNavItems: NavItem[] = [
         title: 'Learn',
         url: '/learn',
         icon: GraduationCap,
+    },
+    {
+        title: 'Teams',
+        url: '/teams',
+        icon: UsersRound,
+        roles: ['student', 'founder'],
+    },
+    {
+        title: 'Mentoring',
+        url: '/mentor/dashboard',
+        icon: Compass,
+        roles: ['mentor'],
     },
     {
         title: 'Ventures',
@@ -87,3 +101,6 @@ export const staffNavItems: NavItem[] = [
         icon: Settings2,
     },
 ];
+
+/** Items the person may see, based on their roles. */
+export const visibleNavItems = (items: NavItem[], roles: string[]) => items.filter((i) => !i.roles || i.roles.some((r) => roles.includes(r)));

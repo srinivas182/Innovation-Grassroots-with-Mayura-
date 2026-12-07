@@ -1,7 +1,7 @@
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
-import { mainNavItems, staffNavItems } from '@/lib/navigation';
+import { mainNavItems, staffNavItems, visibleNavItems } from '@/lib/navigation';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import AppLogo from './app-logo';
@@ -24,7 +24,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain items={visibleNavItems(mainNavItems, auth.roles)} />
                 {auth.isStaff && <NavMain items={staffNavItems} label="Staff" />}
             </SidebarContent>
 

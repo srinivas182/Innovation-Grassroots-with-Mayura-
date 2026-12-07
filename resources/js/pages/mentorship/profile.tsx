@@ -21,6 +21,7 @@ type ProfileForm = {
     availability: Record<string, string[]>;
     languages: string[];
     sectors: string[];
+    stages: string[];
     expertise: string[];
     province: string;
 };
@@ -33,12 +34,13 @@ interface Props {
     languages: string[];
     sectors: string[];
     provinces: Option[];
+    stages: string[];
 }
 
 const DAY = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' } as Record<string, string>;
 const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
-export default function MentorProfile({ profile, listed, days, slots, languages, sectors, provinces }: Props) {
+export default function MentorProfile({ profile, listed, days, slots, languages, sectors, provinces, stages }: Props) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm<ProfileForm>({ ...profile, availability: Array.isArray(profile.availability) ? {} : profile.availability });
     const toggleSlot = (day: string, slot: string) => {
@@ -166,6 +168,16 @@ export default function MentorProfile({ profile, listed, days, slots, languages,
                             onChange={(v) => form.setData('sectors', v)}
                         />
                         <InputError message={form.errors.sectors} />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label>Stages you like to work with</Label>
+                        <ChipPicker
+                            name="Stages"
+                            options={stages}
+                            labelFor={pretty}
+                            value={form.data.stages}
+                            onChange={(v) => form.setData('stages', v)}
+                        />
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="expertise">Expertise</Label>

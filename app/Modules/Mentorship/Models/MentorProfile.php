@@ -17,17 +17,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property array<string, list<string>>|null $availability
  * @property list<string>|null $languages
  * @property list<string>|null $sectors
+ * @property list<string>|null $stages
  * @property list<string>|null $expertise
  * @property string|null $province
  * @property-read User $user
  */
 class MentorProfile extends Model
 {
-    protected $fillable = ['user_id', 'headline', 'bio', 'capacity', 'availability', 'languages', 'sectors', 'expertise', 'province'];
+    protected $fillable = ['user_id', 'headline', 'bio', 'capacity', 'availability', 'languages', 'sectors', 'stages', 'expertise', 'province'];
 
     protected function casts(): array
     {
-        return ['availability' => 'array', 'languages' => 'array', 'sectors' => 'array', 'expertise' => 'array', 'capacity' => 'integer'];
+        return ['availability' => 'array', 'languages' => 'array', 'sectors' => 'array', 'stages' => 'array', 'expertise' => 'array', 'capacity' => 'integer'];
     }
 
     /** @return BelongsTo<User, $this> */
