@@ -27,6 +27,16 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
+        title: 'Consent and conduct',
+        url: '/settings/consent',
+        icon: null,
+    },
+    {
+        title: 'Identity check',
+        url: '/verify-identity',
+        icon: null,
+    },
+    {
         title: 'Privacy and data',
         url: '/settings/privacy',
         icon: null,

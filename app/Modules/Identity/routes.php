@@ -2,7 +2,11 @@
 
 // Identity module routes (Team A). Loaded with the "web" middleware and the "identity." name prefix.
 
-use App\Modules\Identity\Http\Controllers\GuardianPendingController;
+use App\Modules\Identity\Http\Controllers\Admin\KycQueueController;
+use App\Modules\Identity\Http\Controllers\ConsentController;
+use App\Modules\Identity\Http\Controllers\GuardianController;
+use App\Modules\Identity\Http\Controllers\GuardianInviteController;
+use App\Modules\Identity\Http\Controllers\IdentityVerificationController;
 use App\Modules\Identity\Http\Controllers\MobileVerificationController;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
 use App\Modules\Identity\Http\Controllers\Settings\PreferencesController;
@@ -23,7 +27,8 @@ Route::middleware('auth')->group(function () {
     Route::get('verify-mobile', [MobileVerificationController::class, 'show'])->name('mobile.show');
     Route::post('verify-mobile', [MobileVerificationController::class, 'verify'])->middleware('throttle:10,1')->name('mobile.verify');
     Route::post('verify-mobile/send', [MobileVerificationController::class, 'send'])->middleware('throttle:5,1')->name('mobile.send');
-    Route::get('guardian-consent-pending', GuardianPendingController::class)->name('guardian.pending');
+    Route::get('guardian-consent-pending', [GuardianInviteController::class, 'show'])->name('guardian.pending');
+    Route::post('guardian-consent-pending', [GuardianInviteController::class, 'store'])->middleware('throttle:5,1')->name('guardian.invite');
 
     Route::middleware('account.ready')->group(function () {
         Route::get('profile/setup', [ProfileWizardController::class, 'show'])->name('profile.show');
@@ -42,5 +47,28 @@ Route::middleware('auth')->group(function () {
         Route::get('settings/privacy/download', [PrivacySettingsController::class, 'download'])->middleware('throttle:3,1')->name('settings.privacy.download');
 
         Route::get('settings/billing', fn () => Inertia::render('settings/billing'))->name('settings.billing');
+
+        Route::get('settings/consent', [ConsentController::class, 'edit'])->name('settings.consent');
+        Route::patch('settings/consent', [ConsentController::class, 'updateConsent'])->name('settings.consent.update');
+        Route::patch('settings/consent/privacy', [ConsentController::class, 'updatePrivacy'])->name('settings.privacy-fields');
+        Route::post('settings/consent/conduct', [ConsentController::class, 'acceptConduct'])->name('settings.conduct');
+
+        Route::get('verify-identity', [IdentityVerificationController::class, 'show'])->name('verification.show');
+        Route::post('verify-identity', [IdentityVerificationController::class, 'store'])->middleware('throttle:5,1')->name('verification.store');
+
+        Route::prefix('admin/kyc')->name('admin.kyc.')->group(function () {
+            Route::get('/', [KycQueueController::class, 'index'])->name('index');
+            Route::get('{verification}', [KycQueueController::class, 'show'])->name('show');
+            Route::post('{verification}/decision', [KycQueueController::class, 'decide'])->name('decide');
+        });
     });
+});
+
+// Guardian pages: reached from the private link in the invitation; no account needed.
+Route::middleware('throttle:30,1')->prefix('guardian/{token}')->name('guardian.')->group(function () {
+    Route::get('/', [GuardianController::class, 'show'])->name('show');
+    Route::post('code', [GuardianController::class, 'sendCode'])->middleware('throttle:5,1')->name('code');
+    Route::post('verify', [GuardianController::class, 'verify'])->name('verify');
+    Route::post('consent', [GuardianController::class, 'consent'])->name('consent');
+    Route::post('withdraw', [GuardianController::class, 'withdraw'])->name('withdraw');
 });

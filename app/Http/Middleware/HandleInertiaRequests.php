@@ -46,6 +46,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
                 'roles' => $request->user()?->roleNames() ?? [],
                 'activeRole' => $request->user()?->active_role,
+                'isStaff' => $request->user()?->can('staff') ?? false,
             ],
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),

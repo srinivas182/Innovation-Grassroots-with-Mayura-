@@ -1,11 +1,14 @@
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
-import { mainNavItems } from '@/lib/navigation';
-import { Link } from '@inertiajs/react';
+import { mainNavItems, staffNavItems } from '@/lib/navigation';
+import { type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
 import AppLogo from './app-logo';
 
 export function AppSidebar() {
+    const { auth } = usePage<SharedData>().props;
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -22,6 +25,7 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                {auth.isStaff && <NavMain items={staffNavItems} label="Staff" />}
             </SidebarContent>
 
             <SidebarFooter>

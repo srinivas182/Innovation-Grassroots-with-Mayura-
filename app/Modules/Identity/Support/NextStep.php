@@ -20,6 +20,15 @@ final class NextStep
             ];
         }
 
+        if ($user->verified_at === null && Kyc::requiredFor($user)) {
+            return [
+                'title' => 'Verify your identity',
+                'description' => 'Mentors, investors and organisations verify once with an ID document and a selfie. It usually takes a day.',
+                'href' => route('identity.verification.show', absolute: false),
+                'action' => 'Verify now',
+            ];
+        }
+
         return match ($user->active_role) {
             Role::Student->value => ['title' => 'Start the Foundation track', 'description' => 'Finish it to earn the certificate you need to apply to a mentor.', 'href' => '/learn', 'action' => 'Go to Learning Academy'],
             Role::Founder->value => ['title' => 'Register your venture', 'description' => 'Add your company, directors and documents in three steps.', 'href' => '/ventures/create', 'action' => 'Register venture'],
