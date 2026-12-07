@@ -53,4 +53,12 @@ return [
             ]],
         ],
     ],
+
+    /*
+    | Data-room watermarks (S5-C2). When qpdf is installed, PDFs that use PDF 1.5 object
+    | streams are rewritten first so they can be stamped too. Leave empty to skip that step.
+    */
+    'watermark' => [
+        'qpdf' => env('WATERMARK_QPDF', '/usr/bin/qpdf'),
+    ],
 ];

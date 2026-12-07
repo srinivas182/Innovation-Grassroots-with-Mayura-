@@ -4,6 +4,10 @@ namespace App\Modules\Ventures\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Identity\Actions\SendOneTimeCode;
+use App\Modules\Identity\Actions\VerifyOneTimeCode;
+use App\Modules\Identity\Models\OneTimeCode;
+use App\Modules\Identity\Support\MobileNumber;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\DataRoomFolder;
@@ -102,27 +106,51 @@ class DataRoomController extends Controller
     {
         Gate::authorize('view', $venture);
         $user = $this->user($request);
+        $pending = OneTimeCode::where('user_id', $user->id)->where('purpose', OneTimeCode::NDA)->whereNull('consumed_at')
+            ->where('expires_at', '>', now())->latest('id')->first();
 
         return Inertia::render('ventures/nda', [
             'venture' => ['slug' => $venture->slug, 'name' => $venture->name],
             'ndaText' => $venture->nda_text ?? self::DEFAULT_NDA,
+            'version' => substr($venture->ndaHash(), 0, 8),
             'accepted' => NdaAcceptance::where('venture_id', $venture->id)->where('user_id', $user->id)->where('nda_hash', $venture->ndaHash())->exists(),
+            'mobile' => $user->mobile === null ? null : MobileNumber::mask($user->mobile),
+            'codeSent' => $pending === null ? null : ['channel' => $pending->channel, 'at' => $pending->created_at->format('H:i')],
+            'back' => $request->query('back'),
         ]);
     }
 
-    public function acceptNda(Request $request, Venture $venture): RedirectResponse
+    /** Sends the one-time code that confirms the NDA (decision 3: WhatsApp, or SMS). */
+    public function sendNdaCode(Request $request, Venture $venture, SendOneTimeCode $send): RedirectResponse
     {
         Gate::authorize('view', $venture);
-        $request->validate(['agree' => ['accepted']]);
+        $data = $request->validate(['channel' => ['nullable', Rule::in(['whatsapp', 'sms'])]]);
+        $send->handle($this->user($request), OneTimeCode::NDA, $data['channel'] ?? null);
+
+        return back()->with('status', 'nda-code-sent');
+    }
+
+    /** Accepting needs the tick and the code. The NDA text, its version, IP, browser and time are kept. */
+    public function acceptNda(Request $request, Venture $venture, VerifyOneTimeCode $verify): RedirectResponse
+    {
+        Gate::authorize('view', $venture);
+        $request->validate(['agree' => ['accepted'], 'code' => ['required', 'digits:6']]);
         $user = $this->user($request);
+        $code = OneTimeCode::where('user_id', $user->id)->where('purpose', OneTimeCode::NDA)->whereNull('consumed_at')->latest('id')->first();
+        $verify->handle($user, OneTimeCode::NDA, (string) $request->input('code'));
 
-        NdaAcceptance::firstOrCreate(
+        $acceptance = NdaAcceptance::firstOrCreate(
             ['venture_id' => $venture->id, 'user_id' => $user->id, 'nda_hash' => $venture->ndaHash()],
-            ['accepted_at' => now()],
+            [
+                'accepted_at' => now(), 'nda_text' => $venture->nda_text ?? self::DEFAULT_NDA,
+                'ip_address' => $request->ip(), 'user_agent' => mb_substr((string) $request->userAgent(), 0, 255), 'code_channel' => $code?->channel,
+            ],
         );
-        app(RecordAuditEvent::class)->handle('data_room.nda_accepted', $venture);
+        app(RecordAuditEvent::class)->handle('data_room.nda_accepted', $venture, [], ['version' => substr($acceptance->nda_hash, 0, 8), 'channel' => $acceptance->code_channel]);
 
-        return back()->with('status', 'nda-accepted');
+        $back = (string) $request->input('back', '');
+
+        return str_starts_with($back, '/') && ! str_starts_with($back, '//') ? redirect($back)->with('status', 'nda-accepted') : back()->with('status', 'nda-accepted');
     }
 
     private function user(Request $request): User

@@ -22,6 +22,9 @@ class OneTimeCode extends Model
 
     public const LOGIN = 'login';
 
+    /** Confirms a data-room NDA (S5-C2). */
+    public const NDA = 'nda';
+
     public const MAX_ATTEMPTS = 5;
 
     protected $fillable = ['user_id', 'purpose', 'channel', 'code_hash', 'attempts', 'expires_at', 'consumed_at'];

@@ -61,7 +61,8 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::delete('ventures/{venture}/data-room/folders/{folder}', [DataRoomController::class, 'destroyFolder'])->name('folders.destroy');
     Route::patch('ventures/{venture}/data-room/nda', [DataRoomController::class, 'updateNda'])->name('nda.update');
     Route::get('ventures/{venture}/nda', [DataRoomController::class, 'showNda'])->name('nda.show');
-    Route::post('ventures/{venture}/nda', [DataRoomController::class, 'acceptNda'])->name('nda.accept');
+    Route::post('ventures/{venture}/nda/code', [DataRoomController::class, 'sendNdaCode'])->middleware('throttle:5,10')->name('nda.code');
+    Route::post('ventures/{venture}/nda', [DataRoomController::class, 'acceptNda'])->middleware('throttle:10,1')->name('nda.accept');
 
     Route::post('ventures/{venture}/documents', [DocumentController::class, 'store'])->middleware('throttle:30,1')->name('documents.store');
     Route::delete('documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Ventures;
 
 use App\Models\User;
+use App\Modules\Platform\Integrations\Contracts\SmsGateway;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Support\ReadinessScore;
@@ -170,7 +171,11 @@ class PitchAndDataRoomTest extends TestCase
         $reviewer = $this->staff();
         $this->actingAs($reviewer)->get($url)->assertRedirect(route('ventures.nda.show', $this->venture));
         $this->actingAs($reviewer)->get(route('ventures.nda.show', $this->venture))->assertInertia(fn ($page) => $page->where('accepted', false));
-        $this->actingAs($reviewer)->post(route('ventures.nda.accept', $this->venture), ['agree' => true])->assertSessionHasNoErrors();
+        // The NDA is signed with a one-time code (S5-C2); the full flow is covered in PitchFeedTest.
+        $reviewer->forceFill(['mobile' => '+27821234567'])->save();
+        $this->actingAs($reviewer)->post(route('ventures.nda.code', $this->venture), ['channel' => 'sms'])->assertSessionHasNoErrors();
+        preg_match('/(?<!\d)\d{6}(?!\d)/', json_encode(end(app(SmsGateway::class)->sent)) ?: '', $m);
+        $this->actingAs($reviewer)->post(route('ventures.nda.accept', $this->venture), ['agree' => true, 'code' => $m[0]])->assertSessionHasNoErrors();
         $this->actingAs($reviewer)->get($url)->assertOk()->assertDownload();
 
         // Founders' own downloads are not logged as views.

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\Documents\DocumentStorage;
+use App\Modules\Ventures\Documents\Watermarked;
 use App\Modules\Ventures\Models\Document;
 use App\Modules\Ventures\Models\DocumentView;
 use App\Modules\Ventures\Models\NdaAcceptance;
@@ -61,7 +62,13 @@ class DocumentController extends Controller
                 return to_route('ventures.nda.show', $owner);
             }
 
-            DocumentView::create(['document_id' => $document->id, 'user_id' => $user->id, 'ip_address' => $request->ip(), 'viewed_at' => now()]);
+            // Every investor download is stamped (or renamed) for them and logged.
+            app(RecordAuditEvent::class)->handle('document.downloaded', $document);
+
+            return $this->storage->download($document, $user, mark: true, onMarked: fn (Watermarked $w) => DocumentView::create([
+                'document_id' => $document->id, 'user_id' => $user->id, 'ip_address' => $request->ip(), 'viewed_at' => now(),
+                'file_name' => $w->fileName, 'watermarked' => $w->marked,
+            ]));
         }
 
         app(RecordAuditEvent::class)->handle('document.downloaded', $document);
