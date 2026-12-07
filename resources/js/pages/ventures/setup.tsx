@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
+import { VentureTabs } from '@/components/ventures/venture-tabs';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 
@@ -481,6 +482,7 @@ export default function VentureSetup(props: Props) {
                     title={venture ? venture.name : 'Register your venture'}
                     actions={venture && <Badge variant={venture.status === 'draft' ? 'neutral' : 'warning'}>{venture.statusLabel}</Badge>}
                 />
+                {venture && <VentureTabs slug={venture.slug} current="setup" />}
                 <ol className="grid grid-cols-3 gap-2" aria-label="Steps">
                     {steps.map((s, i) => {
                         const reachable = venture !== null;

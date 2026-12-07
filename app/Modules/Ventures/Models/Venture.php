@@ -11,6 +11,7 @@ use App\Modules\Ventures\Enums\VentureStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -30,6 +31,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $cipc_number
  * @property Carbon|null $founded_on
  * @property string|null $website
+ * @property bool $nda_required
+ * @property string|null $nda_text
  * @property VentureStage $stage
  * @property string|null $sector
  * @property string|null $province
@@ -47,7 +50,7 @@ class Venture extends Model
 
     protected $fillable = [
         'team_id', 'created_by', 'kind', 'name', 'slug', 'tagline', 'description', 'legal_name', 'cipc_number',
-        'founded_on', 'website', 'stage', 'sector', 'province', 'status', 'submitted_at',
+        'founded_on', 'website', 'nda_required', 'nda_text', 'stage', 'sector', 'province', 'status', 'submitted_at',
     ];
 
     protected function casts(): array
@@ -57,6 +60,7 @@ class Venture extends Model
             'stage' => VentureStage::class,
             'status' => VentureStatus::class,
             'founded_on' => 'date',
+            'nda_required' => 'boolean',
             'submitted_at' => 'datetime',
         ];
     }
@@ -82,6 +86,17 @@ class Venture extends Model
     public function people(): HasMany
     {
         return $this->hasMany(VenturePerson::class)->orderBy('id');
+    }
+
+    /** @return HasOne<Pitch, $this> */
+    public function pitch(): HasOne
+    {
+        return $this->hasOne(Pitch::class);
+    }
+
+    public function ndaHash(): string
+    {
+        return hash('sha256', (string) $this->nda_text);
     }
 
     /** @return HasMany<DataRoomFolder, $this> */
