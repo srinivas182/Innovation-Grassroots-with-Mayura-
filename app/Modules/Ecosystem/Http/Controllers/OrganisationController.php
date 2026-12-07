@@ -132,7 +132,7 @@ class OrganisationController extends Controller
         $programmes = $organisation->programmes()->where('published', true)->get();
 
         return Inertia::render('organisations/show', [
-            'organisation' => $organisation->only(['name', 'tagline', 'about', 'province', 'website', 'contact_email']) + [
+            'organisation' => $organisation->only(['name', 'tagline', 'about', 'website', 'contact_email']) + [
                 'typeLabel' => $organisation->type->label(), 'logoUrl' => $organisation->logoUrl(), 'verified' => $organisation->verified_at !== null,
                 'province' => $organisation->province !== null ? Province::tryFrom($organisation->province)?->label() : null,
             ],

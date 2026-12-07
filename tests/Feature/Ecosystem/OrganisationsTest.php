@@ -110,7 +110,7 @@ class OrganisationsTest extends TestCase
 
         $this->get('/o/'.$organisation->slug)->assertOk()
             ->assertSee('"@type":"Organization"', false)
-            ->assertInertia(fn ($p) => $p->component('organisations/show')->where('organisation.verified', true)->where('programmes.0.name', 'Bootcamp'));
+            ->assertInertia(fn ($p) => $p->component('organisations/show')->where('organisation.verified', true)->where('organisation.province', 'Limpopo')->where('programmes.0.name', 'Bootcamp'));
         $this->assertDatabaseHas('audit_events', ['action' => 'organisation.verified']);
         $this->get('/sitemap.xml')->assertSee('/o/'.$organisation->slug, false);
     }

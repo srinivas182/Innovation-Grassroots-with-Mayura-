@@ -264,31 +264,41 @@ export default function OrganisationDashboard({ organisation: o, licence, stats,
                             <NewCohort programmeId={p.id} />
                         </div>
                     ))}
-                    <form
-                        className="bg-surface space-y-2 rounded-xl border p-4"
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            programme.post(route('ecosystem.programmes.store', o.slug), { preserveScroll: true, onSuccess: () => programme.reset() });
-                        }}
-                    >
-                        <Input
-                            aria-label="Programme name"
-                            placeholder="New programme, e.g. Youth Enterprise Bootcamp"
-                            value={programme.data.name}
-                            onChange={(e) => programme.setData('name', e.target.value)}
-                        />
-                        <Textarea
-                            aria-label="Programme description"
-                            rows={2}
-                            placeholder="Short description"
-                            value={programme.data.description}
-                            onChange={(e) => programme.setData('description', e.target.value)}
-                        />
-                        <InputError message={programme.errors.name ?? errors.programme} />
-                        <Button type="submit" disabled={!programme.data.name}>
-                            Add programme
-                        </Button>
-                    </form>
+                    {licence.programmes !== null && stats.programmes >= licence.programmes ? (
+                        <p className="bg-surface text-muted-foreground rounded-xl border p-4 text-sm">
+                            Your {licence.label} licence includes {licence.programmes} programme(s). Choose a bigger licence under Edit details to add
+                            more.
+                        </p>
+                    ) : (
+                        <form
+                            className="bg-surface space-y-2 rounded-xl border p-4"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                programme.post(route('ecosystem.programmes.store', o.slug), {
+                                    preserveScroll: true,
+                                    onSuccess: () => programme.reset(),
+                                });
+                            }}
+                        >
+                            <Input
+                                aria-label="Programme name"
+                                placeholder="New programme, e.g. Youth Enterprise Bootcamp"
+                                value={programme.data.name}
+                                onChange={(e) => programme.setData('name', e.target.value)}
+                            />
+                            <Textarea
+                                aria-label="Programme description"
+                                rows={2}
+                                placeholder="Short description"
+                                value={programme.data.description}
+                                onChange={(e) => programme.setData('description', e.target.value)}
+                            />
+                            <InputError message={programme.errors.name ?? errors.programme} />
+                            <Button type="submit" disabled={!programme.data.name}>
+                                Add programme
+                            </Button>
+                        </form>
+                    )}
                 </section>
                 <section className="space-y-2">
                     <h2 className="font-semibold">Administrators</h2>
