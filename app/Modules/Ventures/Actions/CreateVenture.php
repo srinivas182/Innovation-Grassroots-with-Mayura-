@@ -30,7 +30,7 @@ class CreateVenture
             ]);
 
             foreach (Venture::DEFAULT_FOLDERS as $i => $name) {
-                $venture->folders()->create(['name' => $name, 'position' => $i + 1]);
+                $venture->folders()->create(['name' => $name, 'position' => $i + 1, 'is_default' => true]);
             }
 
             return $venture;

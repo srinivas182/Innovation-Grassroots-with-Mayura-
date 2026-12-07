@@ -7,7 +7,10 @@ use App\Models\User;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Document;
+use App\Modules\Ventures\Models\DocumentView;
+use App\Modules\Ventures\Models\NdaAcceptance;
 use App\Modules\Ventures\Models\Venture;
+use App\Modules\Ventures\Support\DataRoomChecklist;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -26,6 +29,7 @@ class DocumentController extends Controller
         $data = $request->validate([
             'file' => DocumentStorage::rules(),
             'folder_id' => ['required', 'integer', Rule::exists('data_room_folders', 'id')->where('venture_id', $venture->id)],
+            'checklist_item' => ['nullable', Rule::in(array_keys(DataRoomChecklist::items()))],
         ], [
             'file.max' => 'Files can be up to 20 MB.',
             'file.mimes' => 'Upload a PDF, Word, Excel, PowerPoint, PNG or JPG file.',
@@ -35,17 +39,31 @@ class DocumentController extends Controller
         $user = $request->user();
         /** @var UploadedFile $file */
         $file = $request->file('file');
-        $this->storage->store($file, $venture, $user, $venture->folders()->findOrFail($data['folder_id']));
+        $document = $this->storage->store($file, $venture, $user, $venture->folders()->findOrFail($data['folder_id']));
+        if (! empty($data['checklist_item'])) {
+            $document->update(['checklist_item' => $data['checklist_item']]);
+        }
 
         return back()->with('status', 'document-uploaded');
     }
 
-    public function download(Request $request, Document $document): StreamedResponse
+    public function download(Request $request, Document $document): StreamedResponse|RedirectResponse
     {
         Gate::authorize('download', $document);
 
         /** @var User $user */
         $user = $request->user();
+        $owner = $document->documentable;
+
+        if ($owner instanceof Venture && ! $owner->isFounder($user)) {
+            // Data room NDA: anyone other than the founders accepts it before downloading.
+            if ($owner->nda_required && ! NdaAcceptance::where('venture_id', $owner->id)->where('user_id', $user->id)->where('nda_hash', $owner->ndaHash())->exists()) {
+                return to_route('ventures.nda.show', $owner);
+            }
+
+            DocumentView::create(['document_id' => $document->id, 'user_id' => $user->id, 'ip_address' => $request->ip(), 'viewed_at' => now()]);
+        }
+
         app(RecordAuditEvent::class)->handle('document.downloaded', $document);
 
         return $this->storage->download($document, $user);

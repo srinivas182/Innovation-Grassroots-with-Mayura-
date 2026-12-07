@@ -11,10 +11,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $venture_id
  * @property string $name
  * @property int $position
+ * @property bool $is_default
  */
 class DataRoomFolder extends Model
 {
-    protected $fillable = ['venture_id', 'name', 'position'];
+    protected $fillable = ['venture_id', 'name', 'position', 'is_default'];
+
+    protected function casts(): array
+    {
+        return ['is_default' => 'boolean'];
+    }
 
     /** @return BelongsTo<Venture, $this> */
     public function venture(): BelongsTo
