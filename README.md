@@ -30,4 +30,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the sub-sprint workflow.
 
 ## Status
 
-Sprint 0 (foundation) complete: skeleton and CI, seven domain modules, roles, feature flags, audit log, design system, integration adapters. Specification: [docs/specs/S00-foundation.md](docs/specs/S00-foundation.md). Integrations: [docs/integrations.md](docs/integrations.md).
+- **Sprint 0 (foundation) complete:** skeleton and CI, seven domain modules, roles, feature flags, audit log, design system, integration adapters. Spec: [docs/specs/S00-foundation.md](docs/specs/S00-foundation.md). Integrations: [docs/integrations.md](docs/integrations.md).
+- **Sprint 1 (first screens) complete:** sign-up with WhatsApp/SMS codes and two-step login, profile wizard and account settings; Learning Academy with South African Foundation track, quizzes, low-data mode and verifiable certificates; venture registration with private document storage; public website with SEO/answer-engine metadata and the public impact dashboard. Spec: [docs/specs/S01-first-screens.md](docs/specs/S01-first-screens.md).
+
+Seeded demo content: `php artisan db:seed` adds roles and the Foundation and Bookkeeping courses (draft lesson text, marked for client content).
