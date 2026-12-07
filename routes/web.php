@@ -13,5 +13,10 @@ Route::middleware(['auth'])->group(function () {
     })->name('dashboard');
 });
 
+// Development-only page showing every shared UI component.
+if (app()->environment(['local', 'testing'])) {
+    Route::get('ui-kit', fn () => Inertia::render('dev/ui-kit'))->name('ui-kit');
+}
+
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
