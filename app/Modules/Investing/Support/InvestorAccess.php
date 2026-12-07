@@ -35,7 +35,7 @@ final class InvestorAccess
         return match (true) {
             $profile?->onboarded_at === null => 'Finish investor onboarding first.',
             $user->verified_at === null => 'Your identity check must be approved first.',
-            ! ($profile?->isMember() ?? false) => 'Data rooms are included in the member plan.',
+            $profile === null || ! $profile->isMember() => 'Data rooms are included in the member plan.',
             default => null,
         };
     }
