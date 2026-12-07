@@ -8,7 +8,8 @@ use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorReference;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Platform\Actions\RecordAuditEvent;
-use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
+use App\Modules\Platform\Notifications\Category;
+use App\Modules\Platform\Notifications\Notifier;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,7 +87,7 @@ class MentorVettingController extends Controller
         return back();
     }
 
-    public function decide(Request $request, MentorApplication $application, WhatsAppGateway $whatsApp): RedirectResponse
+    public function decide(Request $request, MentorApplication $application): RedirectResponse
     {
         Gate::authorize('staff');
         abort_unless($application->status === MentorApplication::SUBMITTED, 409);
@@ -108,9 +109,7 @@ class MentorVettingController extends Controller
         ]);
         app(RecordAuditEvent::class)->handle('mentor.'.$data['decision'], $application, [], ['note' => $data['note'] ?? null]);
 
-        if ($application->user->mobile !== null) {
-            $whatsApp->sendTemplate($application->user->mobile, 'mentor_decision', ['decision' => $data['decision']]);
-        }
+        app(Notifier::class)->send($application->user, Category::Mentoring, $data['decision'] === 'approve' ? 'You are approved as a mentor' : 'Your mentor application was not approved', $data['note'] ?? null, '/mentor/status', 'View', urgent: true);
 
         return to_route('mentorship.admin.index');
     }

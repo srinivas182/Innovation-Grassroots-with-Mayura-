@@ -7,6 +7,7 @@ import {
     Image,
     Landmark,
     LayoutGrid,
+    LifeBuoy,
     Rocket,
     Settings2,
     ShieldCheck,
@@ -45,6 +46,11 @@ export const mainNavItems: NavItem[] = [
 
 /** Staff tools (moderators and administrators). Each team adds its queues here. */
 export const staffNavItems: NavItem[] = [
+    {
+        title: 'Safeguarding',
+        url: '/admin/safeguarding',
+        icon: LifeBuoy,
+    },
     {
         title: 'Identity checks',
         url: '/admin/kyc',

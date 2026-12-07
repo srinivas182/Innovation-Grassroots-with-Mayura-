@@ -29,6 +29,7 @@ export interface SharedData {
     quote: { message: string; author: string };
     auth: Auth;
     flash?: { status?: string | null };
+    counts?: { notifications: number } | null;
     [key: string]: unknown;
 }
 

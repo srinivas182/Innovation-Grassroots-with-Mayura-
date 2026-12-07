@@ -2,6 +2,8 @@
 
 namespace App\Modules\Platform;
 
+use App\Modules\Platform\Console\SendDailyDigest;
+use App\Modules\Platform\Console\SendHeldNotifications;
 use App\Modules\Platform\Integrations\IntegrationsServiceProvider;
 use App\Support\Modules\ModuleServiceProvider;
 
@@ -18,5 +20,14 @@ class PlatformServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->register(IntegrationsServiceProvider::class);
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([SendHeldNotifications::class, SendDailyDigest::class]);
+        }
     }
 }

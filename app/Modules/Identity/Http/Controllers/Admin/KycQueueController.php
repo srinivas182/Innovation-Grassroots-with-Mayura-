@@ -7,7 +7,8 @@ use App\Models\User;
 use App\Modules\Identity\Enums\VerificationStatus;
 use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Platform\Actions\RecordAuditEvent;
-use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
+use App\Modules\Platform\Notifications\Category;
+use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Document;
 use Carbon\CarbonInterface;
@@ -67,7 +68,7 @@ class KycQueueController extends Controller
         ]);
     }
 
-    public function decide(Request $request, IdentityVerification $verification, WhatsAppGateway $whatsApp): RedirectResponse
+    public function decide(Request $request, IdentityVerification $verification): RedirectResponse
     {
         Gate::authorize('staff');
         abort_if(in_array($verification->status, [VerificationStatus::Approved, VerificationStatus::Rejected], true), 409);
@@ -97,9 +98,7 @@ class KycQueueController extends Controller
 
         app(RecordAuditEvent::class)->handle('kyc.'.$data['decision'], $verification, [], ['note' => $data['note'] ?? null]);
 
-        if ($person->mobile !== null) {
-            $whatsApp->sendTemplate($person->mobile, 'kyc_decision', ['status' => $status->label()]);
-        }
+        app(Notifier::class)->send($person, Category::Account, 'Identity check: '.$status->label(), $data['note'] ?? null, '/verify-identity', 'View', urgent: true);
 
         return to_route('identity.admin.kyc.index')->with('status', 'kyc-decided');
     }
