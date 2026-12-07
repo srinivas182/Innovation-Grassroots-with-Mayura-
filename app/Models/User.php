@@ -26,6 +26,10 @@ use Spatie\Permission\Traits\HasRoles;
  * @property bool $two_step_enabled
  * @property bool $low_data_mode
  * @property string $preferred_channel
+ * @property array<string, list<string>>|null $notification_channels
+ * @property bool $quiet_hours
+ * @property bool $daily_digest
+ * @property Carbon|null $last_digest_at
  */
 class User extends Authenticatable
 {
@@ -50,6 +54,10 @@ class User extends Authenticatable
         'two_step_enabled',
         'low_data_mode',
         'preferred_channel',
+        'notification_channels',
+        'quiet_hours',
+        'daily_digest',
+        'last_digest_at',
         'invitation_code',
         'terms_accepted_at',
     ];
@@ -80,6 +88,10 @@ class User extends Authenticatable
             'status' => AccountStatus::class,
             'two_step_enabled' => 'boolean',
             'low_data_mode' => 'boolean',
+            'notification_channels' => 'array',
+            'quiet_hours' => 'boolean',
+            'daily_digest' => 'boolean',
+            'last_digest_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
         ];
     }

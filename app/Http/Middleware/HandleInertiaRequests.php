@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Modules\Platform\Models\UserNotification;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -48,6 +49,11 @@ class HandleInertiaRequests extends Middleware
                 'activeRole' => $request->user()?->active_role,
                 'isStaff' => $request->user()?->can('staff') ?? false,
             ],
+            'counts' => function () use ($request): ?array {
+                $user = $request->user();
+
+                return $user === null ? null : ['notifications' => UserNotification::where('user_id', $user->id)->whereNull('read_at')->count()];
+            },
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
             ],

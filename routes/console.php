@@ -10,3 +10,7 @@ Artisan::command('inspire', function () {
 
 // Funding Hub: WhatsApp reminder 7 days before a tracked programme closes (S2-D1).
 Schedule::command('funding:deadline-alerts')->dailyAt('08:00')->timezone('Africa/Johannesburg')->withoutOverlapping();
+
+// Notifications (S3-A1): send alerts held during quiet hours, and the optional daily summary.
+Schedule::command('notifications:send-held')->dailyAt('06:00')->timezone('Africa/Johannesburg')->withoutOverlapping();
+Schedule::command('notifications:daily-digest')->dailyAt('07:00')->timezone('Africa/Johannesburg')->withoutOverlapping();
