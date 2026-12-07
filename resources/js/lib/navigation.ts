@@ -15,6 +15,7 @@ import {
     ShieldCheck,
     TrendingUp,
     UserCheck,
+    UserCog,
     Users,
     UsersRound,
 } from 'lucide-react';
@@ -75,9 +76,15 @@ export const mainNavItems: NavItem[] = [
 /** Staff tools (moderators and administrators). Each team adds its queues here. */
 export const staffNavItems: NavItem[] = [
     {
-        title: 'Safeguarding',
-        url: '/admin/safeguarding',
+        title: 'Cases',
+        url: '/admin/cases',
         icon: LifeBuoy,
+    },
+    {
+        title: 'Users',
+        url: '/admin/users',
+        icon: UserCog,
+        roles: ['admin'],
     },
     {
         title: 'Identity checks',
@@ -118,6 +125,7 @@ export const staffNavItems: NavItem[] = [
         title: 'Site settings',
         url: '/admin/settings',
         icon: Settings2,
+        roles: ['admin'],
     },
 ];
 

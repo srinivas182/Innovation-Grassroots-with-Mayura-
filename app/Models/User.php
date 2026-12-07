@@ -33,6 +33,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property bool $quiet_hours
  * @property bool $daily_digest
  * @property Carbon|null $last_digest_at
+ * @property string|null $suspension_reason
+ * @property Carbon|null $suspended_at
  */
 class User extends Authenticatable
 {

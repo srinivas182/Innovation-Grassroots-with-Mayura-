@@ -3,6 +3,7 @@
 // Identity module routes (Team A). Loaded with the "web" middleware and the "identity." name prefix.
 
 use App\Modules\Identity\Http\Controllers\Admin\KycQueueController;
+use App\Modules\Identity\Http\Controllers\Admin\UserController;
 use App\Modules\Identity\Http\Controllers\ConsentController;
 use App\Modules\Identity\Http\Controllers\GuardianController;
 use App\Modules\Identity\Http\Controllers\GuardianInviteController;
@@ -55,6 +56,15 @@ Route::middleware('auth')->group(function () {
 
         Route::get('verify-identity', [IdentityVerificationController::class, 'show'])->name('verification.show');
         Route::post('verify-identity', [IdentityVerificationController::class, 'store'])->middleware('throttle:5,1')->name('verification.store');
+
+        Route::prefix('admin/users')->name('admin.users.')->group(function () {
+            Route::get('/', [UserController::class, 'index'])->name('index');
+            Route::post('grants/{grant}', [UserController::class, 'decideGrant'])->name('grants.decide');
+            Route::get('{user}', [UserController::class, 'show'])->name('show');
+            Route::put('{user}/roles', [UserController::class, 'updateRoles'])->name('roles');
+            Route::post('{user}/suspend', [UserController::class, 'suspend'])->name('suspend');
+            Route::post('{user}/restore', [UserController::class, 'restore'])->name('restore');
+        });
 
         Route::prefix('admin/kyc')->name('admin.kyc.')->group(function () {
             Route::get('/', [KycQueueController::class, 'index'])->name('index');

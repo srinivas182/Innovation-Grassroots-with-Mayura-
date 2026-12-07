@@ -145,14 +145,15 @@ class MessagingTest extends TestCase
         $withMinor = $this->start($mate, [$minor], 'Hello');
         $this->actingAs($minor)->post(route('platform.messages.report', $withMinor->messages()->firstOrFail()), ['reason' => 'harassment']);
 
-        $this->actingAs($staff)->get('/admin/safeguarding')->assertOk()
-            ->assertInertia(fn ($p) => $p->component('admin/safeguarding/index')->has('cases', 2)->where('cases.0.involvesMinor', true));
+        $this->actingAs($staff)->get('/admin/safeguarding')->assertRedirect('/admin/cases?kind=safeguarding');
+        $this->actingAs($staff)->get('/admin/cases?kind=safeguarding')->assertOk()
+            ->assertInertia(fn ($p) => $p->component('admin/cases/index')->has('cases', 2)->where('cases.0.involvesMinor', true));
 
         $case = SafeguardingCase::where('reason', 'scam')->firstOrFail();
-        $this->actingAs($staff)->post(route('platform.admin.safeguarding.resolve', $case), ['outcome' => 'resolved', 'resolution' => 'Account warned.'])->assertSessionHasNoErrors();
+        $this->actingAs($staff)->post(route('platform.admin.cases.close', $case), ['outcome' => 'resolved', 'resolution' => 'Account warned.'])->assertSessionHasNoErrors();
         $this->assertSame('resolved', $case->fresh()->status);
 
-        $this->actingAs($a)->get('/admin/safeguarding')->assertForbidden();
+        $this->actingAs($a)->get('/admin/cases')->assertForbidden();
         $outsider = $this->adult();
         $this->actingAs($outsider)->post(route('platform.messages.report', $adults->messages()->firstOrFail()), ['reason' => 'spam'])->assertForbidden();
     }

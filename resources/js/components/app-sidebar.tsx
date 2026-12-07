@@ -25,7 +25,7 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={visibleNavItems(mainNavItems, auth.roles)} />
-                {auth.isStaff && <NavMain items={staffNavItems} label="Staff" />}
+                {auth.isStaff && <NavMain items={visibleNavItems(staffNavItems, auth.roles)} label="Staff" />}
             </SidebarContent>
 
             <SidebarFooter>
