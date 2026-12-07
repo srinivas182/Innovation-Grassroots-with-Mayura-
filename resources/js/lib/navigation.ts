@@ -49,7 +49,7 @@ export const mainNavItems: NavItem[] = [
     },
     {
         title: 'Investing',
-        url: '/investor/onboarding',
+        url: '/investor',
         icon: TrendingUp,
         roles: ['investor'],
     },

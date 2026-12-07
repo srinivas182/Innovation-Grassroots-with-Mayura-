@@ -67,15 +67,26 @@ class DocumentStorage
         return URL::temporarySignedRoute('ventures.documents.download', now()->addMinutes(self::LINK_MINUTES), ['document' => $document->id]);
     }
 
-    public function download(Document $document, User $viewer): StreamedResponse
+    /**
+     * Sends a file. With $mark (data-room downloads by investors) the file carries the viewer's
+     * name, email and the time, and is named for them; $onMarked receives the result to log.
+     *
+     * @param  (callable(Watermarked): mixed)|null  $onMarked
+     */
+    public function download(Document $document, User $viewer, bool $mark = false, ?callable $onMarked = null): StreamedResponse
     {
         $contents = Storage::disk($document->disk)->get($document->path);
         abort_if($contents === null, 404);
 
-        $body = $this->watermarker->apply($document, $contents, $viewer);
+        $result = $mark ? $this->watermarker->apply($document, $contents, $viewer, now()) : new Watermarked($contents, $document->original_name, false);
+        if ($onMarked !== null) {
+            $onMarked($result);
+        }
+        $body = $result->contents;
 
-        return response()->streamDownload(fn () => print ($body), $document->original_name, [
+        return response()->streamDownload(fn () => print ($body), $result->fileName, [
             'Content-Type' => $document->mime_type,
+            'Content-Length' => (string) strlen($body),
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);

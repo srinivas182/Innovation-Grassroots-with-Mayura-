@@ -3,7 +3,7 @@
 namespace App\Modules\Ventures;
 
 use App\Modules\Ventures\Console\SendLateReviewAlerts;
-use App\Modules\Ventures\Documents\NullWatermarker;
+use App\Modules\Ventures\Documents\StampWatermarker;
 use App\Modules\Ventures\Documents\Watermarker;
 use App\Support\Modules\ModuleServiceProvider;
 
@@ -19,7 +19,7 @@ class VenturesServiceProvider extends ModuleServiceProvider
 
     public function register(): void
     {
-        $this->app->bind(Watermarker::class, NullWatermarker::class);
+        $this->app->bind(Watermarker::class, StampWatermarker::class);
     }
 
     public function boot(): void
