@@ -1,34 +1,48 @@
-import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { ArrowRight } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
+import { ProgressBar } from '@/components/ui/progress-bar';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/react';
+import { type BreadcrumbItem, type SharedData } from '@/types';
 
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Dashboard',
-        href: '/dashboard',
-    },
-];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
 
-export default function Dashboard() {
+interface Props {
+    nextStep: { title: string; description: string; href: string; action: string };
+    profileProgress: number;
+}
+
+export default function Dashboard({ nextStep, profileProgress }: Props) {
+    const { auth } = usePage<SharedData>().props;
+    const firstName = auth.user.name.split(' ')[0];
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
-            <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
-                <div className="grid auto-rows-min gap-4 md:grid-cols-3">
-                    <div className="border-sidebar-border/70 dark:border-sidebar-border relative aspect-video overflow-hidden rounded-xl border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="border-sidebar-border/70 dark:border-sidebar-border relative aspect-video overflow-hidden rounded-xl border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="border-sidebar-border/70 dark:border-sidebar-border relative aspect-video overflow-hidden rounded-xl border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                </div>
-                <div className="border-sidebar-border/70 dark:border-sidebar-border relative min-h-[100vh] flex-1 rounded-xl border md:min-h-min">
-                    <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                </div>
+            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+                <PageHeader eyebrow="Welcome" title={`Sawubona, ${firstName}`} description="Here is the one thing to do next." />
+
+                <section aria-labelledby="next-step" className="bg-navy relative overflow-hidden rounded-2xl p-6 text-white md:p-8">
+                    <div className="bg-emerald/30 absolute -top-16 -right-16 size-56 rounded-full blur-3xl" aria-hidden />
+                    <p className="text-amber text-xs font-semibold tracking-wider uppercase">Next step</p>
+                    <h2 id="next-step" className="mt-2 text-2xl font-semibold">
+                        {nextStep.title}
+                    </h2>
+                    <p className="mt-2 max-w-xl text-sm text-white/80">{nextStep.description}</p>
+                    <Button asChild className="mt-6">
+                        <Link href={nextStep.href}>
+                            {nextStep.action} <ArrowRight className="size-4" />
+                        </Link>
+                    </Button>
+                </section>
+
+                {profileProgress < 100 && (
+                    <section className="bg-card rounded-xl border p-4">
+                        <ProgressBar value={profileProgress} label="Profile complete" showValue />
+                    </section>
+                )}
             </div>
         </AppLayout>
     );

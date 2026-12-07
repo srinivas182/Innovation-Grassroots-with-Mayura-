@@ -17,6 +17,26 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
+        title: 'Roles',
+        url: '/settings/roles',
+        icon: null,
+    },
+    {
+        title: 'Security',
+        url: '/settings/security',
+        icon: null,
+    },
+    {
+        title: 'Privacy and data',
+        url: '/settings/privacy',
+        icon: null,
+    },
+    {
+        title: 'Billing',
+        url: '/settings/billing',
+        icon: null,
+    },
+    {
         title: 'Appearance',
         url: '/settings/appearance',
         icon: null,

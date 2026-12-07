@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Modules\Identity\Support;
+
+use App\Models\User;
+use App\Modules\Identity\Enums\Role;
+
+/** The single next-step card on the dashboard. */
+final class NextStep
+{
+    /** @return array{title: string, description: string, href: string, action: string} */
+    public static function for(User $user): array
+    {
+        if ($user->profile?->completed_at === null) {
+            return [
+                'title' => 'Complete your profile',
+                'description' => 'Two short steps so mentors, teams and investors know who you are.',
+                'href' => route('identity.profile.show', absolute: false),
+                'action' => 'Continue profile',
+            ];
+        }
+
+        return match ($user->active_role) {
+            Role::Student->value => ['title' => 'Start the Foundation track', 'description' => 'Finish it to earn the certificate you need to apply to a mentor.', 'href' => '/learn', 'action' => 'Go to Learning Academy'],
+            Role::Founder->value => ['title' => 'Register your venture', 'description' => 'Add your company, directors and documents in three steps.', 'href' => '/ventures/create', 'action' => 'Register venture'],
+            Role::Mentor->value => ['title' => 'Get vetted as a mentor', 'description' => 'Identity checks and your mentor application open next sprint.', 'href' => '/learn', 'action' => 'Browse the academy'],
+            Role::Investor->value => ['title' => 'Set your investment preferences', 'description' => 'Your verified investor profile opens soon. Meanwhile, explore the impact numbers.', 'href' => '/impact', 'action' => 'See impact'],
+            default => ['title' => 'Explore the Learning Academy', 'description' => 'Short South African courses on starting and growing a business.', 'href' => '/learn', 'action' => 'Open academy'],
+        };
+    }
+}

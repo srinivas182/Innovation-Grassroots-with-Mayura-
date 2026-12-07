@@ -30,6 +30,12 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'mobile' => '+2782'.fake()->unique()->numerify('#######'),
+            'mobile_verified_at' => now(),
+            'date_of_birth' => now()->subYears(25)->toDateString(),
+            'status' => 'active',
+            'preferred_channel' => 'whatsapp',
+            'terms_accepted_at' => now(),
         ];
     }
 
@@ -40,6 +46,21 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    /** A person whose mobile number is not yet verified. */
+    public function mobileUnverified(): static
+    {
+        return $this->state(fn (array $attributes) => ['mobile_verified_at' => null]);
+    }
+
+    /** An under-18 waiting for guardian consent. */
+    public function minor(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'date_of_birth' => now()->subYears(15)->toDateString(),
+            'status' => 'pending_guardian',
         ]);
     }
 }

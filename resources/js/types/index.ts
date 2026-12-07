@@ -2,6 +2,8 @@ import { LucideIcon } from 'lucide-react';
 
 export interface Auth {
     user: User;
+    roles: string[];
+    activeRole: string | null;
 }
 
 export interface BreadcrumbItem {
@@ -25,6 +27,7 @@ export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
+    flash?: { status?: string | null };
     [key: string]: unknown;
 }
 
@@ -34,6 +37,11 @@ export interface User {
     email: string;
     avatar?: string;
     email_verified_at: string | null;
+    mobile?: string | null;
+    mobile_verified_at?: string | null;
+    status?: 'active' | 'pending_guardian' | 'suspended';
+    active_role?: string | null;
+    low_data_mode?: boolean;
     created_at: string;
     updated_at: string;
     [key: string]: unknown; // This allows for additional properties...

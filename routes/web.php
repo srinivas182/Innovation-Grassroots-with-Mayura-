@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Identity\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -7,10 +8,8 @@ Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
 
-Route::middleware(['auth'])->group(function () {
-    Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
-    })->name('dashboard');
+Route::middleware(['auth', 'account.ready'])->group(function () {
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 });
 
 // Development-only page showing every shared UI component.
