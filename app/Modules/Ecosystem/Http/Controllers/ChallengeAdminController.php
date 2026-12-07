@@ -7,10 +7,12 @@ use App\Models\User;
 use App\Modules\Ecosystem\Models\Challenge;
 use App\Modules\Ecosystem\Models\ChallengeSubmission;
 use App\Modules\Ecosystem\Models\Organisation;
+use App\Modules\Ecosystem\Models\Pilot;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
+use App\Modules\Ventures\Models\Venture;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -160,11 +162,17 @@ class ChallengeAdminController extends Controller
 
         foreach ($challenge->submissions()->with(['user', 'team.members'])->get() as $s) {
             $people = $s->team !== null ? $s->team->members->push($s->user)->unique('id') : collect([$s->user]);
+            // ★ S5-D1: winners on the pilot pathway are invited straight into a pilot with the organisation.
+            $pilot = $s->status === 'winner' && $s->pathway === 'pilot' ? Pilot::firstOrCreate(['challenge_submission_id' => $s->id], [
+                'organisation_id' => $challenge->organisation_id, 'team_id' => $s->team_id, 'applied_by' => $s->user_id, 'status' => 'invited',
+                'venture_id' => $s->team_id === null ? null : Venture::where('team_id', $s->team_id)->value('id'),
+                'title' => 'Pilot: '.$challenge->title, 'proposal' => $s->summary,
+            ]) : null;
             foreach ($people as $person) {
                 if ($s->status === 'winner') {
                     [$url, $label] = match ($s->pathway) {
                         'mentoring' => ['/mentors'.($s->team ? '?team='.$s->team->slug : ''), 'Find a mentor'],
-                        'pilot' => ['/messages?to='.$adminId, 'Plan the pilot'],
+                        'pilot' => [$pilot !== null ? '/pilots/'.$pilot->id : '/messages?to='.$adminId, 'Accept the pilot'],
                         default => ['/ventures/create', 'Start your venture'],
                     };
                     app(Notifier::class)->send($person, Category::Applications, 'You won: '.$challenge->title.'!',

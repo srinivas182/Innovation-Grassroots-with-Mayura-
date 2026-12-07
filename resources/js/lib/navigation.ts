@@ -7,6 +7,7 @@ import {
     FileText,
     GraduationCap,
     HandCoins,
+    Handshake,
     Image,
     Landmark,
     LayoutGrid,
@@ -73,6 +74,12 @@ export const mainNavItems: NavItem[] = [
         title: 'Challenges',
         url: '/challenges',
         icon: Trophy,
+    },
+    {
+        title: 'Pilots',
+        url: '/pilots',
+        icon: Handshake,
+        roles: ['student', 'founder'],
     },
     {
         title: 'Funding',

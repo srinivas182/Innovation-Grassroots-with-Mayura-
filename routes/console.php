@@ -30,3 +30,6 @@ Schedule::command('reviews:late-alerts')->dailyAt('08:15')->timezone('Africa/Joh
 
 // Billing (S5-A): renewal invoices 7 days ahead, saved-card renewals, retries on days 1, 3 and 5, then expiry.
 Schedule::command('billing:renewals')->dailyAt('07:30')->timezone('Africa/Johannesburg')->withoutOverlapping();
+
+// S5-D2: supplier documents expiring in 30 and 7 days.
+Schedule::command('suppliers:expiry-reminders')->dailyAt('08:30')->timezone('Africa/Johannesburg')->withoutOverlapping();

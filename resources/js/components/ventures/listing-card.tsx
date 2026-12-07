@@ -28,6 +28,50 @@ export interface Listing {
     };
     dataRoom: { done: number; total: number };
     review: { grade: string | null; gradeLabel: string | null; thesis: string | null; date: string | null } | null;
+    pilots?: PilotResult[];
+    supplierReady?: boolean;
+}
+
+export interface PilotResult {
+    title: string;
+    organisation: string;
+    outcome: string | null;
+    outcomeLabel: string | null;
+    summary: string | null;
+    measures: { label: string; value: string }[];
+    rating: number | null;
+    comment: string | null;
+    completedOn: string | null;
+}
+
+/** A finished pilot as the organisation recorded it. */
+export function PilotResultCard({ pilot: p }: { pilot: PilotResult }) {
+    return (
+        <div className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+            <div className="flex flex-wrap items-baseline gap-2">
+                <p className="flex-1 font-semibold">
+                    {p.title} · {p.organisation}
+                </p>
+                <Badge variant={p.outcome === 'succeeded' ? 'success' : p.outcome === 'partly' ? 'warning' : 'neutral'}>{p.outcomeLabel}</Badge>
+            </div>
+            {p.summary && <p className="whitespace-pre-line">{p.summary}</p>}
+            {p.measures.length > 0 && (
+                <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {p.measures.map((m) => (
+                        <div key={m.label} className="bg-surface rounded-lg p-2">
+                            <dt className="text-muted-foreground text-xs">{m.label}</dt>
+                            <dd className="font-semibold">{m.value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            )}
+            {p.rating !== null && (
+                <p className="text-muted-foreground text-xs">
+                    {p.organisation} rated the venture {p.rating} out of 5{p.comment ? `: “${p.comment}”` : ''} · {p.completedOn}
+                </p>
+            )}
+        </div>
+    );
 }
 const zar = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
 
@@ -44,6 +88,7 @@ export function ListingCard({ listing: l }: { listing: Listing }) {
                     {l.province && <Badge variant="neutral">{pretty(l.province)}</Badge>}
                     {l.registered && <Badge variant="success">CIPC registered</Badge>}
                     {l.review?.grade && <Badge variant="success">Checked · risk grade {l.review.grade}</Badge>}
+                    {l.supplierReady && <Badge variant="success">Supplier ready</Badge>}
                 </div>
             </header>
             <div className="grid gap-4 md:grid-cols-3">
@@ -107,6 +152,14 @@ export function ListingCard({ listing: l }: { listing: Listing }) {
                     <p className="text-muted-foreground text-xs">
                         {l.review.gradeLabel} · checked {l.review.date}
                     </p>
+                </section>
+            )}
+            {l.pilots && l.pilots.length > 0 && (
+                <section className="space-y-2">
+                    <h2 className="font-semibold">Pilot results</h2>
+                    {l.pilots.map((p) => (
+                        <PilotResultCard key={`${p.title}-${p.completedOn}`} pilot={p} />
+                    ))}
                 </section>
             )}
             {l.sections.map((s) => (

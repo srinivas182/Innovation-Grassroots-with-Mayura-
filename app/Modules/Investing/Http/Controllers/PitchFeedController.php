@@ -133,7 +133,7 @@ TXT;
             'dataRoom' => [
                 'canOpen' => $member, 'locked' => $member ? null : InvestorAccess::lockedReason($user),
                 'ndaRequired' => $venture->nda_required, 'ndaAccepted' => $ndaDone,
-                'documents' => $member && $ndaDone ? $venture->documents()->count() : null,
+                'documents' => $member && $ndaDone ? $venture->documents()->whereNotNull('folder_id')->count() : null,
             ],
             'summary' => $summary === null ? null : ['id' => $summary->id, 'text' => $summary->output, 'at' => $summary->created_at?->format('j M Y H:i')],
         ]);
@@ -252,7 +252,7 @@ TXT;
             $text .= "\nDue diligence risk grade: ".($listing['review']['gradeLabel'] ?? 'not graded')."\nInvestment thesis: ".($listing['review']['thesis'] ?? 'none')."\n";
         }
         $text .= "\nData room index:\n";
-        $venture->documents()->with('folder:id,name')->orderBy('folder_id')->get()->each(function (Document $d) use (&$text): void {
+        $venture->documents()->whereNotNull('folder_id')->with('folder:id,name')->orderBy('folder_id')->get()->each(function (Document $d) use (&$text): void {
             $text .= '- '.($d->folder->name ?? 'Unfiled').': '.$d->original_name."\n";
         });
         $missing = collect(DataRoomChecklist::progress($venture)['items'])->reject(fn (array $i): bool => $i['done'])->pluck('label');
