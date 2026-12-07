@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Identity\Enums\AccountStatus;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\Profile;
+use App\Modules\Identity\Support\Consents;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,8 @@ class RegisterUser
             $user->assignRole($data['roles']);
 
             Profile::create(['user_id' => $user->id]);
+            Consents::set($user, 'terms', true);
+            Consents::set($user, 'privacy', true);
 
             app(RecordAuditEvent::class)->handle('user.registered', $user, [], [
                 'roles' => $data['roles'],

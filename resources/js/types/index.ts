@@ -4,6 +4,7 @@ export interface Auth {
     user: User;
     roles: string[];
     activeRole: string | null;
+    isStaff: boolean;
 }
 
 export interface BreadcrumbItem {
@@ -39,6 +40,7 @@ export interface User {
     email_verified_at: string | null;
     mobile?: string | null;
     mobile_verified_at?: string | null;
+    verified_at?: string | null;
     status?: 'active' | 'pending_guardian' | 'suspended';
     active_role?: string | null;
     low_data_mode?: boolean;

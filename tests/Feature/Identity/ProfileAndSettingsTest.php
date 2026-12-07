@@ -59,7 +59,7 @@ class ProfileAndSettingsTest extends TestCase
         $this->assertSame(['retail'], $profile->sectors);
 
         $this->actingAs($user)->get('/dashboard')
-            ->assertInertia(fn ($page) => $page->where('nextStep.href', '/learn')->where('profileProgress', 100));
+            ->assertInertia(fn ($page) => $page->where('nextStep.href', '/verify-identity')->where('profileProgress', 100));
     }
 
     public function test_role_step_validates_only_the_persons_fields(): void

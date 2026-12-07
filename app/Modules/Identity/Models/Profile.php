@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property list<string>|null $sectors
  * @property string|null $organisation_type
  * @property string|null $organisation_name
+ * @property array<string, string>|null $privacy
  * @property list<string>|null $completed_steps
  * @property Carbon|null $completed_at
  */
@@ -27,7 +28,7 @@ class Profile extends Model
 {
     protected $fillable = [
         'user_id', 'headline', 'bio', 'province', 'languages', 'interests', 'skills', 'expertise', 'sectors',
-        'organisation_type', 'organisation_name', 'completed_steps', 'completed_at',
+        'organisation_type', 'organisation_name', 'privacy', 'completed_steps', 'completed_at',
     ];
 
     protected function casts(): array
@@ -38,6 +39,7 @@ class Profile extends Model
             'skills' => 'array',
             'expertise' => 'array',
             'sectors' => 'array',
+            'privacy' => 'array',
             'completed_steps' => 'array',
             'completed_at' => 'datetime',
         ];

@@ -19,6 +19,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $email
  * @property string|null $mobile
  * @property Carbon|null $mobile_verified_at
+ * @property Carbon|null $verified_at
  * @property Carbon|null $date_of_birth
  * @property AccountStatus $status
  * @property string|null $active_role
@@ -42,6 +43,7 @@ class User extends Authenticatable
         'password',
         'mobile',
         'mobile_verified_at',
+        'verified_at',
         'date_of_birth',
         'status',
         'active_role',
@@ -73,6 +75,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'mobile_verified_at' => 'datetime',
+            'verified_at' => 'datetime',
             'date_of_birth' => 'date',
             'status' => AccountStatus::class,
             'two_step_enabled' => 'boolean',

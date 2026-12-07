@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { ProgressBar } from '@/components/ui/progress-bar';
+import { VerifiedBadge } from '@/components/verified-badge';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 
@@ -22,7 +23,12 @@ export default function Dashboard({ nextStep, profileProgress }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <PageHeader eyebrow="Welcome" title={`Sawubona, ${firstName}`} description="Here is the one thing to do next." />
+                <PageHeader
+                    eyebrow="Welcome"
+                    title={`Sawubona, ${firstName}`}
+                    description="Here is the one thing to do next."
+                    actions={auth.user.verified_at ? <VerifiedBadge /> : undefined}
+                />
 
                 <section aria-labelledby="next-step" className="bg-navy relative overflow-hidden rounded-2xl p-6 text-white md:p-8">
                     <div className="bg-emerald/30 absolute -top-16 -right-16 size-56 rounded-full blur-3xl" aria-hidden />
