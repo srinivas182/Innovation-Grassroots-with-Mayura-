@@ -14,6 +14,8 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int|null $user_id
  * @property string $purpose
+ * @property string|null $subject_type
+ * @property int|null $subject_id
  * @property string $system_prompt
  * @property string $input
  * @property string $output

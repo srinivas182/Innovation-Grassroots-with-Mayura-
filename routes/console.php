@@ -20,3 +20,7 @@ Schedule::command('mentorship:lapse-requests')->dailyAt('05:30')->timezone('Afri
 
 // Case queue (S4-A1): escalate cases past their target time and alert administrators.
 Schedule::command('cases:escalate-overdue')->hourly()->withoutOverlapping();
+
+// Team workspace (S4-B): WhatsApp reminders 24 hours and 1 hour before sessions; one nudge when a goal turns "at risk".
+Schedule::command('mentorship:session-reminders')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('goals:risk-nudges')->dailyAt('09:00')->timezone('Africa/Johannesburg')->withoutOverlapping();

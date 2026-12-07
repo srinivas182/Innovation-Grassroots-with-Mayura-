@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Platform\Integrations\Contracts;
+use App\Modules\Platform\Integrations\Drivers;
 use App\Modules\Platform\Integrations\Fakes;
 
 /*
@@ -37,8 +38,8 @@ return [
     ],
     'video' => [
         'contract' => Contracts\VideoMeetings::class,
-        'driver' => env('INTEGRATION_VIDEO_DRIVER', 'fake'),
-        'drivers' => ['fake' => Fakes\FakeVideoMeetings::class],
+        'driver' => env('INTEGRATION_VIDEO_DRIVER', 'jitsi'),
+        'drivers' => ['fake' => Fakes\FakeVideoMeetings::class, 'jitsi' => Drivers\JitsiMeetings::class],
     ],
     'ai' => [
         'contract' => Contracts\AiDriver::class,

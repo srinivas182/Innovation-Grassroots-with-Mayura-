@@ -4,6 +4,8 @@ namespace App\Modules\Mentorship;
 
 use App\Models\User;
 use App\Modules\Mentorship\Console\LapseMentorshipRequests;
+use App\Modules\Mentorship\Console\NudgeAtRiskGoals;
+use App\Modules\Mentorship\Console\SendSessionReminders;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Platform\Messaging\MessagingRules;
 use App\Support\Modules\ModuleServiceProvider;
@@ -34,7 +36,7 @@ class MentorshipServiceProvider extends ModuleServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([LapseMentorshipRequests::class]);
+            $this->commands([LapseMentorshipRequests::class, SendSessionReminders::class, NudgeAtRiskGoals::class]);
         }
     }
 }

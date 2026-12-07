@@ -42,6 +42,9 @@ interface Props {
     goals: TeamGoal[];
     metrics: string[];
     canEditGoals: boolean;
+    templates: [string, string, number][];
+    maxGoals: number;
+    hasWorkspace: boolean;
 }
 
 const STATUS: Record<string, ['success' | 'warning' | 'danger' | 'info' | 'neutral', string]> = {
@@ -73,7 +76,21 @@ function Answer({ id }: { id: number }) {
     );
 }
 
-export default function TeamPage({ team, members, mentor, requests, openCount, maxOpen, options, goals, metrics, canEditGoals }: Props) {
+export default function TeamPage({
+    team,
+    members,
+    mentor,
+    requests,
+    openCount,
+    maxOpen,
+    options,
+    goals,
+    metrics,
+    canEditGoals,
+    templates,
+    maxGoals,
+    hasWorkspace,
+}: Props) {
     const { auth, errors, flash } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [editing, setEditing] = useState(false);
     const form = useForm<TeamForm>({
@@ -102,13 +119,23 @@ export default function TeamPage({ team, members, mentor, requests, openCount, m
                     title={team.name}
                     description={team.description ?? undefined}
                     actions={
-                        team.isLead && (
-                            <Button variant="outline" onClick={() => setEditing(!editing)}>
-                                {editing ? 'Close' : 'Edit team'}
-                            </Button>
-                        )
+                        <div className="flex flex-wrap gap-2">
+                            {hasWorkspace && (
+                                <Button asChild>
+                                    <Link href={`/teams/${team.slug}/workspace`}>Open workspace</Link>
+                                </Button>
+                            )}
+                            {team.isLead && (
+                                <Button variant="outline" onClick={() => setEditing(!editing)}>
+                                    {editing ? 'Close' : 'Edit team'}
+                                </Button>
+                            )}
+                        </div>
                     }
                 />
+                {flash?.status === 'workspace-needs-mentor' && (
+                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">The workspace opens once a mentor accepts your team.</p>
+                )}
                 {flash?.status === 'applied' && (
                     <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Application sent. Mentors reply within 7 days.</p>
                 )}
@@ -150,7 +177,7 @@ export default function TeamPage({ team, members, mentor, requests, openCount, m
                         </div>
                     )}
                 </section>
-                <TeamGoals teamSlug={team.slug} goals={goals} metrics={metrics} canEdit={canEditGoals} />
+                <TeamGoals teamSlug={team.slug} goals={goals} metrics={metrics} canEdit={canEditGoals} templates={templates} maxGoals={maxGoals} />
                 {requests.length > 0 && (
                     <section className="space-y-2">
                         <h2 className="font-semibold">Applications</h2>
