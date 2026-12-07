@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Modules\Ecosystem\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Ecosystem\Support\Faqs;
+use App\Modules\Ecosystem\Support\ImpactMetrics;
+use App\Modules\Ecosystem\Support\Seo;
+use App\Modules\Identity\Enums\Province;
+use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Public website (SH-01), impact dashboard (SH-10), robots.txt and sitemap. */
+class PublicSiteController extends Controller
+{
+    public function landing(ImpactMetrics $metrics): Response
+    {
+        $faqs = Faqs::landing();
+
+        return Inertia::render('public/landing', [
+            'impact' => $metrics->totals(),
+            'faqs' => $faqs,
+        ])->withViewData(['meta' => Seo::page(
+            Seo::SITE_NAME,
+            'From idea to investment, guided by mentors who have done it. Free South African courses, vetted mentors and mentor-approved pitches to investors.',
+            [Seo::organization(), Seo::website(), Seo::faqPage($faqs)],
+        )]);
+    }
+
+    public function impact(Request $request, ImpactMetrics $metrics): Response
+    {
+        $filters = $request->validate([
+            'province' => ['nullable', Rule::enum(Province::class)],
+            'sector' => ['nullable', Rule::in(ProfileWizardController::SECTORS)],
+        ]);
+
+        return Inertia::render('public/impact', [
+            'impact' => $metrics->totals($filters),
+            'filters' => ['province' => $filters['province'] ?? '', 'sector' => $filters['sector'] ?? ''],
+            'provinces' => Province::options(),
+            'sectors' => ProfileWizardController::SECTORS,
+            'updatedEvery' => ImpactMetrics::CACHE_SECONDS / 60,
+        ])->withViewData(['meta' => Seo::page(
+            'Impact dashboard',
+            'Live, verified totals from Grassroots Enterprise: mentors, teams, learners, projects funded and investment raised in South Africa.',
+            [Seo::organization()],
+        )]);
+    }
+
+    public function robots(): HttpResponse
+    {
+        $lines = app()->environment('production')
+            ? ['User-agent: *', 'Disallow: /dashboard', 'Disallow: /settings', 'Disallow: /learn', 'Disallow: /ventures', 'Disallow: /documents', 'Allow: /', '', 'Sitemap: '.url('/sitemap.xml')]
+            : ['User-agent: *', 'Disallow: /'];
+
+        return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
+
+    public function sitemap(): HttpResponse
+    {
+        $urls = [url('/'), route('ecosystem.impact'), route('register'), route('login')];
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+        foreach ($urls as $u) {
+            $xml .= '  <url><loc>'.e($u).'</loc></url>'."\n";
+        }
+        $xml .= '</urlset>'."\n";
+
+        return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+}

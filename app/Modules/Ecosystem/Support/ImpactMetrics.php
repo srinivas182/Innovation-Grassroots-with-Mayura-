@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Modules\Ecosystem\Support;
+
+use App\Models\User;
+use App\Modules\Identity\Enums\Role;
+use App\Modules\Learning\Models\Certificate;
+use App\Modules\Learning\Models\Enrollment;
+use App\Modules\Ventures\Enums\VentureStatus;
+use App\Modules\Ventures\Models\Venture;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * Public impact figures: totals only, never names or personal data. Cached for
+ * 10 minutes. Figures whose source arrives in a later sprint are reported as 0
+ * rather than estimated, so the public page is always honest.
+ */
+class ImpactMetrics
+{
+    public const CACHE_SECONDS = 600;
+
+    /**
+     * @param  array{province?: string|null, sector?: string|null}  $filters
+     * @return array<string, int>
+     */
+    public function totals(array $filters = []): array
+    {
+        $province = $filters['province'] ?? null;
+        $sector = $filters['sector'] ?? null;
+        $key = 'impact:v1:'.($province ?? 'all').':'.($sector ?? 'all');
+
+        return Cache::remember($key, self::CACHE_SECONDS, fn (): array => [
+            // People
+            'learners' => Enrollment::distinct()->count('user_id'),
+            'certificates' => Certificate::count(),
+            // Vetting arrives with S2-A1 and S3-B2; until then no mentor counts as vetted.
+            'vettedMentors' => 0,
+            // Mentor-team relationships arrive with S3-B2.
+            'teamsGuided' => 0,
+            // Venture-based figures follow the province and sector filters.
+            'venturesRegistered' => $this->ventures($province, $sector)->where('status', '!=', VentureStatus::Draft->value)->count(),
+            // Funding, jobs and exits are reported from S4 onwards (raises and progress updates).
+            'projectsFunded' => 0,
+            'investmentRaised' => 0,
+            'jobsCreated' => 0,
+            'exits' => 0,
+            'mentorsJoined' => User::role(Role::Mentor->value)->count(),
+        ]);
+    }
+
+    /** @return Builder<Venture> */
+    private function ventures(?string $province, ?string $sector): Builder
+    {
+        return Venture::query()
+            ->when($province, fn (Builder $q, string $p) => $q->where('province', $p))
+            ->when($sector, fn (Builder $q, string $s) => $q->where('sector', $s));
+    }
+}
