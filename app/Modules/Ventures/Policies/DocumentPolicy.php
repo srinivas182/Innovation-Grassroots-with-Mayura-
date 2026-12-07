@@ -10,6 +10,8 @@ use App\Modules\Mentorship\Models\JobApplication;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Support\Workspace;
 use App\Modules\Platform\Billing\Models\Invoice;
+use App\Modules\Platform\Legal\Http\LegalDocumentController;
+use App\Modules\Platform\Legal\Models\LegalDocument;
 use App\Modules\Platform\Models\Message;
 use App\Modules\Ventures\Models\Document;
 use App\Modules\Ventures\Models\Venture;
@@ -35,6 +37,10 @@ class DocumentPolicy
 
         if ($owner instanceof Invoice) {
             return $owner->user_id === $user->id || $user->can('admin');
+        }
+
+        if ($owner instanceof LegalDocument) {
+            return LegalDocumentController::canView($user, $owner);
         }
 
         if ($owner instanceof JobApplication) {

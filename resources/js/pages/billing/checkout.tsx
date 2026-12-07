@@ -17,6 +17,7 @@ import { type PlanRow } from './index';
 interface Props {
     plan: PlanRow;
     organisation: { slug: string; name: string } | null;
+    venture?: { slug: string; name: string } | null;
     amounts: { subtotal: number; vat: number; total: number; discount: number; price: number };
     vat: { registered: boolean; rate: number };
     coupon: string | null;
@@ -24,17 +25,22 @@ interface Props {
     methods: { key: string; label: string; saveCard: boolean; test: boolean }[];
 }
 
-export default function Checkout({ plan, organisation, amounts, vat, coupon, couponError, methods }: Props) {
+export default function Checkout({ plan, organisation, venture, amounts, vat, coupon, couponError, methods }: Props) {
     const [code, setCode] = useState(coupon ?? '');
-    const form = useForm<{ method: string; coupon: string; save_card: boolean; organisation: string }>({
+    const form = useForm<{ method: string; coupon: string; save_card: boolean; organisation: string; venture: string }>({
         method: methods[0]?.key ?? '',
         coupon: coupon ?? '',
         save_card: true,
         organisation: organisation?.slug ?? '',
+        venture: venture?.slug ?? '',
     });
     const chosen = methods.find((m) => m.key === form.data.method);
     const apply = () =>
-        router.get(`/billing/checkout/${plan.key}`, { coupon: code || undefined, organisation: organisation?.slug }, { preserveScroll: true });
+        router.get(
+            `/billing/checkout/${plan.key}`,
+            { coupon: code || undefined, organisation: organisation?.slug, venture: venture?.slug },
+            { preserveScroll: true },
+        );
 
     return (
         <AppLayout
@@ -45,7 +51,11 @@ export default function Checkout({ plan, organisation, amounts, vat, coupon, cou
         >
             <Head title={`Checkout · ${plan.name}`} />
             <div className="mx-auto w-full max-w-xl space-y-6 p-4 md:p-6">
-                <PageHeader eyebrow="Checkout" title={plan.name} description={organisation ? `For ${organisation.name}` : undefined} />
+                <PageHeader
+                    eyebrow="Checkout"
+                    title={plan.name}
+                    description={organisation ? `For ${organisation.name}` : venture ? `For ${venture.name}` : undefined}
+                />
                 <section className="bg-card space-y-2 rounded-xl border p-4 text-sm">
                     <div className="flex justify-between">
                         <span>

@@ -17,6 +17,7 @@ use App\Modules\Platform\Billing\Models\Subscription;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\Documents\DocumentStorage;
+use App\Modules\Ventures\Models\Venture;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -64,9 +65,12 @@ class BillingController extends Controller
         }
         $discount = $coupon?->discountOn($plan->price_cents) ?? 0;
 
+        $venture = $this->ventureFor($request, $user, $plan);
+
         return Inertia::render('billing/checkout', [
             'plan' => $this->planRow($plan),
             'organisation' => $organisation?->only(['slug', 'name']),
+            'venture' => $venture?->only(['slug', 'name']),
             'amounts' => BillingSettings::split($plan->price_cents - $discount) + ['discount' => $discount, 'price' => $plan->price_cents],
             'vat' => ['registered' => (bool) BillingSettings::all()['vat_registered'], 'rate' => BillingSettings::vatRate()],
             'coupon' => $coupon?->code, 'couponError' => $couponError,
@@ -91,7 +95,7 @@ class BillingController extends Controller
             $coupon = null;
         }
 
-        $invoice = $billing->start($user, $plan, $organisation, $coupon);
+        $invoice = $billing->start($user, $plan, $organisation, $coupon, $this->ventureFor($request, $user, $plan)?->id);
         if ($invoice->total_cents === 0) {
             $billing->paid($invoice, 'coupon');
 
@@ -192,6 +196,18 @@ class BillingController extends Controller
         abort_if($organisation === null || ! $organisation->isAdmin($user), 403, 'Choose an organisation you manage.');
 
         return $organisation;
+    }
+
+    /** The listing package is bought for one venture, by one of its founders (S6-C2). */
+    private function ventureFor(Request $request, User $user, Plan $plan): ?Venture
+    {
+        if ($plan->audience !== 'venture_listing') {
+            return null;
+        }
+        $venture = Venture::where('slug', (string) $request->input('venture'))->first();
+        abort_if($venture === null || ! $venture->isFounder($user), 403, 'Choose a venture you founded.');
+
+        return $venture;
     }
 
     /** @return Collection<int, Plan> */

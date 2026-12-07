@@ -13,10 +13,11 @@ interface Props {
     linked: boolean;
     dataRoom: { canOpen: boolean; locked: string | null; ndaRequired: boolean; ndaAccepted: boolean; documents: number | null };
     summary: { id: number; text: string; at: string | null } | null;
+    workspace: string;
 }
 
 /** S5-C1 Pitch detail for investors, with the data room and the AI summary (S5-C2). */
-export default function Pitch({ slug, listing, watching, conflicts, dataRoom, summary }: Props) {
+export default function Pitch({ slug, listing, watching, conflicts, dataRoom, summary, workspace }: Props) {
     return (
         <AppLayout
             breadcrumbs={[
@@ -43,6 +44,9 @@ export default function Pitch({ slug, listing, watching, conflicts, dataRoom, su
                     <ListingCard listing={listing} />
                 </div>
                 <aside className="space-y-4">
+                    <Button asChild className="w-full">
+                        <Link href={workspace}>Questions, meetings and decision</Link>
+                    </Button>
                     <Button
                         className="w-full"
                         variant={watching ? 'secondary' : 'outline'}

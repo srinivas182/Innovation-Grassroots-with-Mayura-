@@ -39,6 +39,8 @@ use Illuminate\Support\Carbon;
  * @property VentureStatus $status
  * @property Carbon|null $submitted_at
  * @property Carbon|null $listed_at
+ * @property Carbon|null $listing_fee_paid_at
+ * @property Carbon|null $listing_fee_waived_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -51,7 +53,7 @@ class Venture extends Model
 
     protected $fillable = [
         'team_id', 'created_by', 'kind', 'name', 'slug', 'tagline', 'description', 'legal_name', 'cipc_number',
-        'founded_on', 'website', 'nda_required', 'nda_text', 'stage', 'sector', 'province', 'status', 'submitted_at', 'listed_at',
+        'founded_on', 'website', 'nda_required', 'nda_text', 'stage', 'sector', 'province', 'status', 'submitted_at', 'listed_at', 'listing_fee_paid_at', 'listing_fee_waived_at',
     ];
 
     protected function casts(): array
@@ -63,7 +65,7 @@ class Venture extends Model
             'founded_on' => 'date',
             'nda_required' => 'boolean',
             'submitted_at' => 'datetime',
-            'listed_at' => 'datetime',
+            'listed_at' => 'datetime', 'listing_fee_paid_at' => 'datetime', 'listing_fee_waived_at' => 'datetime',
         ];
     }
 

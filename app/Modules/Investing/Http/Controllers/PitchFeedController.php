@@ -69,6 +69,9 @@ TXT;
             'matches' => $matches,
             'watchlist' => $cards->filter(fn (array $c): bool => $c['watching'])->values(),
             'newest' => $cards->take(4)->values(),
+            // S6-C2: verified rounds the investor took part in, and their privacy choices.
+            'portfolio' => InvestorPortfolioController::holdings($user),
+            'portfolioSettings' => ['public' => $profile->portfolio_public, 'amounts' => $profile->portfolio_amounts, 'url' => '/investors/'.$user->id],
             'recentRooms' => NdaAcceptance::with('venture:id,slug,name')->where('user_id', $user->id)->latest('accepted_at')->limit(5)->get()
                 ->map(fn (NdaAcceptance $n): array => ['slug' => $n->venture->slug, 'name' => $n->venture->name, 'acceptedOn' => $n->accepted_at->toFormattedDateString()])
                 ->unique('slug')->values(),
@@ -135,6 +138,7 @@ TXT;
                 'ndaRequired' => $venture->nda_required, 'ndaAccepted' => $ndaDone,
                 'documents' => $member && $ndaDone ? $venture->documents()->whereNotNull('folder_id')->count() : null,
             ],
+            'workspace' => '/investor/pitches/'.$venture->slug.'/workspace',
             'summary' => $summary === null ? null : ['id' => $summary->id, 'text' => $summary->output, 'at' => $summary->created_at?->format('j M Y H:i')],
         ]);
     }

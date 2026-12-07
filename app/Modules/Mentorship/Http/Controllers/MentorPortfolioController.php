@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Ecosystem\Support\Seo;
 use App\Modules\Identity\Enums\Province;
+use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Mentorship\Models\Meeting;
 use App\Modules\Mentorship\Models\MentorOutcome;
 use App\Modules\Mentorship\Models\MentorProfile;
@@ -48,9 +49,9 @@ class MentorPortfolioController extends Controller
                 'pitchesApproved' => Pitch::where('mentor_approved_by', $mentor->user_id)->count(),
                 'venturesListed' => Venture::whereIn('team_id', $teamIds)->where('status', VentureStatus::Live)->count(),
                 'challengeWins' => DB::table('challenge_submissions')->whereIn('team_id', $teamIds)->where('status', 'winner')->count(),
-                // Funding and investment are counted once raises are recorded (Sprint 6).
-                'funded' => 0,
-                'investmentRaised' => 0,
+                // S6-C2: verified round closes of ventures from the mentor's teams.
+                'funded' => FundingRound::verified()->whereIn('venture_id', Venture::whereIn('team_id', $teamIds)->select('id'))->distinct()->count('venture_id'),
+                'investmentRaised' => (int) FundingRound::verified()->whereIn('venture_id', Venture::whereIn('team_id', $teamIds)->select('id'))->sum('total_raised'),
             ],
             'reported' => MentorOutcome::where('mentor_id', $mentor->user_id)->orderByDesc('year')->latest('id')->get()
                 ->map(fn (MentorOutcome $o): array => $o->only(['id', 'title', 'description', 'year', 'link'])),

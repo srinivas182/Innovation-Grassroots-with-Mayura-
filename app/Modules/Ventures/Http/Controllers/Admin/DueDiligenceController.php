@@ -15,6 +15,7 @@ use App\Modules\Ventures\Models\ReviewItem;
 use App\Modules\Ventures\Models\ReviewMessage;
 use App\Modules\Ventures\Models\VentureReview;
 use App\Modules\Ventures\Support\ConflictCheck;
+use App\Modules\Ventures\Support\ListingFee;
 use App\Modules\Ventures\Support\ListingView;
 use App\Modules\Ventures\Support\ReviewNotifications;
 use Carbon\CarbonInterface;
@@ -177,21 +178,25 @@ class DueDiligenceController extends Controller
         }
 
         $status = ['approve' => 'approved', 'return' => 'returned', 'reject' => 'rejected'][$data['decision']];
-        DB::transaction(function () use ($review, $venture, $staff, $status, $data): void {
+        // S6-C2: a venture that owes the listing package waits for it before going live.
+        $feeDue = $status === 'approved' && ListingFee::required($venture);
+        DB::transaction(function () use ($review, $venture, $staff, $status, $data, $feeDue): void {
             $review->update(['status' => $status, 'decided_by' => $staff->id, 'decided_at' => now(), 'decision_note' => $data['note'] ?? null, 'assigned_to' => $review->assigned_to ?? $staff->id]);
             $pitch = Pitch::firstOrCreate(['venture_id' => $venture->id]);
             [$ventureStatus, $pitchStatus] = match ($status) {
-                'approved' => [VentureStatus::Live, 'listed'],
+                'approved' => $feeDue ? [VentureStatus::InReview, 'awaiting_fee'] : [VentureStatus::Live, 'listed'],
                 'returned' => [VentureStatus::Draft, 'returned'],
                 default => [VentureStatus::Closed, 'rejected'],
             };
-            $venture->update(['status' => $ventureStatus, 'listed_at' => $status === 'approved' ? now() : $venture->listed_at]);
+            $venture->update(['status' => $ventureStatus, 'listed_at' => $ventureStatus === VentureStatus::Live ? now() : $venture->listed_at]);
             // A returned pitch needs the mentor's approval again after the fixes.
             $pitch->update(['status' => $pitchStatus] + ($status === 'returned' ? ['mentor_approved_at' => null, 'mentor_approved_by' => null] : []));
         });
         app(RecordAuditEvent::class)->handle('review.'.$status, $review, [], ['venture' => $venture->id, 'grade' => $review->risk_grade]);
 
-        if ($status === 'approved') {
+        if ($status === 'approved' && $feeDue) {
+            ReviewNotifications::notify($venture, $venture->name.' passed due diligence', 'Pay the listing package to go live for investors.', $venture->name.' passed due diligence');
+        } elseif ($status === 'approved') {
             ReviewNotifications::notify($venture, $venture->name.' is approved and listed', 'Investors can now see your pitch.', $venture->name.' passed due diligence');
         } elseif ($status === 'returned') {
             ReviewNotifications::notify($venture, 'Your pitch needs changes', (string) $data['note'], $venture->name.' was returned with feedback: please help the team', urgent: true);
