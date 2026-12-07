@@ -132,6 +132,9 @@ export default function OrganisationDashboard({ organisation: o, licence, stats,
                                     <ExternalLink className="size-4" /> Public page
                                 </a>
                             </Button>
+                            <Button asChild variant="outline">
+                                <Link href={`/organisations/${o.slug}/challenges`}>Challenges</Link>
+                            </Button>
                             <Button variant="outline" onClick={() => setEditing(!editing)}>
                                 {editing ? 'Close' : 'Edit details'}
                             </Button>

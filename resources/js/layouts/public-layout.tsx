@@ -8,6 +8,7 @@ const NAV = [
     { label: 'Students', href: '/#roles' },
     { label: 'Mentors', href: '/#roles' },
     { label: 'Investors', href: '/#investors' },
+    { label: 'Challenges', href: '/challenges' },
     { label: 'Impact', href: '/impact' },
 ];
 
@@ -83,6 +84,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                         title="Platform"
                         links={[
                             ['How it works', '/#how-it-works'],
+                            ['Challenges', '/challenges'],
                             ['Impact', '/impact'],
                             ['Questions', '/#faq'],
                         ]}
