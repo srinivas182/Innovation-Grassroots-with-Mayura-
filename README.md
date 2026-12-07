@@ -33,4 +33,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the sub-sprint workflow.
 - **Sprint 0 (foundation) complete:** skeleton and CI, seven domain modules, roles, feature flags, audit log, design system, integration adapters. Spec: [docs/specs/S00-foundation.md](docs/specs/S00-foundation.md). Integrations: [docs/integrations.md](docs/integrations.md).
 - **Sprint 1 (first screens) complete:** sign-up with WhatsApp/SMS codes and two-step login, profile wizard and account settings; Learning Academy with South African Foundation track, quizzes, low-data mode and verifiable certificates; venture registration with private document storage; public website with SEO/answer-engine metadata and the public impact dashboard. Spec: [docs/specs/S01-first-screens.md](docs/specs/S01-first-screens.md).
 
-Seeded demo content: `php artisan db:seed` adds roles and the Foundation and Bookkeeping courses (draft lesson text, marked for client content).
+- **Sprint 2 (trust and supply) complete:** identity checks with a staff review queue and Verified badge; POPIA consents, per-field privacy, code of conduct and the guardian consent flow for under-18s; mentor application, vetting, onboarding course, profiles and directory; pitch builder with deal terms, readiness score and fees; data room manager with checklist, NDA and view tracking; Funding Hub with eligibility filters, tracker and 7-day WhatsApp deadline alerts; pages, media library, legal pages and admin-editable prices. Spec: [docs/specs/S02-trust-and-supply.md](docs/specs/S02-trust-and-supply.md).
+
+Scheduled jobs: run `php artisan schedule:work` locally (or a cron calling `schedule:run` every minute in production) for the daily Funding Hub deadline alerts.
+
+Seeded demo content: `php artisan db:seed` adds roles, the Foundation, Bookkeeping and Mentor onboarding courses (recommended text, editable in the course builder), default legal pages (have them reviewed before launch) and the starting Funding Hub programmes.

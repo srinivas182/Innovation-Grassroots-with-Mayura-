@@ -22,6 +22,7 @@ import PublicLayout from '@/layouts/public-layout';
 interface Props {
     impact: Impact;
     faqs: { question: string; answer: string }[];
+    pricing: { investor_monthly: number; investor_yearly: number; organisation_yearly: number; note: string | null };
 }
 
 const STEPS = [
@@ -120,7 +121,8 @@ function WorkspacePreview() {
     );
 }
 
-export default function Landing({ impact, faqs }: Props) {
+export default function Landing({ impact, faqs, pricing }: Props) {
+    const zar = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
     const stats = [
         { value: formatCount(impact.learners), label: 'Learners' },
         { value: formatCount(impact.vettedMentors), label: 'Vetted mentors' },
@@ -326,20 +328,23 @@ export default function Landing({ impact, faqs }: Props) {
                         {
                             name: 'Students & mentors',
                             price: 'Free',
+                            per: '',
                             note: 'Learning, mentoring, workspace and goals.',
                             cta: 'Join free',
                             featured: true,
                         },
                         {
                             name: 'Investors',
-                            price: 'Membership',
-                            note: 'Data rooms, due-diligence reports, early access.',
-                            cta: 'Register interest',
+                            price: zar(pricing.investor_monthly),
+                            per: '/month',
+                            note: `Data rooms, due-diligence reports, early access. Or ${zar(pricing.investor_yearly)} a year.`,
+                            cta: 'Become a member',
                             featured: false,
                         },
                         {
                             name: 'Organisations',
-                            price: 'Annual plan',
+                            price: zar(pricing.organisation_yearly),
+                            per: '/year',
                             note: 'Cohorts, challenges, pilots and impact reports.',
                             cta: 'Talk to us',
                             featured: false,
@@ -347,7 +352,16 @@ export default function Landing({ impact, faqs }: Props) {
                     ].map((p) => (
                         <div key={p.name} className={p.featured ? 'bg-navy rounded-2xl p-6 text-white' : 'bg-card rounded-2xl border p-6'}>
                             <h3 className="font-semibold">{p.name}</h3>
-                            <p className="font-display mt-2 text-3xl font-semibold">{p.price}</p>
+                            <p className="font-display mt-2 text-3xl font-semibold">
+                                {p.price}
+                                {p.per && (
+                                    <span
+                                        className={p.featured ? 'text-base font-normal text-white/70' : 'text-muted-foreground text-base font-normal'}
+                                    >
+                                        {p.per}
+                                    </span>
+                                )}
+                            </p>
                             <p className={p.featured ? 'mt-2 text-sm text-white/75' : 'text-muted-foreground mt-2 text-sm'}>{p.note}</p>
                             <Link
                                 href="/register"
@@ -362,7 +376,7 @@ export default function Landing({ impact, faqs }: Props) {
                         </div>
                     ))}
                 </div>
-                <p className="text-muted-foreground mt-4 text-xs">Investor and organisation prices are announced at launch.</p>
+                {pricing.note && <p className="text-muted-foreground mt-4 text-xs">{pricing.note}</p>}
             </section>
 
             {/* FAQ */}

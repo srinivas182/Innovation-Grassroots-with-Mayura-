@@ -3,9 +3,11 @@
 namespace App\Modules\Ecosystem\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Ecosystem\Models\Page;
 use App\Modules\Ecosystem\Support\Faqs;
 use App\Modules\Ecosystem\Support\ImpactMetrics;
 use App\Modules\Ecosystem\Support\Seo;
+use App\Modules\Ecosystem\Support\SiteSettings;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
 use Illuminate\Http\Request;
@@ -24,6 +26,7 @@ class PublicSiteController extends Controller
         return Inertia::render('public/landing', [
             'impact' => $metrics->totals(),
             'faqs' => $faqs,
+            'pricing' => SiteSettings::get('pricing'),
         ])->withViewData(['meta' => Seo::page(
             Seo::SITE_NAME,
             'From idea to investment, guided by mentors who have done it. Free South African courses, vetted mentors and mentor-approved pitches to investors.',
@@ -54,7 +57,7 @@ class PublicSiteController extends Controller
     public function robots(): HttpResponse
     {
         $lines = app()->environment('production')
-            ? ['User-agent: *', 'Disallow: /dashboard', 'Disallow: /settings', 'Disallow: /learn', 'Disallow: /ventures', 'Disallow: /documents', 'Allow: /', '', 'Sitemap: '.url('/sitemap.xml')]
+            ? ['User-agent: *', 'Disallow: /dashboard', 'Disallow: /settings', 'Disallow: /learn', 'Disallow: /ventures', 'Disallow: /documents', 'Disallow: /admin', 'Disallow: /guardian', 'Disallow: /funding', 'Allow: /', '', 'Sitemap: '.url('/sitemap.xml')]
             : ['User-agent: *', 'Disallow: /'];
 
         return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
@@ -63,6 +66,9 @@ class PublicSiteController extends Controller
     public function sitemap(): HttpResponse
     {
         $urls = [url('/'), route('ecosystem.impact'), route('register'), route('login')];
+        foreach (Page::whereNotNull('published_at')->orderBy('slug')->get() as $page) {
+            $urls[] = $page->publicUrl();
+        }
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
         foreach ($urls as $u) {
             $xml .= '  <url><loc>'.e($u).'</loc></url>'."\n";
