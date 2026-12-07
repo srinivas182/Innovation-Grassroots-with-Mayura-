@@ -263,10 +263,10 @@ class CohortController extends Controller
                 fputcsv($out, [
                     $organisation->name, $cohort->programme->name, $cohort->name, $p->name, $p->email, $p->mobile,
                     $age === null ? '' : ($age < 18 ? 'Under 18' : ($age <= 35 ? '18-35 (youth)' : 'Over 35')),
-                    $p->user?->profile?->province ?? '', $p->status,
+                    $p->user->profile->province ?? '', $p->status,
                     $p->user !== null && LearningRecord::hasFoundationCertificate($p->user) ? 'Yes' : 'No',
-                    $team?->name ?? '', $team !== null ? ($mentors->get($team->id)?->mentor->name ?? '') : '',
-                    $venture?->name ?? '', $venture?->stage->value ?? '', $venture?->cipc_number !== null ? 'Yes' : 'No',
+                    $team->name ?? '', $team !== null ? ($mentors->get($team->id)->mentor->name ?? '') : '',
+                    $venture->name ?? '', $venture->stage->value ?? '', $venture?->cipc_number !== null ? 'Yes' : 'No',
                     $goal('customers'), $goal('revenue'), $goal('jobs'),
                 ]);
             }
