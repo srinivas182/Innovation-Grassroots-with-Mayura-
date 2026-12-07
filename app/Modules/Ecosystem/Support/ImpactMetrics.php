@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Enrollment;
+use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Ventures\Enums\VentureStatus;
 use App\Modules\Ventures\Models\Venture;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,8 +35,8 @@ class ImpactMetrics
             // People
             'learners' => Enrollment::distinct()->count('user_id'),
             'certificates' => Certificate::count(),
-            // Vetting arrives with S2-A1 and S3-B2; until then no mentor counts as vetted.
-            'vettedMentors' => 0,
+            // Mentors listed in the directory: every vetting step passed and onboarding finished.
+            'vettedMentors' => MentorVetting::listed()->count(),
             // Mentor-team relationships arrive with S3-B2.
             'teamsGuided' => 0,
             // Venture-based figures follow the province and sector filters.

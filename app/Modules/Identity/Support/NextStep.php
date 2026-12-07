@@ -32,7 +32,7 @@ final class NextStep
         return match ($user->active_role) {
             Role::Student->value => ['title' => 'Start the Foundation track', 'description' => 'Finish it to earn the certificate you need to apply to a mentor.', 'href' => '/learn', 'action' => 'Go to Learning Academy'],
             Role::Founder->value => ['title' => 'Register your venture', 'description' => 'Add your company, directors and documents in three steps.', 'href' => '/ventures/create', 'action' => 'Register venture'],
-            Role::Mentor->value => ['title' => 'Get vetted as a mentor', 'description' => 'Identity checks and your mentor application open next sprint.', 'href' => '/learn', 'action' => 'Browse the academy'],
+            Role::Mentor->value => ['title' => 'Apply to become a vetted mentor', 'description' => 'Tell us about your experience and add two references. Your vetting progress shows step by step.', 'href' => '/mentor/apply', 'action' => 'Apply or see progress'],
             Role::Investor->value => ['title' => 'Set your investment preferences', 'description' => 'Your verified investor profile opens soon. Meanwhile, explore the impact numbers.', 'href' => '/impact', 'action' => 'See impact'],
             default => ['title' => 'Explore the Learning Academy', 'description' => 'Short South African courses on starting and growing a business.', 'href' => '/learn', 'action' => 'Open academy'],
         };
