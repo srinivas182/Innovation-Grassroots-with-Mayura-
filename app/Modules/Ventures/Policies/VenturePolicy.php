@@ -4,6 +4,7 @@ namespace App\Modules\Ventures\Policies;
 
 use App\Models\User;
 use App\Modules\Identity\Enums\Role;
+use App\Modules\Investing\Support\InvestorAccess;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Ventures\Enums\VentureKind;
 use App\Modules\Ventures\Models\Venture;
@@ -20,10 +21,17 @@ class VenturePolicy
         };
     }
 
-    /** Until investor access opens (S3), only founders and staff can see a venture's private pages. */
+    /** Founders and staff; verified member investors for ventures with a ready pitch. */
     public function view(User $user, Venture $venture): bool
     {
-        return $venture->isFounder($user) || $user->hasAnyRole([Role::Moderator->value, Role::Admin->value]);
+        if ($venture->isFounder($user) || $user->hasAnyRole([Role::Moderator->value, Role::Admin->value])) {
+            return true;
+        }
+
+        // Investors: data rooms stay locked until verification passes (and the pitch is ready).
+        return $user->hasRole(Role::Investor->value)
+            && InvestorAccess::canOpenDataRooms($user)
+            && $venture->pitch()->where('status', 'ready')->exists();
     }
 
     public function update(User $user, Venture $venture): bool

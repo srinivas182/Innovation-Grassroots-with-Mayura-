@@ -12,6 +12,7 @@ import {
     Rocket,
     Settings2,
     ShieldCheck,
+    TrendingUp,
     UserCheck,
     Users,
     UsersRound,
@@ -40,6 +41,12 @@ export const mainNavItems: NavItem[] = [
         url: '/mentor/dashboard',
         icon: Compass,
         roles: ['mentor'],
+    },
+    {
+        title: 'Investing',
+        url: '/investor/onboarding',
+        icon: TrendingUp,
+        roles: ['investor'],
     },
     {
         title: 'Ventures',
