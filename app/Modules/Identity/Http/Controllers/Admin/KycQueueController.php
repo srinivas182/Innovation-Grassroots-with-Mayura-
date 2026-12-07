@@ -10,6 +10,7 @@ use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Document;
+use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -35,7 +36,7 @@ class KycQueueController extends Controller
                 'status' => $v->status->value, 'statusLabel' => $v->status->label(),
                 'providerStatus' => $v->provider_status,
                 'submittedAt' => $v->submitted_at->toDateTimeString(),
-                'waiting' => $v->submitted_at->diffForHumans(null, true),
+                'waiting' => $v->submitted_at->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE),
                 'waitingHours' => (int) $v->submitted_at->diffInHours(now()),
             ]),
             'decidedToday' => IdentityVerification::whereDate('reviewed_at', today())->count(),
@@ -54,7 +55,7 @@ class KycQueueController extends Controller
                 'providerReference' => $verification->provider_reference, 'providerStatus' => $verification->provider_status,
                 'providerReasons' => $verification->provider_reasons ?? [], 'applicantNote' => $verification->applicant_note,
                 'reviewNote' => $verification->review_note, 'submittedAt' => $verification->submitted_at->toDateTimeString(),
-                'waiting' => $verification->submitted_at->diffForHumans(null, true),
+                'waiting' => $verification->submitted_at->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE),
             ],
             'person' => [
                 'name' => $verification->user->name, 'email' => $verification->user->email, 'mobile' => $verification->user->mobile,
