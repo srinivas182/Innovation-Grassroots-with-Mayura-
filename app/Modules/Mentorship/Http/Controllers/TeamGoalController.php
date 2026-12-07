@@ -16,7 +16,12 @@ class TeamGoalController extends Controller
     public function store(Request $request, Team $team): RedirectResponse
     {
         $this->member($request, $team);
-        $team->goals()->create($this->validated($request));
+        $data = $this->validated($request);
+        $open = $team->goals()->get()->filter(fn (TeamGoal $g): bool => $g->progress() < 100)->count();
+        if ($open >= TeamGoal::MAX_OPEN) {
+            return back()->withErrors(['title' => 'Keep to '.TeamGoal::MAX_OPEN.' open goals. Finish or remove one first.']);
+        }
+        $team->goals()->create($data);
 
         return back();
     }

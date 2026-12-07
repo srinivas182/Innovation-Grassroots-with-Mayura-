@@ -20,11 +20,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property list<string>|null $stages
  * @property list<string>|null $expertise
  * @property string|null $province
+ * @property string|null $meeting_link
  * @property-read User $user
  */
 class MentorProfile extends Model
 {
-    protected $fillable = ['user_id', 'headline', 'bio', 'capacity', 'availability', 'languages', 'sectors', 'stages', 'expertise', 'province'];
+    protected $fillable = ['user_id', 'headline', 'bio', 'capacity', 'availability', 'languages', 'sectors', 'stages', 'expertise', 'province', 'meeting_link'];
 
     protected function casts(): array
     {

@@ -81,6 +81,9 @@ class TeamController extends Controller
                 'dueOn' => $g->due_on?->toDateString(), 'progress' => $g->progress(), 'status' => $g->status(),
             ]),
             'metrics' => TeamGoal::METRICS,
+            'templates' => TeamGoal::TEMPLATES[$team->stage ?? 'idea'] ?? TeamGoal::TEMPLATES['idea'],
+            'maxGoals' => TeamGoal::MAX_OPEN,
+            'hasWorkspace' => $mentorship !== null,
             'canEditGoals' => $team->isMember($user) || $mentorship?->mentor_id === $user->id,
         ]);
     }

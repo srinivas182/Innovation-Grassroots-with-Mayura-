@@ -57,8 +57,23 @@ function Progress({ teamSlug, goal }: { teamSlug: string; goal: TeamGoal }) {
 }
 
 /** Simple team goals. Cohort goals roll up from these by metric. */
-export function TeamGoals({ teamSlug, goals, metrics, canEdit }: { teamSlug: string; goals: TeamGoal[]; metrics: string[]; canEdit: boolean }) {
+export function TeamGoals({
+    teamSlug,
+    goals,
+    metrics,
+    canEdit,
+    templates = [],
+    maxGoals = 3,
+}: {
+    teamSlug: string;
+    goals: TeamGoal[];
+    metrics: string[];
+    canEdit: boolean;
+    templates?: [string, string, number][];
+    maxGoals?: number;
+}) {
     const form = useForm<GoalForm>({ title: '', metric: metrics[0] ?? 'customers', target: '', due_on: '' });
+    const open = goals.filter((g) => g.progress < 100).length;
 
     return (
         <section className="space-y-3">
@@ -103,7 +118,28 @@ export function TeamGoals({ teamSlug, goals, metrics, canEdit }: { teamSlug: str
                     );
                 })}
             </ul>
-            {canEdit && (
+            {canEdit && open < maxGoals && templates.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="text-muted-foreground">Ideas for your stage:</span>
+                    {templates.map(([title, metric, target]) => (
+                        <Button
+                            key={title}
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => form.setData({ ...form.data, title, metric, target: String(target) })}
+                        >
+                            {title}
+                        </Button>
+                    ))}
+                </div>
+            )}
+            {canEdit && open >= maxGoals && (
+                <p className="text-muted-foreground text-sm">
+                    You have {maxGoals} open goals. Finish or remove one before adding another, so the team stays focused.
+                </p>
+            )}
+            {canEdit && open < maxGoals && (
                 <form
                     className="bg-surface grid gap-2 rounded-xl border p-4 sm:grid-cols-2"
                     onSubmit={(e) => {

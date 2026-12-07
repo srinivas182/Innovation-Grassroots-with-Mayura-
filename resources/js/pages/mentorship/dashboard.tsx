@@ -24,11 +24,19 @@ export default function MentorDashboard({ capacity, active, waiting, waitlisted,
                     eyebrow="Mentor"
                     title="Your teams"
                     actions={
-                        <Button asChild>
-                            <Link href="/mentor/inbox">
-                                <Inbox className="size-4" /> Applications ({waiting})
-                            </Link>
-                        </Button>
+                        <div className="flex flex-wrap gap-2">
+                            <Button asChild>
+                                <Link href="/mentor/inbox">
+                                    <Inbox className="size-4" /> Applications ({waiting})
+                                </Link>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <Link href="/mentor/sessions">Sessions</Link>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <Link href="/mentor/questions">Questions</Link>
+                            </Button>
+                        </div>
                     }
                 />
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -61,7 +69,10 @@ export default function MentorDashboard({ capacity, active, waiting, waitlisted,
                                 <p className={t.lastMessageAt ? 'text-muted-foreground text-xs' : 'text-xs font-medium text-amber-700'}>
                                     {t.lastMessageAt ? `Last message ${t.lastMessageAt}` : 'No messages yet: say hello'}
                                 </p>
-                                <Button asChild size="sm" variant="outline">
+                                <Button asChild size="sm">
+                                    <Link href={`/teams/${t.slug}/workspace`}>Workspace</Link>
+                                </Button>
+                                <Button asChild size="sm" variant="outline" className="ml-2">
                                     <Link href="/messages">
                                         <MessageSquare className="size-4" /> Messages
                                     </Link>

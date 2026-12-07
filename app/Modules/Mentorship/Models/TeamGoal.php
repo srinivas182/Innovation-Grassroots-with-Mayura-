@@ -3,6 +3,7 @@
 namespace App\Modules\Mentorship\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -16,16 +17,36 @@ use Illuminate\Support\Carbon;
  * @property string $target
  * @property string $current
  * @property Carbon|null $due_on
+ * @property Carbon|null $at_risk_notified_at
+ * @property Carbon|null $created_at
+ * @property-read Team $team
  */
 class TeamGoal extends Model
 {
     public const METRICS = ['customers', 'revenue', 'jobs', 'pilots', 'users', 'other'];
 
-    protected $fillable = ['team_id', 'title', 'metric', 'target', 'current', 'due_on'];
+    /** A team keeps at most three open goals, so it stays focused. */
+    public const MAX_OPEN = 3;
+
+    /** Suggested goals for each venture stage: [title, metric, target]. */
+    public const TEMPLATES = [
+        'idea' => [['Talk to 20 potential customers', 'customers', 20], ['Find 5 people who say they would pay', 'customers', 5], ['Test the idea with 50 users', 'users', 50]],
+        'prototype' => [['10 people using the prototype every week', 'users', 10], ['First 3 paying customers', 'customers', 3], ['Agree 1 pilot', 'pilots', 1]],
+        'pilot' => [['Complete 2 pilots', 'pilots', 2], ['R20 000 in revenue', 'revenue', 20000], ['Create 2 jobs', 'jobs', 2]],
+        'raise' => [['R100 000 monthly revenue', 'revenue', 100000], ['50 paying customers', 'customers', 50], ['Create 5 jobs', 'jobs', 5]],
+    ];
+
+    protected $fillable = ['team_id', 'title', 'metric', 'target', 'current', 'due_on', 'at_risk_notified_at'];
 
     protected function casts(): array
     {
-        return ['target' => 'decimal:2', 'current' => 'decimal:2', 'due_on' => 'date'];
+        return ['target' => 'decimal:2', 'current' => 'decimal:2', 'due_on' => 'date', 'at_risk_notified_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<Team, $this> */
+    public function team(): BelongsTo
+    {
+        return $this->belongsTo(Team::class);
     }
 
     public function progress(): int
