@@ -19,7 +19,7 @@ class DashboardController extends Controller
 
         return Inertia::render('dashboard', [
             'nextStep' => NextStep::for($user),
-            'profileProgress' => (int) round(count($user->profile?->completed_steps ?? []) / 2 * 100),
+            'profileProgress' => (int) round(count($user->profile->completed_steps ?? []) / 2 * 100),
         ]);
     }
 }
