@@ -46,7 +46,7 @@ class ChallengeController extends Controller
         return Inertia::render('challenges/show', [
             'challenge' => $challenge->only(['slug', 'title', 'summary', 'brief', 'sector', 'prize_description', 'prize_value', 'criteria', 'nda_required']) + [
                 'organisation' => ['name' => $challenge->organisation->name, 'slug' => $challenge->organisation->slug, 'logoUrl' => $challenge->organisation->logoUrl()],
-                'phase' => $challenge->phase(), 'opens' => $challenge->opens_at->toFormattedDateString(), 'closes' => $challenge->closes_at->toDayDateTimeString(),
+                'phase' => $challenge->phase(), 'opens' => $challenge->opens_at->toFormattedDateString(), 'closes' => $challenge->closes_at->format('j M Y, H:i'),
                 'pathways' => array_map(fn (string $p): string => Challenge::PATHWAYS[$p] ?? $p, $challenge->pathways),
             ],
             'winners' => $challenge->phase() === 'closed' ? $challenge->submissions()->with('team:id,name')->where('status', 'winner')->get()
