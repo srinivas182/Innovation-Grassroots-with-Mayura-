@@ -22,7 +22,13 @@ import PublicLayout from '@/layouts/public-layout';
 interface Props {
     impact: Impact;
     faqs: { question: string; answer: string }[];
-    pricing: { investor_monthly: number; investor_yearly: number; organisation_yearly: number; note: string | null };
+    pricing: {
+        investor_monthly: number;
+        investor_yearly: number;
+        organisation_yearly: number;
+        organisation_growth_yearly: number;
+        note: string | null;
+    };
 }
 
 const STEPS = [
@@ -345,7 +351,7 @@ export default function Landing({ impact, faqs, pricing }: Props) {
                             name: 'Organisations',
                             price: zar(pricing.organisation_yearly),
                             per: '/year',
-                            note: 'Cohorts, challenges, pilots and impact reports.',
+                            note: `Starter licence: cohorts, goals and impact reports. Growth ${zar(pricing.organisation_growth_yearly)} a year; Enterprise on quote.`,
                             cta: 'Talk to us',
                             featured: false,
                         },

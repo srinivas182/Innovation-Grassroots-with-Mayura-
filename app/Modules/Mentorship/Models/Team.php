@@ -82,6 +82,12 @@ class Team extends Model
         return $this->hasMany(Mentorship::class);
     }
 
+    /** @return HasMany<TeamGoal, $this> */
+    public function goals(): HasMany
+    {
+        return $this->hasMany(TeamGoal::class)->orderBy('due_on');
+    }
+
     public function activeMentorship(): ?Mentorship
     {
         return $this->mentorships()->where('status', 'active')->latest('id')->first();

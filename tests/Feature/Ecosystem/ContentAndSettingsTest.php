@@ -106,7 +106,7 @@ class ContentAndSettingsTest extends TestCase
         $this->actingAs($this->user('moderator'))->get('/admin/settings')->assertForbidden();
 
         $admin = $this->user('admin');
-        $this->actingAs($admin)->put('/admin/settings', ['investor_monthly' => 500, 'investor_yearly' => 5000, 'organisation_yearly' => 30000, 'note' => 'Excl. VAT'])
+        $this->actingAs($admin)->put('/admin/settings', ['investor_monthly' => 500, 'investor_yearly' => 5000, 'organisation_yearly' => 30000, 'organisation_growth_yearly' => 65000, 'note' => 'Excl. VAT'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame(500, SiteSettings::get('pricing')['investor_monthly']);

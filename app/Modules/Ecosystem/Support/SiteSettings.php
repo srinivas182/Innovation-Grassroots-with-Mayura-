@@ -14,6 +14,7 @@ final class SiteSettings
             'investor_monthly' => 450,
             'investor_yearly' => 4500,
             'organisation_yearly' => 24000,
+            'organisation_growth_yearly' => 60000,
             'note' => 'Prices include VAT where applicable. Students and mentors always use the platform free.',
         ],
     ];

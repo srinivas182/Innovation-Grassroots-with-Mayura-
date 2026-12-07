@@ -28,6 +28,7 @@ class SettingsController extends Controller
             'investor_monthly' => ['required', 'integer', 'min:0', 'max:1000000'],
             'investor_yearly' => ['required', 'integer', 'min:0', 'max:10000000'],
             'organisation_yearly' => ['required', 'integer', 'min:0', 'max:100000000'],
+            'organisation_growth_yearly' => ['required', 'integer', 'min:0', 'max:100000000'],
             'note' => ['nullable', 'string', 'max:300'],
         ]);
 
