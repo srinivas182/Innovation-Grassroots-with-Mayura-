@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Modules\Mentorship\Models;
+
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Public mentor profile: bio, capacity, weekly availability and focus.
+ *
+ * @property int $id
+ * @property int $user_id
+ * @property string|null $headline
+ * @property string|null $bio
+ * @property int $capacity
+ * @property array<string, list<string>>|null $availability
+ * @property list<string>|null $languages
+ * @property list<string>|null $sectors
+ * @property list<string>|null $expertise
+ * @property string|null $province
+ * @property-read User $user
+ */
+class MentorProfile extends Model
+{
+    protected $fillable = ['user_id', 'headline', 'bio', 'capacity', 'availability', 'languages', 'sectors', 'expertise', 'province'];
+
+    protected function casts(): array
+    {
+        return ['availability' => 'array', 'languages' => 'array', 'sectors' => 'array', 'expertise' => 'array', 'capacity' => 'integer'];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function isComplete(): bool
+    {
+        return filled($this->bio) && filled($this->languages) && filled($this->sectors) && filled($this->availability);
+    }
+}

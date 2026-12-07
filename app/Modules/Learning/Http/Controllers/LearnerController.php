@@ -4,6 +4,7 @@ namespace App\Modules\Learning\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Learning\Enums\CourseLevel;
 use App\Modules\Learning\Enums\CourseTrack;
 use App\Modules\Learning\Models\Certificate;
@@ -56,6 +57,7 @@ class LearnerController extends Controller
         ]);
 
         $courses = Course::published()->with('lessons:id,course_id,video_url,summary')
+            ->when(! $user->hasRole(Role::Mentor->value), fn ($q) => $q->where('track', '!=', CourseTrack::Mentor->value))
             ->when($filters['level'] ?? null, fn ($q, $level) => $q->where('level', $level))
             ->when($filters['language'] ?? null, fn ($q, $lang) => $q->where('language', $lang))
             ->orderByRaw("case when track = 'foundation' then 0 else 1 end")
