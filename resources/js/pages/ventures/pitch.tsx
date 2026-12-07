@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, Circle, FileText, Plus, Trash2, Upload, Users } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
@@ -26,7 +26,7 @@ interface Props {
         terms: Record<string, number>;
         useOfFunds: UseRow[];
         videos: string[];
-        status: 'draft' | 'ready';
+        status: 'draft' | 'ready' | 'submitted' | 'listed' | 'returned' | 'rejected';
         deck: { name: string; url: string } | null;
     };
     dealTypes: Option[];
@@ -317,6 +317,15 @@ function MediaSection({ venture, pitch }: Pick<Props, 'venture' | 'pitch'>) {
     );
 }
 
+const PITCH_STATUS: Record<string, string> = {
+    draft: 'Draft',
+    ready: 'Ready to submit',
+    submitted: 'In due diligence',
+    listed: 'Listed for investors',
+    returned: 'Returned with feedback',
+    rejected: 'Not accepted',
+};
+
 export default function PitchBuilder(props: Props) {
     const { venture, pitch, readiness, readyScore, mentorship } = props;
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
@@ -335,9 +344,16 @@ export default function PitchBuilder(props: Props) {
                     title={venture.name}
                     description={venture.tagline ?? undefined}
                     actions={
-                        <Badge variant={pitch.status === 'ready' ? 'success' : 'neutral'}>
-                            {pitch.status === 'ready' ? 'Ready for mentor review' : 'Draft'}
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Badge
+                                variant={['ready', 'listed'].includes(pitch.status) ? 'success' : pitch.status === 'returned' ? 'warning' : 'neutral'}
+                            >
+                                {PITCH_STATUS[pitch.status] ?? 'Draft'}
+                            </Badge>
+                            <Button asChild size="sm" variant="outline">
+                                <Link href={`/ventures/${venture.slug}/preview`}>Preview listing</Link>
+                            </Button>
+                        </div>
                     }
                 />
                 <VentureTabs slug={venture.slug} current="pitch" />
@@ -404,6 +420,11 @@ export default function PitchBuilder(props: Props) {
                                 </p>
                             )}
                         </section>
+                        {['ready', 'returned'].includes(pitch.status) && (
+                            <Button asChild className="w-full">
+                                <Link href={`/ventures/${venture.slug}/review`}>Submit for due diligence</Link>
+                            </Button>
+                        )}
                         {pitch.status === 'draft' && (
                             <div className="space-y-2">
                                 <ProgressBar

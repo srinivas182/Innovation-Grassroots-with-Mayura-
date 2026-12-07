@@ -38,6 +38,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $province
  * @property VentureStatus $status
  * @property Carbon|null $submitted_at
+ * @property Carbon|null $listed_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -50,7 +51,7 @@ class Venture extends Model
 
     protected $fillable = [
         'team_id', 'created_by', 'kind', 'name', 'slug', 'tagline', 'description', 'legal_name', 'cipc_number',
-        'founded_on', 'website', 'nda_required', 'nda_text', 'stage', 'sector', 'province', 'status', 'submitted_at',
+        'founded_on', 'website', 'nda_required', 'nda_text', 'stage', 'sector', 'province', 'status', 'submitted_at', 'listed_at',
     ];
 
     protected function casts(): array
@@ -62,12 +63,24 @@ class Venture extends Model
             'founded_on' => 'date',
             'nda_required' => 'boolean',
             'submitted_at' => 'datetime',
+            'listed_at' => 'datetime',
         ];
     }
 
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    /** @return HasMany<VentureReview, $this> */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(VentureReview::class)->latest('id');
+    }
+
+    public function activeReview(): ?VentureReview
+    {
+        return $this->reviews()->whereIn('status', VentureReview::ACTIVE)->first();
     }
 
     /** @return BelongsTo<Team, $this> */

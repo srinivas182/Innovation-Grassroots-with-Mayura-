@@ -44,6 +44,6 @@ return [
     'ai' => [
         'contract' => Contracts\AiDriver::class,
         'driver' => env('INTEGRATION_AI_DRIVER', 'fake'),
-        'drivers' => ['fake' => Fakes\FakeAiDriver::class],
+        'drivers' => ['fake' => Fakes\FakeAiDriver::class, 'anthropic' => Drivers\AnthropicAiDriver::class],
     ],
 ];

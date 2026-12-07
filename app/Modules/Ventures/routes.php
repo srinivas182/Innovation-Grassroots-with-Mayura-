@@ -2,9 +2,12 @@
 
 // Ventures module routes (Team C). Loaded with the "web" middleware and the "ventures." name prefix.
 
+use App\Modules\Ventures\Http\Controllers\Admin\DueDiligenceController;
+use App\Modules\Ventures\Http\Controllers\CopilotController;
 use App\Modules\Ventures\Http\Controllers\DataRoomController;
 use App\Modules\Ventures\Http\Controllers\DocumentController;
 use App\Modules\Ventures\Http\Controllers\PitchController;
+use App\Modules\Ventures\Http\Controllers\ReviewController;
 use App\Modules\Ventures\Http\Controllers\VentureController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +26,28 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('ventures/{venture}/pitch/deck', [PitchController::class, 'uploadDeck'])->middleware('throttle:10,1')->name('pitch.deck');
     Route::patch('ventures/{venture}/pitch/videos', [PitchController::class, 'updateVideos'])->name('pitch.videos');
     Route::post('ventures/{venture}/pitch/ready', [PitchController::class, 'markReady'])->name('pitch.ready');
+
+    // S4-C Review status, submission, questions, listing preview and AI copilot (founders).
+    Route::get('ventures/{venture}/review', [ReviewController::class, 'status'])->name('review');
+    Route::post('ventures/{venture}/review', [ReviewController::class, 'submit'])->name('review.submit');
+    Route::post('ventures/{venture}/review/messages', [ReviewController::class, 'message'])->middleware('throttle:20,1')->name('review.message');
+    Route::get('ventures/{venture}/preview', [ReviewController::class, 'preview'])->name('preview');
+    Route::get('ventures/{venture}/copilot', [CopilotController::class, 'index'])->name('copilot');
+    Route::post('ventures/{venture}/copilot', [CopilotController::class, 'draft'])->middleware('throttle:10,1')->name('copilot.draft');
+    Route::post('ventures/{venture}/copilot/{interaction}', [CopilotController::class, 'decide'])->name('copilot.decide');
+
+    // S4-C Due-diligence queue and workspace (staff).
+    Route::prefix('admin/reviews')->name('admin.reviews.')->group(function () {
+        Route::get('/', [DueDiligenceController::class, 'index'])->name('index');
+        Route::get('{review}', [DueDiligenceController::class, 'show'])->name('show');
+        Route::post('{review}/assign', [DueDiligenceController::class, 'assign'])->name('assign');
+        Route::patch('{review}/items/{item}', [DueDiligenceController::class, 'updateItem'])->name('items');
+        Route::patch('{review}/assessment', [DueDiligenceController::class, 'assess'])->name('assess');
+        Route::post('{review}/thesis-draft', [DueDiligenceController::class, 'draftThesis'])->middleware('throttle:10,1')->name('thesis.draft');
+        Route::post('{review}/thesis-draft/{interaction}', [DueDiligenceController::class, 'decideDraft'])->name('thesis.decide');
+        Route::post('{review}/messages', [DueDiligenceController::class, 'message'])->name('message');
+        Route::post('{review}/decision', [DueDiligenceController::class, 'decide'])->name('decide');
+    });
 
     Route::get('ventures/{venture}/data-room', [DataRoomController::class, 'show'])->name('data-room');
     Route::post('ventures/{venture}/data-room/folders', [DataRoomController::class, 'storeFolder'])->name('folders.store');

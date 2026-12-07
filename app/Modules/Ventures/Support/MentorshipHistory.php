@@ -2,6 +2,7 @@
 
 namespace App\Modules\Ventures\Support;
 
+use App\Modules\Mentorship\Models\Meeting;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Ventures\Models\Venture;
 use Illuminate\Support\Facades\DB;
@@ -25,11 +26,14 @@ final class MentorshipHistory
             $messages = DB::table('messages')->whereIn('conversation_id', $conversationIds)->whereIn('user_id', $memberIds->push($mentorship->mentor_id))->whereNull('deleted_at')->count();
         }
 
+        $sessions = $mentorship === null ? collect()
+            : Meeting::where('mentorship_id', $mentorship->id)->where('status', 'completed')->orderByDesc('starts_at')->get(['starts_at']);
+
         return [
             'mentor' => $mentorship?->mentor->name,
             'since' => $mentorship?->started_at->toFormattedDateString(),
-            'sessions' => 0,
-            'lastSession' => null,
+            'sessions' => $sessions->count(),
+            'lastSession' => $sessions->first()?->starts_at->toFormattedDateString(),
             'messages' => $messages,
             'approvedToPitch' => false,
         ];

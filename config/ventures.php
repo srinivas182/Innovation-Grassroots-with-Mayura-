@@ -11,4 +11,46 @@ return [
         'success_fee_percent' => (float) env('VENTURES_SUCCESS_FEE_PERCENT', 5),
         'investor_fee_percent' => (float) env('VENTURES_INVESTOR_FEE_PERCENT', 0),
     ],
+
+    /*
+    | Due-diligence checklist (S4-C1). Reviewers mark each item pass, concern or fail with a note.
+    */
+    'review' => [
+        'target_days' => 7,
+        'checklist' => [
+            'company' => ['label' => 'Company and legal', 'items' => [
+                'cipc' => 'Registered with CIPC, or a clear plan to register before raising',
+                'directors' => 'Founders and directors match the people and shareholding listed',
+                'tax' => 'SARS tax number, or a plan to register',
+            ]],
+            'team' => ['label' => 'Team', 'items' => [
+                'skills' => 'The team has the skills to deliver, or a plan to hire them',
+                'commitment' => 'Founders have committed enough time',
+            ]],
+            'market' => ['label' => 'Market', 'items' => [
+                'size' => 'The market size estimate is reasonable',
+                'need' => 'There is evidence customers need this',
+            ]],
+            'product' => ['label' => 'Product', 'items' => [
+                'works' => 'The product or prototype works as described',
+                'ip' => 'Ownership of the idea, code or designs is clear',
+            ]],
+            'traction' => ['label' => 'Traction', 'items' => [
+                'evidence' => 'Traction claims are backed by evidence in the data room',
+            ]],
+            'financials' => ['label' => 'Financials', 'items' => [
+                'model' => 'The revenue model makes sense',
+                'use_of_funds' => 'The use of funds is specific and matches the amount',
+            ]],
+            'deal' => ['label' => 'Deal terms', 'items' => [
+                'terms' => 'Deal terms are clear and fair to both sides',
+                'valuation' => 'The valuation or interest rate is reasonable for the stage',
+            ]],
+            'risk' => ['label' => 'Risk and compliance', 'items' => [
+                'popia' => 'Personal information is handled lawfully (POPIA)',
+                'licences' => 'Needs no special licence, or has it',
+                'risks' => 'The main risks are named, with plans',
+            ]],
+        ],
+    ],
 ];

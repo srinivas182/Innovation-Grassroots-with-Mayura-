@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property int|null $reviewed_by
  * @property Carbon|null $reviewed_at
+ * @property Carbon|null $created_at
  */
 class AiInteraction extends Model
 {

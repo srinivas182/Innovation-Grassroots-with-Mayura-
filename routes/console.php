@@ -24,3 +24,6 @@ Schedule::command('cases:escalate-overdue')->hourly()->withoutOverlapping();
 // Team workspace (S4-B): WhatsApp reminders 24 hours and 1 hour before sessions; one nudge when a goal turns "at risk".
 Schedule::command('mentorship:session-reminders')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('goals:risk-nudges')->dailyAt('09:00')->timezone('Africa/Johannesburg')->withoutOverlapping();
+
+// Due diligence (S4-C1): alert staff once when a review passes its 7-day target.
+Schedule::command('reviews:late-alerts')->dailyAt('08:15')->timezone('Africa/Johannesburg')->withoutOverlapping();
