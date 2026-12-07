@@ -2,6 +2,7 @@
 
 namespace App\Modules\Platform;
 
+use App\Modules\Platform\Integrations\IntegrationsServiceProvider;
 use App\Support\Modules\ModuleServiceProvider;
 
 /**
@@ -12,5 +13,10 @@ class PlatformServiceProvider extends ModuleServiceProvider
     public function name(): string
     {
         return 'Platform';
+    }
+
+    public function register(): void
+    {
+        $this->app->register(IntegrationsServiceProvider::class);
     }
 }

@@ -30,4 +30,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the sub-sprint workflow.
 
 ## Status
 
-Sprint 0 (foundation) in progress. Specification: [docs/specs/S00-foundation.md](docs/specs/S00-foundation.md).
+Sprint 0 (foundation) complete: skeleton and CI, seven domain modules, roles, feature flags, audit log, design system, integration adapters. Specification: [docs/specs/S00-foundation.md](docs/specs/S00-foundation.md). Integrations: [docs/integrations.md](docs/integrations.md).
