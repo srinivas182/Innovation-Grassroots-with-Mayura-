@@ -42,7 +42,7 @@ class IncomingMessages
         if ($channel !== 'whatsapp') {
             return; // SMS only handles STOP and START.
         }
-        if (MessageOptOut::has('whatsapp', $from)) {
+        if (MessageOptOut::isOptedOut('whatsapp', $from)) {
             $this->messaging->unguardedText('whatsapp', $from, 'You opted out of WhatsApp messages from us. Reply START to use them again.');
 
             return;

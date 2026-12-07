@@ -110,9 +110,9 @@ class MessagingController extends Controller
     public static function allowed(User $user): array
     {
         return [
-            'whatsapp' => $user->mobile === null || ! MessageOptOut::has('whatsapp', $user->mobile),
-            'sms' => $user->mobile === null || ! MessageOptOut::has('sms', $user->mobile),
-            'email' => ! MessageOptOut::has('email', $user->email),
+            'whatsapp' => $user->mobile === null || ! MessageOptOut::isOptedOut('whatsapp', $user->mobile),
+            'sms' => $user->mobile === null || ! MessageOptOut::isOptedOut('sms', $user->mobile),
+            'email' => ! MessageOptOut::isOptedOut('email', $user->email),
         ];
     }
 }

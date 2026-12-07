@@ -59,7 +59,7 @@ class GuardedMessaging implements SmsGateway, WhatsAppGateway
         $registered = MessageTemplate::where('name', $template)->first();
         $text = $registered?->render($params) ?? $template.' '.(json_encode($params) ?: '');
 
-        if (! $essential && MessageOptOut::has('whatsapp', $to)) {
+        if (! $essential && MessageOptOut::isOptedOut('whatsapp', $to)) {
             return $this->blocked('whatsapp', $to, $template, $text, 'Opted out of WhatsApp');
         }
 
@@ -76,7 +76,7 @@ class GuardedMessaging implements SmsGateway, WhatsAppGateway
 
     public function sendText(string $to, string $text): MessageReceipt
     {
-        if (! self::$essential && MessageOptOut::has('whatsapp', $to)) {
+        if (! self::$essential && MessageOptOut::isOptedOut('whatsapp', $to)) {
             return $this->blocked('whatsapp', $to, null, $text, 'Opted out of WhatsApp');
         }
 
@@ -85,7 +85,7 @@ class GuardedMessaging implements SmsGateway, WhatsAppGateway
 
     public function send(string $to, string $text): MessageReceipt
     {
-        if (! self::$essential && MessageOptOut::has('sms', $to)) {
+        if (! self::$essential && MessageOptOut::isOptedOut('sms', $to)) {
             return $this->blocked('sms', $to, null, $text, 'Opted out of SMS');
         }
 

@@ -25,7 +25,7 @@ class MessageOptOut extends Model
         return ['opted_out_at' => 'datetime'];
     }
 
-    public static function has(string $channel, string $address): bool
+    public static function isOptedOut(string $channel, string $address): bool
     {
         return self::where('channel', $channel)->where('address', self::key($channel, $address))->exists();
     }

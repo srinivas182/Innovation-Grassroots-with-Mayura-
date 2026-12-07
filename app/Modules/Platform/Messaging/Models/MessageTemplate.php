@@ -40,7 +40,7 @@ class MessageTemplate extends Model
     public function render(array $values): string
     {
         $text = $this->body;
-        foreach (array_values($this->params) as $i => $key) {
+        foreach ($this->params as $i => $key) {
             $text = str_replace('{{'.($i + 1).'}}', (string) ($values[$key] ?? ''), $text);
         }
 
@@ -55,6 +55,6 @@ class MessageTemplate extends Model
      */
     public function ordered(array $values): array
     {
-        return array_map(fn (string $key): string => (string) ($values[$key] ?? ''), array_values($this->params));
+        return array_map(fn (string $key): string => (string) ($values[$key] ?? ''), $this->params);
     }
 }

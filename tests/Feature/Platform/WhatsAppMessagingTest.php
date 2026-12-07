@@ -144,7 +144,7 @@ class WhatsAppMessagingTest extends TestCase
 
         $this->inbound('stop');
         $this->inbound('STOP');
-        $this->assertTrue(MessageOptOut::has('whatsapp', self::PHONE));
+        $this->assertTrue(MessageOptOut::isOptedOut('whatsapp', self::PHONE));
         $this->assertSame(1, collect($this->fake()->sentTo(self::PHONE))->filter(fn ($m) => str_contains($m['body'], 'Reply START'))->count());
 
         $before = count($this->fake()->sent);
@@ -159,7 +159,7 @@ class WhatsAppMessagingTest extends TestCase
         // SMS: STOP through the provider's webhook.
         $this->post('/webhooks/sms?token=wrong', ['from' => self::PHONE, 'text' => 'STOP'])->assertForbidden();
         $this->post('/webhooks/sms?token=sms-token', ['from' => '0821234567', 'text' => 'Stop'])->assertOk();
-        $this->assertTrue(MessageOptOut::has('sms', self::PHONE));
+        $this->assertTrue(MessageOptOut::isOptedOut('sms', self::PHONE));
         $this->learner->forceFill(['notification_channels' => ['mentoring' => ['sms', 'email']]])->save();
         $before = count($this->fake()->sent);
         $notifier->send($this->learner, Category::Mentoring, 'Session moved');
@@ -179,8 +179,8 @@ class WhatsAppMessagingTest extends TestCase
         $this->actingAs($this->learner)->get('/settings/notifications')->assertInertia(fn ($p) => $p->where('allowed', ['whatsapp' => false, 'sms' => false, 'email' => false]));
         $this->actingAs($this->learner)->put('/settings/notifications/opt-outs', ['whatsapp' => false, 'sms' => true, 'email' => true])->assertSessionHasNoErrors();
         $this->inbound('START');
-        $this->assertFalse(MessageOptOut::has('whatsapp', self::PHONE));
-        $this->assertFalse(MessageOptOut::has('email', $this->learner->email));
+        $this->assertFalse(MessageOptOut::isOptedOut('whatsapp', self::PHONE));
+        $this->assertFalse(MessageOptOut::isOptedOut('email', $this->learner->email));
     }
 
     public function test_with_meta_messages_need_approved_templates_or_go_by_sms(): void
