@@ -15,6 +15,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RolesSeeder::class);
         $this->call(FoundationTrackSeeder::class);
+        $this->call(LegalPagesSeeder::class);
+        $this->call(FundingProgrammesSeeder::class);
 
         // User::factory(10)->create();
 

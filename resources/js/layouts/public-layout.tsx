@@ -98,9 +98,9 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                     <FooterColumn
                         title="Legal"
                         links={[
-                            ['Privacy (POPIA)', '/#faq'],
-                            ['Terms', '/#faq'],
-                            ['Code of conduct', '/#faq'],
+                            ['Privacy (POPIA)', '/privacy'],
+                            ['Terms', '/terms'],
+                            ['Code of conduct', '/code-of-conduct'],
                         ]}
                     />
                 </div>
