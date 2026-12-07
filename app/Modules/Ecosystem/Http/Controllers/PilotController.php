@@ -19,6 +19,7 @@ use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Support\ReviewNotifications;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -144,7 +145,7 @@ class PilotController extends Controller
         ]);
         $documentId = $milestone->evidence_document_id;
         if ($request->hasFile('file')) {
-            $documentId = $storage->store($request->file('file'), $pilot, $user)->id;
+            $documentId = $storage->store(self::uploaded($request), $pilot, $user)->id;
         }
         $milestone->update(['evidence' => $data['evidence'], 'evidence_document_id' => $documentId, 'submitted_at' => now()]);
         foreach ($this->orgAdmins($pilot->organisation) as $admin) {
@@ -346,5 +347,13 @@ class PilotController extends Controller
         $user = $request->user();
 
         return $user;
+    }
+
+    private static function uploaded(Request $request): UploadedFile
+    {
+        $file = $request->file('file');
+        abort_unless($file instanceof UploadedFile, 422);
+
+        return $file;
     }
 }

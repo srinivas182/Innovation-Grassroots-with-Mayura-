@@ -15,6 +15,7 @@ use App\Modules\Ventures\Enums\VentureStatus;
 use App\Modules\Ventures\Models\Venture;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -59,7 +60,7 @@ class SupplierController extends Controller
             $documentId = $existing?->document_id;
             if ($request->hasFile('file')) {
                 $old = $existing?->document;
-                $documentId = $storage->store($request->file('file'), $venture, $user)->id;
+                $documentId = $storage->store(self::uploaded($request), $venture, $user)->id;
                 if ($old !== null) {
                     $storage->delete($old);
                 }
@@ -125,5 +126,13 @@ class SupplierController extends Controller
             'filters' => (object) array_filter($filters, fn ($v): bool => filled($v)),
             'options' => ['sectors' => ProfileWizardController::SECTORS, 'provinces' => Province::options()],
         ]);
+    }
+
+    private static function uploaded(Request $request): UploadedFile
+    {
+        $file = $request->file('file');
+        abort_unless($file instanceof UploadedFile, 422);
+
+        return $file;
     }
 }

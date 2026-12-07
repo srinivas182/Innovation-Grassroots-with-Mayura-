@@ -26,14 +26,13 @@ final class SupplierReadiness
         foreach (SupplierDocument::KINDS as $kind => $meta) {
             /** @var SupplierDocument|null $doc */
             $doc = $have->get($kind);
-            $state = match (true) {
-                $doc === null || $doc->document_id === null => 'missing',
-                ! $doc->isCurrent() => 'expired',
-                $doc->expires_on !== null && $doc->expires_on->lte(today()->addDays(30)) => 'expiring',
-                default => 'current',
-            };
-            if ($state === 'expiring' && $doc?->expires_on !== null) {
-                $soon[] = ['label' => $meta['label'], 'expiresOn' => $doc->expires_on->toFormattedDateString()];
+            $state = 'missing';
+            if ($doc !== null && $doc->document_id !== null) {
+                $state = $doc->isCurrent() ? 'current' : 'expired';
+                if ($state === 'current' && $doc->expires_on !== null && $doc->expires_on->lte(today()->addDays(30))) {
+                    $state = 'expiring';
+                    $soon[] = ['label' => $meta['label'], 'expiresOn' => $doc->expires_on->toFormattedDateString()];
+                }
             }
             $items[] = [
                 'kind' => $kind, 'label' => $meta['label'], 'hint' => $meta['hint'], 'referenceLabel' => $meta['reference'], 'expires' => $meta['expires'],
