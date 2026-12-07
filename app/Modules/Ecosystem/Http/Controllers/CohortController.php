@@ -117,7 +117,7 @@ class CohortController extends Controller
 
                     continue;
                 }
-                $row = array_combine(array_slice($header, 0, count($cells)), array_slice($cells, 0, count($header))) ?: [];
+                $row = array_combine(array_slice($header, 0, count($cells)), array_slice($cells, 0, count($header)));
                 $rows[] = ['name' => $row['name'] ?? '', 'email' => $row['email'] ?? null, 'mobile' => $row['mobile'] ?? null];
             }
             if ($handle !== false) {
@@ -258,7 +258,7 @@ class CohortController extends Controller
             foreach ($cohort->participants()->with('user.profile')->get() as $p) {
                 $team = $p->user_id !== null && isset($teamOf[$p->user_id]) ? $teams->get($teamOf[$p->user_id]) : null;
                 $venture = $team?->ventures->first();
-                $goal = fn (string $metric): string => $team === null ? '' : (string) $team->goals->where('metric', $metric)->sum('current');
+                $goal = fn (string $metric): string => $team === null ? '' : (string) $team->goals->where('metric', $metric)->sum(fn (TeamGoal $g): float => (float) $g->current);
                 $age = $p->user?->date_of_birth?->age;
                 fputcsv($out, [
                     $organisation->name, $cohort->programme->name, $cohort->name, $p->name, $p->email, $p->mobile,

@@ -139,7 +139,7 @@ class OrganisationController extends Controller
             'programmes' => $programmes->map(fn (Programme $p): array => ['name' => $p->name, 'description' => $p->description]),
         ])->withViewData(['meta' => Seo::page($organisation->name, $organisation->tagline ?? $organisation->type->label().' on Grassroots Enterprise', [[
             '@context' => 'https://schema.org', '@type' => 'Organization', 'name' => $organisation->name, 'url' => url('/o/'.$organisation->slug),
-            'description' => $organisation->about, 'logo' => $organisation->logoUrl(), 'sameAs' => array_values(array_filter([$organisation->website])),
+            'description' => $organisation->about, 'logo' => $organisation->logoUrl(), 'sameAs' => $organisation->website !== null ? [$organisation->website] : [],
         ]])]);
     }
 
