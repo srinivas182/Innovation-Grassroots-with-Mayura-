@@ -9,6 +9,7 @@ use App\Modules\Mentorship\Models\MentorReference;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
+use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -28,7 +29,7 @@ class MentorVettingController extends Controller
         return Inertia::render('admin/mentors/index', [
             'queue' => $rows->map(fn (MentorApplication $a): array => [
                 'id' => $a->id, 'name' => $a->user->name, 'sectors' => $a->sectors, 'years' => $a->years_experience,
-                'waiting' => $a->submitted_at->diffForHumans(null, true),
+                'waiting' => $a->submitted_at->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE),
                 'waitingDays' => (int) $a->submitted_at->diffInDays(now()),
                 'passed' => collect(MentorVetting::steps($a->user, $a))->where('passed', true)->count(),
                 'total' => count(MentorVetting::steps($a->user, $a)),
@@ -46,7 +47,7 @@ class MentorVettingController extends Controller
                 'id' => $application->id, 'status' => $application->status, 'motivation' => $application->motivation,
                 'experience' => $application->experience, 'years' => $application->years_experience,
                 'expertise' => $application->expertise, 'sectors' => $application->sectors, 'linkedin' => $application->linkedin_url,
-                'backgroundCheck' => $application->background_check, 'waiting' => $application->submitted_at->diffForHumans(null, true),
+                'backgroundCheck' => $application->background_check, 'waiting' => $application->submitted_at->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE),
                 'decisionNote' => $application->decision_note,
             ],
             'person' => ['name' => $application->user->name, 'email' => $application->user->email, 'mobile' => $application->user->mobile],
