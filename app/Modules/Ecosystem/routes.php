@@ -7,6 +7,8 @@ use App\Modules\Ecosystem\Http\Controllers\Admin\MediaController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\OrganisationVerificationController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\PageController as AdminPageController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\SettingsController;
+use App\Modules\Ecosystem\Http\Controllers\ChallengeAdminController;
+use App\Modules\Ecosystem\Http\Controllers\ChallengeController;
 use App\Modules\Ecosystem\Http\Controllers\CohortController;
 use App\Modules\Ecosystem\Http\Controllers\FundingApplicationController;
 use App\Modules\Ecosystem\Http\Controllers\FundingHubController;
@@ -21,6 +23,10 @@ Route::get('impact', [PublicSiteController::class, 'impact'])->middleware('throt
 foreach (['privacy', 'terms', 'code-of-conduct'] as $slug) {
     Route::get($slug, [PageController::class, 'show'])->defaults('slug', $slug)->name('pages.'.$slug);
 }
+// S4-D Challenges are public once the organisation is verified and the challenge is published.
+Route::get('challenges', [ChallengeController::class, 'index'])->middleware('throttle:60,1')->name('challenges.index');
+Route::get('challenges/{challenge}', [ChallengeController::class, 'show'])->middleware('throttle:60,1')->name('challenges.show');
+
 // SO-03 Branded organisation page (public once verified).
 Route::get('o/{organisation}', [OrganisationController::class, 'show'])->middleware('throttle:60,1')->name('organisations.show');
 
@@ -47,6 +53,22 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('cohorts/{cohort}/mentors', [CohortController::class, 'assignMentor'])->name('cohorts.mentors');
     Route::post('cohorts/{cohort}/goals', [CohortController::class, 'storeGoal'])->name('cohorts.goals');
     Route::get('cohorts/{cohort}/report.csv', [CohortController::class, 'export'])->name('cohorts.export');
+    Route::post('challenges/{challenge}/entries', [ChallengeController::class, 'submit'])->middleware('throttle:10,1')->name('challenges.submit');
+    Route::post('challenges/{challenge}/nda', [ChallengeController::class, 'acceptNda'])->name('challenges.nda');
+    Route::get('judging', [ChallengeController::class, 'judging'])->name('judging.index');
+    Route::get('judging/{challenge}', [ChallengeController::class, 'judge'])->name('judging.show');
+    Route::post('judging/{challenge}/{submission}', [ChallengeController::class, 'score'])->name('judging.score');
+    Route::get('organisations/{organisation}/challenges', [ChallengeAdminController::class, 'index'])->name('challenges.admin');
+    Route::post('organisations/{organisation}/challenges', [ChallengeAdminController::class, 'store'])->name('challenges.store');
+    Route::get('challenges/{challenge}/edit', [ChallengeAdminController::class, 'edit'])->name('challenges.edit');
+    Route::put('challenges/{challenge}', [ChallengeAdminController::class, 'update'])->name('challenges.update');
+    Route::post('challenges/{challenge}/publish', [ChallengeAdminController::class, 'publish'])->name('challenges.publish');
+    Route::get('challenges/{challenge}/manage', [ChallengeAdminController::class, 'manage'])->name('challenges.manage');
+    Route::post('challenges/{challenge}/judges', [ChallengeAdminController::class, 'addJudge'])->name('challenges.judges');
+    Route::delete('challenges/{challenge}/judges/{judge}', [ChallengeAdminController::class, 'removeJudge'])->name('challenges.judges.remove');
+    Route::post('challenges/{challenge}/entries/{submission}/decision', [ChallengeAdminController::class, 'decide'])->name('challenges.decide');
+    Route::post('challenges/{challenge}/announce', [ChallengeAdminController::class, 'announce'])->name('challenges.announce');
+    Route::get('challenges/{challenge}/results.csv', [ChallengeAdminController::class, 'export'])->name('challenges.export');
     Route::get('join/{code}', [CohortController::class, 'join'])->where('code', '[A-Za-z0-9]{8}')->name('cohorts.join');
 
     Route::prefix('admin')->name('admin.')->group(function () {

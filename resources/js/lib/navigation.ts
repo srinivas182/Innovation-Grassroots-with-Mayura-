@@ -15,6 +15,7 @@ import {
     Settings2,
     ShieldCheck,
     TrendingUp,
+    Trophy,
     UserCheck,
     UserCog,
     Users,
@@ -66,6 +67,11 @@ export const mainNavItems: NavItem[] = [
         title: 'Mentors',
         url: '/mentors',
         icon: Users,
+    },
+    {
+        title: 'Challenges',
+        url: '/challenges',
+        icon: Trophy,
     },
     {
         title: 'Funding',
