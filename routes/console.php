@@ -37,3 +37,6 @@ Schedule::command('suppliers:expiry-reminders')->dailyAt('08:30')->timezone('Afr
 // S6-A1: WhatsApp check-ins (Mondays) and opportunity alerts (daily).
 Schedule::command('whatsapp:check-ins')->weeklyOn(1, '10:00')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('opportunities:alerts')->dailyAt('10:00')->timezone('Africa/Johannesburg')->withoutOverlapping();
+
+// S6-D2: event reminders a day and an hour before.
+Schedule::command('events:reminders')->everyTenMinutes()->withoutOverlapping();

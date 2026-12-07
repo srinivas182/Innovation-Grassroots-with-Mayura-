@@ -1,8 +1,10 @@
 import { type NavItem } from '@/types';
 import {
+    BadgeCheck,
     BookOpenCheck,
     Briefcase,
     Building2,
+    CalendarDays,
     ClipboardCheck,
     Compass,
     FileText,
@@ -24,6 +26,7 @@ import {
     UserCog,
     Users,
     UsersRound,
+    Wrench,
 } from 'lucide-react';
 
 /** Main navigation, shared by the sidebar (desktop) and the bottom tab bar (phones). Modules add items as they ship. */
@@ -87,6 +90,17 @@ export const mainNavItems: NavItem[] = [
         title: 'Jobs',
         url: '/jobs',
         icon: Briefcase,
+    },
+    {
+        title: 'Service providers',
+        url: '/providers',
+        icon: Wrench,
+        roles: ['student', 'founder', 'service_provider'],
+    },
+    {
+        title: 'Events',
+        url: '/events',
+        icon: CalendarDays,
     },
     {
         title: 'Pilots',
@@ -164,6 +178,12 @@ export const staffNavItems: NavItem[] = [
         url: '/admin/billing',
         icon: Settings2,
         roles: ['admin'],
+    },
+    {
+        title: 'Provider checks',
+        url: '/admin/providers',
+        icon: BadgeCheck,
+        roles: ['admin', 'moderator'],
     },
     {
         title: 'Deals',

@@ -30,6 +30,7 @@ export interface Listing {
     review: { grade: string | null; gradeLabel: string | null; thesis: string | null; date: string | null } | null;
     pilots?: PilotResult[];
     supplierReady?: boolean;
+    recordings?: { title: string; url: string; date: string }[];
 }
 
 export interface PilotResult {
@@ -152,6 +153,21 @@ export function ListingCard({ listing: l }: { listing: Listing }) {
                     <p className="text-muted-foreground text-xs">
                         {l.review.gradeLabel} · checked {l.review.date}
                     </p>
+                </section>
+            )}
+            {l.recordings && l.recordings.length > 0 && (
+                <section className="space-y-2">
+                    <h2 className="font-semibold">Demo-day recordings</h2>
+                    <ul className="space-y-1 text-sm">
+                        {l.recordings.map((r) => (
+                            <li key={r.url}>
+                                <a className="underline" href={r.url} target="_blank" rel="noopener noreferrer">
+                                    {r.title}
+                                </a>{' '}
+                                <span className="text-muted-foreground">· {r.date}</span>
+                            </li>
+                        ))}
+                    </ul>
                 </section>
             )}
             {l.pilots && l.pilots.length > 0 && (

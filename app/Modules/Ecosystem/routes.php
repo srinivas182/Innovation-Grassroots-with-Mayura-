@@ -10,11 +10,13 @@ use App\Modules\Ecosystem\Http\Controllers\Admin\SettingsController;
 use App\Modules\Ecosystem\Http\Controllers\ChallengeAdminController;
 use App\Modules\Ecosystem\Http\Controllers\ChallengeController;
 use App\Modules\Ecosystem\Http\Controllers\CohortController;
+use App\Modules\Ecosystem\Http\Controllers\EventController;
 use App\Modules\Ecosystem\Http\Controllers\FundingApplicationController;
 use App\Modules\Ecosystem\Http\Controllers\FundingHubController;
 use App\Modules\Ecosystem\Http\Controllers\OrganisationController;
 use App\Modules\Ecosystem\Http\Controllers\PageController;
 use App\Modules\Ecosystem\Http\Controllers\PilotController;
+use App\Modules\Ecosystem\Http\Controllers\ProviderController;
 use App\Modules\Ecosystem\Http\Controllers\PublicSiteController;
 use App\Modules\Ecosystem\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
@@ -71,6 +73,28 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('challenges/{challenge}/entries/{submission}/decision', [ChallengeAdminController::class, 'decide'])->name('challenges.decide');
     Route::post('challenges/{challenge}/announce', [ChallengeAdminController::class, 'announce'])->name('challenges.announce');
     Route::get('challenges/{challenge}/results.csv', [ChallengeAdminController::class, 'export'])->name('challenges.export');
+    // S6-D1 service providers.
+    Route::get('providers', [ProviderController::class, 'index'])->name('providers.index');
+    Route::get('providers/{provider}', [ProviderController::class, 'show'])->name('providers.show');
+    Route::post('providers/{provider}/quotes', [ProviderController::class, 'requestQuote'])->middleware('throttle:20,60')->name('providers.request');
+    Route::get('quotes', [ProviderController::class, 'quotes'])->name('quotes.index');
+    Route::post('quotes/{quote}/respond', [ProviderController::class, 'respond'])->name('quotes.respond');
+    Route::post('quotes/{quote}/review', [ProviderController::class, 'review'])->name('quotes.review');
+    Route::post('quotes/{quote}/quote', [ProviderController::class, 'quote'])->name('quotes.quote');
+    Route::get('provider', [ProviderController::class, 'dashboard'])->name('provider.dashboard');
+    Route::post('provider/profile', [ProviderController::class, 'saveProfile'])->name('provider.save');
+    Route::get('admin/providers', [ProviderController::class, 'admin'])->name('providers.admin');
+    Route::post('admin/providers/{provider}', [ProviderController::class, 'verify'])->name('providers.verify');
+
+    // S6-D2 events (managing and registering; the listing and pages are public below).
+    Route::get('events/create', [EventController::class, 'create'])->name('events.create');
+    Route::post('events', [EventController::class, 'store'])->name('events.store');
+    Route::put('events/{event}', [EventController::class, 'update'])->name('events.update');
+    Route::post('events/{event}/register', [EventController::class, 'register'])->name('events.register');
+    Route::delete('events/{event}/register', [EventController::class, 'cancel'])->name('events.cancel');
+    Route::put('events/{event}/pitches', [EventController::class, 'pitches'])->name('events.pitches');
+    Route::put('events/{event}/attendance', [EventController::class, 'attendance'])->name('events.attendance');
+
     // S5-D1 pilots.
     Route::get('pilots', [PilotController::class, 'index'])->name('pilots.index');
     Route::get('pilots/briefs/{brief}', [PilotController::class, 'brief'])->name('pilots.brief');
@@ -120,3 +144,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
     });
 });
+
+// S6-D2 public event listing and pages (after "events/create" above, so it is not taken for a slug).
+Route::get('events', [EventController::class, 'index'])->middleware('throttle:60,1')->name('events.index');
+Route::get('events/{event}', [EventController::class, 'show'])->middleware('throttle:60,1')->name('events.show');
