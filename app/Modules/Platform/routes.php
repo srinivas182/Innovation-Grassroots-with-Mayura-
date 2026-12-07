@@ -2,9 +2,11 @@
 
 // Platform module routes (Team A). Loaded with the "web" middleware and the "platform." name prefix.
 
-use App\Modules\Platform\Http\Controllers\Admin\SafeguardingController;
+use App\Modules\Platform\Http\Controllers\Admin\CaseController;
+use App\Modules\Platform\Http\Controllers\ConflictController;
 use App\Modules\Platform\Http\Controllers\MessageController;
 use App\Modules\Platform\Http\Controllers\NotificationController;
+use App\Modules\Platform\Http\Controllers\SupportController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
@@ -22,6 +24,22 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('messages/item/{message}/report', [MessageController::class, 'report'])->name('messages.report');
     Route::post('people/{person}/block', [MessageController::class, 'block'])->name('people.block');
 
-    Route::get('admin/safeguarding', [SafeguardingController::class, 'index'])->name('admin.safeguarding');
-    Route::post('admin/safeguarding/{case}', [SafeguardingController::class, 'resolve'])->name('admin.safeguarding.resolve');
+    Route::get('support', [SupportController::class, 'index'])->name('support.index');
+    Route::post('support', [SupportController::class, 'store'])->middleware('throttle:5,1')->name('support.store');
+    Route::get('support/{case}/download', [SupportController::class, 'download'])->middleware('throttle:5,1')->name('support.download');
+
+    Route::get('settings/conflicts', [ConflictController::class, 'index'])->name('conflicts.index');
+    Route::post('settings/conflicts', [ConflictController::class, 'store'])->name('conflicts.store');
+    Route::delete('settings/conflicts/{declaration}', [ConflictController::class, 'withdraw'])->name('conflicts.withdraw');
+
+    // PT-07 One case queue. The Sprint 3 address still works.
+    Route::redirect('admin/safeguarding', '/admin/cases?kind=safeguarding')->name('admin.safeguarding');
+    Route::prefix('admin/cases')->name('admin.cases.')->group(function () {
+        Route::get('/', [CaseController::class, 'index'])->name('index');
+        Route::get('{case}', [CaseController::class, 'show'])->name('show');
+        Route::post('{case}/assign', [CaseController::class, 'assign'])->name('assign');
+        Route::post('{case}/notes', [CaseController::class, 'note'])->name('note');
+        Route::post('{case}/escalate', [CaseController::class, 'escalate'])->name('escalate');
+        Route::post('{case}/close', [CaseController::class, 'close'])->name('close');
+    });
 });

@@ -47,6 +47,16 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
+        title: 'Conflicts of interest',
+        url: '/settings/conflicts',
+        icon: null,
+    },
+    {
+        title: 'Help and requests',
+        url: '/support',
+        icon: null,
+    },
+    {
         title: 'Billing',
         url: '/settings/billing',
         icon: null,

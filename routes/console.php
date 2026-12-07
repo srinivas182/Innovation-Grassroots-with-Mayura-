@@ -17,3 +17,6 @@ Schedule::command('notifications:daily-digest')->dailyAt('07:00')->timezone('Afr
 
 // Mentor applications (S3-B2): lapse applications with no reply after 7 days.
 Schedule::command('mentorship:lapse-requests')->dailyAt('05:30')->timezone('Africa/Johannesburg')->withoutOverlapping();
+
+// Case queue (S4-A1): escalate cases past their target time and alert administrators.
+Schedule::command('cases:escalate-overdue')->hourly()->withoutOverlapping();

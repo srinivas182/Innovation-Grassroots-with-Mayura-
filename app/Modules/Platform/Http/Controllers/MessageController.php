@@ -212,7 +212,7 @@ class MessageController extends Controller
     {
         $staff = User::role(['moderator', 'admin'])->get();
         foreach ($staff as $member) {
-            app(Notifier::class)->send($member, Category::Safeguarding, 'Safeguarding case #'.$case->id.($case->involves_minor ? ' (under-18)' : ''), str_replace('_', ' ', $case->reason), '/admin/safeguarding', 'Review', $case->involves_minor);
+            app(Notifier::class)->send($member, Category::Safeguarding, 'Safeguarding case #'.$case->id.($case->involves_minor ? ' (under-18)' : ''), str_replace('_', ' ', $case->reason), '/admin/cases/'.$case->id, 'Review', $case->involves_minor);
         }
     }
 
