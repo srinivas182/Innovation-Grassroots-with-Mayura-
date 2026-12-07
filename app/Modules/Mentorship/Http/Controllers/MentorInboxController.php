@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Modules\Mentorship\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Identity\Enums\Role;
+use App\Modules\Mentorship\Models\MentorProfile;
+use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Models\MentorshipRequest;
+use App\Modules\Mentorship\Support\MentorCapacity;
+use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Notifications\Category;
+use App\Modules\Platform\Notifications\Notifier;
+use App\Modules\Ventures\Models\Pitch;
+use App\Modules\Ventures\Support\ReadinessScore;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** ME-05 Mentor dashboard, ME-06 Applications inbox, ME-07 Application review. */
+class MentorInboxController extends Controller
+{
+    public function dashboard(Request $request): Response
+    {
+        $mentor = $this->mentor($request);
+        $profile = MentorProfile::where('user_id', $mentor->id)->first();
+
+        return Inertia::render('mentorship/dashboard', [
+            'capacity' => $profile->capacity ?? 0,
+            'active' => MentorCapacity::active($mentor),
+            'waiting' => MentorshipRequest::where('mentor_id', $mentor->id)->whereIn('status', ['open', 'question'])->count(),
+            'waitlisted' => MentorshipRequest::where('mentor_id', $mentor->id)->where('status', 'waitlisted')->count(),
+            'teams' => Mentorship::with(['team.members:id,name', 'team.ventures:id,team_id,name,slug'])->where('mentor_id', $mentor->id)->where('status', 'active')->get()
+                ->map(fn (Mentorship $m): array => [
+                    'slug' => $m->team->slug, 'name' => $m->team->name, 'since' => $m->started_at->toFormattedDateString(),
+                    'members' => $m->team->members->pluck('name'), 'venture' => $m->team->ventures->first()?->name,
+                    'lastMessageAt' => DB::table('conversations')->join('conversation_participants', 'conversations.id', '=', 'conversation_participants.conversation_id')
+                        ->where('conversation_participants.user_id', $mentor->id)->whereIn('conversations.id', DB::table('conversation_participants')->whereIn('user_id', $m->team->members->pluck('id'))->select('conversation_id'))
+                        ->max('conversations.last_message_at'),
+                ]),
+        ]);
+    }
+
+    public function index(Request $request): Response
+    {
+        $mentor = $this->mentor($request);
+        $rows = MentorshipRequest::with('team:id,name,slug,sector,province')->where('mentor_id', $mentor->id)
+            ->whereIn('status', MentorshipRequest::OPEN)->orderByRaw("case status when 'waitlisted' then 1 else 0 end")->orderBy('expires_at')->get();
+
+        return Inertia::render('mentorship/inbox', [
+            'requests' => $rows->map(fn (MentorshipRequest $r): array => [
+                'id' => $r->id, 'team' => $r->team->name, 'sector' => $r->team->sector, 'province' => $r->team->province,
+                'status' => $r->status, 'match' => $r->match_score, 'daysLeft' => max(0, (int) now()->diffInDays($r->expires_at, false)),
+                'waitlistPosition' => $r->waitlistPosition(),
+            ]),
+            'hasRoom' => ($p = MentorProfile::where('user_id', $mentor->id)->first()) !== null && MentorCapacity::hasRoom($p),
+        ]);
+    }
+
+    public function show(Request $request, MentorshipRequest $mentorshipRequest): Response
+    {
+        $mentor = $this->mentor($request);
+        abort_unless($mentorshipRequest->mentor_id === $mentor->id, 403);
+        $mentorshipRequest->load(['team.members:id,name', 'venture']);
+        $venture = $mentorshipRequest->venture;
+        $profile = MentorProfile::where('user_id', $mentor->id)->first();
+
+        return Inertia::render('mentorship/review', [
+            'request' => [
+                'id' => $mentorshipRequest->id, 'status' => $mentorshipRequest->status, 'pitch' => $mentorshipRequest->pitch,
+                'videoUrl' => $mentorshipRequest->video_url, 'match' => $mentorshipRequest->match_score,
+                'question' => $mentorshipRequest->question, 'answer' => $mentorshipRequest->answer,
+                'submittedAt' => $mentorshipRequest->submitted_at->toFormattedDateString(), 'expiresAt' => $mentorshipRequest->expires_at->toFormattedDateString(),
+            ],
+            'team' => $mentorshipRequest->team->only(['name', 'description', 'sector', 'province', 'stage', 'languages']) + ['members' => $mentorshipRequest->team->members->pluck('name')],
+            'venture' => $venture === null ? null : [
+                'name' => $venture->name, 'tagline' => $venture->tagline,
+                'readiness' => ReadinessScore::for($venture, Pitch::where('venture_id', $venture->id)->first())['score'],
+            ],
+            'hasRoom' => $profile !== null && MentorCapacity::hasRoom($profile),
+            'reasons' => MentorshipRequest::DECLINE_REASONS,
+        ]);
+    }
+
+    public function decide(Request $request, MentorshipRequest $mentorshipRequest): RedirectResponse
+    {
+        $mentor = $this->mentor($request);
+        abort_unless($mentorshipRequest->mentor_id === $mentor->id, 403);
+        abort_unless(in_array($mentorshipRequest->status, MentorshipRequest::OPEN, true), 409);
+
+        $data = $request->validate([
+            'decision' => ['required', Rule::in(['accept', 'decline', 'waitlist', 'question'])],
+            'reason' => ['required_if:decision,decline', 'nullable', Rule::in(array_keys(MentorshipRequest::DECLINE_REASONS))],
+            'note' => ['required_if:decision,decline', 'required_if:decision,question', 'nullable', 'string', 'max:2000'],
+        ], ['note.required_if' => 'Add a short note so the team knows what to do next.']);
+
+        $team = $mentorshipRequest->team;
+        $notifier = app(Notifier::class);
+        $teamUrl = '/teams/'.$team->slug;
+
+        if ($data['decision'] === 'accept') {
+            $profile = MentorProfile::where('user_id', $mentor->id)->firstOrFail();
+            if (! MentorCapacity::hasRoom($profile)) {
+                return back()->withErrors(['decision' => 'You are at your capacity of '.$profile->capacity.' teams. Waitlist this team or raise your capacity.']);
+            }
+            if ($team->activeMentorship() !== null) {
+                return back()->withErrors(['decision' => 'This team already has a mentor.']);
+            }
+
+            DB::transaction(function () use ($mentorshipRequest, $team, $mentor, $notifier): void {
+                $mentorshipRequest->update(['status' => 'accepted', 'responded_at' => now()]);
+                Mentorship::create(['team_id' => $team->id, 'mentor_id' => $mentor->id, 'mentorship_request_id' => $mentorshipRequest->id, 'started_at' => now()]);
+
+                // Accepting one mentor withdraws the team's other open applications.
+                $others = $team->requests()->whereIn('status', MentorshipRequest::OPEN)->where('id', '!=', $mentorshipRequest->id)->with('mentor')->get();
+                foreach ($others as $other) {
+                    $other->update(['status' => 'withdrawn']);
+                    $notifier->send($other->mentor, Category::Applications, $team->name.' found a mentor', 'Their application to you was withdrawn automatically.', '/mentor/inbox');
+                }
+            });
+            app(RecordAuditEvent::class)->handle('mentorship.accepted', $mentorshipRequest);
+            foreach ($team->members as $member) {
+                $notifier->send($member, Category::Mentoring, $mentor->name.' is now your mentor', 'Say hello and plan your first session.', '/messages?to='.$mentor->id, 'Message mentor', urgent: true);
+            }
+        } else {
+            $update = match ($data['decision']) {
+                'decline' => ['status' => 'declined', 'decline_reason' => $data['reason'], 'decline_note' => $data['note'], 'responded_at' => now()],
+                'waitlist' => ['status' => 'waitlisted', 'responded_at' => now()],
+                default => ['status' => 'question', 'question' => $data['note'], 'answer' => null],
+            };
+            $mentorshipRequest->update($update);
+            $title = match ($data['decision']) {
+                'decline' => $mentor->name.' declined your application',
+                'waitlist' => $mentor->name.' added you to the waitlist (place '.$mentorshipRequest->waitlistPosition().')',
+                default => $mentor->name.' asked your team a question',
+            };
+            foreach ($team->members as $member) {
+                $notifier->send($member, Category::Applications, $title, $data['note'] ?? null, $teamUrl, 'View');
+            }
+        }
+
+        return to_route('mentorship.inbox');
+    }
+
+    private function mentor(Request $request): User
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($user->hasRole(Role::Mentor->value), 403);
+
+        return $user;
+    }
+}

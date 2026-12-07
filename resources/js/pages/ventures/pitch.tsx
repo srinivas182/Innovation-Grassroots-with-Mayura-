@@ -32,7 +32,14 @@ interface Props {
     dealTypes: Option[];
     readiness: { score: number; parts: { label: string; points: number; max: number }[] };
     readyScore: number;
-    mentorship: { mentor: string | null; sessions: number; lastSession: string | null; approvedToPitch: boolean };
+    mentorship: {
+        mentor: string | null;
+        since: string | null;
+        sessions: number;
+        lastSession: string | null;
+        messages: number;
+        approvedToPitch: boolean;
+    };
     fees: { listing_fee: number; success_fee_percent: number; investor_fee_percent: number };
 }
 

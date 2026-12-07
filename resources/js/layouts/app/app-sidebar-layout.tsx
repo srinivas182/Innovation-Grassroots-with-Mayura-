@@ -3,10 +3,13 @@ import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { MobileTabBar } from '@/components/mobile-tab-bar';
-import { mainNavItems } from '@/lib/navigation';
-import { type BreadcrumbItem } from '@/types';
+import { mainNavItems, visibleNavItems } from '@/lib/navigation';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { usePage } from '@inertiajs/react';
 
 export default function AppSidebarLayout({ children, breadcrumbs = [] }: { children: React.ReactNode; breadcrumbs?: BreadcrumbItem[] }) {
+    const { auth } = usePage<SharedData>().props;
+
     return (
         <AppShell variant="sidebar">
             <AppSidebar />
@@ -14,7 +17,7 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: { child
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
                 <div className="pb-20 md:pb-0">{children}</div>
             </AppContent>
-            <MobileTabBar items={mainNavItems} />
+            <MobileTabBar items={visibleNavItems(mainNavItems, auth?.roles ?? [])} />
         </AppShell>
     );
 }

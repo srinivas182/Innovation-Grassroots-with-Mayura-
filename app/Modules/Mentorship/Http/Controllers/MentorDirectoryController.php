@@ -3,9 +3,13 @@
 namespace App\Modules\Mentorship\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
 use App\Modules\Mentorship\Models\MentorProfile;
+use App\Modules\Mentorship\Models\Team;
+use App\Modules\Mentorship\Support\MatchScore;
+use App\Modules\Mentorship\Support\MentorCapacity;
 use App\Modules\Mentorship\Support\MentorVetting;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -21,7 +25,12 @@ class MentorDirectoryController extends Controller
             'sector' => ['nullable', Rule::in(ProfileWizardController::SECTORS)],
             'province' => ['nullable', Rule::enum(Province::class)],
             'language' => ['nullable', Rule::in(ProfileWizardController::LANGUAGES)],
+            'team' => ['nullable', 'string'],
         ]);
+        /** @var User $user */
+        $user = $request->user();
+        $team = isset($filters['team']) ? $user->teams()->where('slug', $filters['team'])->first() : null;
+        $myTeams = $user->teams()->get(['teams.id', 'slug', 'name']);
 
         $mentors = MentorVetting::listed()->with('user:id,name,verified_at')
             ->when($filters['sector'] ?? null, fn ($q, $s) => $q->whereJsonContains('sectors', $s))
@@ -29,14 +38,23 @@ class MentorDirectoryController extends Controller
             ->when($filters['language'] ?? null, fn ($q, $l) => $q->whereJsonContains('languages', $l))
             ->orderBy('id')->limit(100)->get();
 
+        $cards = $mentors->map(fn (MentorProfile $m): array => [
+            'id' => $m->id, 'name' => $m->user->name, 'headline' => $m->headline, 'bio' => $m->bio,
+            'sectors' => $m->sectors ?? [], 'languages' => $m->languages ?? [], 'expertise' => $m->expertise ?? [],
+            'province' => $m->province !== null ? Province::tryFrom($m->province)?->label() : null,
+            'capacity' => $m->capacity, 'days' => array_keys($m->availability ?? []),
+            'accepting' => MentorCapacity::hasRoom($m),
+            'match' => $team !== null ? MatchScore::for($team, $m) : null,
+        ]);
+        if ($team !== null) {
+            $cards = $cards->sortByDesc(fn (array $c): int => $c['match']['score'] ?? 0);
+        }
+
         return Inertia::render('mentorship/directory', [
-            'mentors' => $mentors->map(fn (MentorProfile $m): array => [
-                'id' => $m->id, 'name' => $m->user->name, 'headline' => $m->headline, 'bio' => $m->bio,
-                'sectors' => $m->sectors ?? [], 'languages' => $m->languages ?? [], 'expertise' => $m->expertise ?? [],
-                'province' => $m->province !== null ? Province::tryFrom($m->province)?->label() : null,
-                'capacity' => $m->capacity, 'days' => array_keys($m->availability ?? []),
-            ]),
-            'filters' => ['sector' => $filters['sector'] ?? '', 'province' => $filters['province'] ?? '', 'language' => $filters['language'] ?? ''],
+            'mentors' => $cards->values(),
+            'team' => $team === null ? null : ['slug' => $team->slug, 'name' => $team->name],
+            'myTeams' => $myTeams->map(fn (Team $t): array => ['slug' => $t->slug, 'name' => $t->name]),
+            'filters' => ['sector' => $filters['sector'] ?? '', 'province' => $filters['province'] ?? '', 'language' => $filters['language'] ?? '', 'team' => $filters['team'] ?? ''],
             'sectors' => ProfileWizardController::SECTORS, 'languages' => ProfileWizardController::LANGUAGES, 'provinces' => Province::options(),
         ]);
     }
