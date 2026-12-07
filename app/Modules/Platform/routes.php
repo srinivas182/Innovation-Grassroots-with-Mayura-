@@ -10,10 +10,18 @@ use App\Modules\Platform\Http\Controllers\ConflictController;
 use App\Modules\Platform\Http\Controllers\MessageController;
 use App\Modules\Platform\Http\Controllers\NotificationController;
 use App\Modules\Platform\Http\Controllers\SupportController;
+use App\Modules\Platform\Messaging\Http\MessagingController;
+use App\Modules\Platform\Messaging\Http\WebhookController;
 use Illuminate\Support\Facades\Route;
 
 // Payment gateway notifications: no session or CSRF token; every notification is verified by its gateway driver.
 Route::post('payments/{method}/notify', PaymentNotificationController::class)->where('method', '[a-z]+')->middleware('throttle:120,1')->name('billing.notify');
+
+// S6-A: WhatsApp (Meta) and SMS webhooks: delivery reports, replies and STOP/START. Verified by signature or token.
+Route::get('webhooks/whatsapp', [WebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
+Route::post('webhooks/whatsapp', [WebhookController::class, 'whatsapp'])->middleware('throttle:600,1')->name('webhooks.whatsapp');
+Route::match(['get', 'post'], 'webhooks/sms', [WebhookController::class, 'sms'])->middleware('throttle:120,1')->name('webhooks.sms');
+Route::get('unsubscribe/email/{user}', [MessagingController::class, 'unsubscribeEmail'])->middleware('signed')->name('unsubscribe.email');
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('billing', [BillingController::class, 'index'])->name('billing.index');
@@ -35,6 +43,10 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::post('invoices/{invoice}/void', [BillingAdminController::class, 'void'])->name('void');
         Route::put('settings', [BillingAdminController::class, 'updateSettings'])->name('settings');
     });
+
+    Route::get('admin/messaging', [MessagingController::class, 'admin'])->name('admin.messaging');
+    Route::put('admin/messaging/templates/{template}', [MessagingController::class, 'updateTemplate'])->name('admin.messaging.template');
+    Route::put('settings/notifications/opt-outs', [MessagingController::class, 'updateOptOuts'])->name('notifications.opt-outs');
 
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');

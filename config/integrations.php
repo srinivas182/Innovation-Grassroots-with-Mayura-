@@ -19,7 +19,7 @@ return [
     'whatsapp' => [
         'contract' => Contracts\WhatsAppGateway::class,
         'driver' => env('INTEGRATION_WHATSAPP_DRIVER', 'fake'),
-        'drivers' => ['fake' => Fakes\FakeMessaging::class],
+        'drivers' => ['fake' => Fakes\FakeMessaging::class, 'meta' => Drivers\MetaWhatsApp::class],
     ],
     'sms' => [
         'contract' => Contracts\SmsGateway::class,

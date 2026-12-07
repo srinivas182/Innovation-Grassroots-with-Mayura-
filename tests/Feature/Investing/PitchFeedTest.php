@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Investing\Models\PitchLinkAnswer;
 use App\Modules\Platform\Ai\AiInteraction;
-use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
 use App\Modules\Platform\Models\ConflictDeclaration;
 use App\Modules\Ventures\Documents\DocumentStorage;
@@ -115,7 +114,7 @@ class PitchFeedTest extends TestCase
 
         $this->actingAs($this->investor)->post(route('ventures.nda.code', $this->venture), ['channel' => 'whatsapp'])->assertSessionHasNoErrors();
         /** @var FakeMessaging $fake */
-        $fake = app(WhatsAppGateway::class);
+        $fake = app(FakeMessaging::class);
         preg_match('/(?<!\d)\d{6}(?!\d)/', json_encode(end($fake->sent)) ?: '', $m);
         $this->actingAs($this->investor)->post(route('ventures.nda.accept', $this->venture), ['agree' => true, 'code' => $m[0] === '000000' ? '111111' : '000000'])->assertSessionHasErrors('code');
         $this->actingAs($this->investor)->post(route('ventures.nda.accept', $this->venture), ['agree' => true, 'code' => $m[0], 'back' => $back])->assertRedirect($back);

@@ -4,6 +4,7 @@ namespace App\Modules\Platform\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Platform\Messaging\Http\MessagingController;
 use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
@@ -65,6 +66,7 @@ class NotificationController extends Controller
             'quietHours' => $user->quiet_hours,
             'dailyDigest' => $user->daily_digest,
             'mobileVerified' => $user->mobile_verified_at !== null,
+            'allowed' => MessagingController::allowed($user),
         ]);
     }
 

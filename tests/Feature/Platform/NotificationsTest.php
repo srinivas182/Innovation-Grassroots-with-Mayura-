@@ -3,7 +3,6 @@
 namespace Tests\Feature\Platform;
 
 use App\Models\User;
-use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
 use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Platform\Notifications\Category;
@@ -30,7 +29,7 @@ class NotificationsTest extends TestCase
     private function whatsapp(): FakeMessaging
     {
         /** @var FakeMessaging $fake */
-        $fake = app(WhatsAppGateway::class);
+        $fake = app(FakeMessaging::class);
 
         return $fake;
     }

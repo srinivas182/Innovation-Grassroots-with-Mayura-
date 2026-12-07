@@ -47,7 +47,7 @@ class IntegrationsTest extends TestCase
         app(SmsGateway::class)->send('+27820000000', 'Your code is 123456');
 
         /** @var FakeMessaging $fake */
-        $fake = app(WhatsAppGateway::class);
+        $fake = app(FakeMessaging::class);
         $this->assertCount(2, $fake->sentTo('+27820000000'));
         $this->assertSame('session_reminder', $fake->sent[0]['template']);
         $this->assertSame('sms', $fake->sent[1]['channel']);

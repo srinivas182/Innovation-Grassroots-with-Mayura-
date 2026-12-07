@@ -13,7 +13,6 @@ use App\Modules\Mentorship\Models\TeamQuestion;
 use App\Modules\Mentorship\Models\WeeklyUpdate;
 use App\Modules\Mentorship\Support\MeetingSlots;
 use App\Modules\Platform\Ai\AiInteraction;
-use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Document;
@@ -62,7 +61,7 @@ class WorkspaceTest extends TestCase
     private function whatsapp(): FakeMessaging
     {
         /** @var FakeMessaging $fake */
-        $fake = app(WhatsAppGateway::class);
+        $fake = app(FakeMessaging::class);
 
         return $fake;
     }

@@ -24,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // Payment gateways post notifications without a CSRF token; each one is verified by its driver.
-        $middleware->validateCsrfTokens(except: ['payments/*/notify']);
+        $middleware->validateCsrfTokens(except: ['payments/*/notify', 'webhooks/whatsapp', 'webhooks/sms']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

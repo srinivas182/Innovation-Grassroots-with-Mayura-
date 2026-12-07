@@ -13,6 +13,33 @@ interface Props {
     quietHours: boolean;
     dailyDigest: boolean;
     mobileVerified: boolean;
+    allowed: { whatsapp: boolean; sms: boolean; email: boolean };
+}
+
+/** ★ S6-A2 Stop a channel completely. Replying STOP on WhatsApp or SMS does the same. */
+function OptOuts({ allowed }: { allowed: Props['allowed'] }) {
+    const form = useForm(allowed);
+    const save = (key: keyof Props['allowed'], value: boolean) => {
+        form.setData(key, value);
+        form.transform((d) => ({ ...d, [key]: value }));
+        form.put(route('platform.notifications.opt-outs'), { preserveScroll: true });
+    };
+
+    return (
+        <section className="space-y-3">
+            <HeadingSmall
+                title="Stop a channel"
+                description="Turn a channel off to stop every message on it, whatever you chose above. Codes you ask for still arrive, and safeguarding alerts still reach you in the app and by email."
+            />
+            {CHANNELS.map(([ch, l]) => (
+                <label key={ch} className="flex min-h-11 items-center gap-3 text-sm">
+                    <Checkbox checked={form.data[ch]} onCheckedChange={(v) => save(ch, v === true)} aria-label={`Allow ${l} messages`} />
+                    Allow {l} messages
+                </label>
+            ))}
+            <p className="text-muted-foreground text-xs">You can also reply STOP to any WhatsApp or SMS from us, and START to opt back in.</p>
+        </section>
+    );
 }
 
 const CHANNELS = [
@@ -21,7 +48,7 @@ const CHANNELS = [
     ['whatsapp', 'WhatsApp'],
 ] as const;
 
-export default function NotificationSettings({ categories, quietHours, dailyDigest, mobileVerified }: Props) {
+export default function NotificationSettings({ categories, quietHours, dailyDigest, mobileVerified, allowed }: Props) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm<{ channels: Record<string, string[]>; quiet_hours: boolean; daily_digest: boolean }>({
         channels: Object.fromEntries(categories.map((c) => [c.value, c.channels])),
@@ -106,6 +133,9 @@ export default function NotificationSettings({ categories, quietHours, dailyDige
                     </Button>
                     {flash?.status === 'notifications-saved' && <p className="text-sm text-green-700">Saved.</p>}
                 </form>
+                <div className="mt-10">
+                    <OptOuts allowed={allowed} />
+                </div>
             </SettingsLayout>
         </AppLayout>
     );

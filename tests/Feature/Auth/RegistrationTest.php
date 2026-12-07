@@ -4,7 +4,6 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use App\Modules\Identity\Enums\AccountStatus;
-use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -59,7 +58,7 @@ class RegistrationTest extends TestCase
         $this->assertNotNull($user->terms_accepted_at);
 
         /** @var FakeMessaging $messaging */
-        $messaging = app(WhatsAppGateway::class);
+        $messaging = app(FakeMessaging::class);
         $this->assertCount(1, $messaging->sentTo('+27821234567'));
         $this->assertDatabaseHas('audit_events', ['action' => 'user.registered', 'subject_id' => $user->id]);
     }

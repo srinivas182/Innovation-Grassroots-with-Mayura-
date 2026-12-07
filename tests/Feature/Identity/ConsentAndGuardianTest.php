@@ -6,8 +6,6 @@ use App\Models\User;
 use App\Modules\Identity\Enums\AccountStatus;
 use App\Modules\Identity\Models\GuardianConsent;
 use App\Modules\Identity\Support\Consents;
-use App\Modules\Platform\Integrations\Contracts\SmsGateway;
-use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,7 +24,7 @@ class ConsentAndGuardianTest extends TestCase
     private function messages(): FakeMessaging
     {
         /** @var FakeMessaging $fake */
-        $fake = app(WhatsAppGateway::class);
+        $fake = app(FakeMessaging::class);
 
         return $fake;
     }
@@ -183,7 +181,7 @@ class ConsentAndGuardianTest extends TestCase
         ]);
 
         /** @var FakeMessaging $sms */
-        $sms = app(SmsGateway::class);
+        $sms = app(FakeMessaging::class);
         $this->assertCount(1, $sms->sentTo('+27735550000'));
     }
 }

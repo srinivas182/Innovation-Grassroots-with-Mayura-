@@ -5,9 +5,11 @@ namespace App\Modules\Platform\Notifications;
 use App\Models\User;
 use App\Modules\Platform\Integrations\Contracts\SmsGateway;
 use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
+use App\Modules\Platform\Messaging\Models\MessageOptOut;
 use App\Modules\Platform\Models\UserNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Sends a notification: always in-app, plus the person's chosen channels.
@@ -52,7 +54,9 @@ class Notifier
 
         foreach ($channels as $channel) {
             match ($channel) {
-                'email' => Mail::raw($text."\n\n".$link, fn ($m) => $m->to($user->email)->subject($notification->title)),
+                // ★ S6-A2: email opt-outs are respected, except safeguarding alerts.
+                'email' => $notification->category !== Category::Safeguarding && MessageOptOut::has('email', $user->email) ? null
+                    : Mail::raw($text."\n\n".$link."\n\nStop these emails: ".URL::signedRoute('platform.unsubscribe.email', ['user' => $user->id]), fn ($m) => $m->to($user->email)->subject($notification->title)),
                 'sms' => $user->mobile_verified_at !== null && $user->mobile ? app(SmsGateway::class)->send($user->mobile, $text.' '.$link) : null,
                 'whatsapp' => $user->mobile_verified_at !== null && $user->mobile ? app(WhatsAppGateway::class)->sendTemplate($user->mobile, 'notification', ['title' => $notification->title, 'link' => $link]) : null,
                 default => null,
