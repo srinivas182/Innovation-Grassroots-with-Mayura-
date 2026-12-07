@@ -146,7 +146,13 @@ export default function OrganisationDashboard({ organisation: o, licence, stats,
                     <Badge variant="info">
                         {licence.label} licence · {licence.price === null ? 'on quote' : `${zar(licence.price)}/year`}
                     </Badge>
-                    {o.licence_status === 'pending_payment' && <Badge variant="neutral">Invoice to follow</Badge>}
+                    {o.licence_status === 'active' && <Badge variant="success">Licence paid</Badge>}
+                    {o.licence_status !== 'active' && licence.price !== null && (
+                        <Button asChild size="sm">
+                            <Link href={`/billing/checkout/organisation_${o.licence}?organisation=${o.slug}`}>Pay licence</Link>
+                        </Button>
+                    )}
+                    {o.licence_status !== 'active' && licence.price === null && <Badge variant="neutral">Enterprise: we will send a quote</Badge>}
                 </div>
                 {flash?.status === 'organisation-saved' && <p className="text-sm text-green-700">Saved.</p>}
                 {editing && (

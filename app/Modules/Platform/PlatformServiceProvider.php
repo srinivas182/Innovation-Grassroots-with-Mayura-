@@ -2,6 +2,7 @@
 
 namespace App\Modules\Platform;
 
+use App\Modules\Platform\Billing\Console\ProcessRenewals;
 use App\Modules\Platform\Console\EscalateOverdueCases;
 use App\Modules\Platform\Console\SendDailyDigest;
 use App\Modules\Platform\Console\SendHeldNotifications;
@@ -28,7 +29,7 @@ class PlatformServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SendHeldNotifications::class, SendDailyDigest::class, EscalateOverdueCases::class]);
+            $this->commands([SendHeldNotifications::class, SendDailyDigest::class, EscalateOverdueCases::class, ProcessRenewals::class]);
         }
     }
 }

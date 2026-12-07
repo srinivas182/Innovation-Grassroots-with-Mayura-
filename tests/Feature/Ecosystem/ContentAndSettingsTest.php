@@ -4,7 +4,7 @@ namespace Tests\Feature\Ecosystem;
 
 use App\Models\User;
 use App\Modules\Ecosystem\Models\Page;
-use App\Modules\Ecosystem\Support\SiteSettings;
+use App\Modules\Platform\Billing\Pricing;
 use Database\Seeders\LegalPagesSeeder;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -109,7 +109,7 @@ class ContentAndSettingsTest extends TestCase
         $this->actingAs($admin)->put('/admin/settings', ['investor_monthly' => 500, 'investor_yearly' => 5000, 'organisation_yearly' => 30000, 'organisation_growth_yearly' => 65000, 'note' => 'Excl. VAT'])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(500, SiteSettings::get('pricing')['investor_monthly']);
+        $this->assertSame(500, Pricing::all()['investor_monthly']);
         auth()->logout();
         $this->get('/')->assertInertia(fn ($p) => $p->where('pricing.investor_monthly', 500)->where('pricing.note', 'Excl. VAT'));
         $this->assertDatabaseHas('audit_events', ['action' => 'settings.pricing_changed']);

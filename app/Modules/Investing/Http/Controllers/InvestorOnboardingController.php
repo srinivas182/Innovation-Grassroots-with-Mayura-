@@ -4,7 +4,6 @@ namespace App\Modules\Investing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Modules\Ecosystem\Support\SiteSettings;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
@@ -12,6 +11,9 @@ use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Investing\Support\InvestorAccess;
 use App\Modules\Investing\Support\InvestorOptions;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Billing\Billing;
+use App\Modules\Platform\Billing\Models\Subscription;
+use App\Modules\Platform\Billing\Pricing;
 use App\Modules\Ventures\Enums\VentureStage;
 use App\Modules\Ventures\Enums\VentureStatus;
 use App\Modules\Ventures\Models\Venture;
@@ -95,7 +97,7 @@ class InvestorOnboardingController extends Controller
     {
         $user = $this->investor($request);
         $profile = InvestorProfile::firstOrCreate(['user_id' => $user->id]);
-        $pricing = SiteSettings::get('pricing');
+        $pricing = Pricing::all();
 
         return Inertia::render('investing/membership', [
             'plan' => $profile->plan, 'period' => $profile->plan_period, 'paymentStatus' => $profile->payment_status,
@@ -113,11 +115,18 @@ class InvestorOnboardingController extends Controller
         $profile = InvestorProfile::firstOrCreate(['user_id' => $user->id]);
         $before = $profile->only(['plan', 'plan_period']);
 
-        $profile->update([
-            'plan' => $data['plan'], 'plan_period' => $data['plan'] === 'member' ? $data['period'] : null,
-            // Checkout arrives in Sprint 5; until then membership is active with payment due.
-            'payment_status' => $data['plan'] === 'member' ? 'due' : null, 'plan_chosen_at' => now(),
-        ]);
+        if ($data['plan'] === 'member') {
+            // Membership starts when the payment is confirmed (S5-A2).
+            $profile->update(['plan_period' => $data['period'], 'payment_status' => 'due', 'plan_chosen_at' => now()]);
+            app(RecordAuditEvent::class)->handle('investor.plan_chosen', $profile, $before, ['plan' => 'member', 'plan_period' => $data['period']]);
+
+            return to_route('platform.billing.checkout', $data['period'] === 'yearly' ? 'investor_yearly' : 'investor_monthly');
+        }
+
+        $profile->update(['plan' => 'free', 'plan_period' => null, 'payment_status' => null, 'plan_chosen_at' => now()]);
+        foreach (Subscription::where('user_id', $user->id)->where('status', 'active')->whereHas('plan', fn ($q) => $q->where('audience', 'investor'))->get() as $subscription) {
+            app(Billing::class)->cancel($subscription);
+        }
         app(RecordAuditEvent::class)->handle('investor.plan_chosen', $profile, $before, $profile->only(['plan', 'plan_period']));
 
         return back()->with('status', 'plan-saved');

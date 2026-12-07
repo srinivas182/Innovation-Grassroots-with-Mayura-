@@ -16,7 +16,6 @@ use App\Modules\Identity\Http\Controllers\Settings\RoleSettingsController;
 use App\Modules\Identity\Http\Controllers\Settings\SecuritySettingsController;
 use App\Modules\Identity\Http\Controllers\TwoStepChallengeController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::middleware('guest')->group(function () {
     Route::get('login/code', [TwoStepChallengeController::class, 'show'])->name('two-step.show');
@@ -47,7 +46,7 @@ Route::middleware('auth')->group(function () {
         Route::get('settings/privacy', [PrivacySettingsController::class, 'edit'])->name('settings.privacy');
         Route::get('settings/privacy/download', [PrivacySettingsController::class, 'download'])->middleware('throttle:3,1')->name('settings.privacy.download');
 
-        Route::get('settings/billing', fn () => Inertia::render('settings/billing'))->name('settings.billing');
+        Route::redirect('settings/billing', '/billing')->name('settings.billing');
 
         Route::get('settings/consent', [ConsentController::class, 'edit'])->name('settings.consent');
         Route::patch('settings/consent', [ConsentController::class, 'updateConsent'])->name('settings.consent.update');

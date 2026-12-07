@@ -9,9 +9,9 @@ use App\Modules\Ecosystem\Models\Page;
 use App\Modules\Ecosystem\Support\Faqs;
 use App\Modules\Ecosystem\Support\ImpactMetrics;
 use App\Modules\Ecosystem\Support\Seo;
-use App\Modules\Ecosystem\Support\SiteSettings;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Platform\Billing\Pricing;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
@@ -28,7 +28,7 @@ class PublicSiteController extends Controller
         return Inertia::render('public/landing', [
             'impact' => $metrics->totals(),
             'faqs' => $faqs,
-            'pricing' => SiteSettings::get('pricing'),
+            'pricing' => Pricing::all(),
         ])->withViewData(['meta' => Seo::page(
             Seo::SITE_NAME,
             'From idea to investment, guided by mentors who have done it. Free South African courses, vetted mentors and mentor-approved pitches to investors.',

@@ -58,7 +58,7 @@ const sidebarNavItems: NavItem[] = [
     },
     {
         title: 'Billing',
-        url: '/settings/billing',
+        url: '/billing',
         icon: null,
     },
     {

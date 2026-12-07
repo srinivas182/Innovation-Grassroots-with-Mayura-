@@ -27,3 +27,6 @@ Schedule::command('goals:risk-nudges')->dailyAt('09:00')->timezone('Africa/Johan
 
 // Due diligence (S4-C1): alert staff once when a review passes its 7-day target.
 Schedule::command('reviews:late-alerts')->dailyAt('08:15')->timezone('Africa/Johannesburg')->withoutOverlapping();
+
+// Billing (S5-A): renewal invoices 7 days ahead, saved-card renewals, retries on days 1, 3 and 5, then expiry.
+Schedule::command('billing:renewals')->dailyAt('07:30')->timezone('Africa/Johannesburg')->withoutOverlapping();

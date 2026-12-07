@@ -2,6 +2,9 @@
 
 // Platform module routes (Team A). Loaded with the "web" middleware and the "platform." name prefix.
 
+use App\Modules\Platform\Billing\Http\BillingAdminController;
+use App\Modules\Platform\Billing\Http\BillingController;
+use App\Modules\Platform\Billing\Http\NotificationController as PaymentNotificationController;
 use App\Modules\Platform\Http\Controllers\Admin\CaseController;
 use App\Modules\Platform\Http\Controllers\ConflictController;
 use App\Modules\Platform\Http\Controllers\MessageController;
@@ -9,7 +12,30 @@ use App\Modules\Platform\Http\Controllers\NotificationController;
 use App\Modules\Platform\Http\Controllers\SupportController;
 use Illuminate\Support\Facades\Route;
 
+// Payment gateway notifications: no session or CSRF token; every notification is verified by its gateway driver.
+Route::post('payments/{method}/notify', PaymentNotificationController::class)->where('method', '[a-z]+')->middleware('throttle:120,1')->name('billing.notify');
+
 Route::middleware(['auth', 'account.ready'])->group(function () {
+    Route::get('billing', [BillingController::class, 'index'])->name('billing.index');
+    Route::get('billing/checkout/{plan}', [BillingController::class, 'checkout'])->name('billing.checkout');
+    Route::post('billing/checkout/{plan}', [BillingController::class, 'pay'])->middleware('throttle:10,1')->name('billing.pay');
+    Route::get('billing/invoices/{invoice}', [BillingController::class, 'invoice'])->name('billing.invoice');
+    Route::post('billing/invoices/{invoice}/pay', [BillingController::class, 'payInvoice'])->middleware('throttle:10,1')->name('billing.invoice.pay');
+    Route::post('billing/invoices/{invoice}/proof', [BillingController::class, 'uploadProof'])->middleware('throttle:10,1')->name('billing.invoice.proof');
+    Route::post('billing/subscriptions/{subscription}/cancel', [BillingController::class, 'cancel'])->name('billing.cancel');
+    Route::post('billing/subscriptions/{subscription}/resume', [BillingController::class, 'resume'])->name('billing.resume');
+
+    Route::prefix('admin/billing')->name('admin.billing.')->group(function () {
+        Route::get('/', [BillingAdminController::class, 'index'])->name('index');
+        Route::put('methods/{method:key}', [BillingAdminController::class, 'updateMethod'])->name('methods');
+        Route::put('plans/{plan}', [BillingAdminController::class, 'updatePlan'])->name('plans');
+        Route::post('coupons', [BillingAdminController::class, 'storeCoupon'])->name('coupons.store');
+        Route::patch('coupons/{coupon}', [BillingAdminController::class, 'toggleCoupon'])->name('coupons.toggle');
+        Route::post('invoices/{invoice}/confirm', [BillingAdminController::class, 'confirm'])->name('confirm');
+        Route::post('invoices/{invoice}/void', [BillingAdminController::class, 'void'])->name('void');
+        Route::put('settings', [BillingAdminController::class, 'updateSettings'])->name('settings');
+    });
+
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
