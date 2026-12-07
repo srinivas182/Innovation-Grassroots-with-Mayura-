@@ -4,6 +4,7 @@ namespace App\Modules\Ventures\Policies;
 
 use App\Models\User;
 use App\Modules\Ecosystem\Models\Pilot;
+use App\Modules\Ecosystem\Models\ProviderProfile;
 use App\Modules\Ecosystem\Models\SupplierDocument;
 use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Mentorship\Models\JobApplication;
@@ -37,6 +38,10 @@ class DocumentPolicy
 
         if ($owner instanceof Invoice) {
             return $owner->user_id === $user->id || $user->can('admin');
+        }
+
+        if ($owner instanceof ProviderProfile) {
+            return $owner->user_id === $user->id || $user->can('staff');
         }
 
         if ($owner instanceof LegalDocument) {

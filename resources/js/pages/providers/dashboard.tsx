@@ -1,0 +1,280 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
+import { Textarea } from '@/components/ui/textarea';
+import AppLayout from '@/layouts/app-layout';
+
+interface Lead {
+    id: number;
+    need: string;
+    status: string;
+    statusLabel: string;
+    amount: number | null;
+    note: string | null;
+    validUntil: string | null;
+    requestedOn: string | null;
+    from: string;
+    venture: string | null;
+}
+
+interface Profile {
+    businessName: string;
+    summary: string;
+    services: string[];
+    specialisms: string[];
+    provinces: string[];
+    remote: boolean;
+    priceGuide: string;
+    perk: string | null;
+    website: string | null;
+    professionalBody: string | null;
+    membershipNumber: string | null;
+    proof: { name: string; url: string } | null;
+    slug: string;
+    reviewNote: string | null;
+}
+
+interface Props {
+    profile: Profile | null;
+    status: 'new' | 'draft' | 'checking' | 'needs_plan' | 'listed';
+    planUrl: string;
+    planPrice: number | null;
+    leads: Lead[];
+    options: { specialisms: Record<string, string>; provinces: { value: string; label: string }[] };
+}
+
+const STATUS: Record<Props['status'], string> = {
+    new: 'Set up your listing',
+    draft: 'Draft',
+    checking: 'Our team is checking your credentials',
+    needs_plan: 'Credentials checked: choose the provider plan to be listed',
+    listed: 'Listed',
+};
+
+function QuoteForm({ lead }: { lead: Lead }) {
+    const form = useForm({ amount: lead.amount ? String(lead.amount) : '', quote_note: lead.note ?? '', valid_until: '' });
+    return (
+        <div className="grid gap-2 sm:grid-cols-3">
+            <Input
+                type="number"
+                placeholder="Amount (rand)"
+                value={form.data.amount}
+                onChange={(e) => form.setData('amount', e.target.value)}
+                aria-label="Amount"
+            />
+            <Input type="date" value={form.data.valid_until} onChange={(e) => form.setData('valid_until', e.target.value)} aria-label="Valid until" />
+            <Button size="sm" onClick={() => form.post(route('ecosystem.quotes.quote', lead.id), { preserveScroll: true })}>
+                Send quote
+            </Button>
+            <Textarea
+                className="sm:col-span-3"
+                rows={2}
+                placeholder="What the price includes"
+                value={form.data.quote_note}
+                onChange={(e) => form.setData('quote_note', e.target.value)}
+            />
+            <InputError message={form.errors.amount ?? form.errors.quote_note ?? form.errors.valid_until} />
+        </div>
+    );
+}
+
+/** S6-D1 A provider's listing and leads (SP-01 to SP-06). */
+export default function ProviderDashboard({ profile, status, planUrl, planPrice, leads, options }: Props) {
+    const form = useForm<{
+        business_name: string;
+        summary: string;
+        services: string;
+        specialisms: string[];
+        provinces: string[];
+        remote: boolean;
+        price_guide: string;
+        perk: string;
+        website: string;
+        professional_body: string;
+        membership_number: string;
+        proof: File | null;
+    }>({
+        business_name: profile?.businessName ?? '',
+        summary: profile?.summary ?? '',
+        services: profile?.services.join(', ') ?? '',
+        specialisms: profile?.specialisms ?? [],
+        provinces: profile?.provinces ?? [],
+        remote: profile?.remote ?? true,
+        price_guide: profile?.priceGuide ?? '',
+        perk: profile?.perk ?? '',
+        website: profile?.website ?? '',
+        professional_body: profile?.professionalBody ?? '',
+        membership_number: profile?.membershipNumber ?? '',
+        proof: null,
+    });
+    const save = () => {
+        form.transform((d) => ({
+            ...d,
+            services: d.services
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean),
+        }));
+        form.post(route('ecosystem.provider.save'), { forceFormData: true, preserveScroll: true });
+    };
+    const toggle = (key: 'specialisms' | 'provinces', value: string) =>
+        form.setData(key, form.data[key].includes(value) ? form.data[key].filter((x) => x !== value) : [...form.data[key], value]);
+
+    return (
+        <AppLayout breadcrumbs={[{ title: 'My provider listing', href: '/provider' }]}>
+            <Head title="My provider listing" />
+            <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
+                <PageHeader
+                    eyebrow="Service provider"
+                    title={profile?.businessName ?? 'Offer your services to founders'}
+                    description={STATUS[status]}
+                />
+                {status === 'needs_plan' && (
+                    <div className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+                        <span className="flex-1">
+                            The provider plan{planPrice ? ` (R${planPrice / 100} a month)` : ''} lists you in the marketplace and sends you leads.
+                        </span>
+                        <Button asChild size="sm">
+                            <Link href={planUrl}>Choose the plan</Link>
+                        </Button>
+                    </div>
+                )}
+                {profile?.reviewNote && <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Our team asked: {profile.reviewNote}</p>}
+                {status === 'listed' && profile && (
+                    <p className="text-sm">
+                        Your listing: <Link href={`/providers/${profile.slug}`}>/providers/{profile.slug}</Link>
+                    </p>
+                )}
+
+                {leads.length > 0 && (
+                    <section className="space-y-2">
+                        <h2 className="font-semibold">Leads</h2>
+                        {leads.map((l) => (
+                            <article key={l.id} className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="flex-1 font-medium">
+                                        {l.from}
+                                        {l.venture ? ` · ${l.venture}` : ''}
+                                    </span>
+                                    <Badge variant="neutral">{l.statusLabel}</Badge>
+                                </div>
+                                <p>{l.need}</p>
+                                {(l.status === 'requested' || l.status === 'quoted') && <QuoteForm lead={l} />}
+                            </article>
+                        ))}
+                    </section>
+                )}
+
+                <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
+                    <h2 className="font-semibold">Your listing</h2>
+                    <label className="block space-y-1">
+                        <span>Business name</span>
+                        <Input value={form.data.business_name} onChange={(e) => form.setData('business_name', e.target.value)} />
+                        <InputError message={form.errors.business_name} />
+                    </label>
+                    <label className="block space-y-1">
+                        <span>About you</span>
+                        <Textarea rows={4} value={form.data.summary} onChange={(e) => form.setData('summary', e.target.value)} />
+                        <InputError message={form.errors.summary} />
+                    </label>
+                    <label className="block space-y-1">
+                        <span>Services (comma separated)</span>
+                        <Input value={form.data.services} onChange={(e) => form.setData('services', e.target.value)} />
+                        <InputError message={form.errors.services} />
+                    </label>
+                    <fieldset className="space-y-1">
+                        <legend>Specialisms (up to 5)</legend>
+                        <div className="flex flex-wrap gap-2">
+                            {Object.entries(options.specialisms).map(([k, v]) => (
+                                <button
+                                    key={k}
+                                    type="button"
+                                    aria-pressed={form.data.specialisms.includes(k)}
+                                    className={`min-h-9 rounded-full border px-3 ${form.data.specialisms.includes(k) ? 'border-emerald bg-emerald-50 font-medium' : ''}`}
+                                    onClick={() => toggle('specialisms', k)}
+                                >
+                                    {v}
+                                </button>
+                            ))}
+                        </div>
+                        <InputError message={form.errors.specialisms} />
+                    </fieldset>
+                    <fieldset className="space-y-1">
+                        <legend>Provinces you work in</legend>
+                        <div className="flex flex-wrap gap-2">
+                            {options.provinces.map((p) => (
+                                <button
+                                    key={p.value}
+                                    type="button"
+                                    aria-pressed={form.data.provinces.includes(p.value)}
+                                    className={`min-h-9 rounded-full border px-3 ${form.data.provinces.includes(p.value) ? 'border-emerald bg-emerald-50 font-medium' : ''}`}
+                                    onClick={() => toggle('provinces', p.value)}
+                                >
+                                    {p.label}
+                                </button>
+                            ))}
+                        </div>
+                    </fieldset>
+                    <label className="flex items-center gap-2">
+                        <Checkbox
+                            checked={form.data.remote}
+                            onCheckedChange={(v) => form.setData('remote', v === true)}
+                            aria-label="Works remotely"
+                        />
+                        I can work remotely
+                    </label>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="space-y-1">
+                            <span>Price guide</span>
+                            <Input
+                                placeholder="From R1 500 per month"
+                                value={form.data.price_guide}
+                                onChange={(e) => form.setData('price_guide', e.target.value)}
+                            />
+                            <InputError message={form.errors.price_guide} />
+                        </label>
+                        <label className="space-y-1">
+                            <span>Perk for founders on the platform (optional)</span>
+                            <Input
+                                placeholder="First consultation free"
+                                value={form.data.perk}
+                                onChange={(e) => form.setData('perk', e.target.value)}
+                            />
+                        </label>
+                        <label className="space-y-1">
+                            <span>Professional body (optional)</span>
+                            <Input
+                                placeholder="SAIPA, SAICA, LPC…"
+                                value={form.data.professional_body}
+                                onChange={(e) => form.setData('professional_body', e.target.value)}
+                            />
+                        </label>
+                        <label className="space-y-1">
+                            <span>Membership number</span>
+                            <Input value={form.data.membership_number} onChange={(e) => form.setData('membership_number', e.target.value)} />
+                            <InputError message={form.errors.membership_number} />
+                        </label>
+                        <label className="space-y-1">
+                            <span>Website (optional)</span>
+                            <Input value={form.data.website} onChange={(e) => form.setData('website', e.target.value)} />
+                            <InputError message={form.errors.website} />
+                        </label>
+                    </div>
+                    <label className="block space-y-1">
+                        <span>Proof of registration or membership (PDF or picture){profile?.proof && `, on file: ${profile.proof.name}`}</span>
+                        <input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => form.setData('proof', e.target.files?.[0] ?? null)} />
+                        <InputError message={form.errors.proof} />
+                    </label>
+                    <Button disabled={form.processing} onClick={save}>
+                        {profile ? 'Save' : 'Send for checking'}
+                    </Button>
+                </section>
+            </div>
+        </AppLayout>
+    );
+}

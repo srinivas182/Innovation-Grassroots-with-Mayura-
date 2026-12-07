@@ -3,6 +3,7 @@
 namespace App\Modules\Ecosystem;
 
 use App\Models\User;
+use App\Modules\Ecosystem\Console\SendEventReminders;
 use App\Modules\Ecosystem\Console\SendFundingDeadlineAlerts;
 use App\Modules\Ecosystem\Console\SendOpportunityAlerts;
 use App\Modules\Ecosystem\Console\SendSupplierExpiryReminders;
@@ -28,7 +29,7 @@ class EcosystemServiceProvider extends ModuleServiceProvider
         Gate::define('admin', fn (User $user): bool => $user->hasRole(Role::Admin->value));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SendFundingDeadlineAlerts::class, SendSupplierExpiryReminders::class, SendOpportunityAlerts::class]);
+            $this->commands([SendFundingDeadlineAlerts::class, SendSupplierExpiryReminders::class, SendOpportunityAlerts::class, SendEventReminders::class]);
         }
     }
 }
