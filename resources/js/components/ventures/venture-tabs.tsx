@@ -2,12 +2,13 @@ import { Link } from '@inertiajs/react';
 
 import { cn } from '@/lib/utils';
 
-/** Switch between a venture's details, pitch, data room, AI copilot and review status. */
-export function VentureTabs({ slug, current }: { slug: string; current: 'setup' | 'pitch' | 'data-room' | 'copilot' | 'review' }) {
+/** Switch between a venture's details, pitch, data room, supplier pack, AI copilot and review status. */
+export function VentureTabs({ slug, current }: { slug: string; current: 'setup' | 'pitch' | 'data-room' | 'supplier' | 'copilot' | 'review' }) {
     const tabs = [
         { key: 'setup', label: 'Details', href: `/ventures/${slug}/setup/company` },
         { key: 'pitch', label: 'Pitch', href: `/ventures/${slug}/pitch` },
         { key: 'data-room', label: 'Data room', href: `/ventures/${slug}/data-room` },
+        { key: 'supplier', label: 'Supplier pack', href: `/ventures/${slug}/supplier` },
         { key: 'copilot', label: 'AI copilot', href: `/ventures/${slug}/copilot` },
         { key: 'review', label: 'Review', href: `/ventures/${slug}/review` },
     ];

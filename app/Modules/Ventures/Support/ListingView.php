@@ -2,6 +2,9 @@
 
 namespace App\Modules\Ventures\Support;
 
+use App\Modules\Ecosystem\Http\Controllers\PilotController;
+use App\Modules\Ecosystem\Models\Pilot;
+use App\Modules\Ecosystem\Support\SupplierReadiness;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Models\VentureReview;
@@ -33,6 +36,10 @@ final class ListingView
                 'thesis' => $approved->thesis, 'date' => $approved->decided_at?->toFormattedDateString(),
             ],
             'fees' => config('ventures.fees'),
+            // S5-D: completed pilot results and the supplier-ready badge.
+            'pilots' => Pilot::with('organisation:id,name')->where('venture_id', $venture->id)->where('status', 'completed')->latest('completed_at')->get()
+                ->map(fn (Pilot $p): array => PilotController::result($p))->values(),
+            'supplierReady' => SupplierReadiness::isReady($venture),
         ];
     }
 }

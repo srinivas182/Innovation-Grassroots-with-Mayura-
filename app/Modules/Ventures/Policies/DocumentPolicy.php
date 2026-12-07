@@ -3,6 +3,8 @@
 namespace App\Modules\Ventures\Policies;
 
 use App\Models\User;
+use App\Modules\Ecosystem\Models\Pilot;
+use App\Modules\Ecosystem\Models\SupplierDocument;
 use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Support\Workspace;
@@ -32,6 +34,16 @@ class DocumentPolicy
 
         if ($owner instanceof Invoice) {
             return $owner->user_id === $user->id || $user->can('admin');
+        }
+
+        if ($owner instanceof Pilot) {
+            return $owner->isParticipant($user) || $owner->organisation->isAdmin($user) || $user->can('staff');
+        }
+
+        // Supplier-readiness documents (no data-room folder) are for the founders and staff only.
+        if ($owner instanceof Venture && $document->folder_id === null && $document->checklist_item === null
+            && SupplierDocument::where('document_id', $document->id)->exists()) {
+            return $owner->isFounder($user) || $user->can('staff');
         }
 
         return $owner instanceof Venture && $user->can('view', $owner);

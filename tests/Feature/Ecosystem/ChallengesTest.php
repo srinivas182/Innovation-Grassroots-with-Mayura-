@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Ecosystem\Models\Challenge;
 use App\Modules\Ecosystem\Models\ChallengeSubmission;
 use App\Modules\Ecosystem\Models\Organisation;
+use App\Modules\Ecosystem\Models\Pilot;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Platform\Models\UserNotification;
 use Database\Seeders\RolesSeeder;
@@ -164,7 +165,13 @@ class ChallengesTest extends TestCase
 
         $this->assertSame('closed', $challenge->fresh()->phase());
         $won = UserNotification::where('user_id', $lead->id)->where('title', 'You won: Cleaner taxi ranks!')->firstOrFail();
-        $this->assertStringStartsWith('/messages?to=', (string) $won->action_url);
+        // ★ S5-D1: a winner on the pilot pathway is invited straight into a pilot, and accepts it.
+        $pilot = Pilot::firstOrFail();
+        $this->assertSame(['invited', $team->id, $this->organisation->id], [$pilot->status, $pilot->team_id, $pilot->organisation_id]);
+        $this->assertSame('/pilots/'.$pilot->id, $won->action_url);
+        $this->actingAs($other->user)->post(route('ecosystem.pilots.accept', $pilot))->assertForbidden();
+        $this->actingAs($lead)->post(route('ecosystem.pilots.accept', $pilot))->assertSessionHasNoErrors();
+        $this->assertSame('running', $pilot->fresh()?->status);
         $this->assertDatabaseHas('user_notifications', ['user_id' => $other->user_id, 'title' => 'Results: Cleaner taxi ranks']);
         $this->get('/challenges/'.$challenge->slug)->assertInertia(fn ($p) => $p->where('winners.0.title', 'Bin sensors')->where('winners.0.team', 'BinBot'));
 

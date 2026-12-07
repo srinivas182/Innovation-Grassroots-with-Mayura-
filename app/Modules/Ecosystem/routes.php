@@ -14,7 +14,9 @@ use App\Modules\Ecosystem\Http\Controllers\FundingApplicationController;
 use App\Modules\Ecosystem\Http\Controllers\FundingHubController;
 use App\Modules\Ecosystem\Http\Controllers\OrganisationController;
 use App\Modules\Ecosystem\Http\Controllers\PageController;
+use App\Modules\Ecosystem\Http\Controllers\PilotController;
 use App\Modules\Ecosystem\Http\Controllers\PublicSiteController;
+use App\Modules\Ecosystem\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('impact', [PublicSiteController::class, 'impact'])->middleware('throttle:60,1')->name('impact');
@@ -69,6 +71,27 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('challenges/{challenge}/entries/{submission}/decision', [ChallengeAdminController::class, 'decide'])->name('challenges.decide');
     Route::post('challenges/{challenge}/announce', [ChallengeAdminController::class, 'announce'])->name('challenges.announce');
     Route::get('challenges/{challenge}/results.csv', [ChallengeAdminController::class, 'export'])->name('challenges.export');
+    // S5-D1 pilots.
+    Route::get('pilots', [PilotController::class, 'index'])->name('pilots.index');
+    Route::get('pilots/briefs/{brief}', [PilotController::class, 'brief'])->name('pilots.brief');
+    Route::post('pilots/briefs/{brief}/apply', [PilotController::class, 'apply'])->middleware('throttle:10,1')->name('pilots.apply');
+    Route::post('pilots/briefs/{brief}/publish', [PilotController::class, 'publish'])->name('pilots.publish');
+    Route::get('pilots/{pilot}', [PilotController::class, 'show'])->whereNumber('pilot')->name('pilots.show');
+    Route::post('pilots/{pilot}/accept', [PilotController::class, 'accept'])->name('pilots.accept');
+    Route::post('pilots/{pilot}/decision', [PilotController::class, 'decide'])->name('pilots.decide');
+    Route::post('pilots/{pilot}/milestones', [PilotController::class, 'storeMilestone'])->name('pilots.milestones.store');
+    Route::delete('pilots/{pilot}/milestones/{milestone}', [PilotController::class, 'destroyMilestone'])->name('pilots.milestones.destroy');
+    Route::post('pilots/{pilot}/milestones/{milestone}/evidence', [PilotController::class, 'submitEvidence'])->middleware('throttle:20,1')->name('pilots.milestones.evidence');
+    Route::post('pilots/{pilot}/milestones/{milestone}/sign-off', [PilotController::class, 'signOff'])->name('pilots.milestones.sign-off');
+    Route::post('pilots/{pilot}/results', [PilotController::class, 'complete'])->name('pilots.complete');
+    Route::get('organisations/{organisation}/pilots', [PilotController::class, 'manage'])->name('pilots.manage');
+    Route::post('organisations/{organisation}/pilots', [PilotController::class, 'storeBrief'])->name('pilots.briefs.store');
+
+    // S5-D2 supplier readiness.
+    Route::get('ventures/{venture}/supplier', [SupplierController::class, 'show'])->name('supplier.show');
+    Route::post('ventures/{venture}/supplier/{kind}', [SupplierController::class, 'store'])->middleware('throttle:20,1')->name('supplier.store');
+    Route::get('organisations/{organisation}/suppliers', [SupplierController::class, 'search'])->name('suppliers.search');
+
     Route::get('join/{code}', [CohortController::class, 'join'])->where('code', '[A-Za-z0-9]{8}')->name('cohorts.join');
 
     Route::prefix('admin')->name('admin.')->group(function () {
