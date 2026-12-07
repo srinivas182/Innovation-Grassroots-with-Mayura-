@@ -87,7 +87,7 @@ class PageController extends Controller
         $published = (bool) ($data['published'] ?? false);
         unset($data['published']);
 
-        return $data + ['published_at' => $published ? ($page?->published_at ?? now()) : null];
+        return $data + ['published_at' => $published ? ($page->published_at ?? now()) : null];
     }
 
     private function user(Request $request): User
