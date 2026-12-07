@@ -2,6 +2,7 @@ import { type NavItem } from '@/types';
 import {
     BookOpenCheck,
     Building2,
+    ClipboardCheck,
     Compass,
     FileText,
     GraduationCap,
@@ -90,6 +91,11 @@ export const staffNavItems: NavItem[] = [
         title: 'Identity checks',
         url: '/admin/kyc',
         icon: ShieldCheck,
+    },
+    {
+        title: 'Due diligence',
+        url: '/admin/reviews',
+        icon: ClipboardCheck,
     },
     {
         title: 'Mentor vetting',

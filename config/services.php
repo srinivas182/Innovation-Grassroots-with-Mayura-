@@ -35,4 +35,18 @@ return [
         ],
     ],
 
+    // AI drafts (S4-C2). Used only when INTEGRATION_AI_DRIVER=anthropic.
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
+        'url' => env('ANTHROPIC_URL', 'https://api.anthropic.com'),
+        'max_tokens' => (int) env('ANTHROPIC_MAX_TOKENS', 1500),
+        'timeout' => (int) env('ANTHROPIC_TIMEOUT', 60),
+    ],
+
+    // Free video rooms when a mentor has not given their own link (S4-B1).
+    'jitsi' => [
+        'base_url' => env('JITSI_BASE_URL', 'https://meet.jit.si'),
+    ],
+
 ];

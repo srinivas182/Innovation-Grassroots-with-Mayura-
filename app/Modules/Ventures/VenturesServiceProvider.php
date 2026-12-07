@@ -2,6 +2,7 @@
 
 namespace App\Modules\Ventures;
 
+use App\Modules\Ventures\Console\SendLateReviewAlerts;
 use App\Modules\Ventures\Documents\NullWatermarker;
 use App\Modules\Ventures\Documents\Watermarker;
 use App\Support\Modules\ModuleServiceProvider;
@@ -19,5 +20,14 @@ class VenturesServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->bind(Watermarker::class, NullWatermarker::class);
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([SendLateReviewAlerts::class]);
+        }
     }
 }

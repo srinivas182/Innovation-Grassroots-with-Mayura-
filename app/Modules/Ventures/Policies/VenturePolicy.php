@@ -7,6 +7,7 @@ use App\Modules\Identity\Enums\Role;
 use App\Modules\Investing\Support\InvestorAccess;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Ventures\Enums\VentureKind;
+use App\Modules\Ventures\Enums\VentureStatus;
 use App\Modules\Ventures\Models\Venture;
 
 class VenturePolicy
@@ -21,17 +22,18 @@ class VenturePolicy
         };
     }
 
-    /** Founders and staff; verified member investors for ventures with a ready pitch. */
+    /** Founders and staff; verified member investors for ventures listed after due diligence. */
     public function view(User $user, Venture $venture): bool
     {
         if ($venture->isFounder($user) || $user->hasAnyRole([Role::Moderator->value, Role::Admin->value])) {
             return true;
         }
 
-        // Investors: data rooms stay locked until verification passes (and the pitch is ready).
+        // Investors: data rooms stay locked until verification passes, and only listed ventures are shown.
         return $user->hasRole(Role::Investor->value)
             && InvestorAccess::canOpenDataRooms($user)
-            && $venture->pitch()->where('status', 'ready')->exists();
+            && $venture->status === VentureStatus::Live
+            && $venture->pitch()->where('status', 'listed')->exists();
     }
 
     public function update(User $user, Venture $venture): bool
