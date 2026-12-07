@@ -41,6 +41,7 @@ class WorkspaceTest extends TestCase
         parent::setUp();
         $this->seed(RolesSeeder::class);
         Storage::fake('documents');
+        config(['integrations.video.driver' => 'jitsi']);
         // A Monday, 08:00 in Johannesburg.
         $this->travelTo(Carbon::parse('2027-03-01 08:00', 'Africa/Johannesburg'));
 
