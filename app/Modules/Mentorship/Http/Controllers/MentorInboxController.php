@@ -30,7 +30,7 @@ class MentorInboxController extends Controller
         $profile = MentorProfile::where('user_id', $mentor->id)->first();
 
         return Inertia::render('mentorship/dashboard', [
-            'capacity' => $profile?->capacity ?? 0,
+            'capacity' => $profile->capacity ?? 0,
             'active' => MentorCapacity::active($mentor),
             'waiting' => MentorshipRequest::where('mentor_id', $mentor->id)->whereIn('status', ['open', 'question'])->count(),
             'waitlisted' => MentorshipRequest::where('mentor_id', $mentor->id)->where('status', 'waitlisted')->count(),
