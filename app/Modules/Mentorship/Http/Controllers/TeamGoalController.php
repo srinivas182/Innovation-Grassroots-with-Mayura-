@@ -8,6 +8,7 @@ use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Models\TeamGoal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /** Simple team goals; cohort goals roll up from these. */
@@ -17,9 +18,9 @@ class TeamGoalController extends Controller
     {
         $this->member($request, $team);
         $data = $this->validated($request);
-        $open = $team->goals()->get()->filter(fn (TeamGoal $g): bool => $g->progress() < 100)->count();
-        if ($open >= TeamGoal::MAX_OPEN) {
-            return back()->withErrors(['title' => 'Keep to '.TeamGoal::MAX_OPEN.' open goals. Finish or remove one first.']);
+        $due = isset($data['due_on']) ? Carbon::parse((string) $data['due_on']) : null;
+        if (TeamGoal::openInQuarter($team, $due) >= TeamGoal::MAX_OPEN) {
+            return back()->withErrors(['title' => 'Keep to '.TeamGoal::MAX_OPEN.' active goals a quarter. Finish or remove one, or set this goal for a later quarter.']);
         }
         $team->goals()->create($data);
 

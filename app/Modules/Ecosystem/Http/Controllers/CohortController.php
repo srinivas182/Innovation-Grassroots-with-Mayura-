@@ -16,6 +16,7 @@ use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Models\TeamGoal;
+use App\Modules\Mentorship\Support\GoalRollup;
 use App\Modules\Mentorship\Support\MentorCapacity;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Platform\Actions\RecordAuditEvent;
@@ -94,6 +95,7 @@ class CohortController extends Controller
             'mentors' => MentorVetting::listed()->with('user:id,name')->get()->filter(fn (MentorProfile $m): bool => MentorCapacity::hasRoom($m))
                 ->map(fn (MentorProfile $m): array => ['id' => $m->user_id, 'name' => $m->user->name, 'free' => $m->capacity - MentorCapacity::active($m->user_id)])->values(),
             'goals' => CohortProgress::goals($cohort),
+            'teamGoals' => GoalRollup::for($teamIds),
             'metrics' => TeamGoal::METRICS,
             'report' => $this->summary($cohort),
         ]);

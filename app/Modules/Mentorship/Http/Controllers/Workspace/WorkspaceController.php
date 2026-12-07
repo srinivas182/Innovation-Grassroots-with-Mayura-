@@ -13,6 +13,7 @@ use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Models\TeamGoal;
 use App\Modules\Mentorship\Models\TeamQuestion;
 use App\Modules\Mentorship\Models\WeeklyUpdate;
+use App\Modules\Mentorship\Models\WorkspaceFeedback;
 use App\Modules\Mentorship\Support\MeetingSlots;
 use App\Modules\Mentorship\Support\Workspace;
 use App\Modules\Platform\Ai\AiAssistant;
@@ -59,7 +60,12 @@ class WorkspaceController extends Controller
                 'waiting' => TeamQuestion::where('team_id', $team->id)->whereNull('answered_at')->count(),
             ],
             'latestSummary' => $latest !== null ? ['text' => $latest->summary, 'date' => $latest->updated_at?->toFormattedDateString()] : null,
-            'goals' => $goals->map(fn (TeamGoal $g): array => ['id' => $g->id, 'title' => $g->title, 'progress' => $g->progress(), 'status' => $g->status()]),
+            'goals' => $goals->map(fn (TeamGoal $g): array => [
+                'id' => $g->id, 'title' => $g->title, 'progress' => $g->progress(), 'status' => $g->status(), 'light' => $g->light(),
+                'projection' => $g->projection(), 'due' => $g->due_on?->toDateString(),
+                'suggestion' => Workspace::isMentor($user, $team) ? AiInteraction::where('subject_type', $g->getMorphClass())->where('subject_id', $g->id)
+                    ->where('purpose', 'goal_suggestion')->where('status', AiInteraction::DRAFT)->latest('id')->first()?->only(['id', 'output']) : null,
+            ]),
             'actions' => $this->openActions($team),
         ]);
     }
@@ -179,6 +185,43 @@ class WorkspaceController extends Controller
         } else {
             $approved = $ai->approve($interaction, $mentor, $data['text'] !== $interaction->output ? $data['text'] : null);
             $this->log($meeting)->update(['summary' => $approved->final_output]);
+        }
+
+        return back();
+    }
+
+    public const SUGGEST_PROMPT = 'You help a volunteer mentor support a South African student founder team. A team goal is behind. '
+        .'Suggest three practical next steps the team could take in the next two weeks to get back on track, in plain English, under 120 words. '
+        .'Use only the facts given. The mentor will edit this before the team sees it.';
+
+    /** S5-B1 AI suggestion of next steps for a goal that is behind; the mentor edits it before sharing. */
+    public function suggest(Request $request, Team $team, TeamGoal $goal, AiAssistant $ai): RedirectResponse
+    {
+        $mentor = $this->mentorOnly($request, $team);
+        abort_unless($goal->team_id === $team->id, 404);
+        $projection = $goal->projection();
+        $input = 'Team: '.$team->name.' (stage: '.($team->stage ?? 'not set').")\nGoal: ".$goal->title.' ('.$goal->metric.")\nTarget: ".$goal->target.', now: '.$goal->current
+            .', due: '.($goal->due_on?->toDateString() ?? 'no date').', status: '.$goal->status()
+            .($projection !== null ? ', projected at due date: '.$projection['projected'] : '');
+        $ai->draft('goal_suggestion', self::SUGGEST_PROMPT, $input, $mentor, $goal);
+
+        return back();
+    }
+
+    public function shareSuggestion(Request $request, Team $team, TeamGoal $goal, AiInteraction $interaction, AiAssistant $ai): RedirectResponse
+    {
+        $mentor = $this->mentorOnly($request, $team);
+        abort_unless($goal->team_id === $team->id && $interaction->subject_type === $goal->getMorphClass() && $interaction->subject_id === $goal->id, 404);
+        $data = $request->validate(['decision' => ['required', Rule::in(['share', 'discard'])], 'text' => ['required_if:decision,share', 'nullable', 'string', 'max:3000']]);
+        if ($data['decision'] === 'discard') {
+            $ai->discard($interaction, $mentor);
+
+            return back();
+        }
+        $approved = $ai->approve($interaction, $mentor, $data['text'] !== $interaction->output ? $data['text'] : null);
+        WorkspaceFeedback::create(['team_id' => $team->id, 'author_id' => $mentor->id, 'team_goal_id' => $goal->id, 'body' => (string) $approved->final_output]);
+        foreach ($team->members as $member) {
+            app(Notifier::class)->send($member, Category::Mentoring, 'Next steps for "'.$goal->title.'"', $mentor->name.' shared suggestions.', '/teams/'.$team->slug.'/workspace/files', 'Read');
         }
 
         return back();

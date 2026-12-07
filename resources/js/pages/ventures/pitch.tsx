@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { CheckCircle2, Circle, FileText, Plus, Trash2, Upload, Users } from 'lucide-react';
+import { CheckCircle2, Circle, FileText, Plus, Sparkles, Trash2, Upload, Users } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
@@ -41,6 +41,8 @@ interface Props {
         approvedToPitch: boolean;
     };
     fees: { listing_fee: number; success_fee_percent: number; investor_fee_percent: number };
+    gaps: { id: number; output: string } | null;
+    approval: { approved: string | null; requested: string | null };
 }
 
 const HINTS: Record<string, string> = {
@@ -405,6 +407,39 @@ export default function PitchBuilder(props: Props) {
                                 ))}
                             </ul>
                         </section>
+                        <section className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+                            {props.gaps ? (
+                                <>
+                                    <p className="flex items-center gap-1 font-semibold">
+                                        <Sparkles className="size-4" aria-hidden /> How to raise your score
+                                    </p>
+                                    <p className="text-muted-foreground text-xs">AI suggestions, only for you. Check them with your mentor.</p>
+                                    <p className="whitespace-pre-line">{props.gaps.output}</p>
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() =>
+                                            router.delete(route('ventures.pitch.gaps.dismiss', [venture.slug, props.gaps!.id]), {
+                                                preserveScroll: true,
+                                            })
+                                        }
+                                    >
+                                        Dismiss
+                                    </Button>
+                                </>
+                            ) : (
+                                readiness.score < 100 && (
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="w-full"
+                                        onClick={() => router.post(route('ventures.pitch.gaps', venture.slug), {}, { preserveScroll: true })}
+                                    >
+                                        <Sparkles className="size-4" /> Explain my gaps
+                                    </Button>
+                                )
+                            )}
+                        </section>
                         <section className="bg-card space-y-2 rounded-xl border p-4 text-sm" aria-labelledby="mentor-h">
                             <h2 id="mentor-h" className="flex items-center gap-2 font-semibold">
                                 <Users className="size-4" aria-hidden /> Mentorship history
@@ -420,11 +455,31 @@ export default function PitchBuilder(props: Props) {
                                 </p>
                             )}
                         </section>
-                        {['ready', 'returned'].includes(pitch.status) && (
-                            <Button asChild className="w-full">
-                                <Link href={`/ventures/${venture.slug}/review`}>Submit for due diligence</Link>
-                            </Button>
-                        )}
+                        {['ready', 'returned'].includes(pitch.status) &&
+                            (props.approval.approved ? (
+                                <div className="space-y-2">
+                                    <p className="rounded-lg bg-emerald-50 p-2 text-sm text-emerald-900">
+                                        Your mentor approved this pitch on {props.approval.approved}.
+                                    </p>
+                                    <Button asChild className="w-full">
+                                        <Link href={`/ventures/${venture.slug}/review`}>Submit for due diligence</Link>
+                                    </Button>
+                                </div>
+                            ) : (
+                                <div className="space-y-2">
+                                    <p className="text-muted-foreground text-xs">
+                                        Your mentor must approve the pitch before it goes to due diligence.
+                                    </p>
+                                    <Button
+                                        className="w-full"
+                                        onClick={() => router.post(route('ventures.approval.request', venture.slug), {}, { preserveScroll: true })}
+                                    >
+                                        {props.approval.requested ? `Asked on ${props.approval.requested}: ask again` : 'Ask my mentor to approve'}
+                                    </Button>
+                                    <InputError message={errors.approval} />
+                                    {flash?.status === 'approval-requested' && <p className="text-sm text-green-700">Your mentor has been asked.</p>}
+                                </div>
+                            ))}
                         {pitch.status === 'draft' && (
                             <div className="space-y-2">
                                 <ProgressBar

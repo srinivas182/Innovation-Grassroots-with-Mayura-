@@ -78,7 +78,7 @@ class TeamController extends Controller
             'options' => $this->options(),
             'goals' => $team->goals()->get()->map(fn (TeamGoal $g): array => [
                 'id' => $g->id, 'title' => $g->title, 'metric' => $g->metric, 'target' => (float) $g->target, 'current' => (float) $g->current,
-                'dueOn' => $g->due_on?->toDateString(), 'progress' => $g->progress(), 'status' => $g->status(),
+                'dueOn' => $g->due_on?->toDateString(), 'progress' => $g->progress(), 'status' => $g->status(), 'projection' => $g->projection(),
             ]),
             'metrics' => TeamGoal::METRICS,
             'templates' => TeamGoal::TEMPLATES[$team->stage ?? 'idea'] ?? TeamGoal::TEMPLATES['idea'],

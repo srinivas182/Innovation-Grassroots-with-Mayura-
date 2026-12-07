@@ -55,6 +55,8 @@ class DueDiligenceTest extends TestCase
 
     private function submit(): VentureReview
     {
+        // The mentor's approval gate (S5-B2) is covered in MentorApprovalTest.
+        Pitch::firstOrFail()->update(['mentor_approved_at' => now(), 'mentor_approved_by' => $this->mentor->id]);
         $this->actingAs($this->founder)->post(route('ventures.review.submit', $this->venture))->assertSessionHasNoErrors();
 
         return VentureReview::latest('id')->firstOrFail();

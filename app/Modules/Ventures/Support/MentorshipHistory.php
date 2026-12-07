@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class MentorshipHistory
 {
-    /** @return array{mentor: string|null, since: string|null, sessions: int, lastSession: string|null, messages: int, approvedToPitch: bool} */
+    /** @return array{mentor: string|null, since: string|null, sessions: int, lastSession: string|null, messages: int, approvedToPitch: bool, approvalNote: string|null} */
     public static function for(Venture $venture): array
     {
         $mentorship = $venture->team_id === null ? null
@@ -29,13 +29,16 @@ final class MentorshipHistory
         $sessions = $mentorship === null ? collect()
             : Meeting::where('mentorship_id', $mentorship->id)->where('status', 'completed')->orderByDesc('starts_at')->get(['starts_at']);
 
+        $note = $venture->pitch()->whereNotNull('mentor_approved_at')->value('mentor_note');
+
         return [
             'mentor' => $mentorship?->mentor->name,
             'since' => $mentorship?->started_at->toFormattedDateString(),
             'sessions' => $sessions->count(),
             'lastSession' => $sessions->first()?->starts_at->toFormattedDateString(),
             'messages' => $messages,
-            'approvedToPitch' => false,
+            'approvedToPitch' => is_string($note),
+            'approvalNote' => is_string($note) ? $note : null,
         ];
     }
 }
