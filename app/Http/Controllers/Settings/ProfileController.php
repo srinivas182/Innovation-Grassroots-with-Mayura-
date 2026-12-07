@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Modules\Learning\Models\Certificate;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,11 @@ class ProfileController extends Controller
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'certificates' => Certificate::with('course:id,title')
+                ->where('user_id', $request->user()?->id)
+                ->latest('issued_at')
+                ->get()
+                ->map(fn (Certificate $c): array => ['code' => $c->code, 'course' => $c->course->title, 'issuedAt' => $c->issued_at->toDateString()]),
         ]);
     }
 

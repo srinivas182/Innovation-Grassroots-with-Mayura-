@@ -117,6 +117,9 @@ class LearningAcademyTest extends TestCase
                 ->where('certificate.name', $user->name)
                 ->where('certificate.course', $this->foundation->title)
                 ->missing('certificate.email'));
+
+        $this->actingAs($user)->get('/settings/profile')
+            ->assertInertia(fn ($page) => $page->where('certificates.0.code', $certificate->code));
     }
 
     public function test_unknown_certificate_codes_say_not_found(): void

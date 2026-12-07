@@ -19,7 +19,17 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: boolean; status?: string }) {
+type CertificateRow = { code: string; course: string; issuedAt: string };
+
+export default function Profile({
+    mustVerifyEmail,
+    status,
+    certificates = [],
+}: {
+    mustVerifyEmail: boolean;
+    status?: string;
+    certificates?: CertificateRow[];
+}) {
     const { auth } = usePage<SharedData>().props;
 
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
@@ -111,6 +121,38 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                             </Transition>
                         </div>
                     </form>
+                </div>
+
+                <div className="space-y-4">
+                    <HeadingSmall title="Certificates" description="Courses you have completed. Anyone can check a certificate with its code." />
+                    {certificates.length === 0 ? (
+                        <p className="text-muted-foreground text-sm">
+                            None yet.{' '}
+                            <Link href="/learn" className="text-primary underline">
+                                Start the Foundation track
+                            </Link>
+                            .
+                        </p>
+                    ) : (
+                        <ul className="divide-y rounded-lg border">
+                            {certificates.map((c) => (
+                                <li key={c.code} className="flex items-center gap-3 p-3 text-sm">
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate font-medium">{c.course}</span>
+                                        <span className="text-muted-foreground text-xs">
+                                            {c.issuedAt} · {c.code}
+                                        </span>
+                                    </span>
+                                    <a
+                                        href={`/certificates/${c.code}`}
+                                        className="text-primary inline-flex min-h-11 items-center text-sm font-medium"
+                                    >
+                                        View
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </div>
 
                 <DeleteUser />

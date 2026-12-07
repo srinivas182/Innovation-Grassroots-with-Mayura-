@@ -1,12 +1,13 @@
 <?php
 
+use App\Modules\Ecosystem\Http\Controllers\PublicSiteController;
 use App\Modules\Identity\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('welcome');
-})->name('home');
+Route::get('/', [PublicSiteController::class, 'landing'])->name('home');
+Route::get('robots.txt', [PublicSiteController::class, 'robots'])->name('robots');
+Route::get('sitemap.xml', [PublicSiteController::class, 'sitemap'])->name('sitemap');
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
