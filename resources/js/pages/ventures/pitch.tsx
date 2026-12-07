@@ -334,6 +334,13 @@ export default function PitchBuilder(props: Props) {
                     }
                 />
                 <VentureTabs slug={venture.slug} current="pitch" />
+                <a href="#readiness-h" className="bg-navy flex items-center justify-between rounded-xl px-4 py-3 text-white lg:hidden">
+                    <span className="text-sm">Readiness score</span>
+                    <span className="font-display text-xl font-semibold">
+                        {readiness.score}
+                        <span className="text-sm text-white/60">/100</span>
+                    </span>
+                </a>
                 {flash?.status && <p className="text-sm text-green-700">Saved.</p>}
                 <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
                     <div className="space-y-6">
