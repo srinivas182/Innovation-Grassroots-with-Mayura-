@@ -10,6 +10,8 @@ use App\Modules\Mentorship\Http\Controllers\MentorInboxController;
 use App\Modules\Mentorship\Http\Controllers\MentorPortfolioController;
 use App\Modules\Mentorship\Http\Controllers\MentorProfileController;
 use App\Modules\Mentorship\Http\Controllers\MentorshipRequestController;
+use App\Modules\Mentorship\Http\Controllers\Talent\CofounderController;
+use App\Modules\Mentorship\Http\Controllers\Talent\JobController;
 use App\Modules\Mentorship\Http\Controllers\TeamController;
 use App\Modules\Mentorship\Http\Controllers\TeamGoalController;
 use App\Modules\Mentorship\Http\Controllers\Workspace\MentorSessionsController;
@@ -22,6 +24,22 @@ Route::get('mentors/{mentor}', MentorPortfolioController::class)->where('mentor'
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('mentors', MentorDirectoryController::class)->name('directory');
+
+    // S6-B1 co-founder matching.
+    Route::get('cofounders', [CofounderController::class, 'index'])->name('cofounders.index');
+    Route::put('cofounders/profile', [CofounderController::class, 'save'])->name('cofounders.save');
+    Route::post('cofounders/{person}/intro', [CofounderController::class, 'introduce'])->middleware('throttle:10,60')->name('cofounders.intro');
+    Route::post('cofounder-intros/{intro}', [CofounderController::class, 'respond'])->name('cofounders.respond');
+
+    // S6-B2 jobs and learnerships.
+    Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');
+    Route::get('jobs/{job}', [JobController::class, 'show'])->name('jobs.show');
+    Route::post('jobs/{job}/apply', [JobController::class, 'apply'])->middleware('throttle:20,60')->name('jobs.apply');
+    Route::post('jobs/{job}/close', [JobController::class, 'close'])->name('jobs.close');
+    Route::get('ventures/{venture}/jobs', [JobController::class, 'manage'])->name('jobs.manage');
+    Route::post('ventures/{venture}/jobs', [JobController::class, 'store'])->name('jobs.store');
+    Route::post('job-applications/{application}/stage', [JobController::class, 'stage'])->name('jobs.stage');
+    Route::post('job-applications/{application}/confirm', [JobController::class, 'confirm'])->name('jobs.confirm');
     Route::post('mentor/outcomes', [MentorPortfolioController::class, 'storeOutcome'])->name('outcomes.store');
     Route::delete('mentor/outcomes/{outcome}', [MentorPortfolioController::class, 'destroyOutcome'])->name('outcomes.destroy');
 

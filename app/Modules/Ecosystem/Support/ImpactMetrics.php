@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Enrollment;
+use App\Modules\Mentorship\Models\JobApplication;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Ventures\Enums\VentureStatus;
 use App\Modules\Ventures\Models\Venture;
@@ -44,7 +45,8 @@ class ImpactMetrics
             // Funding, jobs and exits are reported from S4 onwards (raises and progress updates).
             'projectsFunded' => 0,
             'investmentRaised' => 0,
-            'jobsCreated' => 0,
+            // S6-B2: hires confirmed by both the venture and the person.
+            'jobsCreated' => JobApplication::confirmedHires()->whereHas('job', fn ($q) => $q->whereIn('venture_id', $this->ventures($province, $sector)->select('id')))->count(),
             'exits' => 0,
             'mentorsJoined' => User::role(Role::Mentor->value)->count(),
         ]);

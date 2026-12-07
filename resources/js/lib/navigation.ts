@@ -1,6 +1,7 @@
 import { type NavItem } from '@/types';
 import {
     BookOpenCheck,
+    Briefcase,
     Building2,
     ClipboardCheck,
     Compass,
@@ -75,6 +76,17 @@ export const mainNavItems: NavItem[] = [
         title: 'Challenges',
         url: '/challenges',
         icon: Trophy,
+    },
+    {
+        title: 'Co-founders',
+        url: '/cofounders',
+        icon: UsersRound,
+        roles: ['student', 'founder', 'mentor'],
+    },
+    {
+        title: 'Jobs',
+        url: '/jobs',
+        icon: Briefcase,
     },
     {
         title: 'Pilots',
