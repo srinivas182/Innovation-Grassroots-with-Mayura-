@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Identity\Enums\AccountStatus;
 use App\Modules\Identity\Models\Profile;
 use App\Modules\Mentorship\Models\Team;
@@ -108,6 +109,12 @@ class User extends Authenticatable
     public function teams(): BelongsToMany
     {
         return $this->belongsToMany(Team::class, 'team_members')->withPivot(['role', 'joined_at'])->withTimestamps();
+    }
+
+    /** @return BelongsToMany<Organisation, $this> */
+    public function organisations(): BelongsToMany
+    {
+        return $this->belongsToMany(Organisation::class)->withPivot('role')->withTimestamps();
     }
 
     /** @return list<string> */

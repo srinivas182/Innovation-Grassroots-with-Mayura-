@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Copy, Crown, MessageSquare, Share2 } from 'lucide-react';
 import { useState } from 'react';
 
+import { TeamGoals, type TeamGoal } from '@/components/goals/team-goals';
 import InputError from '@/components/input-error';
 import { TeamFields, type TeamForm, type TeamOptions } from '@/components/teams/team-fields';
 import { Badge } from '@/components/ui/badge';
@@ -38,6 +39,9 @@ interface Props {
     openCount: number;
     maxOpen: number;
     options: TeamOptions;
+    goals: TeamGoal[];
+    metrics: string[];
+    canEditGoals: boolean;
 }
 
 const STATUS: Record<string, ['success' | 'warning' | 'danger' | 'info' | 'neutral', string]> = {
@@ -69,7 +73,7 @@ function Answer({ id }: { id: number }) {
     );
 }
 
-export default function TeamPage({ team, members, mentor, requests, openCount, maxOpen, options }: Props) {
+export default function TeamPage({ team, members, mentor, requests, openCount, maxOpen, options, goals, metrics, canEditGoals }: Props) {
     const { auth, errors, flash } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [editing, setEditing] = useState(false);
     const form = useForm<TeamForm>({
@@ -146,6 +150,7 @@ export default function TeamPage({ team, members, mentor, requests, openCount, m
                         </div>
                     )}
                 </section>
+                <TeamGoals teamSlug={team.slug} goals={goals} metrics={metrics} canEdit={canEditGoals} />
                 {requests.length > 0 && (
                     <section className="space-y-2">
                         <h2 className="font-semibold">Applications</h2>

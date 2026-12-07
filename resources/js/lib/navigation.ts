@@ -1,6 +1,7 @@
 import { type NavItem } from '@/types';
 import {
     BookOpenCheck,
+    Building2,
     Compass,
     FileText,
     GraduationCap,
@@ -49,6 +50,12 @@ export const mainNavItems: NavItem[] = [
         roles: ['investor'],
     },
     {
+        title: 'Organisation',
+        url: '/organisations',
+        icon: Building2,
+        roles: ['organisation_admin'],
+    },
+    {
         title: 'Ventures',
         url: '/ventures',
         icon: Rocket,
@@ -81,6 +88,11 @@ export const staffNavItems: NavItem[] = [
         title: 'Mentor vetting',
         url: '/admin/mentors',
         icon: UserCheck,
+    },
+    {
+        title: 'Organisations',
+        url: '/admin/organisations',
+        icon: Building2,
     },
     {
         title: 'Course builder',

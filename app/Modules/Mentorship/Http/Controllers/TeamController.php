@@ -8,6 +8,7 @@ use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\Team;
+use App\Modules\Mentorship\Models\TeamGoal;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\Enums\VentureStage;
@@ -75,6 +76,12 @@ class TeamController extends Controller
             'openCount' => $team->requests()->whereIn('status', MentorshipRequest::OPEN)->count(),
             'maxOpen' => MentorshipRequest::MAX_OPEN,
             'options' => $this->options(),
+            'goals' => $team->goals()->get()->map(fn (TeamGoal $g): array => [
+                'id' => $g->id, 'title' => $g->title, 'metric' => $g->metric, 'target' => (float) $g->target, 'current' => (float) $g->current,
+                'dueOn' => $g->due_on?->toDateString(), 'progress' => $g->progress(), 'status' => $g->status(),
+            ]),
+            'metrics' => TeamGoal::METRICS,
+            'canEditGoals' => $team->isMember($user) || $mentorship?->mentor_id === $user->id,
         ]);
     }
 

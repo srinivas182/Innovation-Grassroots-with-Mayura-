@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Modules\Ecosystem\Models;
+
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property int $id
+ * @property int $cohort_id
+ * @property int|null $user_id
+ * @property string $name
+ * @property string|null $email
+ * @property string|null $mobile
+ * @property string $status
+ * @property Carbon|null $invited_at
+ * @property Carbon|null $joined_at
+ * @property-read User|null $user
+ */
+class CohortParticipant extends Model
+{
+    protected $fillable = ['cohort_id', 'user_id', 'name', 'email', 'mobile', 'status', 'invited_at', 'joined_at'];
+
+    protected function casts(): array
+    {
+        return ['invited_at' => 'datetime', 'joined_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+}

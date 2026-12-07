@@ -9,8 +9,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
 
-type Pricing = { investor_monthly: number; investor_yearly: number; organisation_yearly: number; note: string };
-type PriceKey = 'investor_monthly' | 'investor_yearly' | 'organisation_yearly';
+type Pricing = { investor_monthly: number; investor_yearly: number; organisation_yearly: number; organisation_growth_yearly: number; note: string };
+type PriceKey = 'investor_monthly' | 'investor_yearly' | 'organisation_yearly' | 'organisation_growth_yearly';
 
 export default function SiteSettings({ pricing, defaults }: { pricing: Pricing; defaults: Pricing }) {
     const { flash } = usePage<SharedData>().props;
@@ -22,7 +22,8 @@ export default function SiteSettings({ pricing, defaults }: { pricing: Pricing; 
     const fields: [PriceKey, string][] = [
         ['investor_monthly', 'Investor membership per month (R)'],
         ['investor_yearly', 'Investor membership per year (R)'],
-        ['organisation_yearly', 'Organisation plan per year (R)'],
+        ['organisation_yearly', 'Organisation Starter licence per year (R)'],
+        ['organisation_growth_yearly', 'Organisation Growth licence per year (R)'],
     ];
 
     return (
