@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { Inbox, MessageSquare, Users } from 'lucide-react';
 
+import { GoalRollup, type Rollup } from '@/components/goals/goal-rollup';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
@@ -12,10 +13,11 @@ interface Props {
     active: number;
     waiting: number;
     waitlisted: number;
+    goals: Rollup;
     teams: { slug: string; name: string; since: string; members: string[]; venture: string | null; lastMessageAt: string | null }[];
 }
 
-export default function MentorDashboard({ capacity, active, waiting, waitlisted, teams }: Props) {
+export default function MentorDashboard({ capacity, active, waiting, waitlisted, goals, teams }: Props) {
     return (
         <AppLayout breadcrumbs={[{ title: 'Mentoring', href: '/mentor/dashboard' }]}>
             <Head title="Mentoring" />
@@ -49,6 +51,7 @@ export default function MentorDashboard({ capacity, active, waiting, waitlisted,
                     <StatTile label="Waitlisted" value={String(waitlisted)} />
                     <StatTile label="Capacity" value={String(capacity)} hint="Change in your profile" />
                 </div>
+                <GoalRollup rollup={goals} title="Your teams' goals" />
                 {teams.length === 0 ? (
                     <EmptyState
                         icon={Users}

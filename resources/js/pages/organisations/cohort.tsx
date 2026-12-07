@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Copy, Download, Send, Share2 } from 'lucide-react';
 import { useState } from 'react';
 
+import { GoalRollup, type Rollup } from '@/components/goals/goal-rollup';
 import InputError from '@/components/input-error';
 import { selectClass } from '@/components/organisations/licences';
 import { pretty } from '@/components/teams/team-fields';
@@ -23,6 +24,7 @@ interface Props {
     mentors: { id: number; name: string; free: number }[];
     goals: { id: number; title: string; metric: string; target: number; current: number; progress: number; dueOn: string | null; teams: number }[];
     metrics: string[];
+    teamGoals: Rollup;
     report: Record<'participants' | 'joined' | 'certified' | 'teams' | 'mentored' | 'ventures' | 'jobs', number>;
 }
 type Errors = Record<string, string>;
@@ -54,7 +56,7 @@ function AssignMentor({ cohortId, teamId, mentors }: { cohortId: number; teamId:
     );
 }
 
-export default function CohortPage({ organisation, cohort, participants, teams, availableTeams, mentors, goals, metrics, report }: Props) {
+export default function CohortPage({ organisation, cohort, participants, teams, availableTeams, mentors, goals, metrics, teamGoals, report }: Props) {
     const { errors, flash } = usePage<SharedData & { errors: Errors }>().props;
     const opts = { preserveScroll: true };
     const person = useForm({ name: '', mobile: '', email: '' });
@@ -237,6 +239,7 @@ export default function CohortPage({ organisation, cohort, participants, teams, 
                     )}
                 </section>
 
+                <GoalRollup rollup={teamGoals} title="Team goals" linkToWorkspace={false} />
                 <section className="space-y-3">
                     <h2 className="font-semibold">Cohort goals</h2>
                     <p className="text-muted-foreground text-sm">Progress adds up the team goals that use the same measure.</p>

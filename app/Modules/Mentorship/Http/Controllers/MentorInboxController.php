@@ -8,6 +8,7 @@ use App\Modules\Identity\Enums\Role;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipRequest;
+use App\Modules\Mentorship\Support\GoalRollup;
 use App\Modules\Mentorship\Support\MentorCapacity;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
@@ -34,6 +35,7 @@ class MentorInboxController extends Controller
             'active' => MentorCapacity::active($mentor),
             'waiting' => MentorshipRequest::where('mentor_id', $mentor->id)->whereIn('status', ['open', 'question'])->count(),
             'waitlisted' => MentorshipRequest::where('mentor_id', $mentor->id)->where('status', 'waitlisted')->count(),
+            'goals' => GoalRollup::for(Mentorship::where('mentor_id', $mentor->id)->where('status', 'active')->pluck('team_id')),
             'teams' => Mentorship::with(['team.members:id,name', 'team.ventures:id,team_id,name,slug'])->where('mentor_id', $mentor->id)->where('status', 'active')->get()
                 ->map(fn (Mentorship $m): array => [
                     'slug' => $m->team->slug, 'name' => $m->team->name, 'since' => $m->started_at->toFormattedDateString(),

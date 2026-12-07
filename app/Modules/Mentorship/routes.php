@@ -2,6 +2,7 @@
 
 // Mentorship module routes (Team B). Loaded with the "web" middleware and the "mentorship." name prefix.
 
+use App\Modules\Mentorship\Http\Controllers\Admin\GoalsController;
 use App\Modules\Mentorship\Http\Controllers\Admin\MentorVettingController;
 use App\Modules\Mentorship\Http\Controllers\MentorApplicationController;
 use App\Modules\Mentorship\Http\Controllers\MentorDirectoryController;
@@ -16,9 +17,13 @@ use App\Modules\Mentorship\Http\Controllers\Workspace\TeamworkController;
 use App\Modules\Mentorship\Http\Controllers\Workspace\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
+// S5-B2 Public mentor portfolios (vetted mentors only).
+Route::get('mentors/{mentor}', MentorPortfolioController::class)->where('mentor', '[0-9]+')->middleware('throttle:60,1')->name('portfolio');
+
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('mentors', MentorDirectoryController::class)->name('directory');
-    Route::get('mentors/{mentor}', MentorPortfolioController::class)->name('portfolio');
+    Route::post('mentor/outcomes', [MentorPortfolioController::class, 'storeOutcome'])->name('outcomes.store');
+    Route::delete('mentor/outcomes/{outcome}', [MentorPortfolioController::class, 'destroyOutcome'])->name('outcomes.destroy');
 
     Route::get('teams', [TeamController::class, 'index'])->name('teams.index');
     Route::post('teams', [TeamController::class, 'store'])->name('teams.store');
@@ -36,6 +41,8 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::put('meetings/{meeting}/log', [WorkspaceController::class, 'saveLog'])->name('session.save');
         Route::post('meetings/{meeting}/summary', [WorkspaceController::class, 'draftSummary'])->middleware('throttle:10,1')->name('session.draft');
         Route::post('meetings/{meeting}/summary/{interaction}', [WorkspaceController::class, 'decideDraft'])->name('session.decide');
+        Route::post('goals/{goal}/suggest', [WorkspaceController::class, 'suggest'])->middleware('throttle:10,1')->name('goals.suggest');
+        Route::post('goals/{goal}/suggest/{interaction}', [WorkspaceController::class, 'shareSuggestion'])->name('goals.share');
         Route::post('actions', [TeamworkController::class, 'storeAction'])->name('actions.store');
         Route::patch('actions/{action}', [TeamworkController::class, 'toggleAction'])->name('actions.toggle');
         Route::get('questions', [TeamworkController::class, 'questions'])->name('questions');
@@ -51,6 +58,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('mentor/sessions', [MentorSessionsController::class, 'sessions'])->name('mentor.sessions');
     Route::put('mentor/meeting-link', [MentorSessionsController::class, 'updateLink'])->name('mentor.meeting-link');
     Route::get('mentor/questions', [MentorSessionsController::class, 'questions'])->name('mentor.questions');
+    Route::get('admin/goals', GoalsController::class)->name('admin.goals');
     Route::patch('teams/{team}/goals/{goal}', [TeamGoalController::class, 'update'])->name('teams.goals.update');
     Route::delete('teams/{team}/goals/{goal}', [TeamGoalController::class, 'destroy'])->name('teams.goals.destroy');
     Route::patch('teams/{team}', [TeamController::class, 'update'])->name('teams.update');

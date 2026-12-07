@@ -49,6 +49,50 @@ class TeamGoal extends Model
         return $this->belongsTo(Team::class);
     }
 
+    /**
+     * Early warning: at the current pace, where will this goal be on its due date?
+     *
+     * @return array{projected: float, willMeet: bool}|null Null when there is no due date or it has passed.
+     */
+    public function projection(): ?array
+    {
+        if ($this->due_on === null || $this->due_on->isPast() || $this->created_at === null || $this->progress() >= 100) {
+            return null;
+        }
+        $elapsed = max(1, $this->created_at->diffInDays(now()));
+        $remaining = max(0, now()->diffInDays($this->due_on));
+        $projected = (float) $this->current + ((float) $this->current / $elapsed) * $remaining;
+
+        return ['projected' => round($projected, 1), 'willMeet' => $projected >= (float) $this->target];
+    }
+
+    /** Traffic light: green on track or done, amber at risk, red overdue. */
+    public function light(): string
+    {
+        return match ($this->status()) {
+            'done', 'on_track' => 'green',
+            'at_risk' => 'amber',
+            default => 'red',
+        };
+    }
+
+    /** Open goals in the quarter a due date falls in (no due date counts as this quarter). */
+    public static function openInQuarter(Team $team, ?Carbon $due, ?int $ignore = null): int
+    {
+        $day = $due ?? now();
+        $start = $day->copy()->firstOfQuarter();
+        $end = $day->copy()->lastOfQuarter()->endOfDay();
+
+        return $team->goals()->get()->filter(function (TeamGoal $g) use ($start, $end, $ignore): bool {
+            if ($g->id === $ignore || $g->progress() >= 100) {
+                return false;
+            }
+            $date = $g->due_on ?? $g->created_at ?? now();
+
+            return $date->between($start, $end);
+        })->count();
+    }
+
     public function progress(): int
     {
         return (float) $this->target > 0 ? (int) min(100, round((float) $this->current / (float) $this->target * 100)) : 0;

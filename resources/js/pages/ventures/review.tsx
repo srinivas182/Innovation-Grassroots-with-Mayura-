@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, Circle, XCircle } from 'lucide-react';
 
 import InputError from '@/components/input-error';
@@ -28,6 +28,7 @@ interface Props {
     pitchStatus: string;
     canSubmit: boolean;
     blocker: string | null;
+    approval: { approved: string | null; requested: string | null; hasMentor: boolean; note: string | null };
     targetDays: number;
     review: Review | null;
     history: { round: number; status: string; decided: string | null }[];
@@ -39,11 +40,12 @@ const ITEM: Record<string, ['success' | 'warning' | 'danger' | 'neutral', string
     pending: ['neutral', 'Not checked'],
 };
 
-export default function ReviewStatus({ venture, pitchStatus, canSubmit, blocker, targetDays, review }: Props) {
+export default function ReviewStatus({ venture, pitchStatus, canSubmit, blocker, approval, targetDays, review }: Props) {
     const { errors, flash } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const message = useForm({ body: '' });
     const steps = [
         { label: 'Pitch ready', done: pitchStatus !== 'draft' },
+        { label: 'Mentor approved', done: approval.approved !== null || ['submitted', 'listed'].includes(pitchStatus) },
         { label: 'Submitted', done: review !== null },
         { label: 'In review', done: review !== null && review.status !== 'queued' },
         { label: 'Decision', done: review !== null && ['approved', 'returned', 'rejected'].includes(review.status) },
@@ -69,7 +71,7 @@ export default function ReviewStatus({ venture, pitchStatus, canSubmit, blocker,
                     description={`Our team checks every pitch before investors see it. Target: ${targetDays} days.`}
                 />
                 <VentureTabs slug={venture.slug} current="review" />
-                <ol className="grid grid-cols-4 gap-2 text-center text-xs">
+                <ol className="grid grid-cols-5 gap-2 text-center text-xs">
                     {steps.map((s) => (
                         <li key={s.label} className="space-y-1">
                             {s.done ? (
@@ -107,7 +109,26 @@ export default function ReviewStatus({ venture, pitchStatus, canSubmit, blocker,
                         <InputError message={errors.submit} />
                     </div>
                 ) : (
-                    blocker && !review && <p className="text-muted-foreground text-sm">{blocker}</p>
+                    blocker &&
+                    (!review || !['queued', 'in_review', 'approved'].includes(review.status)) && (
+                        <div className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+                            <p>{blocker}</p>
+                            {approval.approved === null && ['ready', 'returned'].includes(pitchStatus) && approval.hasMentor && (
+                                <Button
+                                    size="sm"
+                                    onClick={() => router.post(route('ventures.approval.request', venture.slug), {}, { preserveScroll: true })}
+                                >
+                                    {approval.requested ? 'Ask my mentor again' : 'Ask my mentor to approve'}
+                                </Button>
+                            )}
+                            {!approval.hasMentor && (
+                                <Link href="/mentors" className="underline">
+                                    Find a mentor
+                                </Link>
+                            )}
+                            <InputError message={errors.approval} />
+                        </div>
+                    )
                 )}
                 {review && review.items.length > 0 && (
                     <section className="space-y-2">

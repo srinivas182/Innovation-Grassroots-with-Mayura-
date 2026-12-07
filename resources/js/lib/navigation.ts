@@ -14,6 +14,7 @@ import {
     Rocket,
     Settings2,
     ShieldCheck,
+    Target,
     TrendingUp,
     Trophy,
     UserCheck,
@@ -97,6 +98,11 @@ export const staffNavItems: NavItem[] = [
         title: 'Identity checks',
         url: '/admin/kyc',
         icon: ShieldCheck,
+    },
+    {
+        title: 'Goals',
+        url: '/admin/goals',
+        icon: Target,
     },
     {
         title: 'Due diligence',

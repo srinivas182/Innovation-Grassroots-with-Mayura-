@@ -186,7 +186,8 @@ class DueDiligenceController extends Controller
                 default => [VentureStatus::Closed, 'rejected'],
             };
             $venture->update(['status' => $ventureStatus, 'listed_at' => $status === 'approved' ? now() : $venture->listed_at]);
-            $pitch->update(['status' => $pitchStatus]);
+            // A returned pitch needs the mentor's approval again after the fixes.
+            $pitch->update(['status' => $pitchStatus] + ($status === 'returned' ? ['mentor_approved_at' => null, 'mentor_approved_by' => null] : []));
         });
         app(RecordAuditEvent::class)->handle('review.'.$status, $review, [], ['venture' => $venture->id, 'grade' => $review->risk_grade]);
 

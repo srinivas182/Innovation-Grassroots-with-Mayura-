@@ -4,6 +4,8 @@ namespace App\Modules\Ventures\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Platform\Ai\AiAssistant;
+use App\Modules\Platform\Ai\AiInteraction;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Enums\DealType;
 use App\Modules\Ventures\Models\Pitch;
@@ -43,7 +45,44 @@ class PitchController extends Controller
             'readyScore' => self::READY_SCORE,
             'mentorship' => MentorshipHistory::for($venture),
             'fees' => config('ventures.fees'),
+            'gaps' => AiInteraction::where('subject_type', $venture->getMorphClass())->where('subject_id', $venture->id)->where('purpose', 'readiness_gaps')
+                ->where('status', AiInteraction::DRAFT)->latest('id')->first()?->only(['id', 'output']),
+            'approval' => ['approved' => $pitch->mentor_approved_at?->toFormattedDateString(), 'requested' => $pitch->approval_requested_at?->toFormattedDateString()],
         ]);
+    }
+
+    public const GAPS_PROMPT = 'You coach young South African founders. You get a readiness score with its parts (points earned and points possible) and the founders\' pitch. '
+        .'In plain English and under 200 words, explain the three gaps that would raise the score most, in order, each with one concrete next step. '
+        .'Be encouraging and specific. Do not invent facts about the venture.';
+
+    /** S5-B2 AI explanation of the readiness gaps, for the founders only. */
+    public function explainGaps(Request $request, Venture $venture, AiAssistant $ai): RedirectResponse
+    {
+        Gate::authorize('update', $venture);
+        /** @var User $user */
+        $user = $request->user();
+        $pitch = $this->pitch($venture);
+        $readiness = ReadinessScore::for($venture, $pitch);
+        $input = 'Score: '.$readiness['score']."/100\nParts:\n".collect($readiness['parts'])->map(fn ($p): string => '- '.json_encode($p))->implode("\n");
+        foreach (Pitch::SECTIONS as $key => $label) {
+            $input .= "\n\n".$label.":\n".($pitch->{$key} ?? '(empty)');
+        }
+        AiInteraction::where('subject_type', $venture->getMorphClass())->where('subject_id', $venture->id)->where('purpose', 'readiness_gaps')
+            ->where('status', AiInteraction::DRAFT)->get()->each(fn (AiInteraction $i) => $ai->discard($i, $user));
+        $ai->draft('readiness_gaps', self::GAPS_PROMPT, $input, $user, $venture);
+
+        return back();
+    }
+
+    public function dismissGaps(Request $request, Venture $venture, AiInteraction $interaction, AiAssistant $ai): RedirectResponse
+    {
+        Gate::authorize('update', $venture);
+        abort_unless($interaction->subject_type === $venture->getMorphClass() && $interaction->subject_id === $venture->id && $interaction->status === AiInteraction::DRAFT, 404);
+        /** @var User $user */
+        $user = $request->user();
+        $ai->discard($interaction, $user);
+
+        return back();
     }
 
     public function updateStory(Request $request, Venture $venture): RedirectResponse

@@ -6,6 +6,7 @@ use App\Modules\Ventures\Http\Controllers\Admin\DueDiligenceController;
 use App\Modules\Ventures\Http\Controllers\CopilotController;
 use App\Modules\Ventures\Http\Controllers\DataRoomController;
 use App\Modules\Ventures\Http\Controllers\DocumentController;
+use App\Modules\Ventures\Http\Controllers\MentorApprovalController;
 use App\Modules\Ventures\Http\Controllers\PitchController;
 use App\Modules\Ventures\Http\Controllers\ReviewController;
 use App\Modules\Ventures\Http\Controllers\VentureController;
@@ -26,6 +27,11 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('ventures/{venture}/pitch/deck', [PitchController::class, 'uploadDeck'])->middleware('throttle:10,1')->name('pitch.deck');
     Route::patch('ventures/{venture}/pitch/videos', [PitchController::class, 'updateVideos'])->name('pitch.videos');
     Route::post('ventures/{venture}/pitch/ready', [PitchController::class, 'markReady'])->name('pitch.ready');
+    Route::post('ventures/{venture}/pitch/gaps', [PitchController::class, 'explainGaps'])->middleware('throttle:10,1')->name('pitch.gaps');
+    Route::delete('ventures/{venture}/pitch/gaps/{interaction}', [PitchController::class, 'dismissGaps'])->name('pitch.gaps.dismiss');
+    Route::post('ventures/{venture}/approval/request', [MentorApprovalController::class, 'request'])->name('approval.request');
+    Route::get('ventures/{venture}/approval', [MentorApprovalController::class, 'show'])->name('approval');
+    Route::post('ventures/{venture}/approval', [MentorApprovalController::class, 'approve'])->name('approval.approve');
 
     // S4-C Review status, submission, questions, listing preview and AI copilot (founders).
     Route::get('ventures/{venture}/review', [ReviewController::class, 'status'])->name('review');

@@ -17,7 +17,15 @@ export interface Listing {
     deal: { type: string; amount: number | null; terms: Record<string, number>; useOfFunds: { label: string; amount: number }[] } | null;
     videos: string[];
     readiness: number;
-    mentorship: { mentor: string | null; since: string | null; sessions: number; lastSession: string | null; messages: number };
+    mentorship: {
+        mentor: string | null;
+        since: string | null;
+        sessions: number;
+        lastSession: string | null;
+        messages: number;
+        approvedToPitch?: boolean;
+        approvalNote?: string | null;
+    };
     dataRoom: { done: number; total: number };
     review: { grade: string | null; gradeLabel: string | null; thesis: string | null; date: string | null } | null;
 }
@@ -82,6 +90,14 @@ export function ListingCard({ listing: l }: { listing: Listing }) {
                             ))}
                         </ul>
                     )}
+                </section>
+            )}
+            {l.mentorship.approvalNote && (
+                <section className="bg-card space-y-1 rounded-xl border p-4">
+                    <h2 className="flex items-center gap-1 font-semibold">
+                        <BadgeCheck className="text-emerald size-4" /> Approved by their mentor, {l.mentorship.mentor}
+                    </h2>
+                    <p className="text-sm whitespace-pre-line">{l.mentorship.approvalNote}</p>
                 </section>
             )}
             {l.review?.thesis && (

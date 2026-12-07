@@ -18,11 +18,12 @@ export interface TeamGoal {
     dueOn: string | null;
     progress: number;
     status: 'done' | 'on_track' | 'at_risk' | 'overdue';
+    projection?: { projected: number; willMeet: boolean } | null;
 }
 
 const STATUS: Record<TeamGoal['status'], ['success' | 'warning' | 'danger' | 'info', string]> = {
-    done: ['success', 'Done'],
-    on_track: ['info', 'On track'],
+    done: ['info', 'Done'],
+    on_track: ['success', 'On track'],
     at_risk: ['warning', 'At risk'],
     overdue: ['danger', 'Overdue'],
 };
@@ -99,6 +100,11 @@ export function TeamGoals({
                                 {pretty(g.metric)}: {num(g.current)} of {num(g.target)}
                                 {g.dueOn && ` · due ${g.dueOn}`}
                             </p>
+                            {g.projection && !g.projection.willMeet && (
+                                <p className="text-xs font-medium text-amber-800">
+                                    Early warning: at this pace you will reach about {num(g.projection.projected)} by the due date.
+                                </p>
+                            )}
                             {canEdit && (
                                 <div className="flex flex-wrap items-center gap-2">
                                     <Progress teamSlug={teamSlug} goal={g} />

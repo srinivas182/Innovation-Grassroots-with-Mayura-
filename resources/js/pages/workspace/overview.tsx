@@ -1,10 +1,11 @@
-import { Link } from '@inertiajs/react';
-import { CalendarClock, Video } from 'lucide-react';
+import { Link, router, useForm } from '@inertiajs/react';
+import { CalendarClock, Sparkles, Video } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { StatTile } from '@/components/ui/stat-tile';
+import { Textarea } from '@/components/ui/textarea';
 import { ActionList } from '@/components/workspace/action-list';
 import { type ActionItem, type WorkspaceFrame, WorkspaceShell } from '@/components/workspace/workspace-shell';
 
@@ -24,10 +25,43 @@ interface Props extends WorkspaceFrame {
     nextMeeting: MeetingRow | null;
     engagement: { sessions: number; answered: number; updates: number; waiting: number };
     latestSummary: { text: string; date: string | null } | null;
-    goals: { id: number; title: string; progress: number; status: string }[];
+    goals: {
+        id: number;
+        title: string;
+        progress: number;
+        status: string;
+        light: string;
+        due: string | null;
+        projection: { projected: number; willMeet: boolean } | null;
+        suggestion: { id: number; output: string } | null;
+    }[];
     actions: ActionItem[];
 }
-const GOAL: Record<string, 'success' | 'info' | 'warning' | 'danger'> = { done: 'success', on_track: 'info', at_risk: 'warning', overdue: 'danger' };
+const GOAL: Record<string, 'success' | 'info' | 'warning' | 'danger'> = { done: 'info', on_track: 'success', at_risk: 'warning', overdue: 'danger' };
+
+function Suggestion({ slug, goalId, draft }: { slug: string; goalId: number; draft: { id: number; output: string } }) {
+    const form = useForm({ decision: 'share', text: draft.output });
+    const send = (decision: string) => {
+        form.transform((d) => ({ ...d, decision }));
+        form.post(route('mentorship.workspace.goals.share', [slug, goalId, draft.id]), { preserveScroll: true });
+    };
+    return (
+        <div className="space-y-2 rounded-lg border border-violet-300 bg-violet-50 p-3">
+            <p className="flex items-center gap-1 text-xs font-medium">
+                <Sparkles className="size-3.5" /> AI suggestion: edit before sharing with the team
+            </p>
+            <Textarea aria-label="Suggested next steps" rows={5} value={form.data.text} onChange={(e) => form.setData('text', e.target.value)} />
+            <div className="flex gap-2">
+                <Button size="sm" onClick={() => send('share')}>
+                    Share with the team
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => send('discard')}>
+                    Discard
+                </Button>
+            </div>
+        </div>
+    );
+}
 
 export default function Overview(props: Props) {
     const { readiness, nextMeeting, engagement, latestSummary, goals, actions } = props;
@@ -90,7 +124,37 @@ export default function Overview(props: Props) {
                             <span className="flex-1">{g.title}</span>
                             <Badge variant={GOAL[g.status] ?? 'info'}>{g.status.replace('_', ' ')}</Badge>
                         </div>
-                        <ProgressBar value={g.progress} label={g.title} />
+                        <ProgressBar
+                            value={g.progress}
+                            label={g.title}
+                            tone={g.light === 'green' ? 'success' : g.light === 'amber' ? 'warning' : g.status === 'done' ? 'brand' : 'danger'}
+                        />
+                        {g.projection && !g.projection.willMeet && (
+                            <p className="text-xs font-medium text-amber-800">
+                                Early warning: at this pace about {g.projection.projected} by {g.due}.
+                            </p>
+                        )}
+                        {props.role === 'mentor' &&
+                            g.status !== 'done' &&
+                            (g.suggestion ? (
+                                <Suggestion slug={props.team.slug} goalId={g.id} draft={g.suggestion} />
+                            ) : (
+                                (g.status !== 'on_track' || g.projection?.willMeet === false) && (
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() =>
+                                            router.post(
+                                                route('mentorship.workspace.goals.suggest', [props.team.slug, g.id]),
+                                                {},
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        <Sparkles className="size-4" /> Suggest next steps
+                                    </Button>
+                                )
+                            ))}
                     </div>
                 ))}
             </section>

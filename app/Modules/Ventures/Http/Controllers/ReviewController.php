@@ -14,6 +14,7 @@ use App\Modules\Ventures\Models\ReviewMessage;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Models\VentureReview;
 use App\Modules\Ventures\Support\ListingView;
+use App\Modules\Ventures\Support\ReviewNotifications;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,8 @@ class ReviewController extends Controller
             'pitchStatus' => $pitch->status,
             'canSubmit' => $this->blocker($venture, $pitch) === null,
             'blocker' => $this->blocker($venture, $pitch),
+            'approval' => ['approved' => $pitch->mentor_approved_at?->toFormattedDateString(), 'requested' => $pitch->approval_requested_at?->toFormattedDateString(),
+                'hasMentor' => ReviewNotifications::mentorship($venture) !== null, 'note' => $pitch->mentor_note],
             'targetDays' => (int) config('ventures.review.target_days'),
             'review' => $review === null ? null : [
                 'id' => $review->id, 'round' => $review->round, 'status' => $review->status,
@@ -129,6 +132,10 @@ class ReviewController extends Controller
             }
         }
 
-        return in_array($pitch->status, ['ready', 'returned'], true) ? null : 'Finish your pitch and mark it ready first.';
+        if (! in_array($pitch->status, ['ready', 'returned'], true)) {
+            return 'Finish your pitch and mark it ready first.';
+        }
+
+        return $pitch->mentor_approved_at === null ? 'Your mentor must approve the pitch before you submit it.' : null;
     }
 }
