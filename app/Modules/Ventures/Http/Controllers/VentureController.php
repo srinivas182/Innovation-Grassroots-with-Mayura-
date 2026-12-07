@@ -130,14 +130,16 @@ class VentureController extends Controller
             'people.*.shareholding' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ], [], ['people.*.name' => 'name', 'people.*.role' => 'role', 'people.*.shareholding' => 'shareholding']);
 
-        $total = collect($data['people'])->sum(fn (array $p): float => (float) ($p['shareholding'] ?? 0));
+        /** @var list<array{id?: int|null, name: string, role: string, shareholding?: float|int|string|null}> $rows */
+        $rows = $data['people'];
+        $total = array_sum(array_map(fn (array $p): float => (float) ($p['shareholding'] ?? 0), $rows));
         if ($total > 100.001) {
             throw ValidationException::withMessages(['people' => 'Shareholding adds up to '.round($total, 2).'%. It cannot be more than 100%.']);
         }
 
-        DB::transaction(function () use ($venture, $data): void {
+        DB::transaction(function () use ($venture, $rows): void {
             $keep = [];
-            foreach ($data['people'] as $row) {
+            foreach ($rows as $row) {
                 $attributes = [
                     'name' => $row['name'],
                     'role' => $row['role'],
