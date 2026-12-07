@@ -22,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'account.ready' => EnsureAccountReady::class,
         ]);
+
+        // Payment gateways post notifications without a CSRF token; each one is verified by its driver.
+        $middleware->validateCsrfTokens(except: ['payments/*/notify']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

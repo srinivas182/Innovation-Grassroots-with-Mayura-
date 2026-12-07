@@ -5,20 +5,30 @@ namespace App\Modules\Ecosystem\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Modules\Ecosystem\Support\SiteSettings;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Billing\Models\Plan;
+use App\Modules\Platform\Billing\Pricing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Inertia\Inertia;
-use Inertia\Response;
 
-/** Site settings: prices shown on the public site. Administrators only. */
+/**
+ * Prices on the public site. Since Sprint 5 they live in the billing plans (one source for the
+ * landing page and checkout), so this page forwards to Billing → Plans. The update keeps working
+ * for the four headline prices and the note.
+ */
 class SettingsController extends Controller
 {
-    public function edit(): Response
+    /** Plan for each headline price on the public site. */
+    public const PLANS = [
+        'investor_monthly' => 'investor_monthly', 'investor_yearly' => 'investor_yearly',
+        'organisation_yearly' => 'organisation_starter', 'organisation_growth_yearly' => 'organisation_growth',
+    ];
+
+    public function edit(): RedirectResponse
     {
         Gate::authorize('admin');
 
-        return Inertia::render('admin/settings', ['pricing' => SiteSettings::get('pricing'), 'defaults' => SiteSettings::DEFAULTS['pricing']]);
+        return redirect('/admin/billing?tab=plans');
     }
 
     public function update(Request $request): RedirectResponse
@@ -32,9 +42,12 @@ class SettingsController extends Controller
             'note' => ['nullable', 'string', 'max:300'],
         ]);
 
-        $before = SiteSettings::get('pricing');
-        SiteSettings::set('pricing', $data);
-        app(RecordAuditEvent::class)->handle('settings.pricing_changed', null, $before, $data);
+        $before = Pricing::all();
+        foreach (self::PLANS as $field => $key) {
+            Plan::where('key', $key)->first()?->update(['price_cents' => (int) $data[$field] * 100]);
+        }
+        SiteSettings::set('pricing', ['note' => $data['note'] ?? null]);
+        app(RecordAuditEvent::class)->handle('settings.pricing_changed', null, $before, Pricing::all());
 
         return back()->with('status', 'settings-saved');
     }

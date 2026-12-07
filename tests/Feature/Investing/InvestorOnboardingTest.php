@@ -107,10 +107,12 @@ class InvestorOnboardingTest extends TestCase
         $this->actingAs($u)->get('/investor/membership')->assertInertia(fn ($p) => $p->component('investing/membership')->where('prices.monthly', 450)->where('saving', 900)->where('plan', 'free'));
 
         $this->actingAs($u)->put(route('investing.membership.update'), ['plan' => 'member'])->assertSessionHasErrors('period');
-        $this->actingAs($u)->put(route('investing.membership.update'), ['plan' => 'member', 'period' => 'yearly'])->assertSessionHasNoErrors();
+        // Choosing membership goes to checkout; membership starts when the payment is confirmed (S5-A2).
+        $this->actingAs($u)->put(route('investing.membership.update'), ['plan' => 'member', 'period' => 'yearly'])
+            ->assertSessionHasNoErrors()->assertRedirect(route('platform.billing.checkout', 'investor_yearly'));
 
         $profile = InvestorProfile::firstOrFail();
-        $this->assertTrue($profile->isMember());
+        $this->assertFalse($profile->isMember());
         $this->assertSame('due', $profile->payment_status);
         $this->assertDatabaseHas('audit_events', ['action' => 'investor.plan_chosen']);
     }
@@ -131,6 +133,7 @@ class InvestorOnboardingTest extends TestCase
         $u = $this->investor();
         $this->onboard($u);
         $this->actingAs($u)->put(route('investing.membership.update'), ['plan' => 'member', 'period' => 'monthly']);
+        InvestorProfile::where('user_id', $u->id)->update(['plan' => 'member', 'payment_status' => 'paid']); // paid at checkout (covered in BillingTest)
 
         $this->assertFalse(InvestorAccess::canOpenDataRooms($u), 'Identity check not approved yet.');
         $this->assertFalse($u->can('download', $document));

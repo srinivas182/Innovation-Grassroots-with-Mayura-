@@ -2,13 +2,15 @@
 
 namespace App\Modules\Ecosystem\Support;
 
+use App\Modules\Platform\Billing\Pricing;
+
 /** Organisation licence levels. Prices come from Site settings so administrators can change them. */
 final class Licences
 {
     /** @return array<string, array{label: string, price: int|null, programmes: int|null, participants: int|null, features: list<string>}> */
     public static function all(): array
     {
-        $pricing = SiteSettings::get('pricing');
+        $pricing = Pricing::all();
 
         return [
             'starter' => ['label' => 'Starter', 'price' => (int) $pricing['organisation_yearly'], 'programmes' => 1, 'participants' => 50, 'features' => ['Branded page', '1 programme', '50 participants', 'Cohort goals and impact report']],

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Support\Workspace;
+use App\Modules\Platform\Billing\Models\Invoice;
 use App\Modules\Platform\Models\Message;
 use App\Modules\Ventures\Models\Document;
 use App\Modules\Ventures\Models\Venture;
@@ -27,6 +28,10 @@ class DocumentPolicy
 
         if ($owner instanceof Team) {
             return Workspace::canView($user, $owner);
+        }
+
+        if ($owner instanceof Invoice) {
+            return $owner->user_id === $user->id || $user->can('admin');
         }
 
         return $owner instanceof Venture && $user->can('view', $owner);

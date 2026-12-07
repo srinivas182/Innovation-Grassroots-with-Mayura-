@@ -95,7 +95,7 @@ class ProfileAndSettingsTest extends TestCase
     {
         $user = $this->person('founder');
 
-        foreach (['settings.roles' => 'settings/roles', 'settings.security' => 'settings/security', 'settings.privacy' => 'settings/privacy', 'settings.billing' => 'settings/billing'] as $route => $component) {
+        foreach (['settings.roles' => 'settings/roles', 'settings.security' => 'settings/security', 'settings.privacy' => 'settings/privacy'] as $route => $component) {
             $this->actingAs($user)->get(route('identity.'.$route))->assertOk()->assertInertia(fn ($page) => $page->component($component));
         }
     }

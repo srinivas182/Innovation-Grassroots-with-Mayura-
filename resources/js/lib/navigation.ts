@@ -134,8 +134,8 @@ export const staffNavItems: NavItem[] = [
         icon: Image,
     },
     {
-        title: 'Site settings',
-        url: '/admin/settings',
+        title: 'Billing',
+        url: '/admin/billing',
         icon: Settings2,
         roles: ['admin'],
     },
