@@ -98,20 +98,22 @@ class ProviderController extends Controller
     {
         abort_unless($quote->user_id === $this->user($request)->id, 403);
         $data = $request->validate(['decision' => ['required', Rule::in(['accept', 'decline', 'withdraw', 'complete'])]]);
-        $allowed = match ($data['decision']) {
+        $decision = (string) $data['decision'];
+        $allowed = match ($decision) {
             'accept', 'decline' => $quote->status === 'quoted' && ($quote->valid_until === null || ! $quote->valid_until->endOfDay()->isPast()),
             'withdraw' => in_array($quote->status, ['requested', 'quoted'], true),
             'complete' => $quote->status === 'accepted',
+            default => false,
         };
         abort_unless($allowed, 422, 'This quote can no longer be changed that way.');
-        $quote->update(match ($data['decision']) {
+        $quote->update(match ($decision) {
             'accept' => ['status' => 'accepted', 'accepted_at' => now()],
             'decline' => ['status' => 'declined'],
             'withdraw' => ['status' => 'withdrawn'],
-            'complete' => ['status' => 'completed', 'completed_at' => now()],
+            default => ['status' => 'completed', 'completed_at' => now()],
         });
-        if (in_array($data['decision'], ['accept', 'decline'], true)) {
-            app(Notifier::class)->send($quote->provider->user, Category::Applications, 'Your quote was '.($data['decision'] === 'accept' ? 'accepted' : 'declined'), null, '/provider', 'Open your leads');
+        if (in_array($decision, ['accept', 'decline'], true)) {
+            app(Notifier::class)->send($quote->provider->user, Category::Applications, 'Your quote was '.($decision === 'accept' ? 'accepted' : 'declined'), null, '/provider', 'Open your leads');
         }
 
         return back();

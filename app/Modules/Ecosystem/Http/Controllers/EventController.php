@@ -123,7 +123,7 @@ class EventController extends Controller
         $event->update($data);
 
         // When the recording is added, tell the pitching founders it is on their pitch page.
-        if (! $hadRecording && $event->recording_url !== null) {
+        if (! $hadRecording && filled($data['recording_url'] ?? null)) {
             foreach ($event->ventures as $venture) {
                 foreach (ReviewNotifications::founders($venture) as $founder) {
                     app(Notifier::class)->send($founder, Category::Ventures, 'The '.$event->title.' recording is on your pitch page', null, '/ventures/'.$venture->slug.'/preview', 'See your listing');
