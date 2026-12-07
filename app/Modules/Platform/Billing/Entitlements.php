@@ -4,6 +4,7 @@ namespace App\Modules\Platform\Billing;
 
 use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Platform\Billing\Models\Subscription;
+use App\Modules\Ventures\Support\ListingFee;
 
 /** What a paid plan switches on, and off again when it ends. */
 class Entitlements
@@ -21,6 +22,8 @@ class Entitlements
             'corporate' => $subscription->organisation?->update(['licence_status' => 'active']),
             'idea_buyer' => $user->hasRole('idea_buyer') ? null : $user->assignRole('idea_buyer'),
             'provider' => $user->hasRole('service_provider') ? null : $user->assignRole('service_provider'),
+            // S6-C2: a paid listing package lists the checked venture.
+            'venture_listing' => $subscription->venture !== null ? ListingFee::paid($subscription->venture) : null,
             default => null,
         };
     }

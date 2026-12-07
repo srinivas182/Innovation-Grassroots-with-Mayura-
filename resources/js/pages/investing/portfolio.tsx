@@ -1,0 +1,40 @@
+import { Head, Link } from '@inertiajs/react';
+
+import PublicLayout from '@/layouts/public-layout';
+
+/** S6-C2 An investor's public portfolio of verified rounds. */
+export default function Portfolio({
+    name,
+    holdings,
+    showAmounts,
+}: {
+    name: string;
+    holdings: { venture: string; slug: string; amount: number | null; closedOn: string; verifiedOn: string | null }[];
+    showAmounts: boolean;
+}) {
+    return (
+        <PublicLayout>
+            <Head title={`${name} · portfolio`} />
+            <div className="mx-auto max-w-3xl space-y-4 px-4 py-12">
+                <h1 className="text-2xl font-semibold">{name}</h1>
+                <p className="text-muted-foreground">Investments in rounds checked by the Grassroots Enterprise team.</p>
+                {holdings.length === 0 ? (
+                    <p className="text-sm">No verified investments yet.</p>
+                ) : (
+                    <ul className="divide-y rounded-xl border text-sm">
+                        {holdings.map((h) => (
+                            <li key={`${h.slug}-${h.closedOn}`} className="flex flex-wrap items-center gap-3 p-3">
+                                <span className="flex-1 font-medium">{h.venture}</span>
+                                {showAmounts && h.amount !== null && <span>R{new Intl.NumberFormat('en-ZA').format(h.amount)}</span>}
+                                <span className="text-muted-foreground text-xs">Round closed {h.closedOn}</span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <p className="text-xs">
+                    <Link href="/">Grassroots Enterprise</Link>
+                </p>
+            </div>
+        </PublicLayout>
+    );
+}

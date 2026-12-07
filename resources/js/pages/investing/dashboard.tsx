@@ -1,8 +1,9 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { Lock } from 'lucide-react';
 
 import { PitchCard, type PitchCardData } from '@/components/investing/pitch-card';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatTile } from '@/components/ui/stat-tile';
 import AppLayout from '@/layouts/app-layout';
@@ -16,6 +17,59 @@ interface Props {
     watchlist: PitchCardData[];
     newest: PitchCardData[];
     recentRooms: { slug: string; name: string; acceptedOn: string }[];
+    portfolio: { venture: string; slug: string; amount: number; closedOn: string; verifiedOn: string | null }[];
+    portfolioSettings: { public: boolean; amounts: boolean; url: string };
+}
+
+/** S6-C2 Verified investments, with privacy choices for the public portfolio page. */
+function Portfolio({ portfolio, settings }: { portfolio: Props['portfolio']; settings: Props['portfolioSettings'] }) {
+    const save = (data: { portfolio_public: boolean; portfolio_amounts: boolean }) =>
+        router.put(route('investing.portfolio.update'), data, { preserveScroll: true });
+
+    return (
+        <section className="space-y-3">
+            <h2 className="font-semibold">Your portfolio</h2>
+            {portfolio.length === 0 ? (
+                <p className="text-muted-foreground text-sm">
+                    Investments show here once a round you committed to is closed and checked by our team.
+                </p>
+            ) : (
+                <ul className="divide-y rounded-xl border text-sm">
+                    {portfolio.map((h) => (
+                        <li key={`${h.slug}-${h.closedOn}`} className="flex flex-wrap items-center gap-3 p-3">
+                            <span className="flex-1 font-medium">{h.venture}</span>
+                            <span>R{new Intl.NumberFormat('en-ZA').format(h.amount)}</span>
+                            <span className="text-muted-foreground text-xs">Verified {h.verifiedOn}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <div className="flex flex-wrap gap-4 text-sm">
+                <label className="flex items-center gap-2">
+                    <Checkbox
+                        checked={settings.public}
+                        onCheckedChange={(v) => save({ portfolio_public: v === true, portfolio_amounts: settings.amounts })}
+                        aria-label="Public portfolio"
+                    />
+                    Show my portfolio publicly
+                </label>
+                <label className="flex items-center gap-2">
+                    <Checkbox
+                        checked={settings.amounts}
+                        disabled={!settings.public}
+                        onCheckedChange={(v) => save({ portfolio_public: settings.public, portfolio_amounts: v === true })}
+                        aria-label="Show amounts"
+                    />
+                    Show amounts
+                </label>
+                {settings.public && (
+                    <Link className="underline" href={settings.url}>
+                        View public page
+                    </Link>
+                )}
+            </div>
+        </section>
+    );
 }
 
 function Section({ title, pitches, empty }: { title: string; pitches: PitchCardData[]; empty: string }) {
@@ -36,7 +90,18 @@ function Section({ title, pitches, empty }: { title: string; pitches: PitchCardD
 }
 
 /** S5-C1 Investor dashboard. */
-export default function InvestorDashboard({ verified, locked, member, counts, matches, watchlist, newest, recentRooms }: Props) {
+export default function InvestorDashboard({
+    verified,
+    locked,
+    member,
+    counts,
+    matches,
+    watchlist,
+    newest,
+    recentRooms,
+    portfolio,
+    portfolioSettings,
+}: Props) {
     return (
         <AppLayout breadcrumbs={[{ title: 'Investing', href: '/investor' }]}>
             <Head title="Investing" />
@@ -81,6 +146,7 @@ export default function InvestorDashboard({ verified, locked, member, counts, ma
                             pitches={matches}
                             empty="No listed venture meets all your preferences yet. You can change them in investor onboarding."
                         />
+                        <Portfolio portfolio={portfolio} settings={portfolioSettings} />
                         <Section title="Your watchlist" pitches={watchlist} empty="Tap the star on a pitch to follow it." />
                         <Section title="Newly listed" pitches={newest} empty="No ventures are listed yet." />
                         {recentRooms.length > 0 && (

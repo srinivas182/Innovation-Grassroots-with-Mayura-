@@ -2,7 +2,10 @@
 
 namespace App\Modules\Investing;
 
+use App\Modules\Investing\Listeners\UpdateCommitmentOnSigning;
+use App\Modules\Platform\Legal\Events\LegalDocumentSigned;
 use App\Support\Modules\ModuleServiceProvider;
+use Illuminate\Support\Facades\Event;
 
 /**
  * Investing module (Team C): Investors, commitments, deals, portfolio, clubs.
@@ -12,5 +15,11 @@ class InvestingServiceProvider extends ModuleServiceProvider
     public function name(): string
     {
         return 'Investing';
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+        Event::listen(LegalDocumentSigned::class, [UpdateCommitmentOnSigning::class, 'handle']);
     }
 }

@@ -10,6 +10,7 @@ use App\Modules\Platform\Http\Controllers\ConflictController;
 use App\Modules\Platform\Http\Controllers\MessageController;
 use App\Modules\Platform\Http\Controllers\NotificationController;
 use App\Modules\Platform\Http\Controllers\SupportController;
+use App\Modules\Platform\Legal\Http\LegalDocumentController;
 use App\Modules\Platform\Messaging\Http\MessagingController;
 use App\Modules\Platform\Messaging\Http\WebhookController;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +44,10 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::post('invoices/{invoice}/void', [BillingAdminController::class, 'void'])->name('void');
         Route::put('settings', [BillingAdminController::class, 'updateSettings'])->name('settings');
     });
+
+    // S6-C2 deal documents signed in the app.
+    Route::get('documents/legal/{document}', [LegalDocumentController::class, 'show'])->name('legal.show');
+    Route::post('documents/legal/{document}/sign', [LegalDocumentController::class, 'sign'])->middleware('throttle:10,1')->name('legal.sign');
 
     Route::get('admin/messaging', [MessagingController::class, 'admin'])->name('admin.messaging');
     Route::put('admin/messaging/templates/{template}', [MessagingController::class, 'updateTemplate'])->name('admin.messaging.template');

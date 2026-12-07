@@ -166,6 +166,12 @@ export const staffNavItems: NavItem[] = [
         roles: ['admin'],
     },
     {
+        title: 'Deals',
+        url: '/admin/deals',
+        icon: HandCoins,
+        roles: ['admin', 'moderator'],
+    },
+    {
         title: 'Messaging',
         url: '/admin/messaging',
         icon: MessageSquareText,

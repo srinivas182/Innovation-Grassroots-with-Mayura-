@@ -23,10 +23,10 @@ class Billing
     public function __construct(private readonly Entitlements $entitlements, private readonly Notifier $notifier) {}
 
     /** A new subscription (or one-off purchase) waiting for its first payment. */
-    public function start(User $user, Plan $plan, ?Organisation $organisation, ?Coupon $coupon): Invoice
+    public function start(User $user, Plan $plan, ?Organisation $organisation, ?Coupon $coupon, ?int $ventureId = null): Invoice
     {
-        return DB::transaction(function () use ($user, $plan, $organisation, $coupon): Invoice {
-            $subscription = Subscription::create(['user_id' => $user->id, 'organisation_id' => $organisation?->id, 'plan_id' => $plan->id, 'status' => 'pending']);
+        return DB::transaction(function () use ($user, $plan, $organisation, $coupon, $ventureId): Invoice {
+            $subscription = Subscription::create(['user_id' => $user->id, 'organisation_id' => $organisation?->id, 'venture_id' => $ventureId, 'plan_id' => $plan->id, 'status' => 'pending']);
             [$start, $end] = $this->period($plan, now());
 
             return $this->invoice($subscription, $plan, 'new', $coupon, $start, $end, now()->addDays(7));

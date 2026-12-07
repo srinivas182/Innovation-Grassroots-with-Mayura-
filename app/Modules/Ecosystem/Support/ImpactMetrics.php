@@ -4,6 +4,7 @@ namespace App\Modules\Ecosystem\Support;
 
 use App\Models\User;
 use App\Modules\Identity\Enums\Role;
+use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Mentorship\Models\JobApplication;
@@ -30,7 +31,7 @@ class ImpactMetrics
     {
         $province = $filters['province'] ?? null;
         $sector = $filters['sector'] ?? null;
-        $key = 'impact:v1:'.($province ?? 'all').':'.($sector ?? 'all');
+        $key = 'impact:v2:'.($province ?? 'all').':'.($sector ?? 'all');
 
         return Cache::remember($key, self::CACHE_SECONDS, fn (): array => [
             // People
@@ -43,8 +44,9 @@ class ImpactMetrics
             // Venture-based figures follow the province and sector filters.
             'venturesRegistered' => $this->ventures($province, $sector)->where('status', '!=', VentureStatus::Draft->value)->count(),
             // Funding, jobs and exits are reported from S4 onwards (raises and progress updates).
-            'projectsFunded' => 0,
-            'investmentRaised' => 0,
+            // S6-C2: rounds closed by founders and verified by staff.
+            'projectsFunded' => FundingRound::verified()->whereIn('venture_id', $this->ventures($province, $sector)->select('id'))->distinct()->count('venture_id'),
+            'investmentRaised' => (int) FundingRound::verified()->whereIn('venture_id', $this->ventures($province, $sector)->select('id'))->sum('total_raised'),
             // S6-B2: hires confirmed by both the venture and the person.
             'jobsCreated' => JobApplication::confirmedHires()->whereHas('job', fn ($q) => $q->whereIn('venture_id', $this->ventures($province, $sector)->select('id')))->count(),
             'exits' => 0,

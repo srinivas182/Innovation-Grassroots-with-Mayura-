@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Platform\Ai\AiInteraction;
+use App\Modules\Platform\Billing\Billing;
+use App\Modules\Platform\Billing\Models\Plan;
 use App\Modules\Platform\Integrations\Drivers\AnthropicAiDriver;
 use App\Modules\Platform\Models\ConflictDeclaration;
 use App\Modules\Platform\Models\UserNotification;
@@ -129,6 +131,31 @@ class DueDiligenceTest extends TestCase
         $this->assertTrue(UserNotification::where('user_id', $this->mentor->id)->where('title', 'Lima Cold Rooms passed due diligence')->exists());
 
         $this->actingAs($this->founder)->get(route('ventures.preview', $this->venture))->assertInertia(fn ($p) => $p->component('ventures/listing')->where('listing.review.grade', 'B'));
+    }
+
+    public function test_a_market_ready_venture_pays_the_listing_package_before_going_live(): void
+    {
+        $this->venture->update(['kind' => 'market_ready', 'cipc_number' => '2021/123456/07', 'legal_name' => 'Lima Cold Rooms (Pty) Ltd']);
+        $review = $this->submit();
+        $this->actingAs($this->reviewer)->post(route('ventures.admin.reviews.assign', $review));
+        $this->checkAll($review);
+        $thesis = str_repeat('Strong pilot evidence with 40 farmers and a clear payback period. ', 3);
+        $this->actingAs($this->reviewer)->patch(route('ventures.admin.reviews.assess', $review), ['risk_grade' => 'B', 'thesis' => $thesis]);
+        $this->actingAs($this->reviewer)->post(route('ventures.admin.reviews.decide', $review), ['decision' => 'approve'])->assertSessionHasNoErrors();
+
+        // S6-C2: passed, but not live until the listing package is paid.
+        $this->assertSame(['awaiting_fee', VentureStatus::InReview], [Pitch::firstOrFail()->status, $this->venture->fresh()?->status]);
+        $this->actingAs($this->founder)->get(route('investing.founder.index', $this->venture))
+            ->assertInertia(fn ($p) => $p->where('listingFee.url', '/billing/checkout/listing_package?venture=lima'));
+        $this->actingAs($this->founder)->get('/billing/checkout/listing_package?venture=lima')->assertInertia(fn ($p) => $p->where('venture.name', 'Lima Cold Rooms'));
+        $stranger = User::factory()->create();
+        $this->actingAs($stranger)->get('/billing/checkout/listing_package?venture=lima')->assertForbidden();
+
+        $billing = app(Billing::class);
+        $invoice = $billing->start($this->founder, Plan::where('key', 'listing_package')->firstOrFail(), null, null, $this->venture->id);
+        $billing->paid($invoice, 'eft');
+        $this->assertSame(['listed', VentureStatus::Live], [Pitch::firstOrFail()->status, $this->venture->fresh()?->status]);
+        $this->assertNotNull($this->venture->fresh()?->listing_fee_paid_at);
     }
 
     public function test_returning_needs_specific_feedback_tells_the_mentor_and_allows_a_second_round(): void

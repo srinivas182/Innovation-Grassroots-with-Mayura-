@@ -4,6 +4,7 @@ namespace App\Modules\Platform\Billing\Models;
 
 use App\Models\User;
 use App\Modules\Ecosystem\Models\Organisation;
+use App\Modules\Ventures\Models\Venture;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,6 +27,8 @@ use Illuminate\Support\Carbon;
  * @property-read User $user
  * @property-read Plan $plan
  * @property-read Organisation|null $organisation
+ * @property int|null $venture_id
+ * @property-read Venture|null $venture
  */
 class Subscription extends Model
 {
@@ -33,7 +36,7 @@ class Subscription extends Model
     public const RETRY_DAYS = [1, 3, 5];
 
     protected $fillable = [
-        'user_id', 'organisation_id', 'plan_id', 'status', 'payment_method', 'gateway_token', 'current_period_start', 'current_period_end',
+        'user_id', 'organisation_id', 'venture_id', 'plan_id', 'status', 'payment_method', 'gateway_token', 'current_period_start', 'current_period_end',
         'cancel_at_period_end', 'cancelled_at', 'failed_attempts', 'next_retry_at',
     ];
 
@@ -63,6 +66,12 @@ class Subscription extends Model
     public function organisation(): BelongsTo
     {
         return $this->belongsTo(Organisation::class);
+    }
+
+    /** @return BelongsTo<Venture, $this> */
+    public function venture(): BelongsTo
+    {
+        return $this->belongsTo(Venture::class);
     }
 
     /** @return HasMany<Invoice, $this> */

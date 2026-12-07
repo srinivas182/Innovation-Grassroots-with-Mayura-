@@ -74,7 +74,7 @@ class PublicSiteTest extends TestCase
     public function test_figures_are_cached_for_ten_minutes(): void
     {
         $this->get('/impact');
-        $this->assertTrue(Cache::has('impact:v1:all:all'));
+        $this->assertTrue(Cache::has('impact:v2:all:all'));
 
         $founder = User::factory()->create();
         Venture::create(['name' => 'A', 'slug' => 'a', 'created_by' => $founder->id, 'status' => 'live']);
