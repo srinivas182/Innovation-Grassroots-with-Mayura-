@@ -32,10 +32,11 @@ final class InvestorAccess
     {
         $profile = self::profile($user);
 
+        // The first arm catches a missing profile, so later arms can use it directly.
         return match (true) {
             $profile?->onboarded_at === null => 'Finish investor onboarding first.',
             $user->verified_at === null => 'Your identity check must be approved first.',
-            $profile === null || ! $profile->isMember() => 'Data rooms are included in the member plan.',
+            ! $profile->isMember() => 'Data rooms are included in the member plan.',
             default => null,
         };
     }
