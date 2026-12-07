@@ -71,7 +71,7 @@ class DocumentStorage
      * Sends a file. With $mark (data-room downloads by investors) the file carries the viewer's
      * name, email and the time, and is named for them; $onMarked receives the result to log.
      *
-     * @param  (callable(Watermarked): void)|null  $onMarked
+     * @param  (callable(Watermarked): mixed)|null  $onMarked
      */
     public function download(Document $document, User $viewer, bool $mark = false, ?callable $onMarked = null): StreamedResponse
     {

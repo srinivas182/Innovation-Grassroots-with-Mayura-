@@ -85,7 +85,11 @@ final class PitchFeed
         ];
     }
 
-    /** How many of the investor's stated preferences the venture meets, out of those they set. @return array{met: int, of: int}|null */
+    /**
+     * How many of the investor's stated preferences the venture meets, out of those they set.
+     *
+     * @return array{met: int, of: int}|null
+     */
     public static function match(Venture $venture, ?Pitch $pitch, InvestorProfile $profile): ?array
     {
         $checks = [];
