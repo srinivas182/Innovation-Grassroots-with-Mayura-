@@ -35,6 +35,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $province
  * @property VentureStatus $status
  * @property Carbon|null $submitted_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  */
 class Venture extends Model
 {
