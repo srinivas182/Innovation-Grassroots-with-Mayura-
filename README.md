@@ -14,6 +14,20 @@ Laravel (latest stable) with React (Inertia, TypeScript), MySQL or PostgreSQL, R
 - [Market leaders](docs/market-leaders.md): what leaders do, their weaknesses, our improvements
 - [Sprints](docs/sprints/): tasks, done-when checks and leader analysis for every sub-sprint
 
+## Getting started
+
+Requires PHP 8.3+, Composer 2 and Node 22.
+
+```bash
+composer install
+composer setup     # .env, app key, SQLite database, migrations, front-end build
+composer dev       # app server, queue worker, logs and Vite together
+```
+
+Checks: `composer check` (style, static analysis, tests), `npm run lint:check`, `npm run types`.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the sub-sprint workflow.
+
 ## Status
 
-Sprint 0 (foundation) is next. No application code yet.
+Sprint 0 (foundation) in progress. Specification: [docs/specs/S00-foundation.md](docs/specs/S00-foundation.md).
