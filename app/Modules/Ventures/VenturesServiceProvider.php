@@ -2,15 +2,22 @@
 
 namespace App\Modules\Ventures;
 
+use App\Modules\Ventures\Documents\NullWatermarker;
+use App\Modules\Ventures\Documents\Watermarker;
 use App\Support\Modules\ModuleServiceProvider;
 
 /**
- * Ventures module (Team C): Ventures, pitches, data rooms, due diligence, Idea Bank.
+ * Ventures module (Team C): Ventures, companies, people, documents and data rooms.
  */
 class VenturesServiceProvider extends ModuleServiceProvider
 {
     public function name(): string
     {
         return 'Ventures';
+    }
+
+    public function register(): void
+    {
+        $this->app->bind(Watermarker::class, NullWatermarker::class);
     }
 }
