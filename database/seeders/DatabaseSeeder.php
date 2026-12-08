@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
         $this->call(RolesSeeder::class);
         $this->call(FoundationTrackSeeder::class);
         $this->call(AngelAcademySeeder::class);
+        $this->call(StarterCoursesSeeder::class);
         $this->call(LegalPagesSeeder::class);
         $this->call(FundingProgrammesSeeder::class);
 

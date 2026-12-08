@@ -120,10 +120,18 @@ class GuardedMessaging implements SmsGateway, WhatsAppGateway
         return $this->whatsApp->{$name}(...$arguments);
     }
 
+    /** S10.1 One-time codes never reach the delivery log. */
+    public static function redact(string $text): string
+    {
+        $text = stripos($text, 'code') === false ? $text : (string) preg_replace('/(?<!\d)\d{6}(?!\d)/', '••••••', $text);
+
+        return mb_substr($text, 0, 2000);
+    }
+
     private function log(MessageReceipt $receipt, ?string $template, string $text): MessageReceipt
     {
         OutboundMessage::create([
-            'channel' => $receipt->channel, 'to' => $receipt->to, 'template' => $template, 'body' => mb_substr($text, 0, 2000),
+            'channel' => $receipt->channel, 'to' => $receipt->to, 'template' => $template, 'body' => self::redact($text),
             'status' => $receipt->status === 'failed' ? 'failed' : 'sent', 'provider_id' => $receipt->reference, 'status_at' => now(),
         ]);
 
@@ -133,7 +141,7 @@ class GuardedMessaging implements SmsGateway, WhatsAppGateway
     private function blocked(string $channel, string $to, ?string $template, string $text, string $reason): MessageReceipt
     {
         OutboundMessage::create([
-            'channel' => $channel, 'to' => $to, 'template' => $template, 'body' => mb_substr($text, 0, 2000),
+            'channel' => $channel, 'to' => $to, 'template' => $template, 'body' => self::redact($text),
             'status' => 'blocked', 'reason' => $reason, 'status_at' => now(),
         ]);
 
