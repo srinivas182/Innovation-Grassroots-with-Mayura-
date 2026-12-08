@@ -56,4 +56,18 @@ CI rules: superseded runs cancelled automatically; docs-only and unaffected part
 
 ## Phase 2 (after v1.0)
 
-Live investment transactions through a licensed financial-services partner and escrow, success fees, syndicates, pooled club investing, staged release of funds by milestone, native mobile apps: about 4–6 more sprints.
+Live investment transactions through a licensed financial-services partner and escrow, success fees, syndicates, pooled club investing, staged release of funds by milestone, native mobile apps.
+
+**Client decision 8 Dec 2026:** the live launch happens once, after Phase 2. Proposed plan (to be approved sprint by sprint):
+
+| Sprint | Weeks | Scope |
+|---|---|---|
+| S12 | 25–26 | Licensed partner and escrow integration; FICA investor checks through the partner |
+| S13 | 27–28 | Live investing: commitments paid into escrow, success fees, investor statements and tax certificates |
+| S14 | 29–30 | Syndicates and pooled club investing through the partner's nominee or SPV structure |
+| S15 | 31–32 | Staged release of funds by milestone, with mentor and staff approval |
+| S16 | 33–34 | Native mobile apps (iOS and Android), first release |
+| S17 | 35–36 | Mobile apps complete, push notifications, store submission |
+| S18 | 37–38 | Launch: acceptance testing, pilot cohort and go-live of v1.0 and Phase 2 together (uses the Sprint 11 tools) |
+
+Hosting: VPS or DigitalOcean (client). DigitalOcean has no South African region; see the Sprint 11 spec.
