@@ -31,7 +31,7 @@ class MeController extends Controller
         $homes = array_keys(array_filter(self::HOMES, fn (?array $need): bool => $need === null || array_intersect($need, $roles) !== []));
 
         return response()->json([
-            'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'roles' => $roles, 'homes' => $homes,
+            'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'roles' => $roles, 'homes' => $homes, 'lowDataMode' => $user->low_data_mode,
             'unread' => UserNotification::where('user_id', $user->id)->whereNull('read_at')->count(),
             'summary' => array_map(fn (callable $c): array => $c(), array_intersect_key([
                 'learner' => fn (): array => [
