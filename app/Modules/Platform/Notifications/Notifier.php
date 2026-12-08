@@ -56,7 +56,7 @@ class Notifier
                     $channels = [...array_diff($channels, ['whatsapp_fallback']), 'whatsapp'];
                 }
             }
-            $notification->update(['pending_channels' => $channels === [] ? null : array_values($channels)]);
+            $notification->update(['pending_channels' => $channels === [] ? null : $channels]);
         } else {
             $this->deliver($user, $notification, $channels);
         }
