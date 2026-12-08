@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Investing\Escrow\Escrow;
 use App\Modules\Investing\Escrow\EscrowPayment;
+use App\Modules\Investing\Escrow\EscrowRelease;
 use App\Modules\Investing\Fica\FicaCheck;
+use App\Modules\Investing\Milestones\MilestonePlan;
+use App\Modules\Investing\Milestones\Milestones;
 use App\Modules\Investing\Partners\InvestmentPartner;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\Models\Venture;
@@ -41,7 +44,11 @@ class EscrowController extends Controller
                 'instructions' => $partner->driver === 'manual' ? str_replace('{reference}', $payment->reference, (string) $partner->payment_instructions) : null,
                 'ficaNeeded' => ! FicaCheck::current($this->user($request)),
                 'paidAt' => $payment->paid_at?->toFormattedDateString(), 'releasedAt' => $payment->released_at?->toFormattedDateString(), 'refundedAt' => $payment->refunded_at?->toFormattedDateString(),
+                'releasedSoFar' => $payment->releasedAmount(),
             ],
+            // S15.2 The investor's milestone tracker: each stage and what was released from this payment.
+            'plan' => $payment->milestone_plan_id === null ? null : Milestones::present(MilestonePlan::with('milestones')->find($payment->milestone_plan_id)),
+            'parts' => $payment->releases->where('status', 'done')->mapWithKeys(fn (EscrowRelease $r): array => [(string) $r->milestone_id => $r->amount])->all(),
         ]);
     }
 
@@ -94,7 +101,7 @@ class EscrowController extends Controller
     {
         Gate::authorize('staff');
         $filters = $request->validate(['status' => ['nullable', Rule::in(array_keys(EscrowPayment::STATUSES))]]);
-        $payments = EscrowPayment::with('partner', 'commitment.venture', 'commitment.user')
+        $payments = EscrowPayment::with('partner', 'commitment.venture', 'commitment.user', 'releases.milestone')
             ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             // S13.3 Payments that do not match the partner come first, then those needing staff.
             ->orderByRaw("case when mismatch is not null then 0 when status = 'setup_failed' then 1 when status = 'refund_due' then 2 when status = 'release_due' then 3 else 4 end")->latest('id')->limit(200)->get();
@@ -109,6 +116,9 @@ class EscrowController extends Controller
                 'investor' => $p->commitment->user->name, 'venture' => $p->commitment->venture->name, 'note' => $p->note,
                 'created' => $p->created_at->toFormattedDateString(),
                 'mismatch' => $p->mismatch, 'reconciled' => $p->reconciled_at?->diffForHumans(),
+                // S15.2 Milestone payments: released so far and the parts staff still have to make.
+                'staged' => $p->milestone_plan_id !== null, 'releasedSoFar' => $p->releasedAmount(),
+                'due' => $p->releases->where('status', 'due')->map(fn (EscrowRelease $r): string => ($r->kind === 'refund' ? 'Refund ' : 'Milestone '.$r->milestone?->position.': ').'R'.number_format($r->amount, 0, '.', ' '))->values()->all(),
             ]),
             'ventures' => Venture::whereIn('id', EscrowPayment::join('commitments', 'commitments.id', '=', 'escrow_payments.commitment_id')->select('commitments.venture_id'))
                 ->orWhereNotNull('escrow_token')->orderBy('name')->get(['id', 'name', 'slug', 'escrow_token']),
@@ -136,7 +146,7 @@ class EscrowController extends Controller
             match ($data['action']) {
                 'retry' => $this->escrow->setUp($payment),
                 'received' => $this->escrow->received($payment, $staff),
-                'released' => $this->escrow->released($payment, $staff),
+                'released' => $this->escrow->released($payment, $staff, $data['note'] ?? null),
                 'refund_due' => $this->escrow->refundDue($payment, (string) $data['note']),
                 'refunded' => $this->escrow->refunded($payment, $staff, (string) $data['note']),
                 'sync' => $this->escrow->sync($payment),
@@ -179,7 +189,7 @@ class EscrowController extends Controller
 
     private function own(Request $request, string $reference): EscrowPayment
     {
-        $payment = EscrowPayment::with('partner', 'commitment.venture')->where('reference', $reference)->firstOrFail();
+        $payment = EscrowPayment::with('partner', 'commitment.venture', 'releases')->where('reference', $reference)->firstOrFail();
         abort_unless($payment->commitment->user_id === $this->user($request)->id, 404);
 
         return $payment;

@@ -203,12 +203,17 @@ class FounderInvestorsController extends Controller
      */
     private function fees(Venture $venture): array
     {
-        $released = EscrowPayment::where('status', 'released')->whereHas('commitment', fn ($q) => $q->where('venture_id', $venture->id))->get();
+        // S15.2 Under a milestone plan only the parts released so far count.
+        $released = EscrowPayment::with('releases')->whereIn('status', ['released', 'partly_released', 'release_due', 'refund_due', 'refunded'])
+            ->whereHas('commitment', fn ($q) => $q->where('venture_id', $venture->id))->get();
+        $amount = (int) $released->sum(fn (EscrowPayment $p): int => $p->releasedAmount());
+        $fees = (int) $released->sum(fn (EscrowPayment $p): int => $p->releasedShare($p->fee));
+        $success = (int) $released->sum(fn (EscrowPayment $p): int => $p->milestone_plan_id === null ? ($p->status === 'released' ? $p->success_fee : 0)
+            : (int) $p->releases->where('kind', 'release')->where('status', 'done')->sum('success_fee'));
 
         return [
             'successFeePercent' => DealSettings::all()['success_fee_percent'], 'escrowActive' => Partners::escrowActive(),
-            'released' => (int) $released->sum('amount'), 'partnerFees' => (int) $released->sum('fee'), 'successFees' => (int) $released->sum('success_fee'),
-            'net' => (int) $released->sum(fn (EscrowPayment $p): int => $p->net()),
+            'released' => $amount, 'partnerFees' => $fees, 'successFees' => $success, 'net' => max(0, $amount - $fees - $success),
         ];
     }
 

@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
+import { MilestonePlan, type PlanView } from '@/components/investing/milestone-plan';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
@@ -25,10 +26,11 @@ interface Payment {
     paidAt: string | null;
     releasedAt: string | null;
     refundedAt: string | null;
+    releasedSoFar: number;
 }
 
 /** S12.2 The investor's escrow payment: pay the licensed partner directly and follow the money. */
-export default function EscrowPayment({ payment }: { payment: Payment }) {
+export default function EscrowPayment({ payment, plan, parts }: { payment: Payment; plan: PlanView | null; parts: Record<string, number> }) {
     const money = useMoney();
     const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const waiting = payment.status === 'awaiting_payment';
@@ -66,6 +68,16 @@ export default function EscrowPayment({ payment }: { payment: Payment }) {
                     )}
                     {payment.refundedAt && <p>Refunded on {payment.refundedAt}.</p>}
                 </section>
+                {plan && (
+                    <section className="space-y-2">
+                        <h2 className="font-semibold">Milestones</h2>
+                        <p className="text-muted-foreground text-sm">
+                            Your money is released in stages. {money(payment.releasedSoFar)} of {money(payment.amount)} has been released so far; the
+                            rest stays in escrow until our team approves each milestone.
+                        </p>
+                        <MilestonePlan plan={plan} amount={payment.amount} parts={parts} />
+                    </section>
+                )}
                 {waiting && payment.ficaNeeded && (
                     <p className="rounded-lg border p-3 text-sm">
                         Complete <Link href="/investor/fica">FICA for investing</Link> before you pay. It takes a few minutes; our team checks it

@@ -101,7 +101,7 @@ class Milestones
     /**
      * The plan as investors and founders see it.
      *
-     * @return array{status: string, publishedOn: string|null, milestones: list<array{id: int, position: int, title: string, evidence: string, percent: float, dueOn: string|null, status: string, statusLabel: string}>}|null
+     * @return array{status: string, publishedOn: string|null, milestones: list<array{id: int, position: int, title: string, evidence: string, percent: float, dueOn: string|null, status: string, statusLabel: string, atRisk: bool, decideBy: string|null, releasedOn: string|null}>}|null
      */
     public static function present(?MilestonePlan $plan): ?array
     {
@@ -114,6 +114,10 @@ class Milestones
             'milestones' => $plan->milestones->map(fn (Milestone $m): array => [
                 'id' => $m->id, 'position' => $m->position, 'title' => $m->title, 'evidence' => $m->evidence_required, 'percent' => (float) $m->percent,
                 'dueOn' => $m->due_on?->toFormattedDateString(), 'status' => $m->status, 'statusLabel' => Milestone::STATUSES[$m->status] ?? $m->status,
+                // S15.2 Tracker: at risk while the monthly update is late; when staff must decide; when it was released.
+                'atRisk' => $plan->status === 'published' && MilestoneReviews::atRisk($m),
+                'decideBy' => in_array($m->status, Milestone::UNDER_REVIEW, true) ? MilestoneReviews::decideBy($m)->toFormattedDateString() : null,
+                'releasedOn' => $m->released_at?->toFormattedDateString(),
             ])->values()->all(),
         ];
     }

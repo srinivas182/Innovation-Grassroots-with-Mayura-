@@ -30,6 +30,9 @@ interface Payment {
     created: string;
     mismatch: string | null;
     reconciled: string | null;
+    staged: boolean;
+    releasedSoFar: number;
+    due: string[];
 }
 
 function Row({ p, statuses }: { p: Payment; statuses: Record<string, string> }) {
@@ -50,6 +53,12 @@ function Row({ p, statuses }: { p: Payment; statuses: Record<string, string> }) 
                 {p.partnerState && <> · partner says {p.partnerState}</>} · partner fee {zar(p.fee)} · success fee {zar(p.successFee)} · net to
                 venture {zar(p.net)} · opened {p.created}
             </p>
+            {p.staged && (
+                <p className="text-xs">
+                    Released in milestones: {zar(p.releasedSoFar)} of {zar(p.amount)} so far
+                    {p.due.length > 0 && <> · due now: {p.due.join(', ')}</>}
+                </p>
+            )}
             {p.note && <p className="text-xs">{p.note}</p>}
             {p.mismatch && (
                 <p className="text-destructive text-xs font-medium">
@@ -70,7 +79,7 @@ function Row({ p, statuses }: { p: Payment; statuses: Record<string, string> }) 
                         Try again
                     </Button>
                 )}
-                {!p.manual && ['awaiting_payment', 'funds_received', 'release_due'].includes(p.status) && (
+                {!p.manual && ['awaiting_payment', 'funds_received', 'release_due', 'partly_released'].includes(p.status) && (
                     <Button size="sm" variant="outline" onClick={() => act('sync')}>
                         Check with the partner
                     </Button>
@@ -80,9 +89,11 @@ function Row({ p, statuses }: { p: Payment; statuses: Record<string, string> }) 
                         Money received
                     </Button>
                 )}
-                {['funds_received', 'release_due'].includes(p.status) && (p.manual || p.status === 'release_due') && (
+                {(p.staged
+                    ? p.status === 'release_due'
+                    : ['funds_received', 'release_due'].includes(p.status) && (p.manual || p.status === 'release_due')) && (
                     <Button size="sm" onClick={() => act('released')}>
-                        Released to the venture
+                        {p.staged ? 'Due parts released to the venture' : 'Released to the venture'}
                     </Button>
                 )}
                 {p.status === 'funds_received' && (

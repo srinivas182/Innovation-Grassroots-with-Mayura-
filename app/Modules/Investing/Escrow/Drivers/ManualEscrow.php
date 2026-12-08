@@ -19,7 +19,7 @@ class ManualEscrow implements EscrowDriver
         return null;
     }
 
-    public function release(EscrowPayment $payment): bool
+    public function release(EscrowPayment $payment, ?string $allocation = null): bool
     {
         return false;
     }

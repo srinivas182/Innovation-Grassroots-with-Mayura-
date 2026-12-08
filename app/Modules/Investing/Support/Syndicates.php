@@ -84,7 +84,7 @@ class Syndicates
 
         return [
             'committed' => (int) $active->sum('amount'),
-            'inEscrow' => (int) EscrowPayment::whereIn('commitment_id', $active->pluck('id'))->whereIn('status', ['funds_received', 'release_due', 'released'])->sum('amount'),
+            'inEscrow' => (int) EscrowPayment::whereIn('commitment_id', $active->pluck('id'))->whereIn('status', ['funds_received', 'release_due', 'partly_released', 'released'])->sum('amount'),
             'backers' => $active->count(),
         ];
     }

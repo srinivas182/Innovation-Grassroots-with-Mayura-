@@ -356,6 +356,12 @@ export const staffNavItems: NavItem[] = [
         roles: ['admin', 'moderator'],
     },
     {
+        title: 'Milestones',
+        url: '/admin/milestones',
+        icon: Flag,
+        roles: ['admin', 'moderator'],
+    },
+    {
         title: 'Deals',
         url: '/admin/deals',
         icon: HandCoins,
