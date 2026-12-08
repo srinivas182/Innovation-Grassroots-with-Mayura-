@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Modules\Investing\Partners;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A licensed partner the client works with (S12.1). Credentials are encrypted at rest and never sent
+ * to the browser in full. "manual" partners are run from the partner's own portal, with staff recording
+ * each step here; "tradesafe" connects through TradeSafe's API.
+ *
+ * @property int $id
+ * @property string $key
+ * @property string $name
+ * @property string $driver
+ * @property list<string> $roles
+ * @property bool $enabled
+ * @property string $mode
+ * @property array<string, string>|null $credentials
+ * @property string|null $fee_percent
+ * @property int|null $fee_minimum
+ * @property string|null $fee_note
+ * @property string|null $regulator
+ * @property string|null $licence_number
+ * @property string|null $website
+ * @property string|null $contact_email
+ * @property string|null $payment_instructions
+ * @property string|null $notes
+ * @property int $sort
+ */
+class InvestmentPartner extends Model
+{
+    public const ROLES = [
+        'escrow' => 'Escrow: holds investors\' money until the round is verified',
+        'intermediary' => 'Licensed intermediary for offers to investors',
+        'nominee' => 'Nominee or SPV for syndicates and pooled clubs',
+        'custody' => 'Custody of investors\' shares',
+        'fica' => 'Investor FICA checks',
+    ];
+
+    public const DRIVERS = ['manual' => 'Manual (staff record each step)', 'tradesafe' => 'TradeSafe API'];
+
+    /** Credential fields per driver; the second value marks secrets, masked in the back office. */
+    public const FIELDS = [
+        'manual' => [],
+        'tradesafe' => ['client_id' => ['Client ID', false], 'client_secret' => ['Client secret', true], 'agent_token' => ['Your TradeSafe token (agent)', false]],
+    ];
+
+    protected $fillable = ['key', 'name', 'driver', 'roles', 'enabled', 'mode', 'credentials', 'fee_percent', 'fee_minimum', 'fee_note', 'regulator', 'licence_number', 'website', 'contact_email', 'payment_instructions', 'notes', 'sort'];
+
+    protected $hidden = ['credentials'];
+
+    protected function casts(): array
+    {
+        return ['roles' => 'array', 'enabled' => 'boolean', 'credentials' => 'encrypted:array', 'fee_minimum' => 'integer'];
+    }
+
+    public function credential(string $name): string
+    {
+        return (string) ($this->credentials[$name] ?? '');
+    }
+
+    public function isLive(): bool
+    {
+        return $this->mode === 'live';
+    }
+
+    public function offers(string $role): bool
+    {
+        return in_array($role, $this->roles, true);
+    }
+
+    public function isConfigured(): bool
+    {
+        foreach (array_keys(self::FIELDS[$this->driver] ?? []) as $field) {
+            if ($this->credential($field) === '') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** The partner's fee on an amount in rand, rounded up to whole rand. */
+    public function feeOn(int $amount): int
+    {
+        $fee = (int) ceil($amount * (float) ($this->fee_percent ?? 0) / 100);
+
+        return max($fee, (int) ($this->fee_minimum ?? 0));
+    }
+}

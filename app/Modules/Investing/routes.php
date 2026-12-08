@@ -12,6 +12,7 @@ use App\Modules\Investing\Http\Controllers\FounderUpdatesController;
 use App\Modules\Investing\Http\Controllers\InvestmentController;
 use App\Modules\Investing\Http\Controllers\InvestorOnboardingController;
 use App\Modules\Investing\Http\Controllers\InvestorPortfolioController;
+use App\Modules\Investing\Http\Controllers\PartnerAdminController;
 use App\Modules\Investing\Http\Controllers\PitchFeedController;
 use Illuminate\Support\Facades\Route;
 
@@ -82,6 +83,12 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
 
     // Back office.
     Route::get('admin/deals', [DealAdminController::class, 'index'])->name('admin.deals');
+    // S12.1 Licensed partners and the active partner per role.
+    Route::get('admin/partners', [PartnerAdminController::class, 'index'])->name('admin.partners');
+    Route::post('admin/partners', [PartnerAdminController::class, 'store'])->name('admin.partners.store');
+    Route::put('admin/partners/{partner}', [PartnerAdminController::class, 'update'])->name('admin.partners.update');
+    Route::put('admin/partner-roles', [PartnerAdminController::class, 'assign'])->name('admin.partners.assign');
+    Route::post('admin/partners/{partner}/test', [PartnerAdminController::class, 'test'])->middleware('throttle:10,1,partner-test')->name('admin.partners.test');
     Route::put('admin/deals/settings', [DealAdminController::class, 'updateSettings'])->name('admin.deals.settings');
     Route::put('admin/deals/templates/{template}', [DealAdminController::class, 'updateTemplate'])->name('admin.deals.template');
     Route::post('admin/deals/templates/{template}/review', [DealAdminController::class, 'review'])->name('admin.deals.review');
