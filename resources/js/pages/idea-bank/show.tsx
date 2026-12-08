@@ -1,0 +1,143 @@
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
+import { Textarea } from '@/components/ui/textarea';
+import AppLayout from '@/layouts/app-layout';
+
+interface Props {
+    idea: {
+        slug: string;
+        title: string;
+        teaser: string;
+        sector: string;
+        deal: string;
+        dealLabel: string;
+        askingPrice: number | null;
+        status: string;
+        registeredOn: string | null;
+        fingerprint: string | null;
+        body: string | null;
+    };
+    isOwner: boolean;
+    unlock: { signed: boolean; document: number | null } | null;
+    unlocksLeft: number;
+    offers: { id: number; amount: number; status: string }[];
+    commissionPercent: number;
+}
+
+const rand = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
+
+/** S8-C2 Teaser (IB-04), unlock with NDA (IB-05), full idea (IB-06) and making an offer (IB-07). */
+export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offers, commissionPercent }: Props) {
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const form = useForm<{ deal: string; amount: string; terms: string; commission_seen: boolean }>({
+        deal: idea.deal === 'either' ? 'sale' : idea.deal,
+        amount: idea.askingPrice === null ? '' : String(idea.askingPrice),
+        terms: '',
+        commission_seen: false,
+    });
+    const amount = Number(form.data.amount) || 0;
+    const commission = Math.round((amount * commissionPercent) / 100);
+    const live = offers.find((o) => !['Declined', 'Withdrawn'].includes(o.status));
+
+    return (
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Idea Bank', href: '/idea-bank' },
+                { title: idea.title, href: `/idea-bank/${idea.slug}` },
+            ]}
+        >
+            <Head title={idea.title} />
+            <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
+                <PageHeader eyebrow={`${idea.sector} · ${idea.dealLabel}`} title={idea.title} description={idea.teaser} />
+                <p className="text-muted-foreground text-xs">
+                    Registered {idea.registeredOn}
+                    {idea.askingPrice !== null && ` · asking ${rand(idea.askingPrice)}`} · fingerprint{' '}
+                    <span className="font-mono break-all">{idea.fingerprint}</span>
+                </p>
+                {idea.body !== null ? (
+                    <section className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+                        <h2 className="font-semibold">The full idea</h2>
+                        <p className="whitespace-pre-line">{idea.body}</p>
+                    </section>
+                ) : (
+                    !isOwner && (
+                        <section className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+                            <h2 className="font-semibold">See the full idea</h2>
+                            <p>Sign a non-disclosure agreement with a one-time code. It uses one of your {unlocksLeft} unlocks left this month.</p>
+                            {unlock && !unlock.signed && unlock.document ? (
+                                <Button asChild>
+                                    <Link href={`/documents/legal/${unlock.document}`}>Sign the NDA</Link>
+                                </Button>
+                            ) : (
+                                <Button disabled={unlocksLeft < 1} onClick={() => router.post(route('ventures.idea-bank.unlock', idea.slug))}>
+                                    Unlock with an NDA
+                                </Button>
+                            )}
+                            {errors.unlock && <p className="text-red-700">{errors.unlock}</p>}
+                        </section>
+                    )
+                )}
+                {live && (
+                    <p className="text-sm">
+                        Your offer: {rand(live.amount)}, {live.status.toLowerCase()}.{' '}
+                        <Link className="underline" href={`/idea-offers/${live.id}`}>
+                            Open the negotiation
+                        </Link>
+                    </p>
+                )}
+                {idea.body !== null && !isOwner && !live && idea.status === 'listed' && (
+                    <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
+                        <h2 className="font-semibold">Make an offer</h2>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            {idea.deal === 'either' && (
+                                <label className="space-y-1">
+                                    <span>Sale or licence</span>
+                                    <select
+                                        className="border-input bg-background h-11 w-full rounded-md border px-3"
+                                        value={form.data.deal}
+                                        onChange={(e) => form.setData('deal', e.target.value)}
+                                    >
+                                        <option value="sale">Buy the idea</option>
+                                        <option value="licence">License the idea</option>
+                                    </select>
+                                </label>
+                            )}
+                            <label className="space-y-1">
+                                <span>Your offer (R)</span>
+                                <Input type="number" min={1000} value={form.data.amount} onChange={(e) => form.setData('amount', e.target.value)} />
+                                <InputError message={form.errors.amount} />
+                            </label>
+                        </div>
+                        <label className="block space-y-1">
+                            <span>Terms (optional)</span>
+                            <Textarea rows={3} value={form.data.terms} onChange={(e) => form.setData('terms', e.target.value)} />
+                        </label>
+                        <div className="rounded-lg bg-sky-50 p-3 text-sky-900">
+                            Platform commission: {commissionPercent}% of the agreed price, paid by you. On this offer that is{' '}
+                            <strong>{rand(commission)}</strong>, on top of {rand(amount)} to the innovator. Payment is made directly; no money passes
+                            through the platform.
+                        </div>
+                        <label className="flex items-start gap-2">
+                            <Checkbox
+                                className="mt-0.5"
+                                checked={form.data.commission_seen}
+                                onCheckedChange={(v) => form.setData('commission_seen', v === true)}
+                                aria-label="Commission understood"
+                            />
+                            I understand the {commissionPercent}% commission.
+                        </label>
+                        <InputError message={form.errors.commission_seen} />
+                        <Button disabled={form.processing} onClick={() => form.post(route('ventures.idea-bank.offer', idea.slug))}>
+                            Send the offer
+                        </Button>
+                    </section>
+                )}
+            </div>
+        </AppLayout>
+    );
+}

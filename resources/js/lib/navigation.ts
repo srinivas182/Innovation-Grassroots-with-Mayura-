@@ -19,6 +19,7 @@ import {
     Landmark,
     LayoutGrid,
     LifeBuoy,
+    Lightbulb,
     LineChart,
     MessageSquareText,
     Mic,
@@ -77,6 +78,12 @@ export const mainNavItems: NavItem[] = [
         url: '/investor/portfolio',
         icon: PieChart,
         roles: ['investor'],
+    },
+    {
+        title: 'Idea Bank',
+        module: 'idea_bank',
+        url: '/idea-bank',
+        icon: Lightbulb,
     },
     {
         title: 'Organisation',

@@ -1,0 +1,121 @@
+import { Head, Link, router } from '@inertiajs/react';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
+import AppLayout from '@/layouts/app-layout';
+
+interface Card {
+    slug: string;
+    title: string;
+    teaser: string;
+    sector: string;
+    deal: string;
+    askingPrice: number | null;
+    registeredOn: string | null;
+    match: boolean;
+    unlock: 'unlocked' | 'nda' | null;
+}
+
+interface Props {
+    buyer: boolean;
+    plan: { key: string; price: number } | null;
+    unlocksLeft: number;
+    ideas: Card[];
+    filters: { sector: string; deal: string };
+    sectors: string[];
+    deals: Record<string, string>;
+    hasProfile: boolean;
+}
+
+const selectClass = 'border-input bg-background h-11 rounded-md border px-3 text-sm';
+const rand = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
+
+/** S8-C2 Browse the Idea Bank (IB-03). Ideas matching the buyer's interests come first. */
+export default function IdeaBankIndex({ buyer, plan, unlocksLeft, ideas, filters, sectors, deals, hasProfile }: Props) {
+    const apply = (next: Partial<Props['filters']>) =>
+        router.get('/idea-bank', Object.fromEntries(Object.entries({ ...filters, ...next }).filter(([, v]) => v !== '')), {
+            preserveScroll: true,
+            replace: true,
+        });
+
+    return (
+        <AppLayout breadcrumbs={[{ title: 'Idea Bank', href: '/idea-bank' }]}>
+            <Head title="Idea Bank" />
+            <div className="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-6">
+                <PageHeader
+                    eyebrow="Idea Bank"
+                    title="Ideas from South African innovators"
+                    description="Every idea is time-stamped. Read the teaser, sign an NDA to see the full idea, then make an offer."
+                    actions={
+                        <div className="flex flex-wrap gap-2">
+                            <Button asChild variant="outline">
+                                <Link href="/idea-bank/deals">My deals</Link>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <Link href="/ideas">My ideas</Link>
+                            </Button>
+                        </div>
+                    }
+                />
+                {!buyer ? (
+                    <section className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+                        <h2 className="font-semibold">Become an idea buyer</h2>
+                        <p>Browse every listed idea and unlock up to 5 a month with an NDA.</p>
+                        {plan && (
+                            <Button asChild>
+                                <Link href={`/billing/checkout/${plan.key}`}>Join for {rand(plan.price)} a month</Link>
+                            </Button>
+                        )}
+                    </section>
+                ) : (
+                    <>
+                        <div className="flex flex-wrap items-center gap-3 text-sm">
+                            <span>{unlocksLeft} unlocks left this month</span>
+                            <Link className="underline" href="/idea-bank/profile">
+                                {hasProfile ? 'Your interests' : 'Tell us your interests'}
+                            </Link>
+                            <select
+                                aria-label="Sector"
+                                className={selectClass}
+                                value={filters.sector}
+                                onChange={(e) => apply({ sector: e.target.value })}
+                            >
+                                <option value="">All sectors</option>
+                                {sectors.map((s) => (
+                                    <option key={s} value={s}>
+                                        {s.replace(/_/g, ' ')}
+                                    </option>
+                                ))}
+                            </select>
+                            <select aria-label="Deal" className={selectClass} value={filters.deal} onChange={(e) => apply({ deal: e.target.value })}>
+                                <option value="">Sale or licence</option>
+                                <option value="sale">{deals.sale}</option>
+                                <option value="licence">{deals.licence}</option>
+                            </select>
+                        </div>
+                        {ideas.length === 0 && <p className="text-muted-foreground text-sm">No ideas match yet.</p>}
+                        <ul className="grid gap-4 md:grid-cols-2">
+                            {ideas.map((i) => (
+                                <li key={i.slug} className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Link className="flex-1 text-base font-semibold" href={`/idea-bank/${i.slug}`}>
+                                            {i.title}
+                                        </Link>
+                                        {i.match && <Badge variant="success">Matches your interests</Badge>}
+                                        {i.unlock === 'unlocked' && <Badge variant="neutral">Unlocked</Badge>}
+                                    </div>
+                                    <p className="text-muted-foreground">{i.teaser}</p>
+                                    <p className="text-xs">
+                                        {i.sector} · {i.deal}
+                                        {i.askingPrice !== null && ` · asking ${rand(i.askingPrice)}`} · registered {i.registeredOn}
+                                    </p>
+                                </li>
+                            ))}
+                        </ul>
+                    </>
+                )}
+            </div>
+        </AppLayout>
+    );
+}

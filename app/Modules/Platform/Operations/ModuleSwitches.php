@@ -23,6 +23,7 @@ final class ModuleSwitches
         'mentorship' => ['label' => 'Mentorship', 'routes' => ['mentorship.']],
         'investing' => ['label' => 'Investing', 'routes' => ['investing.']],
         'whatsapp_bot' => ['label' => 'WhatsApp learning bot', 'routes' => []],
+        'idea_bank' => ['label' => 'Idea Bank', 'routes' => ['ventures.ideas.', 'ventures.idea-bank.', 'ventures.idea-offers.']],
     ];
 
     /** Routes that stay on whatever the switches say: staff pages and payments for what people already bought. */

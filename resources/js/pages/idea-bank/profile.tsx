@@ -1,0 +1,61 @@
+import { Head, useForm } from '@inertiajs/react';
+
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
+import { Textarea } from '@/components/ui/textarea';
+import AppLayout from '@/layouts/app-layout';
+
+/** S8-C2 Buyer profile and interests (IB-01). */
+export default function IdeaBuyerProfile({
+    profile,
+    sectors,
+}: {
+    profile: { organisation: string; interests: string[]; about: string };
+    sectors: string[];
+}) {
+    const form = useForm<{ organisation: string; interests: string[]; about: string }>(profile);
+
+    return (
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Idea Bank', href: '/idea-bank' },
+                { title: 'Your interests', href: '/idea-bank/profile' },
+            ]}
+        >
+            <Head title="Your interests" />
+            <div className="mx-auto w-full max-w-2xl space-y-4 p-4 text-sm md:p-6">
+                <PageHeader eyebrow="Idea Bank" title="Your interests" description="Ideas in your sectors are shown first." />
+                <label className="block space-y-1">
+                    <span>Organisation (optional)</span>
+                    <Input value={form.data.organisation} onChange={(e) => form.setData('organisation', e.target.value)} />
+                </label>
+                <fieldset className="flex flex-wrap gap-3">
+                    <legend className="mb-1">Sectors</legend>
+                    {sectors.map((s) => (
+                        <label key={s} className="flex items-center gap-1.5">
+                            <Checkbox
+                                checked={form.data.interests.includes(s)}
+                                onCheckedChange={(v) =>
+                                    form.setData('interests', v === true ? [...form.data.interests, s] : form.data.interests.filter((x) => x !== s))
+                                }
+                                aria-label={s}
+                            />
+                            {s.replace(/_/g, ' ')}
+                        </label>
+                    ))}
+                </fieldset>
+                <InputError message={form.errors.interests} />
+                <label className="block space-y-1">
+                    <span>What you are looking for (optional)</span>
+                    <Textarea rows={3} value={form.data.about} onChange={(e) => form.setData('about', e.target.value)} />
+                </label>
+                <Button disabled={form.processing} onClick={() => form.put(route('ventures.idea-bank.profile.update'))}>
+                    Save
+                </Button>
+            </div>
+        </AppLayout>
+    );
+}

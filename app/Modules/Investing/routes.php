@@ -38,7 +38,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('investor/pitches/{venture}/decision', [DealWorkspaceController::class, 'decide'])->name('workspace.decide');
     Route::post('investor/pitches/{venture}/commit', [DealWorkspaceController::class, 'commit'])->middleware('throttle:10,60')->name('workspace.commit');
     Route::post('investor/commitments/{commitment}/withdraw', [DealWorkspaceController::class, 'withdraw'])->name('commitments.withdraw');
-    Route::post('documents/sign-code', [DealWorkspaceController::class, 'sendCode'])->middleware('throttle:5,10')->name('sign-code');
+    Route::post('documents/sign-code', [DealWorkspaceController::class, 'sendCode'])->middleware('throttle:5,10,sign-code')->name('sign-code');
     Route::put('investor/portfolio', [InvestorPortfolioController::class, 'update'])->name('portfolio.update');
     // S7-C investor portfolio, one page per investment, goals.
     Route::get('investor/portfolio', [InvestmentController::class, 'index'])->name('portfolio.index');
