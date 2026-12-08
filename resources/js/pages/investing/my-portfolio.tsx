@@ -19,6 +19,8 @@ interface Props {
         sector: string | null;
         amount: number;
         percent: number | null;
+        via?: string | null;
+        nomineeReference?: string | null;
         closedOn: string;
         exit: string | null;
     }[];
@@ -83,6 +85,12 @@ export default function MyPortfolio({ holdings, goals, settings, sectors, academ
                                     {h.exit && <Badge variant="success">{h.exit}</Badge>}
                                     <span>{rand(h.amount)}</span>
                                     {h.percent !== null && <span>{h.percent}%</span>}
+                                    {h.via && (
+                                        <span className="text-muted-foreground w-full text-xs">
+                                            Through {h.via}
+                                            {h.nomineeReference && <> · nominee reference {h.nomineeReference}</>}
+                                        </span>
+                                    )}
                                     <span className="text-muted-foreground text-xs">Closed {h.closedOn}</span>
                                 </li>
                             ))}

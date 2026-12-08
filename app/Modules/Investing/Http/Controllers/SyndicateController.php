@@ -104,6 +104,9 @@ class SyndicateController extends Controller
             // S14.2 Club members arrive with their pledge as the suggested amount.
             'suggested' => max($syndicate->minimum_ticket, (int) $request->query('amount', '0')),
             'mine' => $mine === null ? null : ['id' => $mine->id, 'amount' => $mine->amount, 'status' => Commitment::STATUSES[$mine->status], 'active' => $mine->isActive(), 'document' => $mine->legal_document_id],
+            // Updates are for the lead and backers only.
+            'updates' => $syndicate->lead_id === $user->id || $mine !== null ? $syndicate->updates()->limit(20)->get()
+                ->map(fn ($u): array => ['title' => $u->title, 'body' => $u->body, 'at' => $u->created_at->toFormattedDateString()])->values() : [],
             'backers' => $syndicate->lead_id === $user->id ? $syndicate->backings()->with('user:id,name')->whereIn('status', [...Syndicates::ACTIVE_BACKING, 'closed'])->get()
                 ->map(fn (Commitment $c): array => ['name' => $c->user->name, 'amount' => $c->amount, 'status' => Commitment::STATUSES[$c->status]])->values() : [],
         ]);
@@ -119,6 +122,16 @@ class SyndicateController extends Controller
         $document = Syndicates::back($syndicate, $user, (int) $data['amount']);
 
         return to_route('platform.legal.show', $document);
+    }
+
+    public function postUpdate(Request $request, Syndicate $syndicate): RedirectResponse
+    {
+        $lead = $this->investor($request);
+        abort_unless($syndicate->lead_id === $lead->id, 403);
+        $data = $request->validate(['title' => ['required', 'string', 'max:160'], 'body' => ['required', 'string', 'min:20', 'max:5000']]);
+        Syndicates::postUpdate($syndicate, $lead, $data['title'], $data['body']);
+
+        return back()->with('status', 'syndicate-update-posted');
     }
 
     public function close(Request $request, Syndicate $syndicate): RedirectResponse

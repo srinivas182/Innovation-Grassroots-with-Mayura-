@@ -7,6 +7,7 @@ use App\Modules\Investing\Escrow\EscrowPayment;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Support\Fx;
+use App\Modules\Investing\Support\Syndicates;
 use FPDF;
 
 /**
@@ -68,10 +69,19 @@ class InvestorStatement
         $rounds = FundingRound::verified()->with('venture:id,name')->where('closed_at', '<=', $to)
             ->whereIn('id', Commitment::where('user_id', $this->investor->id)->where('status', 'closed')->select('round_id'))->orderBy('closed_at')->get();
         foreach ($rounds as $round) {
+            $price = 'R'.rtrim(rtrim(number_format((float) $round->price_per_share, 4, '.', ' '), '0'), '.');
             foreach ($round->cap_table as $row) {
                 if (($row['investor_id'] ?? null) === $this->investor->id) {
                     $holdings[] = ['venture' => $round->venture->name, 'round' => $round->closed_at->format('j M Y'), 'shares' => (int) $row['new'],
-                        'price' => 'R'.rtrim(rtrim(number_format((float) $round->price_per_share, 4, '.', ' '), '0'), '.'), 'baseCost' => (int) $row['amount'], 'percent' => round((float) $row['percent'], 2)];
+                        'price' => $price, 'baseCost' => (int) $row['amount'], 'percent' => round((float) $row['percent'], 2)];
+                }
+            }
+            // S14.3 Holdings through a syndicate: the backer's share of the nominee-held line.
+            foreach (Commitment::where('user_id', $this->investor->id)->where('round_id', $round->id)->whereNotNull('syndicate_id')->get() as $backing) {
+                $through = Syndicates::lookThrough($backing, $round);
+                if ($through !== null) {
+                    $holdings[] = ['venture' => $round->venture->name.' (via '.$through['via'].($through['nomineeReference'] !== null ? ', ref '.$through['nomineeReference'] : '').')',
+                        'round' => $round->closed_at->format('j M Y'), 'shares' => $through['shares'], 'price' => $price, 'baseCost' => $backing->amount, 'percent' => $through['percent']];
                 }
             }
         }

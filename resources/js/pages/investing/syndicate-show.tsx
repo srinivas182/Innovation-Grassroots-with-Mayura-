@@ -28,14 +28,16 @@ interface Props {
     suggested: number;
     mine: { id: number; amount: number; status: string; active: boolean; document: number | null } | null;
     backers: { name: string; amount: number; status: string }[];
+    updates: { title: string; body: string; at: string }[];
 }
 
 /** S14.1 and S14.3 A syndicate: terms, carry, nominee and lead record before anyone commits; backing through escrow. */
-export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, suggested, mine, backers }: Props) {
+export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, suggested, mine, backers, updates }: Props) {
     const money = useMoney();
     const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const form = useForm<{ amount: string; risks: boolean }>({ amount: String(suggested), risks: false });
     const [reason, setReason] = useState('');
+    const update = useForm({ title: '', body: '' });
 
     return (
         <AppLayout
@@ -142,6 +144,51 @@ export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, sugge
                             </Button>
                         </form>
                     )
+                )}
+
+                {(isLead || mine) && (
+                    <section className="space-y-3 rounded-xl border p-4 text-sm">
+                        <h2 className="font-semibold">Updates from the lead</h2>
+                        {updates.length === 0 && <p className="text-muted-foreground">No updates yet.</p>}
+                        {updates.map((u, i) => (
+                            <article key={i} className="space-y-1">
+                                <p className="font-medium">
+                                    {u.title} <span className="text-muted-foreground text-xs font-normal">{u.at}</span>
+                                </p>
+                                <p className="whitespace-pre-line">{u.body}</p>
+                            </article>
+                        ))}
+                        {isLead && (
+                            <form
+                                className="space-y-2 border-t pt-3"
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    update.post(route('investing.syndicates.updates', s.slug), {
+                                        preserveScroll: true,
+                                        onSuccess: () => update.reset(),
+                                    });
+                                }}
+                            >
+                                <Input
+                                    aria-label="Update title"
+                                    placeholder="Title"
+                                    value={update.data.title}
+                                    onChange={(e) => update.setData('title', e.target.value)}
+                                />
+                                <InputError message={update.errors.title} />
+                                <textarea
+                                    aria-label="Update for backers"
+                                    className="border-input bg-background min-h-24 w-full rounded-md border p-3"
+                                    value={update.data.body}
+                                    onChange={(e) => update.setData('body', e.target.value)}
+                                />
+                                <InputError message={update.errors.body} />
+                                <Button type="submit" size="sm" disabled={update.processing}>
+                                    Send to backers
+                                </Button>
+                            </form>
+                        )}
+                    </section>
                 )}
 
                 {isLead && (
