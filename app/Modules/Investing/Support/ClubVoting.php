@@ -44,7 +44,9 @@ class ClubVoting
         $venture = $proposal->venture;
         foreach ($proposal->club->members as $member) {
             app(Notifier::class)->send($member, Category::Funding, $proposal->club->name.': '.$venture->name.' '.($passed ? 'passed' : 'did not pass'),
-                $note.($passed ? ' Each member who wants to take part commits in their own name from the venture\'s investor workspace.' : ''),
+                $note.($passed ? (Syndicates::available()
+                    ? ' The proposer can turn it into a syndicate; you will be invited to back it with your pledge. Nobody is committed automatically.'
+                    : ' Each member who wants to take part commits in their own name from the venture\'s investor workspace.') : ''),
                 '/investor/clubs/'.$proposal->club->slug, 'Open the club');
         }
 

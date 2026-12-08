@@ -6,6 +6,9 @@ use App\Models\User;
 use App\Modules\Investing\Escrow\Escrow;
 use App\Modules\Investing\Escrow\EscrowPayment;
 use App\Modules\Investing\Fica\FicaCheck;
+use App\Modules\Investing\Models\ClubPledge;
+use App\Modules\Investing\Models\ClubProposal;
+use App\Modules\Investing\Models\ClubVote;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\Syndicate;
@@ -120,6 +123,26 @@ class Syndicates
 
             return $document;
         });
+    }
+
+    /**
+     * S14.2 Invites the club members who voted yes, each with their pledge as the suggested amount.
+     * Members who voted no or abstained are not asked, and nobody is committed automatically.
+     */
+    public static function inviteClub(Syndicate $syndicate): int
+    {
+        $proposal = ClubProposal::with('club')->findOrFail($syndicate->club_proposal_id);
+        $yes = ClubVote::where('investment_club_proposal_id', $proposal->id)->where('vote', 'yes')->pluck('user_id');
+        $members = $proposal->club->members()->whereIn('users.id', $yes)->where('users.id', '!=', $syndicate->lead_id)->get();
+        foreach ($members as $member) {
+            $pledge = (int) ClubPledge::where('investment_club_id', $proposal->investment_club_id)->where('user_id', $member->id)->value('amount');
+            $suggested = max($syndicate->minimum_ticket, $pledge);
+            app(Notifier::class)->send($member, Category::Funding, $proposal->club->name.': back the '.$syndicate->venture->name.' syndicate',
+                'The club\'s vote passed and '.$syndicate->lead->name.' opened a syndicate. Your pledge was R'.number_format($pledge, 0, '.', ' ').'. Nothing is taken until you sign and pay.',
+                '/syndicates/'.$syndicate->slug.'?amount='.$suggested, 'Review and back');
+        }
+
+        return $members->count();
     }
 
     public static function close(Syndicate $syndicate): void

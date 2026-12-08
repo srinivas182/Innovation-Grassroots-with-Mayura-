@@ -8,6 +8,7 @@ use App\Modules\Investing\Models\ClubPledge;
 use App\Modules\Investing\Models\ClubProposal;
 use App\Modules\Investing\Models\ClubVote;
 use App\Modules\Investing\Models\InvestmentClub;
+use App\Modules\Investing\Models\Syndicate;
 use App\Modules\Investing\Support\ClubVoting;
 use App\Modules\Investing\Support\InvestorAccess;
 use App\Modules\Investing\Support\PitchFeed;
@@ -86,13 +87,18 @@ class ClubController extends Controller
             'myPledge' => $pledges->firstWhere('user_id', $user->id)?->only(['amount', 'note']),
             'proposals' => $club->proposals()->with(['venture:id,name,slug', 'proposer:id,name'])->latest('id')->get()->map(function (ClubProposal $p) use ($user): array {
                 return [
-                    'id' => $p->id, 'venture' => $p->venture->name, 'slug' => $p->venture->slug, 'amount' => $p->amount, 'rationale' => $p->rationale,
+                    'id' => $p->id, 'ventureId' => $p->venture_id, 'venture' => $p->venture->name, 'slug' => $p->venture->slug, 'amount' => $p->amount, 'rationale' => $p->rationale,
                     'by' => $p->proposer->name ?? null, 'status' => $p->status, 'closes' => $p->closes_at->toDayDateTimeString(), 'note' => $p->outcome_note,
                     'tally' => ClubVoting::tally($p), 'myVote' => ClubVote::where('investment_club_proposal_id', $p->id)->where('user_id', $user->id)->value('vote'),
+                    // S14.2 A passed proposal can become a syndicate; its progress shows here.
+                    'syndicate' => ($syndicate = Syndicate::where('club_proposal_id', $p->id)->first()) === null ? null
+                        : ['slug' => $syndicate->slug, 'status' => Syndicate::STATUSES[$syndicate->status], 'target' => $syndicate->target, ...Syndicates::progress($syndicate)],
+                    'canConvert' => $syndicate === null && $p->status === 'passed' && $p->proposed_by === $user->id && Syndicates::available() && Syndicates::cannotLead($user) === null,
                 ];
             })->values(),
             'ventures' => PitchFeed::listed()->orderBy('name')->get(['ventures.id', 'ventures.name'])->map(fn (Venture $v): array => ['id' => $v->id, 'name' => $v->name])->values(),
             'pooledMoney' => self::POOLED_MONEY,
+            'syndicatesAvailable' => Syndicates::available(),
         ]);
     }
 

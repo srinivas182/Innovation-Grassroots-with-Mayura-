@@ -41,13 +41,17 @@ interface Props {
         note: string | null;
         tally: Tally;
         myVote: string | null;
+        ventureId: number;
+        syndicate: { slug: string; status: string; target: number; committed: number; inEscrow: number; backers: number } | null;
+        canConvert: boolean;
     }[];
     ventures: { id: number; name: string }[];
     pooledMoney: string;
+    syndicatesAvailable?: boolean;
 }
 
 /** S9-C1 One club: members, pledges, proposals and votes. */
-export default function Club({ club, members, pledged, myPledge, proposals, ventures, pooledMoney }: Props) {
+export default function Club({ club, members, pledged, myPledge, proposals, ventures, pooledMoney, syndicatesAvailable }: Props) {
     const rand = useMoney();
     const { flash } = usePage<SharedData>().props;
     const pledge = useForm({ amount: myPledge ? String(myPledge.amount) : '', note: myPledge?.note ?? '' });
@@ -116,9 +120,29 @@ export default function Club({ club, members, pledged, myPledge, proposals, vent
                                     ))}
                                 </div>
                             )}
-                            {p.status === 'passed' && (
+                            {p.syndicate && (
+                                <p>
+                                    <Link className="underline" href={`/syndicates/${p.syndicate.slug}`}>
+                                        Club syndicate
+                                    </Link>{' '}
+                                    · {p.syndicate.status} · {rand(p.syndicate.committed)} of {rand(p.syndicate.target)} committed ·{' '}
+                                    {p.syndicate.backers} backers
+                                </p>
+                            )}
+                            {p.canConvert && (
+                                <Button asChild size="sm">
+                                    <Link
+                                        href={`/investor/syndicates/new?club_proposal_id=${p.id}&venture_id=${p.ventureId}&target=${p.amount}&name=${encodeURIComponent(`${club.name} in ${p.venture}`)}`}
+                                    >
+                                        Turn into a syndicate
+                                    </Link>
+                                </Button>
+                            )}
+                            {p.status === 'passed' && !p.syndicate && !p.canConvert && (
                                 <Link className="underline" href={`/investor/pitches/${p.slug}/workspace`}>
-                                    Commit in your own name in the investor workspace
+                                    {syndicatesAvailable
+                                        ? 'Waiting for the proposer to open a syndicate, or commit in your own name'
+                                        : 'Commit in your own name in the investor workspace'}
                                 </Link>
                             )}
                         </article>
