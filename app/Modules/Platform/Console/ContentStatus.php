@@ -21,15 +21,21 @@ class ContentStatus extends Command
 
     protected $description = 'Show the starter content that is loaded and what still needs review before launch';
 
-    public function handle(): int
+    /** @return array<string, int> The starter areas and how much each has; also used by Admin → Launch (S18.2). */
+    public static function counts(): array
     {
-        $counts = [
+        return [
             'Published courses' => Course::whereNotNull('published_at')->count(),
             'Funding programmes' => FundingProgramme::count(),
             'Legal templates' => LegalTemplate::count(),
             'WhatsApp templates' => MessageTemplate::count(),
             'Published pages (privacy, terms, code of conduct)' => Page::whereNotNull('published_at')->count(),
         ];
+    }
+
+    public function handle(): int
+    {
+        $counts = self::counts();
         $empty = 0;
         foreach ($counts as $label => $count) {
             $this->line(($count > 0 ? '<info>LOADED</info> ' : '<error>EMPTY</error>  ').str_pad((string) $count, 4).$label);

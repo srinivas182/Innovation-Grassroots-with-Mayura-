@@ -363,6 +363,12 @@ export const staffNavItems: NavItem[] = [
         roles: ['admin', 'moderator'],
     },
     {
+        title: 'Launch',
+        url: '/admin/launch',
+        icon: Rocket,
+        roles: ['admin'],
+    },
+    {
         title: 'App testing',
         url: '/admin/app-testing',
         icon: Smartphone,

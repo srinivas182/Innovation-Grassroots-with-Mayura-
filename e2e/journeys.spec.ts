@@ -133,6 +133,7 @@ test.describe('Staff', () => {
         await visit(page, '/admin/escrow', /Escrow/);
         await visit(page, '/admin/milestones', /Milestones/);
         await visit(page, '/admin/app-testing', /App testing/);
+        await visit(page, '/admin/launch', /Launch/);
         await visit(page, '/admin/fica', /FICA checks/);
         await visit(page, '/admin/syndicates', /Syndicates/);
     });

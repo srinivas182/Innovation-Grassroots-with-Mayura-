@@ -10,6 +10,7 @@ use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Support\DealSettings;
 use App\Modules\Investing\Support\Syndicates;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Launch\LaunchStages;
 use App\Modules\Platform\Legal\LegalDefaults;
 use App\Modules\Platform\Legal\Models\LegalTemplate;
 use App\Modules\Platform\Legal\Models\LegalTemplateVersion;
@@ -69,6 +70,13 @@ class DealAdminController extends Controller
             'syndicate_minimum' => ['sometimes', 'integer', 'min:500', 'max:10000000'],
         ], ['legal_signoff_by.required_if' => 'Name the lawyer or firm that confirmed commitments are within the Companies Act rules.']);
         $before = DealSettings::all();
+        // S18.2 In production investing is switched on only once an escrow partner is active and every active partner is checked.
+        if ($data['commitments_enabled'] && ! $before['commitments_enabled'] && config('launch.partner_checks')) {
+            $open = array_keys(array_filter(LaunchStages::partnerChecks(), fn (bool $ok): bool => ! $ok));
+            if ($open !== []) {
+                return back()->withErrors(['commitments_enabled' => 'Not yet: '.implode('; ', $open).'. See Admin → Launch.']);
+            }
+        }
         $data += ['success_fee_percent' => $before['success_fee_percent'], 'syndicate_max_carry' => $before['syndicate_max_carry'], 'syndicate_minimum' => $before['syndicate_minimum']];
         SiteSettings::set('deals', $data);
         app(RecordAuditEvent::class)->handle('deals.settings_updated', null, $before, $data);
