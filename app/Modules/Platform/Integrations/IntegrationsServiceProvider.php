@@ -38,6 +38,15 @@ class IntegrationsServiceProvider extends ServiceProvider
             return $instances[$class] ??= $this->app->make($class);
         };
 
+        // Every driver class is one instance, so a test can reach a fake before or after the contract is first used.
+        foreach ($integrations as $integration) {
+            foreach ($integration['drivers'] as $class) {
+                if (! $this->app->bound($class)) {
+                    $this->app->singleton($class);
+                }
+            }
+        }
+
         foreach ($integrations as $name => $integration) {
             if (in_array($name, ['whatsapp', 'sms'], true)) {
                 continue;

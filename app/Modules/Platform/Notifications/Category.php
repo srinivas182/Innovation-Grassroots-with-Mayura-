@@ -25,9 +25,10 @@ enum Category: string
     public function defaultChannels(): array
     {
         return match ($this) {
-            self::Safeguarding => ['email', 'whatsapp'],
-            self::Messages => [],
-            default => ['email'],
+            // S17.2 Push to the app is on by default; it only reaches people who installed the app and allowed it.
+            self::Safeguarding => ['email', 'whatsapp', 'push'],
+            self::Messages => ['push'],
+            default => ['email', 'push'],
         };
     }
 }

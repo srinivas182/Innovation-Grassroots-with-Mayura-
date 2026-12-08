@@ -12,6 +12,7 @@ interface Props {
     categories: { value: string; label: string; channels: string[] }[];
     quietHours: boolean;
     dailyDigest: boolean;
+    quiet: { from: string; until: string };
     mobileVerified: boolean;
     allowed: { whatsapp: boolean; sms: boolean; email: boolean };
 }
@@ -31,7 +32,7 @@ function OptOuts({ allowed }: { allowed: Props['allowed'] }) {
                 title="Stop a channel"
                 description="Turn a channel off to stop every message on it, whatever you chose above. Codes you ask for still arrive, and safeguarding alerts still reach you in the app and by email."
             />
-            {CHANNELS.map(([ch, l]) => (
+            {OPT_OUTS.map(([ch, l]) => (
                 <label key={ch} className="flex min-h-11 items-center gap-3 text-sm">
                     <Checkbox checked={form.data[ch]} onCheckedChange={(v) => save(ch, v === true)} aria-label={`Allow ${l} messages`} />
                     Allow {l} messages
@@ -42,13 +43,16 @@ function OptOuts({ allowed }: { allowed: Props['allowed'] }) {
     );
 }
 
-const CHANNELS = [
+const OPT_OUTS = [
     ['email', 'Email'],
     ['sms', 'SMS'],
     ['whatsapp', 'WhatsApp'],
 ] as const;
 
-export default function NotificationSettings({ categories, quietHours, dailyDigest, mobileVerified, allowed }: Props) {
+// S17.2 Push to the Grassroots Enterprise app is a channel like the others.
+const CHANNELS = [...OPT_OUTS, ['push', 'App']] as const;
+
+export default function NotificationSettings({ categories, quietHours, dailyDigest, quiet, mobileVerified, allowed }: Props) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm<{ channels: Record<string, string[]>; quiet_hours: boolean; daily_digest: boolean }>({
         channels: Object.fromEntries(categories.map((c) => [c.value, c.channels])),
@@ -70,7 +74,10 @@ export default function NotificationSettings({ categories, quietHours, dailyDige
             <SettingsLayout>
                 <form onSubmit={submit} className="space-y-8">
                     <section className="space-y-3">
-                        <HeadingSmall title="How we reach you" description="In-app alerts are always on. Urgent alerts also go to WhatsApp." />
+                        <HeadingSmall
+                            title="How we reach you"
+                            description="In-app alerts are always on. App means a notification on phones signed in to the Grassroots Enterprise app. Urgent alerts always go to the app, and to WhatsApp when no phone received them."
+                        />
                         {!mobileVerified && <p className="text-sm text-amber-700">Verify your mobile number to receive SMS and WhatsApp alerts.</p>}
                         <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto rounded-lg border">
                             <table className="w-full text-sm">
@@ -116,7 +123,8 @@ export default function NotificationSettings({ categories, quietHours, dailyDige
                                 onCheckedChange={(v) => form.setData('quiet_hours', v === true)}
                                 aria-label="Quiet hours"
                             />
-                            Quiet hours: hold email, SMS and WhatsApp between 22:00 and 06:00 (safeguarding alerts still come through)
+                            Quiet hours: hold email, SMS, WhatsApp and app notifications between {quiet.from} and {quiet.until} (safeguarding alerts,
+                            and urgent alerts about your money in the app, still come through)
                         </label>
                         <label className="flex min-h-11 items-start gap-3 text-sm">
                             <Checkbox

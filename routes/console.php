@@ -14,7 +14,7 @@ Artisan::command('inspire', function () {
 Schedule::command('funding:deadline-alerts')->dailyAt('08:00')->timezone('Africa/Johannesburg')->withoutOverlapping();
 
 // Notifications (S3-A1): send alerts held during quiet hours, and the optional daily summary.
-Schedule::command('notifications:send-held')->dailyAt('06:00')->timezone('Africa/Johannesburg')->withoutOverlapping();
+Schedule::command('notifications:send-held')->dailyAt('07:00')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('notifications:daily-digest')->dailyAt('07:00')->timezone('Africa/Johannesburg')->withoutOverlapping();
 
 // Mentor applications (S3-B2): lapse applications with no reply after 7 days.
