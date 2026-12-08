@@ -10,6 +10,7 @@ use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\VentureExit;
 use App\Modules\Investing\Models\VentureUpdate;
 use App\Modules\Investing\PostInvestment\Updates;
+use App\Modules\Investing\Support\AngelAcademy;
 use App\Modules\Investing\Support\InvestorAccess;
 use App\Modules\Ventures\Models\Venture;
 use Illuminate\Http\RedirectResponse;
@@ -41,6 +42,7 @@ class InvestmentController extends Controller
             ],
             'settings' => ['public' => $profile->portfolio_public, 'amounts' => $profile->portfolio_amounts, 'stakes' => $profile->portfolio_stakes, 'url' => '/investors/'.$user->id],
             'sectors' => ProfileWizardController::SECTORS,
+            'academy' => ['certificate' => AngelAcademy::certificate($user), 'courseUrl' => AngelAcademy::courseUrl()],
         ]);
     }
 

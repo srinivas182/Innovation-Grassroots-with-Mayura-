@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 
+import { AcademyBadge, type Academy } from '@/components/investing/academy-badge';
 import PublicLayout from '@/layouts/public-layout';
 
 /** S6-C2 and S7-C2 An investor's public portfolio: ventures always, amounts and stakes only if they choose. */
@@ -8,17 +9,20 @@ export default function Portfolio({
     holdings,
     showAmounts,
     showStakes,
+    certificate,
 }: {
     name: string;
     holdings: { venture: string; slug: string; amount: number | null; percent: number | null; closedOn: string; exit: string | null }[];
     showAmounts: boolean;
     showStakes: boolean;
+    certificate: Academy['certificate'];
 }) {
     return (
         <PublicLayout>
             <Head title={`${name} · portfolio`} />
             <div className="mx-auto max-w-3xl space-y-4 px-4 py-12">
                 <h1 className="text-2xl font-semibold">{name}</h1>
+                {certificate && <AcademyBadge academy={{ certificate, courseUrl: null }} />}
                 <p className="text-muted-foreground">Investments in rounds checked by the Grassroots Enterprise team.</p>
                 {holdings.length === 0 ? (
                     <p className="text-sm">No verified investments yet.</p>

@@ -80,6 +80,7 @@ export default function ManageCourses({ courses }: { courses: Row[] }) {
                             >
                                 <option value="foundation">Foundation</option>
                                 <option value="elective">Elective</option>
+                                <option value="investor">Angel Investor Academy</option>
                             </select>
                         </div>
                         <div className="grid gap-2">

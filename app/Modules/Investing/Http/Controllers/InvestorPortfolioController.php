@@ -8,6 +8,7 @@ use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Investing\Models\VentureExit;
+use App\Modules\Investing\Support\AngelAcademy;
 use App\Modules\Investing\Support\InvestorAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,6 +55,7 @@ class InvestorPortfolioController extends Controller
             ], $holdings),
             'showAmounts' => $profile->portfolio_amounts,
             'showStakes' => $profile->portfolio_stakes,
+            'certificate' => AngelAcademy::certificate($investor),
         ]);
     }
 
