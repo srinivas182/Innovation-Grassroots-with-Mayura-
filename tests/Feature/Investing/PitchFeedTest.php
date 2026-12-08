@@ -46,7 +46,8 @@ class PitchFeedTest extends TestCase
         VentureReview::create(['venture_id' => $this->venture->id, 'pitch_id' => $pitch->id, 'round' => 1, 'status' => 'approved', 'risk_grade' => 'B',
             'thesis' => 'Strong pilot results.', 'submitted_at' => now(), 'due_at' => now(), 'decided_at' => now()]);
 
-        $this->investor = User::factory()->create(['verified_at' => now(), 'mobile' => '+27821234567', 'preferred_channel' => 'whatsapp']);
+        // A fixed name: a random one with an apostrophe is changed in download filenames, which made this test flaky.
+        $this->investor = User::factory()->create(['name' => 'Thandi Mokoena', 'verified_at' => now(), 'mobile' => '+27821234567', 'preferred_channel' => 'whatsapp']);
         $this->investor->assignRole('investor');
         InvestorProfile::create(['user_id' => $this->investor->id, 'plan' => 'member', 'onboarded_at' => now(), 'sectors' => ['water_sanitation'], 'provinces' => ['limpopo']]);
     }
