@@ -52,4 +52,10 @@ bash "$SCRIPT" rollback >/dev/null
 [ "$(live)" = v1 ] || fail "rollback should put v1 back"
 bash "$SCRIPT" status | grep "^\* .* v1$" >/dev/null || fail "status should mark v1 live"
 
+if bash "$SCRIPT" demo-reset >/dev/null 2>&1; then fail "demo-reset must refuse outside staging"; fi
+echo "APP_ENV=production" > "$T/base/shared/.env"
+if ENVIRONMENT=staging bash "$SCRIPT" demo-reset >/dev/null 2>&1; then fail "demo-reset must refuse a production .env"; fi
+echo "APP_ENV=staging" > "$T/base/shared/.env"
+ENVIRONMENT=staging bash "$SCRIPT" demo-reset >/dev/null || fail "demo-reset should run on staging"
+
 echo "deploy.sh rehearsal passed"

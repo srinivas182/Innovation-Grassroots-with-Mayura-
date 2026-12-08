@@ -12,6 +12,7 @@ use App\Modules\Platform\Http\Controllers\ConflictController;
 use App\Modules\Platform\Http\Controllers\MessageController;
 use App\Modules\Platform\Http\Controllers\NotificationController;
 use App\Modules\Platform\Http\Controllers\SupportController;
+use App\Modules\Platform\Launch\Http\DemoInboxController;
 use App\Modules\Platform\Launch\Http\LaunchController;
 use App\Modules\Platform\Launch\Http\StatusController;
 use App\Modules\Platform\Launch\Http\UatController;
@@ -40,6 +41,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     // S18.2 Launch stages, the go-live date and the hypercare report.
     Route::get('admin/launch', [LaunchController::class, 'index'])->name('admin.launch');
     Route::put('admin/launch', [LaunchController::class, 'save'])->name('admin.launch.save');
+    Route::get('admin/demo-inbox', [DemoInboxController::class, 'index'])->name('admin.demo-inbox');
     // S17.4 Testing the app with the pilot cohort before public listing.
     Route::get('admin/app-testing', [AppTestingController::class, 'admin'])->name('admin.app-testing');
     Route::put('admin/app-testing', [AppTestingController::class, 'save'])->name('admin.app-testing.save');

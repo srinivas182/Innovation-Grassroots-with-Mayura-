@@ -13,6 +13,8 @@ set -euo pipefail
 : "${DOMAIN:?Set DOMAIN, for example grassrootsenterprise.co.za}"
 : "${ADMIN_EMAIL:?Set ADMIN_EMAIL for the TLS certificate expiry notices}"
 : "${REPO:?Set REPO to the git URL of the application}"
+ENVIRONMENT=${ENVIRONMENT:-production}   # or staging, for testing and prospect demos
+case "$ENVIRONMENT" in production|staging) ;; *) echo "ENVIRONMENT must be production or staging." >&2; exit 1 ;; esac
 APP_USER=${APP_USER:-deploy}
 BASE=${BASE:-/srv/grassroots}
 DB_NAME=${DB_NAME:-grassroots}
@@ -67,13 +69,14 @@ step "Application user and folders"
 id "$APP_USER" >/dev/null 2>&1 || adduser --disabled-password --gecos "" "$APP_USER"
 usermod -aG www-data "$APP_USER"
 mkdir -p "$BASE"/{releases,shared/storage/{app/public,app/private,framework/{cache,sessions,views},logs},backups}
-[ -f "$BASE/shared/.env" ] || install -m 640 "$HERE/config/env.production.example" "$BASE/shared/.env"
+[ -f "$BASE/shared/.env" ] || install -m 640 "$HERE/config/env.$ENVIRONMENT.example" "$BASE/shared/.env"
 chown -R "$APP_USER":www-data "$BASE"
 chmod -R ug+rwX "$BASE/shared/storage"
 cat > "$BASE/deploy.conf" <<CONF
 REPO=$REPO
 BASE=$BASE
 DOMAIN=$DOMAIN
+ENVIRONMENT=$ENVIRONMENT
 CONF
 mkdir -p "$BASE/scripts" && install -m 755 "$HERE/deploy.sh" "$BASE/scripts/deploy.sh"
 
@@ -107,12 +110,18 @@ systemctl restart php8.3-fpm
 
 step "nginx and TLS"
 sed "s/__DOMAIN__/$DOMAIN/g; s|__BASE__|$BASE|g" "$HERE/config/nginx.conf" > /etc/nginx/sites-available/grassroots
+if [ "$ENVIRONMENT" = staging ]; then
+  # Keep staging out of search engines.
+  sed -i 's|    server_tokens off;|    server_tokens off;\n    add_header X-Robots-Tag "noindex, nofollow" always;|' /etc/nginx/sites-available/grassroots
+fi
 ln -sfn /etc/nginx/sites-available/grassroots /etc/nginx/sites-enabled/grassroots
 rm -f /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
+# A staging sub-domain has no www.
+CERT_DOMAINS=(-d "$DOMAIN"); [ "$ENVIRONMENT" = production ] && CERT_DOMAINS+=(-d "www.$DOMAIN")
 if [ ! -d "/etc/letsencrypt/live/$DOMAIN" ]; then
-  certbot --nginx -n --agree-tos -m "$ADMIN_EMAIL" -d "$DOMAIN" -d "www.$DOMAIN" --redirect \
-    || echo "TLS not issued yet: point DNS at this server, then run: certbot --nginx -d $DOMAIN -d www.$DOMAIN --redirect"
+  certbot --nginx -n --agree-tos -m "$ADMIN_EMAIL" "${CERT_DOMAINS[@]}" --redirect \
+    || echo "TLS not issued yet: point DNS at this server, then run: certbot --nginx ${CERT_DOMAINS[*]} --redirect"
 fi
 
 step "Queue workers and scheduler"
@@ -134,5 +143,6 @@ Server ready. Next:
   2. Add the deploy key for $REPO to /home/$APP_USER/.ssh and GitHub.
   3. Configure off-server backups: sudo -u $APP_USER rclone config  (remote name: offsite)
   4. First deploy: sudo -u $APP_USER $BASE/scripts/deploy.sh deploy v1.0.0
+     Staging: then load the demo with sudo -u $APP_USER $BASE/scripts/deploy.sh demo-reset
 See docs/launch/vps.md.
 DONE

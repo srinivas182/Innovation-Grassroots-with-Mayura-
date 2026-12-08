@@ -29,6 +29,7 @@ class LaunchController extends Controller
                 'checks' => collect($key === 'open' ? LaunchStages::open() : LaunchStages::investing())->map(fn (bool $ok, string $l): array => ['label' => $l, 'ok' => $ok])->values(),
             ])->values(),
             'settings' => $settings,
+            'demoInbox' => DemoInboxController::enabled(),
             'hypercare' => ['days' => self::HYPERCARE_DAYS, 'active' => self::inHypercare(), 'ends' => $settings['live_on'] === null ? null : now()->parse($settings['live_on'])->addDays(self::HYPERCARE_DAYS)->toDateString()],
         ]);
     }

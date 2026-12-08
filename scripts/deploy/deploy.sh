@@ -4,6 +4,7 @@
 #   deploy.sh deploy <git ref>   build a new release beside the live one, migrate, switch, health-check
 #   deploy.sh rollback           switch back to the previous release
 #   deploy.sh status             show the releases and which one is live
+#   deploy.sh demo-reset         staging only: wipe the database and load the demo people and data
 #
 # Layout: $BASE/releases/<timestamp>, $BASE/shared/{.env,storage}, $BASE/current -> the live release.
 # The switch is one atomic rename, so visitors never see a half-built release. If the health check
@@ -95,6 +96,15 @@ rollback() {
   log "Healthy on $to. If the bad release changed the database, see docs/launch/rollback.md."
 }
 
+demo_reset() {
+  [ "${ENVIRONMENT:-production}" = staging ] || die "demo-reset runs only on staging (ENVIRONMENT=staging in $CONF)."
+  grep -q '^APP_ENV=production' "$BASE/shared/.env" && die "The .env says production: refusing to wipe it."
+  log "Wiping the staging database and loading the demo"
+  ( cd "$BASE/current" && $PHP artisan migrate:fresh --force --seed && $PHP artisan db:seed --class=DemoShowcaseSeeder --force )
+  rm -f "$BASE/shared/storage/logs/fake-messages.log"
+  log "Demo ready. Sign in as any demo person (see docs/launch/demo.md)."
+}
+
 status() {
   local current; current=$(live)
   releases | while read -r r; do
@@ -106,5 +116,6 @@ case "${1:-}" in
   deploy) shift; deploy "$@" ;;
   rollback) rollback ;;
   status) status ;;
-  *) echo "Usage: $0 deploy <git ref> | rollback | status" >&2; exit 2 ;;
+  demo-reset) demo_reset ;;
+  *) echo "Usage: $0 deploy <git ref> | rollback | status | demo-reset" >&2; exit 2 ;;
 esac
