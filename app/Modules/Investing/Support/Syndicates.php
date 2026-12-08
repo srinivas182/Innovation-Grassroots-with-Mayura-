@@ -69,7 +69,11 @@ class Syndicates
         return $syndicate;
     }
 
-    /** Amounts committed (active backings) and in escrow, for progress. @return array{committed: int, inEscrow: int, backers: int} */
+    /**
+     * Amounts committed (active backings) and in escrow, for progress.
+     *
+     * @return array{committed: int, inEscrow: int, backers: int}
+     */
     public static function progress(Syndicate $syndicate): array
     {
         $active = $syndicate->backings()->whereIn('status', [...self::ACTIVE_BACKING, 'closed'])->get();
