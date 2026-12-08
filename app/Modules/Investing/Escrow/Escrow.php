@@ -194,10 +194,10 @@ class Escrow
         $status = match (true) {
             $parts->where('kind', 'refund')->where('status', 'due')->isNotEmpty() => 'refund_due',
             $parts->where('kind', 'release')->where('status', 'due')->isNotEmpty() => 'release_due',
-            $released + $refunded >= $payment->amount => $refunded > 0 && $released === 0 ? 'refunded' : 'released',
+            $released + $refunded >= $payment->amount => $refunded > 0 ? 'refunded' : 'released',
             default => $released > 0 ? 'partly_released' : 'funds_received',
         };
-        $payment->update(['status' => $status, 'released_at' => $status === 'released' ? now() : $payment->released_at,
+        $payment->update(['status' => $status, 'released_at' => $status === 'released' ? ($payment->released_at ?? now()) : $payment->released_at,
             'refunded_at' => $refunded > 0 && $status !== 'refund_due' ? ($payment->refunded_at ?? now()) : $payment->refunded_at]);
     }
 
@@ -288,6 +288,13 @@ class Escrow
     /** Refunds are made in the partner's portal; staff record them here with the partner's reference. */
     public function refunded(EscrowPayment $payment, User $staff, string $note): void
     {
+        // S15.3 Under a milestone plan staff record the refund of what was still in escrow.
+        if ($payment->milestone_plan_id !== null && $payment->releases()->where('kind', 'refund')->where('status', 'due')->exists()) {
+            $payment->releases()->where('kind', 'refund')->where('status', 'due')->get()->each(fn (EscrowRelease $r) => $this->releaseDone($r, $staff, $note));
+            app(Notifier::class)->send($payment->commitment->user, Category::Funding, 'The rest of your escrow payment was refunded', $note, '/escrow/'.$payment->reference, 'See the payment');
+
+            return;
+        }
         abort_unless($payment->status === 'refund_due', 422, 'This payment is not due a refund.');
         $payment->update(['status' => 'refunded', 'refunded_at' => now(), 'note' => $note]);
         app(RecordAuditEvent::class)->handle('escrow.refunded', $payment, [], ['note' => $note, 'staff' => $staff->id]);

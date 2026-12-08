@@ -55,7 +55,7 @@ Schedule::command('clubs:close-votes')->hourly()->withoutOverlapping();
 Schedule::command('fica:reminders')->dailyAt('08:20')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('statements:annual')->yearlyOn(3, 1, '09:30')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('escrow:reconcile')->dailyAt('06:50')->timezone('Africa/Johannesburg')->withoutOverlapping();
-// S15.2 Overdue milestone decisions and milestones at risk from late updates.
+// S15.2/S15.3 Overdue milestone decisions, milestones at risk, and investor votes on missed milestones.
 Schedule::command('milestones:watch')->dailyAt('08:40')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('rates:refresh')->dailyAt('06:40')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('ventures:update-reminders')->dailyAt('08:15')->timezone('Africa/Johannesburg')->withoutOverlapping();
