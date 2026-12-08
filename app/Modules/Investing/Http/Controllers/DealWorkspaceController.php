@@ -9,6 +9,7 @@ use App\Modules\Identity\Models\OneTimeCode;
 use App\Modules\Investing\Escrow\Escrow;
 use App\Modules\Investing\Escrow\EscrowPayment;
 use App\Modules\Investing\Fica\FicaCheck;
+use App\Modules\Investing\Milestones\Milestones;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\InvestorDecision;
 use App\Modules\Investing\Models\InvestorMeeting;
@@ -70,6 +71,7 @@ class DealWorkspaceController extends Controller
                 'escrow' => ($e = EscrowPayment::where('commitment_id', $commitment->id)->first()) === null ? null : ['reference' => $e->reference, 'status' => EscrowPayment::STATUSES[$e->status]],
             ],
             'commitments' => ['enabled' => $settings['commitments_enabled'], 'minimum' => $settings['minimum'], 'escrow' => Commitment::escrowNote(), 'ficaNeeded' => Partners::escrowActive() && ! FicaCheck::current($this->user($request))],
+            'milestones' => Milestones::present(Milestones::published($venture)),
             'options' => ['decisions' => InvestorDecision::DECISIONS, 'passReasons' => InvestorDecision::PASS_REASONS],
         ]);
     }
@@ -135,6 +137,10 @@ class DealWorkspaceController extends Controller
         $profile = InvestorAccess::profile($user);
         if ($profile?->residency === 'non_resident' && $profile->exchange_control_ack_at === null) {
             return back()->withErrors(['amount' => 'Read the exchange-control guidance and confirm it under "Country and currency" first.']);
+        }
+        // S15.1 Large raises need a published milestone plan before anyone commits.
+        if (($blocked = Milestones::blocksCommitments($venture)) !== null) {
+            return back()->withErrors(['amount' => $blocked]);
         }
         // S12.3 While money moves through escrow, investors need a current FICA check first.
         if (Partners::escrowActive() && ! FicaCheck::current($user)) {

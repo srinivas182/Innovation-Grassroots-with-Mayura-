@@ -9,6 +9,17 @@
 
 Money still never touches the platform: backers pay the escrow partner, the nominee partner holds the shares.
 
+
+## Market leaders (added in Sprint 15)
+
+| Leader | What they do | Where they fall short |
+|---|---|---|
+| AngelList syndicates | Leads raise deal by deal; carry commonly up to 20%; lead invests own money (at least $1 000); investors back a lead and see every deal | US only; set-up fees per deal; carry only after capital is returned is left to the documents |
+| Sydecar, Carta SPVs | SPV administration for leads | Pay per SPV; no deal flow or investor community |
+| Investment clubs and stokvels | Members pool money and decide together | Informal; money held by a member; no FICA or escrow |
+
+*Gaps found and added in S15.5:* the lead invests their own money and declares conflicts; investors follow a lead; carry worked out at exit only on profit.
+
 ---
 
 ### S14.1 · Syndicates

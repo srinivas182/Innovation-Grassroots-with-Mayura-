@@ -19,6 +19,18 @@ Suggested partners (seeded, all switched off):
 
 "Manual" means staff record each step from the partner's own portal, with an audit trail, until an API connection is built.
 
+
+## Market leaders (added in Sprint 15)
+
+| Leader | What they do | Where they fall short |
+|---|---|---|
+| Crowdcube, Seedrs (UK, FCA) | Appropriateness questionnaire before anyone invests; regulated platform | Fees and UK-only; FCA-style checks are not South African practice |
+| EU crowdfunding rules (ECSP) | Assess non-sophisticated investors; simulate loss of 10% of net worth; warn above the higher of €1 000 or 5% of net worth | Heavy for a small platform; still cannot block investors |
+| Uprise.Africa, GoGetta | South African, FSCA-regulated equity crowdfunding | No mentoring, idea or venture-building journey before the raise |
+| AngelList | Escrow and e-signatures for every deal, identity checks for backers | US investors and dollars only |
+
+*Gap found and added in S15.4:* an appropriateness check and a loss-capacity warning before investing.
+
 ---
 
 ### S12.1 · Partner settings
