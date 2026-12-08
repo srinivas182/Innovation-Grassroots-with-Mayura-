@@ -35,6 +35,91 @@ interface Partner {
     configured: boolean;
     fields: Field[];
     callbackUrl: string | null;
+    checks: {
+        licenceCheckedOn: string | null;
+        contractSignedOn: string | null;
+        testPassedAt: string | null;
+        missing: string[];
+        statusNote: string | null;
+    };
+}
+
+/** S18.1 Before a partner takes a role in production: licence on the regulator's register, signed contract, a test transaction. */
+function LiveChecks({ p }: { p: Partner }) {
+    const form = useForm({
+        licence_number: p.licence_number ?? '',
+        licence_checked_on: p.checks.licenceCheckedOn ?? '',
+        contract_signed_on: p.checks.contractSignedOn ?? '',
+        test_passed: p.checks.testPassedAt !== null,
+        status_note: p.checks.statusNote ?? '',
+    });
+
+    return (
+        <div className="space-y-3 rounded-lg border p-3 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+                <h3 className="flex-1 font-medium">Before going live</h3>
+                <Badge variant={p.checks.missing.length === 0 ? 'success' : 'warning'}>
+                    {p.checks.missing.length === 0 ? 'Ready' : `${p.checks.missing.length} to do`}
+                </Badge>
+            </div>
+            {p.checks.statusNote && (
+                <p className="rounded-md bg-amber-50 p-2 text-amber-900 dark:bg-amber-950 dark:text-amber-200">{p.checks.statusNote}</p>
+            )}
+            {p.checks.missing.length > 0 && (
+                <ul className="list-disc pl-5">
+                    {p.checks.missing.map((m) => (
+                        <li key={m}>{m}</li>
+                    ))}
+                </ul>
+            )}
+            <div className="grid gap-3 sm:grid-cols-3">
+                <label className="space-y-1">
+                    <span>Licence number</span>
+                    <Input value={form.data.licence_number} onChange={(e) => form.setData('licence_number', e.target.value)} />
+                    <InputError message={form.errors.licence_number} />
+                </label>
+                <label className="space-y-1">
+                    <span>Checked on the register on</span>
+                    <Input type="date" value={form.data.licence_checked_on} onChange={(e) => form.setData('licence_checked_on', e.target.value)} />
+                    <InputError message={form.errors.licence_checked_on} />
+                </label>
+                <label className="space-y-1">
+                    <span>Contract signed on</span>
+                    <Input type="date" value={form.data.contract_signed_on} onChange={(e) => form.setData('contract_signed_on', e.target.value)} />
+                    <InputError message={form.errors.contract_signed_on} />
+                </label>
+            </div>
+            {p.driver === 'manual' ? (
+                <label className="flex min-h-9 items-center gap-2">
+                    <Checkbox
+                        checked={form.data.test_passed}
+                        onCheckedChange={(v) => form.setData('test_passed', v === true)}
+                        aria-label="Test transaction completed"
+                    />
+                    A test transaction was completed in the partner's portal
+                </label>
+            ) : (
+                <p className="text-muted-foreground">
+                    {p.checks.testPassedAt
+                        ? `Connection test passed on ${p.checks.testPassedAt}.`
+                        : 'Use "Test the connection" below; it is recorded when it passes.'}
+                </p>
+            )}
+            <InputError message={form.errors.test_passed} />
+            <label className="block space-y-1">
+                <span>Status note (what staff found)</span>
+                <Textarea value={form.data.status_note} onChange={(e) => form.setData('status_note', e.target.value)} />
+            </label>
+            <Button
+                type="button"
+                variant="outline"
+                onClick={() => form.put(route('investing.admin.partners.checks', p.id), { preserveScroll: true })}
+                disabled={form.processing}
+            >
+                Save checks
+            </Button>
+        </div>
+    );
 }
 
 function PartnerCard({ p, roles }: { p: Partner; roles: Record<string, string> }) {
@@ -82,6 +167,7 @@ function PartnerCard({ p, roles }: { p: Partner; roles: Record<string, string> }
                 {!p.configured && <Badge variant="neutral">Not configured</Badge>}
             </div>
             {p.notes && <p className="text-muted-foreground text-sm">{p.notes}</p>}
+            <LiveChecks p={p} />
             <fieldset className="space-y-1">
                 <legend className="text-sm font-medium">Roles this partner can take</legend>
                 {Object.entries(roles).map(([key, label]) => (
@@ -159,6 +245,7 @@ function PartnerCard({ p, roles }: { p: Partner; roles: Record<string, string> }
                         <option value="live">Live</option>
                     </select>
                 )}
+                <InputError message={form.errors.mode} />
                 <Button type="submit" disabled={form.processing}>
                     Save
                 </Button>

@@ -36,7 +36,11 @@ class PartnerAdminController extends Controller
                     'value' => $f[1] ? ($p->credential($name) !== '' ? '••••'.substr($p->credential($name), -4) : '') : $p->credential($name),
                 ])->values(),
                 'callbackUrl' => $p->driver === 'tradesafe' ? route('investing.escrow.callback', $p->key) : null,
+                // S18.1 Checks before going live.
+                'checks' => ['licenceCheckedOn' => $p->licence_checked_on?->toDateString(), 'contractSignedOn' => $p->contract_signed_on?->toDateString(),
+                    'testPassedAt' => $p->test_passed_at?->toDateString(), 'missing' => $p->missingChecks(), 'statusNote' => $p->status_note],
             ]),
+            'checksRequired' => (bool) config('launch.partner_checks'),
         ]);
     }
 
@@ -78,6 +82,10 @@ class PartnerAdminController extends Controller
             $rules['credentials.'.$name] = ['nullable', 'string', 'max:500'];
         }
         $data = $request->validate($rules);
+        // S18.1 An API partner moves real money in live mode: only once its checks are done.
+        if ($data['mode'] === 'live' && $partner->mode !== 'live' && ! $partner->readyForLive()) {
+            return back()->withErrors(['mode' => 'Before live mode: '.implode('; ', $partner->missingChecks()).'.']);
+        }
 
         $credentials = $partner->credentials ?? [];
         foreach ($fields as $name => [, $secret]) {
@@ -116,11 +124,44 @@ class PartnerAdminController extends Controller
         if ($partner !== null && (! $partner->enabled || ! $partner->offers($data['role']))) {
             return back()->withErrors(['assign' => $partner->name.' must be switched on and offer this role first.']);
         }
+        // S18.1 In production a partner takes a role only after its checks.
+        if ($partner !== null && config('launch.partner_checks') && ! $partner->readyForLive()) {
+            return back()->withErrors(['assign' => $partner->name.' is not ready yet: '.implode('; ', $partner->missingChecks()).'.']);
+        }
         $before = Partners::assignments()[$data['role']];
         Partners::assign($data['role'], $partner);
         app(RecordAuditEvent::class)->handle('partner.assigned', $partner, ['role' => $data['role'], 'partner_id' => $before], ['role' => $data['role'], 'partner_id' => $partner?->id]);
 
         return back()->with('status', 'partner-assigned');
+    }
+
+    /** S18.1 Staff record the checks: the licence on the regulator's register, the signed contract, a test transaction. */
+    public function checks(Request $request, InvestmentPartner $partner): RedirectResponse
+    {
+        Gate::authorize('admin');
+        $data = $request->validate([
+            'licence_number' => ['nullable', 'string', 'max:80'],
+            'licence_checked_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'contract_signed_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'test_passed' => ['boolean'],
+            'status_note' => ['nullable', 'string', 'max:2000'],
+        ]);
+        if (! empty($data['licence_checked_on']) && blank($data['licence_number'] ?? $partner->licence_number)) {
+            return back()->withErrors(['licence_number' => 'Add the licence number you checked.']);
+        }
+        if ($request->boolean('test_passed') && $partner->driver === 'tradesafe' && $partner->test_passed_at === null) {
+            return back()->withErrors(['test_passed' => 'Use "Test the connection": it records the test when it passes.']);
+        }
+        $before = $partner->only(['licence_number', 'licence_checked_on', 'contract_signed_on', 'test_passed_at', 'status_note']);
+        $partner->forceFill([
+            'licence_number' => $data['licence_number'] ?? $partner->licence_number,
+            'licence_checked_on' => $data['licence_checked_on'] ?? null, 'contract_signed_on' => $data['contract_signed_on'] ?? null,
+            'test_passed_at' => $partner->driver === 'tradesafe' ? $partner->test_passed_at : ($request->boolean('test_passed') ? ($partner->test_passed_at ?? now()) : null),
+            'status_note' => $data['status_note'] ?? null, 'checks_by' => $request->user()?->getAuthIdentifier(),
+        ])->save();
+        app(RecordAuditEvent::class)->handle('partner.checks', $partner, $before, $partner->only(['licence_number', 'licence_checked_on', 'contract_signed_on', 'test_passed_at', 'status_note']));
+
+        return back()->with('status', 'partner-checks-saved');
     }
 
     public function test(InvestmentPartner $partner): RedirectResponse
@@ -135,6 +176,8 @@ class PartnerAdminController extends Controller
             return back()->withErrors(['partner' => $e->getMessage()]);
         }
         app(RecordAuditEvent::class)->handle('partner.tested', $partner, [], ['mode' => $partner->mode]);
+        // S18.1 A passing test counts towards going live.
+        $partner->forceFill(['test_passed_at' => now()])->save();
 
         return back()->with('status', $message);
     }
