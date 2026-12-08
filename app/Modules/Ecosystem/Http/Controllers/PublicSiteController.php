@@ -4,14 +4,18 @@ namespace App\Modules\Ecosystem\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Ecosystem\Models\Challenge;
+use App\Modules\Ecosystem\Models\FundingReportEdition;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\Page;
+use App\Modules\Ecosystem\Models\Story;
 use App\Modules\Ecosystem\Support\Faqs;
 use App\Modules\Ecosystem\Support\ImpactMetrics;
 use App\Modules\Ecosystem\Support\Seo;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
 use App\Modules\Platform\Billing\Pricing;
+use App\Modules\Ventures\Enums\VentureStatus;
+use App\Modules\Ventures\Models\Venture;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
@@ -70,6 +74,19 @@ class PublicSiteController extends Controller
         $urls = [url('/'), route('ecosystem.impact'), route('register'), route('login')];
         foreach (Page::whereNotNull('published_at')->orderBy('slug')->get() as $page) {
             $urls[] = $page->publicUrl();
+        }
+        // S7-D: stories, live venture pages and funding report editions.
+        $urls[] = route('ecosystem.stories.index');
+        foreach (Story::whereNotNull('published_at')->latest('published_at')->pluck('slug') as $slug) {
+            $urls[] = route('ecosystem.stories.show', $slug);
+        }
+        $urls[] = route('ecosystem.startups.index');
+        foreach (Venture::where('status', VentureStatus::Live->value)->orderBy('slug')->pluck('slug') as $slug) {
+            $urls[] = route('ecosystem.startups.show', $slug);
+        }
+        $urls[] = route('ecosystem.report.index');
+        foreach (FundingReportEdition::latest('quarter')->pluck('quarter') as $quarter) {
+            $urls[] = route('ecosystem.report.show', $quarter);
         }
         $urls[] = route('ecosystem.challenges.index');
         foreach (Challenge::whereNotNull('published_at')->whereHas('organisation', fn ($q) => $q->whereNotNull('verified_at'))->orderBy('slug')->pluck('slug') as $slug) {

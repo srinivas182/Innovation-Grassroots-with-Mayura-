@@ -1,6 +1,7 @@
 import { type NavItem } from '@/types';
 import {
     BadgeCheck,
+    BarChart3,
     BookOpenCheck,
     Briefcase,
     Building2,
@@ -19,6 +20,7 @@ import {
     LayoutGrid,
     LifeBuoy,
     MessageSquareText,
+    Mic,
     PieChart,
     Rocket,
     Settings2,
@@ -202,6 +204,16 @@ export const staffNavItems: NavItem[] = [
         title: 'Pages',
         url: '/admin/pages',
         icon: FileText,
+    },
+    {
+        title: 'Stories',
+        url: '/admin/stories',
+        icon: Mic,
+    },
+    {
+        title: 'Funding report',
+        url: '/admin/funding-report',
+        icon: BarChart3,
     },
     {
         title: 'Media',

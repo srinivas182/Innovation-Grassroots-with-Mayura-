@@ -7,6 +7,7 @@ use App\Modules\Ecosystem\Http\Controllers\Admin\MediaController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\OrganisationVerificationController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\PageController as AdminPageController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\SettingsController;
+use App\Modules\Ecosystem\Http\Controllers\Admin\StoryAdminController;
 use App\Modules\Ecosystem\Http\Controllers\ChallengeAdminController;
 use App\Modules\Ecosystem\Http\Controllers\ChallengeController;
 use App\Modules\Ecosystem\Http\Controllers\ChapterController;
@@ -14,12 +15,14 @@ use App\Modules\Ecosystem\Http\Controllers\CohortController;
 use App\Modules\Ecosystem\Http\Controllers\EventController;
 use App\Modules\Ecosystem\Http\Controllers\FundingApplicationController;
 use App\Modules\Ecosystem\Http\Controllers\FundingHubController;
+use App\Modules\Ecosystem\Http\Controllers\FundingReportController;
 use App\Modules\Ecosystem\Http\Controllers\HubController;
 use App\Modules\Ecosystem\Http\Controllers\OrganisationController;
 use App\Modules\Ecosystem\Http\Controllers\PageController;
 use App\Modules\Ecosystem\Http\Controllers\PilotController;
 use App\Modules\Ecosystem\Http\Controllers\ProviderController;
 use App\Modules\Ecosystem\Http\Controllers\PublicSiteController;
+use App\Modules\Ecosystem\Http\Controllers\StoryController;
 use App\Modules\Ecosystem\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,6 +38,17 @@ Route::get('challenges/{challenge}', [ChallengeController::class, 'show'])->midd
 
 // SO-03 Branded organisation page (public once verified).
 Route::get('o/{organisation}', [OrganisationController::class, 'show'])->middleware('throttle:60,1')->name('organisations.show');
+
+// S7-D founder stories, public venture pages and the SA Startup Funding Report.
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('stories', [StoryController::class, 'index'])->name('stories.index');
+    Route::get('stories/{slug}', [StoryController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('stories.show');
+    Route::get('startups', [StoryController::class, 'ventures'])->name('startups.index');
+    Route::get('startups/{slug}', [StoryController::class, 'venture'])->where('slug', '[a-z0-9-]+')->name('startups.show');
+    Route::get('funding-report', [FundingReportController::class, 'index'])->name('report.index');
+    Route::get('funding-report/{quarter}', [FundingReportController::class, 'show'])->where('quarter', '\d{4}-q[1-4]')->name('report.show');
+});
+Route::get('funding-report/{quarter}.csv', [FundingReportController::class, 'csv'])->where('quarter', '\d{4}-q[1-4]')->middleware(['auth', 'throttle:20,1'])->name('report.csv');
 
 Route::get('p/{slug}', [PageController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('pages.show');
 
@@ -151,6 +165,15 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::get('pages/{page}/edit', [AdminPageController::class, 'edit'])->name('pages.edit');
         Route::put('pages/{page}', [AdminPageController::class, 'update'])->name('pages.update');
         Route::delete('pages/{page}', [AdminPageController::class, 'destroy'])->name('pages.destroy');
+
+        Route::get('stories', [StoryAdminController::class, 'index'])->name('stories.index');
+        Route::get('stories/create', [StoryAdminController::class, 'create'])->name('stories.create');
+        Route::post('stories', [StoryAdminController::class, 'store'])->name('stories.store');
+        Route::get('stories/{story}/edit', [StoryAdminController::class, 'edit'])->name('stories.edit');
+        Route::put('stories/{story}', [StoryAdminController::class, 'update'])->name('stories.update');
+        Route::delete('stories/{story}', [StoryAdminController::class, 'destroy'])->name('stories.destroy');
+        Route::get('funding-report', [FundingReportController::class, 'admin'])->name('report.admin');
+        Route::post('funding-report', [FundingReportController::class, 'publish'])->name('report.publish');
 
         Route::get('media', [MediaController::class, 'index'])->name('media.index');
         Route::post('media', [MediaController::class, 'store'])->middleware('throttle:30,1')->name('media.store');
