@@ -129,7 +129,7 @@ class InvestorController extends Controller
         return response()->json([
             'categories' => InvestorProtection::CATEGORIES, 'reasons' => InvestorProtection::REASONS,
             'questions' => array_map(fn (array $q): array => ['prompt' => $q[0], 'options' => $q[1]], InvestorProtection::questions()),
-            'saved' => ['category' => $profile?->investor_category, 'reasons' => $profile?->category_reasons ?? [], 'netWorth' => $profile?->net_worth,
+            'saved' => ['category' => $profile?->investor_category, 'reasons' => $profile->category_reasons ?? [], 'netWorth' => $profile?->net_worth,
                 'passedOn' => $profile?->readiness_passed_at?->toDateString()],
             'warnAbove' => InvestorProtection::limit($user),
         ]);

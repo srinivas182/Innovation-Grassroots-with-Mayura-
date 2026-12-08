@@ -128,7 +128,7 @@ final class InvestorProtection
         $passed = collect($results)->every(fn (array $r): bool => $r['correct']);
         $profile = InvestorProfile::firstOrCreate(['user_id' => $user->id]);
         $profile->update([
-            'investor_category' => $data['category'], 'category_reasons' => $data['category'] === 'sophisticated' ? array_values($data['reasons'] ?? []) : [],
+            'investor_category' => $data['category'], 'category_reasons' => $data['category'] === 'sophisticated' ? ($data['reasons'] ?? []) : [],
             'net_worth' => $data['net_worth'] ?? null, 'readiness_answers' => $answers,
             'readiness_passed_at' => $passed ? ($profile->readiness_passed_at ?? now()) : $profile->readiness_passed_at,
         ]);
