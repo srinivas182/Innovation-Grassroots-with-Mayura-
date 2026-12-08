@@ -44,13 +44,17 @@ export default defineConfig({
             dependencies: ['sign-in'],
             use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, launchOptions },
         },
-        { name: 'phone', testMatch: /journeys\.spec\.ts/, dependencies: ['sign-in'], use: { ...devices['Pixel 7'], launchOptions } },
+        { name: 'phone', testMatch: /(journeys|performance)\.spec\.ts/, dependencies: ['sign-in'], use: { ...devices['Pixel 7'], launchOptions } },
     ],
-    webServer: {
-        command: `php artisan serve --host=127.0.0.1 --port=${port}`,
-        url: `${baseURL}/up`,
-        reuseExistingServer: !process.env.CI,
-        timeout: 60_000,
-        env: e2eEnv,
-    },
+    webServer: [
+        {
+            command: `php artisan serve --host=127.0.0.1 --port=${port}`,
+            url: `${baseURL}/up`,
+            reuseExistingServer: !process.env.CI,
+            timeout: 60_000,
+            env: e2eEnv,
+        },
+        // S10.2 Compression as production does it, for the 4G checks.
+        { command: 'node e2e/gzip-proxy.mjs', url: 'http://127.0.0.1:8124/up', reuseExistingServer: !process.env.CI, timeout: 30_000 },
+    ],
 });

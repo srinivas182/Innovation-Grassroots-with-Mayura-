@@ -85,7 +85,7 @@ export default function AdminAi({ prompts, stats, recent, purpose, driver }: Pro
                 {flash?.status && <p className="text-sm text-green-700">Saved.</p>}
                 <section className="space-y-2">
                     <h2 className="font-semibold">Last 90 days</h2>
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto rounded-xl border">
                         <table className="w-full text-left text-sm">
                             <thead className="bg-surface text-muted-foreground text-xs">
                                 <tr>

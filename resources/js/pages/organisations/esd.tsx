@@ -159,7 +159,7 @@ export default function Esd({ organisation, year, endMonth, report, elements, ca
                         </p>
                     </section>
                 </div>
-                <div className="overflow-x-auto rounded-xl border">
+                <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto rounded-xl border">
                     <table className="w-full text-left text-sm">
                         <thead className="bg-surface text-muted-foreground text-xs">
                             <tr>

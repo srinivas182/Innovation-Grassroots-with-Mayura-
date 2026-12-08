@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 import { expectNoSidewaysScroll, statePath } from './people';
@@ -22,6 +23,14 @@ async function visit(page: Page, url: string, title: RegExp) {
     expect(response?.status(), `${url} status`).toBeLessThan(400);
     await expect(page).toHaveTitle(title);
     await expectNoSidewaysScroll(page);
+    await expectAccessible(page, url);
+}
+
+/** S10.2 WCAG 2.1 AA checks (axe) on every page a journey visits. */
+async function expectAccessible(page: Page, url: string) {
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    const problems = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} × ${v.nodes[0]?.target.join(' ')}`);
+    expect(problems, `accessibility problems on ${url}`).toEqual([]);
 }
 
 test.describe('Public visitor', () => {

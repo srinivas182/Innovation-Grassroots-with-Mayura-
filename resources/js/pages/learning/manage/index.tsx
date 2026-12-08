@@ -32,7 +32,7 @@ export default function ManageCourses({ courses }: { courses: Row[] }) {
             <Head title="Course builder" />
             <div className="space-y-8 p-4 md:p-6">
                 <PageHeader eyebrow="Staff" title="Course builder" description="Create courses, add lessons and quizzes, then publish." />
-                <div className="overflow-x-auto rounded-xl border">
+                <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto rounded-xl border">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>

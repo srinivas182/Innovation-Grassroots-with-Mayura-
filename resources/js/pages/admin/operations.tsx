@@ -93,7 +93,7 @@ export default function Operations({ figures, roles, pipeline, queues, attention
 
                 <section className="space-y-3">
                     <h2 className="font-semibold">Queues</h2>
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto rounded-xl border">
                         <table className="w-full text-left text-sm">
                             <thead className="bg-surface text-muted-foreground text-xs">
                                 <tr>

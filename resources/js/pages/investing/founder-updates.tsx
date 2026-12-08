@@ -138,7 +138,7 @@ function Funded({ venture, period, current, streak = 0, history = [], plan = [],
                 <p className="text-muted-foreground">
                     Monthly targets. If an actual result is more than 25% behind, your investors and mentor are told so they can help.
                 </p>
-                <div className="overflow-x-auto">
+                <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
                     <table className="w-full text-left">
                         <thead className="text-muted-foreground text-xs">
                             <tr>

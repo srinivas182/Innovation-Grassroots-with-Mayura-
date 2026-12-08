@@ -121,7 +121,7 @@ function WorkspacePreview() {
                         <p className="text-xs text-white/70">Unlocks the investor showroom</p>
                     </div>
                 </div>
-                <p className="mt-3 text-right text-[10px] text-slate-400">Sample data</p>
+                <p className="mt-3 text-right text-xs text-slate-600">Sample data</p>
             </div>
         </div>
     );
@@ -273,7 +273,7 @@ export default function Landing({ impact, faqs, pricing }: Props) {
                         <span className="font-semibold">My portfolio</span>
                         <span className="text-muted-foreground text-xs">Sample data</span>
                     </div>
-                    <div className="overflow-x-auto">
+                    <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead className="text-muted-foreground text-left text-xs">
                                 <tr>
@@ -411,7 +411,7 @@ export default function Landing({ impact, faqs, pricing }: Props) {
                 <div className="bg-primary relative overflow-hidden rounded-3xl px-6 py-12 text-center text-white md:px-12">
                     <Smartphone className="mx-auto size-10 text-white/80" aria-hidden />
                     <h2 className="font-display mt-4 text-3xl font-semibold">Your idea deserves a mentor.</h2>
-                    <p className="mx-auto mt-2 max-w-xl text-white/85">Join free today. Learn, build and pitch with the right people behind you.</p>
+                    <p className="mx-auto mt-2 max-w-xl text-white">Join free today. Learn, build and pitch with the right people behind you.</p>
                     <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
                         <Link href="/register" className="bg-navy inline-flex min-h-12 items-center justify-center rounded-lg px-6 font-semibold">
                             Create free account

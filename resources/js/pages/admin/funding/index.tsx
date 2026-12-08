@@ -37,7 +37,7 @@ export default function FundingAdmin({ programmes }: { programmes: Row[] }) {
                         </Button>
                     }
                 />
-                <div className="overflow-x-auto rounded-xl border">
+                <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto rounded-xl border">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
