@@ -3,6 +3,7 @@ import {
     BadgeCheck,
     BarChart3,
     BookOpenCheck,
+    Bot,
     Briefcase,
     Building2,
     CalendarDays,
@@ -231,6 +232,12 @@ export const staffNavItems: NavItem[] = [
         title: 'Pages',
         url: '/admin/pages',
         icon: FileText,
+    },
+    {
+        title: 'AI review',
+        url: '/admin/ai',
+        icon: Bot,
+        roles: ['admin', 'moderator'],
     },
     {
         title: 'Referral checks',

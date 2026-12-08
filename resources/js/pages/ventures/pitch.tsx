@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, Circle, FileText, Plus, Sparkles, Trash2, Upload, Users } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
+import { AiDraft } from '@/components/ai/ai-draft';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,7 @@ interface Props {
         approvedToPitch: boolean;
     };
     fees: { listing_fee: number; success_fee_percent: number; investor_fee_percent: number };
-    gaps: { id: number; output: string } | null;
+    gaps: { id: number; output: string; kept: boolean; mine: boolean } | null;
     approval: { approved: string | null; requested: string | null };
 }
 
@@ -413,19 +414,23 @@ export default function PitchBuilder(props: Props) {
                                     <p className="flex items-center gap-1 font-semibold">
                                         <Sparkles className="size-4" aria-hidden /> How to raise your score
                                     </p>
-                                    <p className="text-muted-foreground text-xs">AI suggestions, only for you. Check them with your mentor.</p>
-                                    <p className="whitespace-pre-line">{props.gaps.output}</p>
-                                    <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() =>
-                                            router.delete(route('ventures.pitch.gaps.dismiss', [venture.slug, props.gaps!.id]), {
-                                                preserveScroll: true,
-                                            })
-                                        }
-                                    >
-                                        Dismiss
-                                    </Button>
+                                    <AiDraft
+                                        key={props.gaps.id}
+                                        id={props.gaps.id}
+                                        text={props.gaps.output}
+                                        kept={props.gaps.kept}
+                                        canDecide={props.gaps.mine}
+                                        label="AI suggestions, only for your team. Edit them and check them with your mentor."
+                                    />
+                                    {props.gaps.kept && readiness.score < 100 && (
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() => router.post(route('ventures.pitch.gaps', venture.slug), {}, { preserveScroll: true })}
+                                        >
+                                            <Sparkles className="size-4" /> Explain my gaps again
+                                        </Button>
+                                    )}
                                 </>
                             ) : (
                                 readiness.score < 100 && (

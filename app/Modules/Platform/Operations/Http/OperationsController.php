@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Ecosystem\Support\SiteSettings;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Ai\DashboardCopilot;
 use App\Modules\Platform\Models\AuditEvent;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
@@ -26,11 +27,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** S7-A The operations dashboard, the moderation queue, module switches and the audit log. */
 class OperationsController extends Controller
 {
-    public function dashboard(): Response
+    public function dashboard(Request $request): Response
     {
         Gate::authorize('staff');
+        /** @var User $user */
+        $user = $request->user();
 
-        return Inertia::render('admin/operations', OperationsOverview::build());
+        return Inertia::render('admin/operations', OperationsOverview::build() + ['briefing' => DashboardCopilot::state($user, 'staff')]);
     }
 
     /** Anyone signed in can report content. One open report per person per item. */

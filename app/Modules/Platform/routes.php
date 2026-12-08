@@ -2,6 +2,7 @@
 
 // Platform module routes (Team A). Loaded with the "web" middleware and the "platform." name prefix.
 
+use App\Modules\Platform\Ai\Http\AiController;
 use App\Modules\Platform\Billing\Http\BillingAdminController;
 use App\Modules\Platform\Billing\Http\BillingController;
 use App\Modules\Platform\Billing\Http\NotificationController as PaymentNotificationController;
@@ -58,6 +59,12 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('admin/modules', [OperationsController::class, 'modules'])->name('admin.modules');
     Route::put('admin/modules', [OperationsController::class, 'updateModules'])->name('admin.modules.update');
     Route::get('admin/audit/export', [OperationsController::class, 'exportAudit'])->name('admin.audit.export');
+    // S9.2 AI: dashboard briefings, keeping or discarding a draft, and staff review of prompts and outputs.
+    Route::post('copilot/briefing/{context}', [AiController::class, 'briefing'])->middleware('throttle:10,60,ai-briefing')->name('ai.briefing');
+    Route::post('ai/drafts/{interaction}', [AiController::class, 'decide'])->name('ai.decide');
+    Route::get('admin/ai', [AiController::class, 'admin'])->name('admin.ai');
+    Route::post('admin/ai/prompts/{key}', [AiController::class, 'savePrompt'])->where('key', '[a-z_.]+')->name('admin.ai.prompt');
+    Route::post('admin/ai/prompts/{key}/review', [AiController::class, 'reviewPrompt'])->where('key', '[a-z_.]+')->name('admin.ai.review');
     // S8-A2 analytics and the Excel export.
     Route::get('admin/analytics', [AnalyticsController::class, 'index'])->name('admin.analytics');
     Route::get('admin/analytics/export', [AnalyticsController::class, 'export'])->middleware('throttle:10,1')->name('admin.analytics.export');

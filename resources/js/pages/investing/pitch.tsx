@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { AlertTriangle, FolderLock, Sparkles, Star } from 'lucide-react';
 
+import { AiDraft } from '@/components/ai/ai-draft';
 import { Button } from '@/components/ui/button';
 import { type Listing, ListingCard } from '@/components/ventures/listing-card';
 import AppLayout from '@/layouts/app-layout';
@@ -12,7 +13,7 @@ interface Props {
     conflicts: string[];
     linked: boolean;
     dataRoom: { canOpen: boolean; locked: string | null; ndaRequired: boolean; ndaAccepted: boolean; documents: number | null };
-    summary: { id: number; text: string; at: string | null } | null;
+    summary: { id: number; text: string; at: string | null; kept: boolean } | null;
     workspace: string;
 }
 
@@ -91,21 +92,16 @@ export default function Pitch({ slug, listing, watching, conflicts, dataRoom, su
                             </h2>
                             {summary ? (
                                 <>
-                                    <p className="rounded bg-violet-50 px-2 py-1 text-xs text-violet-900">
-                                        Written by AI for you only{summary.at ? ` on ${summary.at}` : ''}. Check it against the documents. It is not
-                                        investment advice.
-                                    </p>
-                                    <div className="whitespace-pre-line">{summary.text}</div>
+                                    <AiDraft
+                                        key={summary.id}
+                                        id={summary.id}
+                                        text={summary.text}
+                                        kept={summary.kept}
+                                        label={`Written by AI for you only${summary.at ? ` on ${summary.at}` : ''}. Check it against the documents and edit it. It is not investment advice.`}
+                                    />
                                     <div className="flex gap-2">
                                         <Button size="sm" variant="outline" onClick={() => router.post(route('investing.pitches.summary', slug))}>
                                             Write again
-                                        </Button>
-                                        <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            onClick={() => router.delete(route('investing.pitches.summary.dismiss', slug))}
-                                        >
-                                            Remove
                                         </Button>
                                     </div>
                                 </>
