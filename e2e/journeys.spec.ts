@@ -59,6 +59,7 @@ test.describe('Learner', () => {
         await expect(page.getByText('Foundation: Building a business in South Africa').first()).toBeVisible();
         await expectNoSidewaysScroll(page);
         await visit(page, '/ideas', /My ideas/);
+        await visit(page, '/check-in', /Check-in/);
     });
 });
 
@@ -121,6 +122,7 @@ test.describe('Staff', () => {
         await visit(page, '/admin/diaspora', /Diaspora and rates/);
         await visit(page, '/admin/funding-report', /Funding report/);
         await visit(page, '/admin/uat', /Acceptance testing/);
+        await visit(page, '/admin/pilot', /Pilot cohort/);
     });
 });
 

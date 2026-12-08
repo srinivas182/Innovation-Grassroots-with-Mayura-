@@ -21,6 +21,7 @@ use App\Modules\Ecosystem\Http\Controllers\FundingReportController;
 use App\Modules\Ecosystem\Http\Controllers\HubController;
 use App\Modules\Ecosystem\Http\Controllers\OrganisationController;
 use App\Modules\Ecosystem\Http\Controllers\PageController;
+use App\Modules\Ecosystem\Http\Controllers\PilotCohortController;
 use App\Modules\Ecosystem\Http\Controllers\PilotController;
 use App\Modules\Ecosystem\Http\Controllers\ProviderController;
 use App\Modules\Ecosystem\Http\Controllers\PublicSiteController;
@@ -63,6 +64,13 @@ Route::middleware(['guest', 'signed', 'throttle:10,1'])->group(function () {
 });
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
+    // S11.2 Day-7 and day-30 check-ins, and the pilot cohort's health.
+    Route::get('check-in', [PilotCohortController::class, 'checkin'])->name('checkin');
+    Route::post('check-in/{survey}', [PilotCohortController::class, 'answer'])->middleware('throttle:10,1,checkin')->name('checkin.answer');
+    Route::get('admin/pilot', [PilotCohortController::class, 'admin'])->name('admin.pilot');
+    Route::get('admin/pilot/export', [PilotCohortController::class, 'export'])->middleware('throttle:10,1,pilot-export')->name('admin.pilot.export');
+    Route::put('admin/pilot/cohorts/{cohort}', [PilotCohortController::class, 'toggle'])->name('admin.pilot.toggle');
+
     // S8-D: referrals for everyone and ESD reports.
     Route::get('referrals', [ReferralController::class, 'show'])->name('referrals.show');
     Route::get('organisations/{organisation}/esd', [EsdController::class, 'index'])->name('esd.index');

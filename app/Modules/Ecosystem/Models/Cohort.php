@@ -17,15 +17,16 @@ use Illuminate\Support\Str;
  * @property Carbon|null $starts_on
  * @property Carbon|null $ends_on
  * @property string $invite_code
+ * @property bool $is_pilot
  * @property-read Programme $programme
  */
 class Cohort extends Model
 {
-    protected $fillable = ['programme_id', 'name', 'starts_on', 'ends_on', 'invite_code'];
+    protected $fillable = ['programme_id', 'name', 'starts_on', 'ends_on', 'invite_code', 'is_pilot'];
 
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date'];
+        return ['starts_on' => 'date', 'ends_on' => 'date', 'is_pilot' => 'boolean'];
     }
 
     /** @return BelongsTo<Programme, $this> */
