@@ -22,33 +22,44 @@ The client also asked to add anything Sprints 12–14 missed against market lead
 ---
 
 ### S15.1 · Milestone plans
-- [ ] ★ Founders set up to 4 milestones: what will be achieved, the evidence, the share of the money and the target date; milestone 1 is "Round verified" (at most 50%); shares add up to 100%
-- [ ] Required for raises of R500 000 or more while escrow is active; investors cannot commit until the plan is published; locked once anyone has committed
-- [ ] Investors see the plan in the workspace and on the venture's investor page before committing
-- [ ] With TradeSafe, each milestone is its own allocation in the escrow transaction
+- [x] ★ Founders set up to 4 milestones: what will be achieved, the evidence, the share of the money and the target date; milestone 1 is "Round verified" (at most 50%); shares add up to 100%
+- [x] Required for raises of R500 000 or more while escrow is active; investors cannot commit until the plan is published; locked once anyone has committed
+- [x] Investors see the plan in the workspace and on the venture's investor page before committing
+- [x] With TradeSafe, each milestone is its own allocation in the escrow transaction
 - **Done when:** a venture can publish a plan and investors see it before committing
 
 ### S15.2 · Evidence, approval and staged release
-- [ ] ★ Founders submit evidence: a description, a file, and a summary the platform builds from goals, monthly updates, pilot results and confirmed jobs
-- [ ] The venture's mentor recommends; staff decide within 5 working days (overdue alerts); no release by silence; one appeal to a different staff member
-- [ ] Verification releases milestone 1; approval releases that milestone's share of every payment (TradeSafe allocation, or recorded by staff); success fee per release
-- [ ] Milestone tracker for investors and founders; a late monthly update marks the next milestone at risk
+- [x] ★ Founders submit evidence: a description, a file, and a summary the platform builds from goals, monthly updates, pilot results and confirmed jobs
+- [x] The venture's mentor recommends; staff decide within 5 working days (overdue alerts); no release by silence; one appeal to a different staff member
+- [x] Verification releases milestone 1; approval releases that milestone's share of every payment (TradeSafe allocation, or recorded by staff); success fee per release
+- [x] Milestone tracker for investors and founders; a late monthly update marks the next milestone at risk
 - **Done when:** a milestone can go from evidence to release through escrow
 
 ### S15.3 · Missed milestones
-- [ ] ★ 30 days after the target date, an investor vote opens for 14 days, weighted by money still in escrow: extend by 60 days or refund the rest
-- [ ] No votes or a tie: extend the first time, refund the second
-- [ ] Refund: every unreleased share becomes a refund due through the escrow partner; the plan ends; everything audit-logged
+- [x] ★ 30 days after the target date, an investor vote opens for 14 days, weighted by money still in escrow: extend by 60 days or refund the rest
+- [x] No votes or a tie: extend the first time, refund the second
+- [x] Refund: every unreleased share becomes a refund due through the escrow partner; the plan ends; everything audit-logged
 - **Done when:** a missed milestone ends in an extension or refunds, decided by investors
 
 ### S15.4 · Catch-up: investor protection (from S12)
-- [ ] ★ Before the first commitment: investor category (sophisticated or not, self-declared with reasons) and a short knowledge check about unlisted shares, escrow and loss
-- [ ] Net worth (optional to share, needed for the warning): a warning, not a block, when a commitment is more than 5% of it
+- [x] ★ Before the first commitment: investor category (sophisticated or not, self-declared with reasons) and a short knowledge check about unlisted shares, escrow and loss
+- [x] Net worth (optional to share, needed for the warning): a warning, not a block, when a commitment is more than 5% of it
 - **Done when:** no first commitment without the check, and large commitments are warned
 
 ### S15.5 · Catch-up: portfolio and syndicates (from S13 and S14)
-- [ ] ★ Holdings valued at the latest verified round's share price (within three years), on the portfolio and statements, marked as an estimate
-- [ ] Leads invest at least the smallest backing themselves and declare any conflicts; both shown to backers
-- [ ] Investors follow a lead and are told about every new syndicate they open
-- [ ] At a checked exit with a value: each backer's proceeds, with carry only on profit above what they put in
+- [x] ★ Holdings valued at the latest verified round's share price (within three years), on the portfolio and statements, marked as an estimate
+- [x] Leads invest at least the smallest backing themselves and declare any conflicts; both shown to backers
+- [x] Investors follow a lead and are told about every new syndicate they open
+- [x] At a checked exit with a value: each backer's proceeds, with carry only on profit above what they put in
 - **Done when:** backers can see value, the lead's stake and conflicts, follow leads, and see carry worked out at exit
+
+## Verification (8 Dec 2026)
+
+Every item above was checked against the merged code (#66 to #70):
+
+- S15.1: `Milestones::save` (2 to 4 milestones, milestone 1 "Round verified" at most 50%, shares total 100%, later dates increasing), `required` (R500 000 or more with escrow active), `blocksCommitments` in the workspace and for syndicate backings, `locked` once anyone has committed, the plan in the workspace and on the founders' investor page, and one TradeSafe allocation per milestone in its milestone workflow, stored per payment (`MilestonePlanTest`).
+- S15.2: `MilestoneReviews` (evidence with a file and the automatic summary of goals, monthly updates, completed pilots and hires confirmed by both sides; mentor recommendation; staff decision with a reason for a rejection; one appeal decided by a different team member), `milestones:watch` overdue alerts after 5 working days with nothing released by silence, `Escrow::releaseMilestone` and `escrow_releases` (milestone 1 at verification, each approved share per payment, TradeSafe allocation or recorded by staff, success fee per part), the tracker on the investor's escrow page and the founders' milestones page, and the at-risk flag from a late monthly update (`MilestoneReleaseTest`).
+- S15.3: `MilestoneVotes` (vote 30 days after the target date for 14 days, weighted by money still in escrow; no votes or a tie extends once then refunds; refunds due per payment through the escrow partner, later milestones refunded, plan ended, staff alerted, all audit-logged), milestones under review skipped (`MissedMilestoneTest`).
+- S15.4: `InvestorProtection` and "Before you invest" (category with reasons, four questions that must all be right, optional net worth), required before any commitment or backing, and the 5% warning confirmed by a tick, never a block (`InvestorProtectionTest`).
+- S15.5: `Valuation::estimate` on the portfolio and statements with the estimate footnote; `lead_amount` and `conflicts` required and shown; the lead must back before closing; lead follows with notifications; `Syndicates::exitProceeds` with carry only on profit (`PortfolioAndLeadsTest`).
+
