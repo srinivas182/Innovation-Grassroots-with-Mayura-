@@ -7,10 +7,13 @@ use App\Modules\Mentorship\Console\LapseMentorshipRequests;
 use App\Modules\Mentorship\Console\NudgeAtRiskGoals;
 use App\Modules\Mentorship\Console\SendSessionReminders;
 use App\Modules\Mentorship\Console\SendWeeklyCheckIns;
+use App\Modules\Mentorship\Http\Controllers\AdvisorController;
 use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Platform\Legal\Events\LegalDocumentSigned;
 use App\Modules\Platform\Messaging\MessagingRules;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 /**
  * Mentorship module (Team B): Mentors, vetting, applications, teams, workspace, sessions, goals.
@@ -25,6 +28,9 @@ class MentorshipServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // S7-B2: a signed advisor agreement starts, and advisory shares become a declared conflict.
+        Event::listen(LegalDocumentSigned::class, [AdvisorController::class, 'onSigned']);
 
         // A mentor and the members of teams they mentor may message each other (including under-18s).
         MessagingRules::addContactResolver(function (User $user): array {

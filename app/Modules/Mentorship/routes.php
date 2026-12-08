@@ -4,6 +4,7 @@
 
 use App\Modules\Mentorship\Http\Controllers\Admin\GoalsController;
 use App\Modules\Mentorship\Http\Controllers\Admin\MentorVettingController;
+use App\Modules\Mentorship\Http\Controllers\AdvisorController;
 use App\Modules\Mentorship\Http\Controllers\MentorApplicationController;
 use App\Modules\Mentorship\Http\Controllers\MentorDirectoryController;
 use App\Modules\Mentorship\Http\Controllers\MentorInboxController;
@@ -24,6 +25,10 @@ Route::get('mentors/{mentor}', MentorPortfolioController::class)->where('mentor'
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('mentors', MentorDirectoryController::class)->name('directory');
+
+    // S7-B2 optional advisor agreements.
+    Route::get('ventures/{venture}/advisor', [AdvisorController::class, 'show'])->name('advisor.show');
+    Route::post('ventures/{venture}/advisor', [AdvisorController::class, 'propose'])->name('advisor.propose');
 
     // S6-B1 co-founder matching.
     Route::get('cofounders', [CofounderController::class, 'index'])->name('cofounders.index');

@@ -51,7 +51,7 @@ class WorkspaceController extends Controller
         $goals = $team->goals()->get();
 
         return Inertia::render('workspace/overview', $this->frame($team, $user, $mentorship) + [
-            'readiness' => $venture !== null ? ['venture' => $venture->name, 'score' => ReadinessScore::for($venture, $venture->pitch)['score']] : null,
+            'readiness' => $venture !== null ? ['venture' => $venture->name, 'slug' => $venture->slug, 'score' => ReadinessScore::for($venture, $venture->pitch)['score']] : null,
             'nextMeeting' => ($next = Meeting::where('team_id', $team->id)->where('status', 'scheduled')->where('starts_at', '>=', now())->orderBy('starts_at')->first()) !== null ? $this->meeting($next) : null,
             'engagement' => [
                 'sessions' => Meeting::where('team_id', $team->id)->where('status', 'completed')->where('starts_at', '>=', $since)->count(),
