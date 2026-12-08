@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Investing\Escrow\Escrow;
 use App\Modules\Investing\Escrow\EscrowPayment;
+use App\Modules\Investing\Fica\FicaCheck;
 use App\Modules\Investing\Partners\InvestmentPartner;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\Models\Venture;
@@ -38,6 +39,7 @@ class EscrowController extends Controller
                 'partner' => $partner->name, 'regulator' => $partner->regulator, 'licence' => $partner->licence_number, 'feeNote' => $partner->fee_note,
                 'hostedCheckout' => $partner->driver !== 'manual',
                 'instructions' => $partner->driver === 'manual' ? str_replace('{reference}', $payment->reference, (string) $partner->payment_instructions) : null,
+                'ficaNeeded' => ! FicaCheck::current($this->user($request)),
                 'paidAt' => $payment->paid_at?->toFormattedDateString(), 'releasedAt' => $payment->released_at?->toFormattedDateString(), 'refundedAt' => $payment->refunded_at?->toFormattedDateString(),
             ],
         ]);
@@ -48,6 +50,9 @@ class EscrowController extends Controller
     {
         $payment = $this->own($request, $reference);
         abort_unless($payment->status === 'awaiting_payment', 422, 'This payment is not waiting for money.');
+        if (! FicaCheck::current($this->user($request))) {
+            return back()->withErrors(['payment' => 'Complete FICA before you pay into escrow.']);
+        }
         try {
             $url = $this->escrow->driver($payment->partner)->checkoutUrl($payment);
         } catch (Throwable) {

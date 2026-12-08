@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +20,7 @@ interface Payment {
     licence: string | null;
     feeNote: string | null;
     hostedCheckout: boolean;
+    ficaNeeded: boolean;
     instructions: string | null;
     paidAt: string | null;
     releasedAt: string | null;
@@ -65,7 +66,13 @@ export default function EscrowPayment({ payment }: { payment: Payment }) {
                     )}
                     {payment.refundedAt && <p>Refunded on {payment.refundedAt}.</p>}
                 </section>
-                {waiting && payment.hostedCheckout && (
+                {waiting && payment.ficaNeeded && (
+                    <p className="rounded-lg border p-3 text-sm">
+                        Complete <Link href="/investor/fica">FICA for investing</Link> before you pay. It takes a few minutes; our team checks it
+                        within 2 working days.
+                    </p>
+                )}
+                {waiting && !payment.ficaNeeded && payment.hostedCheckout && (
                     <section className="space-y-2">
                         <Button onClick={() => router.post(route('investing.escrow.pay', payment.reference))}>Pay with {payment.partner}</Button>
                         <p className="text-muted-foreground text-xs">
@@ -74,7 +81,7 @@ export default function EscrowPayment({ payment }: { payment: Payment }) {
                         <InputError message={errors.payment} />
                     </section>
                 )}
-                {waiting && payment.instructions && (
+                {waiting && !payment.ficaNeeded && payment.instructions && (
                     <section className="space-y-2 rounded-xl border p-4 text-sm">
                         <h2 className="font-semibold">How to pay</h2>
                         <p className="whitespace-pre-line">{payment.instructions}</p>

@@ -4,6 +4,7 @@ namespace Tests\Feature\Partners;
 
 use App\Models\User;
 use App\Modules\Investing\Escrow\EscrowPayment;
+use App\Modules\Investing\Fica\FicaCheck;
 use App\Modules\Investing\Listeners\UpdateCommitmentOnSigning;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
@@ -46,6 +47,7 @@ class EscrowTest extends TestCase
         $this->investor = User::factory()->create(['name' => 'Thandi Mokoena', 'mobile' => '+27822220000', 'verified_at' => now()]);
         $this->investor->assignRole('investor');
         InvestorProfile::create(['user_id' => $this->investor->id, 'plan' => 'member', 'onboarded_at' => now()]);
+        FicaCheck::create(['user_id' => $this->investor->id, 'status' => 'verified', 'source_of_funds' => 'salary', 'source_details' => 'Engineer at a mine', 'proof_of_address_path' => 'x', 'expires_at' => now()->addYear()]);
         $this->admin = User::factory()->create();
         $this->admin->assignRole('admin');
     }
