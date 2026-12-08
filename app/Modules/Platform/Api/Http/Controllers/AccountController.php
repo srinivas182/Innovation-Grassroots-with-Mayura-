@@ -48,7 +48,7 @@ class AccountController extends Controller
         // The phones stop receiving pushes straight away; signing in still works until the deletion is done.
         DeviceToken::where('user_id', $user->id)->update(['push_token' => null]);
 
-        return response()->json(['requested' => true, 'requestedOn' => $case->created_at?->toDateString(), 'reference' => $case->id], $case->wasRecentlyCreated ? 201 : 200);
+        return response()->json(['requested' => true, 'requestedOn' => $case->created_at->toDateString(), 'reference' => $case->id], $case->wasRecentlyCreated ? 201 : 200);
     }
 
     private function user(Request $request): User
