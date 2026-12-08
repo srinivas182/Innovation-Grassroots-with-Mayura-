@@ -267,6 +267,12 @@ export const staffNavItems: NavItem[] = [
         roles: ['admin', 'moderator'],
     },
     {
+        title: 'Pilot cohort',
+        url: '/admin/pilot',
+        icon: Users,
+        roles: ['admin', 'moderator'],
+    },
+    {
         title: 'Referral checks',
         url: '/admin/referrals',
         icon: ShieldAlert,

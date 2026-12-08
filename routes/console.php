@@ -42,6 +42,8 @@ Schedule::command('opportunities:alerts')->dailyAt('10:00')->timezone('Africa/Jo
 Schedule::command('events:reminders')->everyTenMinutes()->withoutOverlapping();
 
 // S7-A2: POPIA requests due within 3 days.
+Schedule::command('checkins:send')->dailyAt('09:15')->timezone('Africa/Johannesburg')->withoutOverlapping();
+Schedule::command('pilot:weekly-report')->weeklyOn(1, '08:45')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('data:prune')->dailyAt('03:15')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('clubs:close-votes')->hourly()->withoutOverlapping();
 Schedule::command('rates:refresh')->dailyAt('06:40')->timezone('Africa/Johannesburg')->withoutOverlapping();

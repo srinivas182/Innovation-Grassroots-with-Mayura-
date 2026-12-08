@@ -3,9 +3,11 @@
 namespace App\Modules\Ecosystem;
 
 use App\Models\User;
+use App\Modules\Ecosystem\Console\SendCheckins;
 use App\Modules\Ecosystem\Console\SendEventReminders;
 use App\Modules\Ecosystem\Console\SendFundingDeadlineAlerts;
 use App\Modules\Ecosystem\Console\SendOpportunityAlerts;
+use App\Modules\Ecosystem\Console\SendPilotReport;
 use App\Modules\Ecosystem\Console\SendSupplierExpiryReminders;
 use App\Modules\Ecosystem\Support\ImpactMetrics;
 use App\Modules\Ecosystem\Support\Referrals;
@@ -46,7 +48,7 @@ class EcosystemServiceProvider extends ModuleServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SendFundingDeadlineAlerts::class, SendSupplierExpiryReminders::class, SendOpportunityAlerts::class, SendEventReminders::class]);
+            $this->commands([SendFundingDeadlineAlerts::class, SendSupplierExpiryReminders::class, SendOpportunityAlerts::class, SendEventReminders::class, SendCheckins::class, SendPilotReport::class]);
         }
     }
 }
