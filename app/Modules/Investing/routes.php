@@ -140,6 +140,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('admin/partners', [PartnerAdminController::class, 'store'])->name('admin.partners.store');
     Route::put('admin/partners/{partner}', [PartnerAdminController::class, 'update'])->name('admin.partners.update');
     Route::put('admin/partner-roles', [PartnerAdminController::class, 'assign'])->name('admin.partners.assign');
+    Route::put('admin/partners/{partner}/checks', [PartnerAdminController::class, 'checks'])->name('admin.partners.checks');
     Route::post('admin/partners/{partner}/test', [PartnerAdminController::class, 'test'])->middleware('throttle:10,1,partner-test')->name('admin.partners.test');
     Route::put('admin/deals/settings', [DealAdminController::class, 'updateSettings'])->name('admin.deals.settings');
     Route::put('admin/deals/templates/{template}', [DealAdminController::class, 'updateTemplate'])->name('admin.deals.template');

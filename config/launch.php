@@ -7,6 +7,10 @@ return [
     // Uptime monitors call /health?token=... for the detailed checks; without it they get ok or not.
     'health_token' => env('HEALTH_TOKEN'),
 
+    // S18.1 A partner takes a role (or an API partner goes live) only after its licence is checked on the
+    // regulator's register, its contract is signed and a test transaction passed. On by default in production.
+    'partner_checks' => (bool) env('PARTNER_CHECKS_REQUIRED', env('APP_ENV') === 'production'),
+
     'backup' => [
         // Production: a bucket in a different region from the servers (for example an S3 disk in af-south-1's pair).
         'disk' => env('BACKUP_DISK', 'local'),

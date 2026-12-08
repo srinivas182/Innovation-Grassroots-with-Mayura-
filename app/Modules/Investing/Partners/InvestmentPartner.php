@@ -3,6 +3,7 @@
 namespace App\Modules\Investing\Partners;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * A licensed partner the client works with (S12.1). Credentials are encrypted at rest and never sent
@@ -27,6 +28,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $payment_instructions
  * @property string|null $notes
  * @property int $sort
+ * @property Carbon|null $licence_checked_on checked on the regulator's register (S18.1)
+ * @property Carbon|null $contract_signed_on
+ * @property Carbon|null $test_passed_at
+ * @property int|null $checks_by
+ * @property string|null $status_note
  */
 class InvestmentPartner extends Model
 {
@@ -59,13 +65,13 @@ class InvestmentPartner extends Model
         ],
     ];
 
-    protected $fillable = ['key', 'name', 'driver', 'roles', 'enabled', 'mode', 'credentials', 'fee_percent', 'fee_minimum', 'fee_note', 'regulator', 'licence_number', 'website', 'contact_email', 'payment_instructions', 'notes', 'sort'];
+    protected $fillable = ['key', 'name', 'driver', 'roles', 'enabled', 'mode', 'credentials', 'fee_percent', 'fee_minimum', 'fee_note', 'regulator', 'licence_number', 'website', 'contact_email', 'payment_instructions', 'notes', 'sort', 'licence_checked_on', 'contract_signed_on', 'test_passed_at', 'checks_by', 'status_note'];
 
     protected $hidden = ['credentials'];
 
     protected function casts(): array
     {
-        return ['roles' => 'array', 'enabled' => 'boolean', 'credentials' => 'encrypted:array', 'fee_minimum' => 'integer'];
+        return ['roles' => 'array', 'enabled' => 'boolean', 'credentials' => 'encrypted:array', 'fee_minimum' => 'integer', 'licence_checked_on' => 'date', 'contract_signed_on' => 'date', 'test_passed_at' => 'datetime'];
     }
 
     public function credential(string $name): string
@@ -100,5 +106,24 @@ class InvestmentPartner extends Model
         $fee = (int) ceil($amount * (float) ($this->fee_percent ?? 0) / 100);
 
         return max($fee, (int) ($this->fee_minimum ?? 0));
+    }
+
+    /**
+     * S18.1 What is still missing before this partner may take a role in production.
+     *
+     * @return list<string>
+     */
+    public function missingChecks(): array
+    {
+        return array_values(array_filter([
+            blank($this->licence_number) || $this->licence_checked_on === null ? 'Licence number checked on the regulator\'s register' : null,
+            $this->contract_signed_on === null ? 'Contract signed' : null,
+            $this->test_passed_at === null ? ($this->driver === 'tradesafe' ? 'Connection test passed' : 'Test transaction completed in the partner\'s portal') : null,
+        ]));
+    }
+
+    public function readyForLive(): bool
+    {
+        return $this->missingChecks() === [];
     }
 }
