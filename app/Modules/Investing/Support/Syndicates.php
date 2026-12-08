@@ -177,6 +177,38 @@ class Syndicates
         }
     }
 
+    /**
+     * S14.3 A backer's look-through share of the syndicate's line in the round: their part of its
+     * shares and stake, in proportion to what they paid. Null when the commitment is not a syndicate backing.
+     *
+     * @return array{shares: int, percent: float, via: string, nomineeReference: string|null}|null
+     */
+    public static function lookThrough(Commitment $backing, FundingRound $round): ?array
+    {
+        if ($backing->syndicate_id === null) {
+            return null;
+        }
+        $row = collect($round->cap_table)->first(fn (array $r): bool => ($r['syndicate_id'] ?? null) === $backing->syndicate_id);
+        $syndicate = Syndicate::with('nominee')->find($backing->syndicate_id);
+        if ($row === null || $syndicate === null || (int) $row['amount'] <= 0) {
+            return null;
+        }
+        $share = $backing->amount / (int) $row['amount'];
+
+        return [
+            'shares' => (int) floor((int) $row['new'] * $share), 'percent' => round((float) $row['percent'] * $share, 2),
+            'via' => $syndicate->label(), 'nomineeReference' => $syndicate->nominee_reference,
+        ];
+    }
+
+    /** S14.3 The lead posts an update; every active backer is told. */
+    public static function postUpdate(Syndicate $syndicate, User $lead, string $title, string $body): void
+    {
+        $syndicate->updates()->create(['user_id' => $lead->id, 'title' => $title, 'body' => $body]);
+        app(RecordAuditEvent::class)->handle('syndicate.update_posted', $syndicate, [], ['title' => $title]);
+        self::tellBackers($syndicate, $syndicate->name.': '.$title, Str::limit($body, 200));
+    }
+
     private static function tellBackers(Syndicate $syndicate, string $title, string $body, bool $all = false): void
     {
         $statuses = $all ? [...self::ACTIVE_BACKING, 'closed', 'withdrawn'] : [...self::ACTIVE_BACKING, 'closed'];
