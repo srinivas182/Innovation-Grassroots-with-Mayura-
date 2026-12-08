@@ -11,7 +11,9 @@ use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Partners\InvestmentPartner;
 use App\Modules\Investing\Partners\Partners;
 use App\Modules\Investing\Partners\TradeSafeClient;
+use App\Modules\Investing\Support\DealSettings;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Billing\Billing;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\Support\ReviewNotifications;
@@ -44,6 +46,8 @@ class Escrow
         $payment = EscrowPayment::create([
             'commitment_id' => $commitment->id, 'partner_id' => $partner->id, 'reference' => 'GE-'.Str::upper(Str::random(8)),
             'amount' => $commitment->amount, 'fee' => $partner->feeOn($commitment->amount),
+            // S13.1 The success fee is fixed when the payment is set up, at the rate founders were shown.
+            'success_fee_percent' => DealSettings::all()['success_fee_percent'], 'success_fee' => DealSettings::successFee($commitment->amount),
         ]);
         $this->setUp($payment);
 
@@ -115,8 +119,25 @@ class Escrow
     {
         abort_unless(in_array($payment->status, ['funds_received', 'release_due'], true), 422, 'This payment cannot be released.');
         $payment->update(['status' => 'released', 'released_at' => now()]);
+        $this->chargeSuccessFee($payment);
         app(RecordAuditEvent::class)->handle('escrow.released', $payment, [], ['by' => $staff === null ? 'partner' : 'staff']);
         app(Notifier::class)->send($payment->commitment->user, Category::Funding, 'Your investment was released to '.$payment->commitment->venture->name, 'The round is verified and your shares are on your portfolio.', '/investor/portfolio', 'Open portfolio');
+    }
+
+    /**
+     * S13.1 TradeSafe deducts the success fee as the platform's agent fee when it pays the venture.
+     * Other partners pay the venture in full, so the venture is invoiced for it.
+     */
+    private function chargeSuccessFee(EscrowPayment $payment): void
+    {
+        if ($payment->success_fee <= 0 || $payment->partner->driver === 'tradesafe' || $payment->success_fee_invoice_id !== null) {
+            return;
+        }
+        $venture = $payment->commitment->venture;
+        $founder = User::find($venture->created_by) ?? throw new \RuntimeException('The venture has no founder to invoice.');
+        $invoice = app(Billing::class)->oneOff($founder, 'success', 'Success fee '.rtrim(rtrim((string) $payment->success_fee_percent, '0'), '.').'% on R'.number_format($payment->amount, 0, '.', ' ').' raised by '.$venture->name.' ('.$payment->reference.')',
+            $payment->success_fee * 100, ['name' => $venture->legal_name ?? $venture->name, 'registration' => $venture->cipc_number]);
+        $payment->update(['success_fee_invoice_id' => $invoice->id]);
     }
 
     /** The investor withdrew: cancel an unpaid payment, or mark the money for refund. */

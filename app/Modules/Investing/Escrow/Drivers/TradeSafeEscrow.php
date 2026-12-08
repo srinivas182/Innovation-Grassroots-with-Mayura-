@@ -71,10 +71,17 @@ class TradeSafeEscrow implements EscrowDriver
                 'daysToDeliver' => 60,
                 'daysToInspect' => 7,
             ]]],
-            'parties' => ['create' => [
+            'parties' => ['create' => array_values(array_filter([
                 ['token' => $buyer, 'role' => 'BUYER'],
                 ['token' => $seller, 'role' => 'SELLER'],
-            ]],
+                // S13.1 The platform is the agent: TradeSafe deducts the success fee from the venture's payout.
+                (float) $payment->success_fee_percent > 0 ? [
+                    'token' => $this->partner->credential('agent_token'), 'role' => 'AGENT',
+                    'fee' => (float) $payment->success_fee_percent,
+                    'feeType' => $this->setting('agent_fee_type', 'PERCENT'),
+                    'feeAllocation' => $this->setting('agent_fee_allocation', 'SELLER'),
+                ] : null,
+            ]))],
         ]]);
         $transaction = $data['transactionCreate'] ?? null;
         if (! is_array($transaction) || empty($transaction['id'])) {

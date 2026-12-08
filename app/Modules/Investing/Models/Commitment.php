@@ -4,6 +4,7 @@ namespace App\Modules\Investing\Models;
 
 use App\Models\User;
 use App\Modules\Investing\Partners\Partners;
+use App\Modules\Investing\Support\DealSettings;
 use App\Modules\Platform\Legal\Models\LegalDocument;
 use App\Modules\Ventures\Models\Venture;
 use Illuminate\Database\Eloquent\Model;
@@ -42,7 +43,8 @@ class Commitment extends Model
         $partner = Partners::active('escrow');
 
         return $partner === null ? self::ESCROW
-            : 'Investors pay '.$partner->name.', a licensed escrow partner, which holds the money until our team verifies the round. The platform never holds investors\' money.';
+            : 'Investors pay '.$partner->name.', a licensed escrow partner, which holds the money until our team verifies the round. The platform never holds investors\' money. '
+                .'The venture pays the escrow fee and a '.rtrim(rtrim(number_format(DealSettings::all()['success_fee_percent'], 2, '.', ''), '0'), '.').'% success fee from the money released; investors pay only the amount they commit.';
     }
 
     protected $fillable = ['venture_id', 'user_id', 'amount', 'status', 'legal_document_id', 'round_id', 'withdrawn_at'];

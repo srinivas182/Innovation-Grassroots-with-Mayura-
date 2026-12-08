@@ -37,6 +37,7 @@ interface Props {
         joinUrl: string | null;
         conflict: boolean;
     }[];
+    fees?: { successFeePercent: number; escrowActive: boolean; released: number; partnerFees: number; successFees: number; net: number } | null;
     commitments: {
         id: number;
         investor: string;
@@ -266,6 +267,18 @@ export default function Investors(props: Props) {
                 <section className="space-y-2 text-sm">
                     <h2 className="font-semibold">Commitments</h2>
                     {!props.commitmentsEnabled && <p className="text-muted-foreground">Commitments open once our legal review is complete.</p>}
+                    {props.fees?.escrowActive && (
+                        <p className="text-muted-foreground">
+                            From money released to you, the escrow partner's fee and a {props.fees.successFeePercent}% success fee are deducted.
+                            Investors pay only what they commit.
+                        </p>
+                    )}
+                    {props.fees && props.fees.released > 0 && (
+                        <p>
+                            Released {zar(props.fees.released)} · escrow fees {zar(props.fees.partnerFees)} · success fees{' '}
+                            {zar(props.fees.successFees)} · net to {props.venture.name} <strong>{zar(props.fees.net)}</strong>
+                        </p>
+                    )}
                     {props.commitments.length > 0 && (
                         <ul className="divide-y rounded-xl border">
                             {props.commitments.map((c) => (

@@ -103,7 +103,7 @@ class EscrowController extends Controller
             'statuses' => EscrowPayment::STATUSES,
             'totals' => collect(EscrowPayment::HELD)->mapWithKeys(fn (string $s): array => [$s => (int) EscrowPayment::where('status', $s)->sum('amount')])->all(),
             'payments' => $payments->map(fn (EscrowPayment $p): array => [
-                'id' => $p->id, 'reference' => $p->reference, 'amount' => $p->amount, 'fee' => $p->fee, 'status' => $p->status,
+                'id' => $p->id, 'reference' => $p->reference, 'amount' => $p->amount, 'fee' => $p->fee, 'successFee' => $p->success_fee, 'net' => $p->net(), 'status' => $p->status,
                 'partner' => $p->partner->name, 'manual' => $p->partner->driver === 'manual', 'partnerState' => $p->partner_state,
                 'investor' => $p->commitment->user->name, 'venture' => $p->commitment->venture->name, 'note' => $p->note,
                 'created' => $p->created_at->toFormattedDateString(),
@@ -166,10 +166,10 @@ class EscrowController extends Controller
     {
         Gate::authorize('staff');
         $rows = EscrowPayment::with('partner', 'commitment.venture', 'commitment.user')->latest('id')->get()->map(fn (EscrowPayment $p): array => [
-            $p->reference, $p->partner->name, $p->commitment->venture->name, $p->commitment->user->name, $p->amount, $p->fee,
+            $p->reference, $p->partner->name, $p->commitment->venture->name, $p->commitment->user->name, $p->amount, $p->fee, $p->success_fee, $p->net(),
             EscrowPayment::STATUSES[$p->status], $p->paid_at?->toDateString() ?? '', $p->released_at?->toDateString() ?? '', $p->refunded_at?->toDateString() ?? '', $p->note ?? '',
         ])->all();
-        [$bytes, $headers] = (new XlsxWriter)->sheet('Escrow', ['Reference', 'Partner', 'Venture', 'Investor', 'Rand', 'Partner fee', 'Status', 'Paid', 'Released', 'Refunded', 'Note'], $rows)
+        [$bytes, $headers] = (new XlsxWriter)->sheet('Escrow', ['Reference', 'Partner', 'Venture', 'Investor', 'Rand', 'Partner fee', 'Success fee', 'Net to venture', 'Status', 'Paid', 'Released', 'Refunded', 'Note'], $rows)
             ->download('grassroots-escrow-'.now()->toDateString().'.xlsx');
 
         return response($bytes, 200, $headers);

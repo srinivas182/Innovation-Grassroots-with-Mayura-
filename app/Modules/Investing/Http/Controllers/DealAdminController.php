@@ -63,8 +63,10 @@ class DealAdminController extends Controller
             'legal_signoff_by' => ['required_if:commitments_enabled,true', 'nullable', 'string', 'max:160'],
             'legal_signoff_on' => ['required_if:commitments_enabled,true', 'nullable', 'date', 'before_or_equal:today'],
             'minimum' => ['required', 'integer', 'min:100', 'max:10000000'],
+            'success_fee_percent' => ['sometimes', 'numeric', 'min:0', 'max:20'],
         ], ['legal_signoff_by.required_if' => 'Name the lawyer or firm that confirmed commitments are within the Companies Act rules.']);
         $before = DealSettings::all();
+        $data += ['success_fee_percent' => $before['success_fee_percent']];
         SiteSettings::set('deals', $data);
         app(RecordAuditEvent::class)->handle('deals.settings_updated', null, $before, $data);
 
