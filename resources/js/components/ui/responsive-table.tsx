@@ -19,7 +19,7 @@ export interface ResponsiveTableProps<T> {
 /** Data table that scrolls sideways inside its own box on narrow screens. */
 export function ResponsiveTable<T>({ caption, columns, rows, rowKey, className }: ResponsiveTableProps<T>) {
     return (
-        <div className={cn('bg-card overflow-x-auto rounded-2xl border', className)}>
+        <div tabIndex={0} role="region" aria-label="Scrollable table" className={cn('bg-card overflow-x-auto rounded-2xl border', className)}>
             <table className="w-full min-w-[520px] border-collapse text-sm">
                 <caption className="sr-only">{caption}</caption>
                 <thead>

@@ -72,7 +72,7 @@ export default function NotificationSettings({ categories, quietHours, dailyDige
                     <section className="space-y-3">
                         <HeadingSmall title="How we reach you" description="In-app alerts are always on. Urgent alerts also go to WhatsApp." />
                         {!mobileVerified && <p className="text-sm text-amber-700">Verify your mobile number to receive SMS and WhatsApp alerts.</p>}
-                        <div className="overflow-x-auto rounded-lg border">
+                        <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto rounded-lg border">
                             <table className="w-full text-sm">
                                 <thead className="bg-muted/50">
                                     <tr>

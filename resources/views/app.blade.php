@@ -24,7 +24,7 @@
             @endforeach
         @endisset
 
-        @routes(nonce: Vite::cspNonce())
+        @routes(auth()->user()?->can('staff') ? null : 'app', nonce: Vite::cspNonce())
         @viteReactRefresh
         @vite(['resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         @inertiaHead

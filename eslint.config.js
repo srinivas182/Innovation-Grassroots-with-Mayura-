@@ -38,6 +38,8 @@ export default [
             // Our own components (Input, Select, Checkbox) forward labels; check native controls too.
             'jsx-a11y/label-has-associated-control': ['error', { assert: 'either', controlComponents: ['Input', 'Textarea', 'Checkbox', 'Select', 'Switch'], depth: 3 }],
             'jsx-a11y/no-autofocus': 'off',
+            // Scrollable tables are focusable regions so keyboard users can scroll them (WCAG 2.1.1).
+            'jsx-a11y/no-noninteractive-tabindex': ['error', { roles: ['tabpanel', 'region'] }],
         },
     },
     {

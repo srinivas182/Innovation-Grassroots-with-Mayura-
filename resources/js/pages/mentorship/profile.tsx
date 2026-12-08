@@ -113,7 +113,7 @@ export default function MentorProfile({ profile, listed, days, slots, languages,
                     </div>
                     <fieldset className="grid gap-2">
                         <legend className="mb-1 text-sm font-medium">When are you usually available?</legend>
-                        <div className="overflow-x-auto">
+                        <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
                             <table className="text-sm">
                                 <thead>
                                     <tr>
