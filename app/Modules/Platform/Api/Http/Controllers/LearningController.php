@@ -89,7 +89,7 @@ class LearningController extends Controller
     {
         $latest = Lesson::where('course_id', $course->id)->max('updated_at');
 
-        return substr(hash('sha256', $course->id.'|'.$course->updated_at?->getTimestamp().'|'.$latest.'|'.Lesson::where('course_id', $course->id)->count()), 0, 16);
+        return substr(hash('sha256', $course->id.'|'.(string) $course->getAttribute('updated_at').'|'.$latest.'|'.Lesson::where('course_id', $course->id)->count()), 0, 16);
     }
 
     private function user(Request $request): User
