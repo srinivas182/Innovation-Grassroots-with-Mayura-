@@ -11,6 +11,7 @@ use App\Modules\Platform\Http\Controllers\ConflictController;
 use App\Modules\Platform\Http\Controllers\MessageController;
 use App\Modules\Platform\Http\Controllers\NotificationController;
 use App\Modules\Platform\Http\Controllers\SupportController;
+use App\Modules\Platform\Launch\Http\StatusController;
 use App\Modules\Platform\Launch\Http\UatController;
 use App\Modules\Platform\Legal\Http\LegalDocumentController;
 use App\Modules\Platform\Messaging\Http\MessagingController;
@@ -28,7 +29,15 @@ Route::post('webhooks/whatsapp', [WebhookController::class, 'whatsapp'])->middle
 Route::match(['get', 'post'], 'webhooks/sms', [WebhookController::class, 'sms'])->middleware('throttle:120,1')->name('webhooks.sms');
 Route::get('unsubscribe/email/{user}', [MessagingController::class, 'unsubscribeEmail'])->middleware('signed')->name('unsubscribe.email');
 
+// S11.3 Uptime monitors and the public status page.
+Route::get('health', [StatusController::class, 'health'])->middleware('throttle:120,1,health')->name('health');
+Route::get('status', [StatusController::class, 'page'])->middleware('throttle:60,1,status')->name('status');
+
 Route::middleware(['auth', 'account.ready'])->group(function () {
+    Route::get('admin/status', [StatusController::class, 'admin'])->name('admin.status');
+    Route::post('admin/status/incidents', [StatusController::class, 'store'])->name('admin.status.store');
+    Route::put('admin/status/incidents/{incident}', [StatusController::class, 'update'])->name('admin.status.update');
+
     Route::get('billing', [BillingController::class, 'index'])->name('billing.index');
     Route::get('billing/checkout/{plan}', [BillingController::class, 'checkout'])->name('billing.checkout');
     Route::post('billing/checkout/{plan}', [BillingController::class, 'pay'])->middleware('throttle:10,1')->name('billing.pay');

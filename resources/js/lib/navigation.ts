@@ -1,5 +1,6 @@
 import { type NavItem } from '@/types';
 import {
+    Activity,
     BadgeCheck,
     BarChart3,
     BookOpenCheck,
@@ -270,6 +271,12 @@ export const staffNavItems: NavItem[] = [
         title: 'Pilot cohort',
         url: '/admin/pilot',
         icon: Users,
+        roles: ['admin', 'moderator'],
+    },
+    {
+        title: 'System status',
+        url: '/admin/status',
+        icon: Activity,
         roles: ['admin', 'moderator'],
     },
     {

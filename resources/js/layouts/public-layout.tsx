@@ -103,6 +103,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                             ['Privacy (POPIA)', '/privacy'],
                             ['Terms', '/terms'],
                             ['Code of conduct', '/code-of-conduct'],
+                            ['System status', '/status'],
                         ]}
                     />
                 </div>
