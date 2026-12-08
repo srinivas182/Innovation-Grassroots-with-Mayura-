@@ -5,6 +5,8 @@ namespace App\Modules\Investing\Protection;
 use App\Models\User;
 use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Investing\Support\InvestorOptions;
+use App\Modules\Platform\Actions\RecordAuditEvent;
+use Illuminate\Validation\Rule;
 
 /**
  * S15.4 Investor protection, catching up with Crowdcube and the EU crowdfunding rules (ECSP): before
@@ -28,6 +30,27 @@ final class InvestorProtection
     ];
 
     public const WARN_PERCENT = 5;
+
+    public const MESSAGES = [
+        'reasons.required' => 'Choose at least one reason you are a sophisticated investor, or choose "Everyday investor".',
+        'reasons.min' => 'Choose at least one reason you are a sophisticated investor, or choose "Everyday investor".',
+        'answers.size' => 'Answer every question.',
+    ];
+
+    /** @return array<string, list<mixed>> */
+    public static function rules(mixed $category): array
+    {
+        $sophisticated = $category === 'sophisticated';
+
+        return [
+            'category' => ['required', Rule::in(array_keys(self::CATEGORIES))],
+            'reasons' => ['array', Rule::requiredIf($sophisticated), 'min:'.($sophisticated ? 1 : 0)],
+            'reasons.*' => [Rule::in(array_keys(self::REASONS))],
+            'net_worth' => ['nullable', 'integer', 'min:0', 'max:100000000000'],
+            'answers' => ['required', 'array', 'size:'.count(self::questions())],
+            'answers.*' => ['required', 'integer', 'min:0', 'max:3'],
+        ];
+    }
 
     /**
      * The knowledge check: [question, options, correct index, explanation]. Every answer must be right.
@@ -86,5 +109,31 @@ final class InvestorProtection
         return $limit !== null && $amount > $limit
             ? 'R'.number_format($amount, 0, '.', ' ').' is more than '.self::WARN_PERCENT.'% of the net worth you gave us (5% is R'.number_format($limit, 0, '.', ' ').'). You could lose all of it. Tick the box to confirm you still want to go ahead.'
             : null;
+    }
+
+    /**
+     * Records the investor check (website and app): marks the answers and saves the category, reasons
+     * and net worth. Passed once means passed; a later failed attempt does not undo it.
+     *
+     * @param  array{category: string, reasons?: list<string>|null, net_worth?: int|null, answers: array<int|string, int|string>}  $data
+     * @return array{0: bool, 1: list<array{correct: bool, explanation: string}>}
+     */
+    public static function submit(User $user, array $data): array
+    {
+        $answers = array_values(array_map('intval', $data['answers']));
+        $results = [];
+        foreach (self::questions() as $i => [, , $correct, $explanation]) {
+            $results[] = ['correct' => ($answers[$i] ?? -1) === $correct, 'explanation' => $explanation];
+        }
+        $passed = collect($results)->every(fn (array $r): bool => $r['correct']);
+        $profile = InvestorProfile::firstOrCreate(['user_id' => $user->id]);
+        $profile->update([
+            'investor_category' => $data['category'], 'category_reasons' => $data['category'] === 'sophisticated' ? ($data['reasons'] ?? []) : [],
+            'net_worth' => $data['net_worth'] ?? null, 'readiness_answers' => $answers,
+            'readiness_passed_at' => $passed ? ($profile->readiness_passed_at ?? now()) : $profile->readiness_passed_at,
+        ]);
+        app(RecordAuditEvent::class)->handle('investor.check', $profile, [], ['category' => $data['category'], 'passed' => $passed]);
+
+        return [$passed, $results];
     }
 }
