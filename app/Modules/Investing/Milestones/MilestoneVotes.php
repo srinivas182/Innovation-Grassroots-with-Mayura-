@@ -39,7 +39,7 @@ class MilestoneVotes
     {
         return EscrowPayment::with('releases', 'commitment.user')->where('milestone_plan_id', $plan->id)->whereIn('status', ['partly_released', 'release_due'])->get()
             ->map(fn (EscrowPayment $p): array => ['payment' => $p, 'user' => $p->commitment->user, 'held' => $p->amount - (int) $p->releases->sum('amount')])
-            ->filter(fn (array $s): bool => $s['held'] > 0)->values();
+            ->where('held', '>', 0)->values();
     }
 
     public static function ballot(Milestone $milestone): int
