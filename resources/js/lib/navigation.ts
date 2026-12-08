@@ -8,6 +8,8 @@ import {
     ClipboardCheck,
     Compass,
     FileText,
+    Flag,
+    Gauge,
     GraduationCap,
     HandCoins,
     Handshake,
@@ -20,6 +22,7 @@ import {
     Settings2,
     ShieldCheck,
     Target,
+    ToggleRight,
     TrendingUp,
     Trophy,
     UserCheck,
@@ -38,23 +41,27 @@ export const mainNavItems: NavItem[] = [
     },
     {
         title: 'Learn',
+        module: 'learning',
         url: '/learn',
         icon: GraduationCap,
     },
     {
         title: 'Teams',
+        module: 'mentorship',
         url: '/teams',
         icon: UsersRound,
         roles: ['student', 'founder'],
     },
     {
         title: 'Mentoring',
+        module: 'mentorship',
         url: '/mentor/dashboard',
         icon: Compass,
         roles: ['mentor'],
     },
     {
         title: 'Investing',
+        module: 'investing',
         url: '/investor',
         icon: TrendingUp,
         roles: ['investor'],
@@ -72,38 +79,45 @@ export const mainNavItems: NavItem[] = [
     },
     {
         title: 'Mentors',
+        module: 'mentorship',
         url: '/mentors',
         icon: Users,
     },
     {
         title: 'Challenges',
+        module: 'challenges',
         url: '/challenges',
         icon: Trophy,
     },
     {
         title: 'Co-founders',
+        module: 'cofounders',
         url: '/cofounders',
         icon: UsersRound,
         roles: ['student', 'founder', 'mentor'],
     },
     {
         title: 'Jobs',
+        module: 'jobs',
         url: '/jobs',
         icon: Briefcase,
     },
     {
         title: 'Service providers',
+        module: 'providers',
         url: '/providers',
         icon: Wrench,
         roles: ['student', 'founder', 'service_provider'],
     },
     {
         title: 'Events',
+        module: 'events',
         url: '/events',
         icon: CalendarDays,
     },
     {
         title: 'Pilots',
+        module: 'pilots',
         url: '/pilots',
         icon: Handshake,
         roles: ['student', 'founder'],
@@ -117,6 +131,18 @@ export const mainNavItems: NavItem[] = [
 
 /** Staff tools (moderators and administrators). Each team adds its queues here. */
 export const staffNavItems: NavItem[] = [
+    {
+        title: 'Operations',
+        url: '/admin',
+        icon: Gauge,
+        roles: ['admin', 'moderator'],
+    },
+    {
+        title: 'Moderation',
+        url: '/admin/moderation',
+        icon: Flag,
+        roles: ['admin', 'moderator'],
+    },
     {
         title: 'Cases',
         url: '/admin/cases',
@@ -192,6 +218,12 @@ export const staffNavItems: NavItem[] = [
         roles: ['admin', 'moderator'],
     },
     {
+        title: 'Modules and audit',
+        url: '/admin/modules',
+        icon: ToggleRight,
+        roles: ['admin'],
+    },
+    {
         title: 'Messaging',
         url: '/admin/messaging',
         icon: MessageSquareText,
@@ -200,4 +232,5 @@ export const staffNavItems: NavItem[] = [
 ];
 
 /** Items the person may see, based on their roles. */
-export const visibleNavItems = (items: NavItem[], roles: string[]) => items.filter((i) => !i.roles || i.roles.some((r) => roles.includes(r)));
+export const visibleNavItems = (items: NavItem[], roles: string[], modules: Record<string, boolean> = {}) =>
+    items.filter((i) => (!i.roles || i.roles.some((r) => roles.includes(r))) && (!i.module || modules[i.module] !== false));

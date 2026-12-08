@@ -165,7 +165,7 @@ class CofounderController extends Controller
     private function card(CofounderProfile $p): array
     {
         return [
-            'userId' => $p->user_id, 'name' => Str::before($p->user->name, ' '), 'skills' => $p->skills, 'lookingFor' => $p->looking_for,
+            'profileId' => $p->id, 'userId' => $p->user_id, 'name' => Str::before($p->user->name, ' '), 'skills' => $p->skills, 'lookingFor' => $p->looking_for,
             'commitment' => $p->commitment, 'stage' => $p->stage, 'pitch' => $p->pitch, 'sectors' => $p->sectors ?? [], 'province' => $p->province,
         ];
     }

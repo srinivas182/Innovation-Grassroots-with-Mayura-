@@ -7,7 +7,7 @@ import { Link, usePage } from '@inertiajs/react';
 import AppLogo from './app-logo';
 
 export function AppSidebar() {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, modules } = usePage<SharedData & { modules: Record<string, boolean> }>().props;
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -24,8 +24,8 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={visibleNavItems(mainNavItems, auth.roles)} />
-                {auth.isStaff && <NavMain items={visibleNavItems(staffNavItems, auth.roles)} label="Staff" />}
+                <NavMain items={visibleNavItems(mainNavItems, auth.roles, modules)} />
+                {auth.isStaff && <NavMain items={visibleNavItems(staffNavItems, auth.roles, modules)} label="Staff" />}
             </SidebarContent>
 
             <SidebarFooter>

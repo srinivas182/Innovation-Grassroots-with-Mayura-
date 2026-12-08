@@ -55,7 +55,7 @@ class ProviderController extends Controller
             'provider' => $this->card($provider) + ['summary' => $provider->summary, 'services' => $provider->services, 'website' => $provider->website,
                 'professionalBody' => $provider->professional_body, 'membershipNumber' => $provider->membership_number],
             'reviews' => $provider->reviews()->with('user:id,name')->latest()->limit(20)->get()->map(fn (ProviderReview $r): array => [
-                'rating' => $r->rating, 'body' => $r->body, 'by' => Str::before($r->user->name, ' '), 'on' => $r->created_at?->toFormattedDateString(),
+                'id' => $r->id, 'rating' => $r->rating, 'body' => $r->body, 'by' => Str::before($r->user->name, ' '), 'on' => $r->created_at?->toFormattedDateString(),
             ]),
             'ventures' => $this->ventures($user)->map(fn (Venture $v): array => ['id' => $v->id, 'name' => $v->name])->values(),
             'open' => QuoteRequest::where('provider_profile_id', $provider->id)->where('user_id', $user->id)->whereIn('status', ['requested', 'quoted'])->exists(),

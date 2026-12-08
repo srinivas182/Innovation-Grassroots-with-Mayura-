@@ -7,6 +7,7 @@ use App\Modules\Platform\Messaging\Events\WhatsAppMessageReceived;
 use App\Modules\Platform\Messaging\Models\InboundMessage;
 use App\Modules\Platform\Messaging\Models\MessageOptOut;
 use App\Modules\Platform\Messaging\Models\WhatsAppSession;
+use App\Modules\Platform\Operations\ModuleSwitches;
 
 /** Handles a message someone sent us: opt-out keywords first, then the bot (S6-A1, S6-A2). */
 class IncomingMessages
@@ -54,6 +55,12 @@ class IncomingMessages
 
         if ($user === null) {
             $this->messaging->sendText($from, 'Hi! This number is not linked to a Grassroots Enterprise account yet. Sign up and verify this number: '.url('/register'));
+
+            return;
+        }
+
+        if (! ModuleSwitches::enabled('whatsapp_bot')) {
+            $this->messaging->sendText($from, 'The Grassroots Enterprise WhatsApp service is paused. Please use the website: '.url('/dashboard'));
 
             return;
         }

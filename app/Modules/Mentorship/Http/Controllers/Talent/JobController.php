@@ -58,7 +58,7 @@ class JobController extends Controller
         $user = $this->user($request);
 
         return Inertia::render('talent/job', [
-            'job' => $this->card($job) + ['description' => $job->description, 'open' => $job->isOpen()],
+            'job' => $this->card($job) + ['id' => $job->id, 'description' => $job->description, 'open' => $job->isOpen()],
             'applied' => JobApplication::where('venture_job_id', $job->id)->where('user_id', $user->id)->exists(),
             'canApply' => ! MessagingRules::isMinor($user),
         ]);

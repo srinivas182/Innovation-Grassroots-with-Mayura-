@@ -13,6 +13,7 @@ use App\Modules\Platform\Http\Controllers\SupportController;
 use App\Modules\Platform\Legal\Http\LegalDocumentController;
 use App\Modules\Platform\Messaging\Http\MessagingController;
 use App\Modules\Platform\Messaging\Http\WebhookController;
+use App\Modules\Platform\Operations\Http\OperationsController;
 use Illuminate\Support\Facades\Route;
 
 // Payment gateway notifications: no session or CSRF token; every notification is verified by its gateway driver.
@@ -48,6 +49,15 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     // S6-C2 deal documents signed in the app.
     Route::get('documents/legal/{document}', [LegalDocumentController::class, 'show'])->name('legal.show');
     Route::post('documents/legal/{document}/sign', [LegalDocumentController::class, 'sign'])->middleware('throttle:10,1')->name('legal.sign');
+
+    // S7-A operations, moderation, module switches and the audit log.
+    Route::get('admin', [OperationsController::class, 'dashboard'])->name('admin.operations');
+    Route::get('admin/moderation', [OperationsController::class, 'moderation'])->name('admin.moderation');
+    Route::post('admin/moderation/{report}', [OperationsController::class, 'decide'])->name('admin.moderation.decide');
+    Route::get('admin/modules', [OperationsController::class, 'modules'])->name('admin.modules');
+    Route::put('admin/modules', [OperationsController::class, 'updateModules'])->name('admin.modules.update');
+    Route::get('admin/audit/export', [OperationsController::class, 'exportAudit'])->name('admin.audit.export');
+    Route::post('reports', [OperationsController::class, 'report'])->middleware('throttle:20,60')->name('reports.store');
 
     Route::get('admin/messaging', [MessagingController::class, 'admin'])->name('admin.messaging');
     Route::put('admin/messaging/templates/{template}', [MessagingController::class, 'updateTemplate'])->name('admin.messaging.template');

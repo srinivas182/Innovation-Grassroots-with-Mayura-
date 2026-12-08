@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $ip_address
  * @property string|null $user_agent
  * @property Carbon $created_at
+ * @property-read User|null $actor
  */
 class AuditEvent extends Model
 {
@@ -29,6 +30,13 @@ class AuditEvent extends Model
     protected $fillable = [
         'actor_id', 'action', 'subject_type', 'subject_id', 'before', 'after', 'ip_address', 'user_agent',
     ];
+
+    /** ★ S7-A2: audit entries cannot be changed or deleted through the application. */
+    protected static function booted(): void
+    {
+        static::updating(fn () => throw new \LogicException('Audit entries cannot be changed.'));
+        static::deleting(fn () => throw new \LogicException('Audit entries cannot be deleted.'));
+    }
 
     protected function casts(): array
     {

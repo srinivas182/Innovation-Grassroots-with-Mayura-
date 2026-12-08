@@ -3,6 +3,7 @@ import { Users } from 'lucide-react';
 import { useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { ReportButton } from '@/components/operations/report-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -13,6 +14,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
 
 interface Card {
+    profileId: number;
     userId: number;
     name: string;
     skills: string[];
@@ -192,6 +194,7 @@ function Suggestion({ s, options }: { s: Props['suggestions'][number]; options: 
                 {s.fit.sectors.length > 0 && <li>Same sector: {s.fit.sectors.map(pretty).join(', ')}</li>}
                 {s.fit.sameProvince && <li>Same province</li>}
             </ul>
+            <ReportButton type="cofounder_profile" id={s.profileId} />
             {s.contacted ? (
                 <p className="text-muted-foreground text-xs">You are already in touch.</p>
             ) : open ? (

@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
+import { ReportButton } from '@/components/operations/report-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -190,6 +191,7 @@ export default function Workspace(props: Props) {
                                 {q.mine && q.shared && <Badge variant="secondary">Shared</Badge>}
                             </p>
                             <p className={q.answer ? '' : 'text-muted-foreground'}>{q.answer ?? 'Waiting for an answer.'}</p>
+                            {!q.mine && <ReportButton type="investor_question" id={q.id} />}
                         </div>
                     ))}
                     <Textarea

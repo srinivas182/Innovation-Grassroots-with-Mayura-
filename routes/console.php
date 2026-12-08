@@ -40,3 +40,6 @@ Schedule::command('opportunities:alerts')->dailyAt('10:00')->timezone('Africa/Jo
 
 // S6-D2: event reminders a day and an hour before.
 Schedule::command('events:reminders')->everyTenMinutes()->withoutOverlapping();
+
+// S7-A2: POPIA requests due within 3 days.
+Schedule::command('popia:deadline-alerts')->dailyAt('07:45')->timezone('Africa/Johannesburg')->withoutOverlapping();

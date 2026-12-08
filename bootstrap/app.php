@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnforceModuleSwitches;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Identity\Http\Middleware\EnsureAccountReady;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            EnforceModuleSwitches::class,
         ]);
 
         $middleware->alias([

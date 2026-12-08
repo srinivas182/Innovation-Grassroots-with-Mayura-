@@ -1,6 +1,7 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
+import { ReportButton } from '@/components/operations/report-button';
 import { JobCard, type JobCardData } from '@/components/talent/job-card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,7 +14,7 @@ export default function Job({
     applied,
     canApply,
 }: {
-    job: JobCardData & { description: string; open: boolean };
+    job: JobCardData & { id: number; description: string; open: boolean };
     applied: boolean;
     canApply: boolean;
 }) {
@@ -32,6 +33,7 @@ export default function Job({
                 <JobCard job={job} link={false} />
                 <p className="text-sm whitespace-pre-line">{job.description}</p>
                 {job.skills.length > 0 && <p className="text-muted-foreground text-sm">Skills: {job.skills.join(', ')}</p>}
+                <ReportButton type="job" id={job.id} label="Report this post" />
                 {applied || flash?.status === 'job-applied' ? (
                     <p className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
                         You applied. The venture will update you here and by notification.

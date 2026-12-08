@@ -24,6 +24,8 @@ export interface NavItem {
     isActive?: boolean;
     /** Show only to people holding one of these roles. */
     roles?: string[];
+    /** Hide when this module is switched off (S7-A2). */
+    module?: string;
 }
 
 export interface SharedData {

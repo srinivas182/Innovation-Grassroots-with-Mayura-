@@ -1,0 +1,107 @@
+import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
+import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
+
+interface Report {
+    id: number;
+    type: string;
+    summary: string;
+    reason: string;
+    details: string | null;
+    reporter: string | null;
+    at: string | null;
+    overdue: boolean;
+    reports: number;
+    note: string | null;
+}
+
+function Row({ r }: { r: Report }) {
+    const [note, setNote] = useState('');
+    return (
+        <article className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="info">{r.type}</Badge>
+                <span className="flex-1 font-medium">{r.reason}</span>
+                {r.reports > 1 && <Badge variant="warning">{r.reports} reports</Badge>}
+                {r.overdue && <Badge variant="danger">Over target</Badge>}
+                <span className="text-muted-foreground text-xs">{r.at}</span>
+            </div>
+            <p className="bg-surface rounded p-2 whitespace-pre-line">{r.summary}</p>
+            {r.details && <p className="text-muted-foreground">Reporter says: {r.details}</p>}
+            {r.note && <p className="text-xs">Decision: {r.note}</p>}
+            <div className="flex flex-wrap items-center gap-2">
+                <Input
+                    className="max-w-80"
+                    placeholder="Reason (sent to the owner when removing)"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                />
+                <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() =>
+                        router.post(route('platform.admin.moderation.decide', r.id), { decision: 'remove', note }, { preserveScroll: true })
+                    }
+                >
+                    Remove
+                </Button>
+                <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                        router.post(route('platform.admin.moderation.decide', r.id), { decision: 'dismiss', note }, { preserveScroll: true })
+                    }
+                >
+                    Keep it
+                </Button>
+            </div>
+        </article>
+    );
+}
+
+/** S7-A1 Content moderation queue (PT-06). */
+export default function Moderation({ status, reports, targetHours }: { status: string; reports: Report[]; targetHours: number }) {
+    return (
+        <AppLayout breadcrumbs={[{ title: 'Moderation', href: '/admin/moderation' }]}>
+            <Head title="Moderation" />
+            <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
+                <PageHeader
+                    eyebrow="Back office"
+                    title="Content moderation"
+                    description={`Reports are handled within ${targetHours} hours. Reported messages go to Cases instead.`}
+                />
+                <nav className="flex gap-1 border-b" aria-label="Report status">
+                    {['open', 'removed', 'dismissed'].map((s) => (
+                        <Link
+                            key={s}
+                            href={`/admin/moderation?status=${s}`}
+                            className={cn(
+                                'px-3 py-2 text-sm capitalize',
+                                status === s ? 'border-emerald border-b-2 font-semibold' : 'text-muted-foreground',
+                            )}
+                        >
+                            {s}
+                        </Link>
+                    ))}
+                </nav>
+                {reports.length === 0 && <p className="text-muted-foreground text-sm">Nothing here.</p>}
+                {reports.map((r) =>
+                    status === 'open' ? (
+                        <Row key={r.id} r={r} />
+                    ) : (
+                        <article key={r.id} className="bg-card space-y-1 rounded-xl border p-4 text-sm">
+                            <Badge variant="neutral">{r.type}</Badge> <span>{r.summary}</span>
+                            {r.note && <p className="text-xs">Decision: {r.note}</p>}
+                        </article>
+                    ),
+                )}
+            </div>
+        </AppLayout>
+    );
+}
