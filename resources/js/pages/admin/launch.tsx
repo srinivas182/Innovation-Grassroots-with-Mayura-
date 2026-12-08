@@ -1,4 +1,4 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -19,10 +19,12 @@ export default function Launch({
     stages,
     settings,
     hypercare,
+    demoInbox,
 }: {
     stages: Stage[];
     settings: { live_on: string | null; report_to: string[] };
     hypercare: { days: number; active: boolean; ends: string | null };
+    demoInbox: boolean;
 }) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({ live_on: settings.live_on ?? '', report_to: settings.report_to.join(', ') });
@@ -35,6 +37,15 @@ export default function Launch({
                     title="Launch"
                     description="Day one opens learning, mentoring, ventures and the apps. Investing is switched on in Admin → Deals only when its checks pass. The same checks run on the server with php artisan launch:check --stage=open or --stage=investing."
                 />
+                {demoInbox && (
+                    <p className="rounded-lg border border-dashed p-3">
+                        This is a demo or staging server with test messaging.{' '}
+                        <Link href="/admin/demo-inbox" className="underline">
+                            Open the demo inbox
+                        </Link>{' '}
+                        to see one-time codes.
+                    </p>
+                )}
                 {stages.map((s) => {
                     const open = s.checks.filter((c) => !c.ok).length;
                     return (

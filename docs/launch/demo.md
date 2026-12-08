@@ -1,0 +1,52 @@
+# Staging and prospect demos
+
+A staging server runs the real platform with test drivers: no WhatsApp, SMS or email reaches anyone and no money moves. Use it for client testing (UAT) and for showing the platform to prospects.
+
+## Stand it up (about 30 minutes)
+
+Any Ubuntu 24.04 VPS with 2 vCPU and 4 GB is enough. Point a sub-domain (for example `staging.grassrootsenterprise.co.za`, or one of ours for a prospect) at it, then:
+
+```bash
+scp -r scripts/deploy root@<ip>:/root/deploy
+ssh root@<ip>
+ENVIRONMENT=staging DOMAIN=staging.grassrootsenterprise.co.za ADMIN_EMAIL=ops@example.co.za \
+REPO=git@github.com:srinivas182/Innovation-Grassroots-with-Mayura-.git \
+bash /root/deploy/provision.sh
+```
+
+Then, as in `docs/launch/vps.md`: add the deploy key, set `APP_KEY` in `/srv/grassroots/shared/.env` (everything else is already set for staging), and:
+
+```bash
+sudo -u deploy /srv/grassroots/scripts/deploy.sh deploy main
+sudo -u deploy /srv/grassroots/scripts/deploy.sh demo-reset
+```
+
+`demo-reset` wipes the staging database and loads the demo. It refuses to run unless the server was set up with `ENVIRONMENT=staging` and its `.env` is not production. Run it again before each presentation for a clean start. Staging is kept out of search engines.
+
+## Demo people
+
+All use the password `Demo-Journey-2027!`. Sign in with the email; any one-time code (sign-in, signing a document) appears in **Admin → Launch → Demo inbox** while signed in as staff (open it in a second browser window).
+
+| Role | Email | What they have |
+| --- | --- | --- |
+| Learner | learner@demo.grassroots.test | Courses, an idea in the Idea Bank |
+| Founder | founder@demo.grassroots.test | Lima Water (funded, monthly updates), Kasi Solar (raising R300 000), a learnership posted |
+| Mentor | mentor@demo.grassroots.test | Mentoring the Lima Water team |
+| Investor | investor@demo.grassroots.test | Holds 10% of Lima Water; FICA and investor check done; Angel Investor Academy certificate, so can lead a syndicate |
+| Organisation | partner@demo.grassroots.test | Big Bank Enterprise Development, hosting the Gauteng demo day |
+| Staff | staff@demo.grassroots.test | Every back-office screen and the demo inbox |
+| Idea buyer | buyer@demo.grassroots.test | Browses the Idea Bank |
+
+Investing is switched on with partners in sandbox mode. The legal sign-off on Admin → Deals reads "DEMO ONLY: not a real legal sign-off".
+
+## A 25-minute presentation
+
+1. **The problem and the home page** (2 min): the public site, Funding Hub, stories.
+2. **Learner** (4 min): the Foundation course, a lesson and quiz, the certificate; the same lessons work on WhatsApp and in the app.
+3. **Founder** (5 min): the Lima Water dashboard, goals and weekly update, the monthly investor update, Kasi Solar's pitch and the learnership with its pay shown.
+4. **Mentor** (3 min): the mentoring workspace, approving goals, the AI briefing (labelled, editable).
+5. **Investor** (7 min): the deal feed, Kasi Solar's pitch and data room, commit R20 000 (confirm the risks), sign the commitment letter with the code from the demo inbox; switch to the founder to countersign; back as the investor, see the escrow payment instructions; then the portfolio and the investor statement. Optional: open a syndicate on Kasi Solar.
+6. **Staff** (3 min): Admin → Escrow (mark the payment received), FICA, Partners with the licence, contract and test checks, Launch with both stages.
+7. **Close** (1 min): the phone app (show the store-testing link or screenshots), the daily launch report, and the staged go-live.
+
+If something goes wrong mid-demo, `demo-reset` puts everything back in under a minute.

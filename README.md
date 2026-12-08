@@ -65,6 +65,8 @@ WhatsApp: set `INTEGRATION_WHATSAPP_DRIVER=meta` and the `WHATSAPP_*` settings, 
 
 Payments: switch each method on and enter its credentials in Admin → Billing → Payment methods, starting in sandbox mode. Test every gateway once with real sandbox credentials before going live. Install `qpdf` on the server so data-room PDFs saved in the newer PDF 1.5 format can be watermarked too (`WATERMARK_QPDF` sets its path).
 
+Staging and prospect demos: [docs/launch/demo.md](docs/launch/demo.md) (`ENVIRONMENT=staging` set-up, `deploy.sh demo-reset`, demo people and a 25-minute script).
+
 Deploying: on the RSA VPS, `scripts/deploy/deploy.sh deploy <tag>` builds the release beside the live one and switches over only when it is healthy; `deploy.sh rollback` puts the previous release back ([docs/launch/vps.md](docs/launch/vps.md)).
 
 After each deploy: run `php artisan launch:check --stage=open` (and `--stage=investing` before switching investing on) (every go-live check; see [docs/launch/checklist.md](docs/launch/checklist.md)), which includes `php artisan security:check` (fails on unsafe production settings) and `php artisan content:status` (fails if starter content is missing and lists every draft still awaiting a lawyer, Meta or staff review).

@@ -1,19 +1,20 @@
 # The South African VPS (S18.4)
 
-Decision 3: one VPS in Johannesburg, **4 vCPU, 8 GB RAM, 160 GB SSD**, Ubuntu 24.04, with encrypted backups copied off the server every night. Any RSA provider with a Johannesburg data centre works (for example Afrihost, Xneelo, Hetzner South Africa, or DigitalOcean's nearest region if the client later prefers it). Keep staging on a second, smaller VPS (2 vCPU, 4 GB) built with the same scripts.
+Decision 3: one VPS in Johannesburg, **4 vCPU, 8 GB RAM, 160 GB SSD**, Ubuntu 24.04, with encrypted backups copied off the server every night. Any RSA provider with a Johannesburg data centre works (for example Afrihost, Xneelo, Hetzner South Africa, or DigitalOcean's nearest region if the client later prefers it). Keep staging on a second, smaller VPS (2 vCPU, 4 GB) built with the same scripts and `ENVIRONMENT=staging` (see `docs/launch/demo.md`).
 
 Everything below is in `scripts/deploy/`:
 
 | File | What it does |
 | --- | --- |
 | `provision.sh` | One-time set-up of a fresh server (safe to run again) |
-| `deploy.sh` | `deploy <tag>`, `rollback`, `status` |
+| `deploy.sh` | `deploy <tag>`, `rollback`, `status`, and on staging `demo-reset` |
 | `config/nginx.conf` | Site, security headers, asset caching, stricter limit on sign-in |
 | `config/php-fpm.conf`, `config/php.ini` | 40 PHP workers, OPcache, upload limits |
 | `config/mysql.cnf` | MySQL 8 tuned for 8 GB, slow query log |
 | `config/supervisor.conf` | 3 queue workers |
 | `config/cron` | The scheduler every minute; off-server backup copy at 04:00 |
 | `config/env.production.example` | Production settings with every secret marked CHANGE |
+| `config/env.staging.example` | Staging and demo settings: test drivers, demo inbox, testing tools on |
 
 `tests/deploy/deploy.test.sh` rehearses deploy, automatic rollback, manual rollback and a failed build on every change (CI job `deploy-scripts`).
 
