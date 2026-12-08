@@ -165,9 +165,9 @@ jobs:
           key: vendor-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: npm ci --no-audit --no-fund
-      - run: npm run build
-      - name: Prepare environment
+      - name: Prepare environment (before the build, so page titles carry the app name)
         run: cp .env.example .env && php artisan key:generate
+      - run: npm run build
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Journeys (desktop and phone)
