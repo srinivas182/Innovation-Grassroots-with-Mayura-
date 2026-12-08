@@ -75,6 +75,13 @@ export const mainNavItems: NavItem[] = [
         roles: ['investor'],
     },
     {
+        title: 'Investment clubs',
+        module: 'investing',
+        url: '/investor/clubs',
+        icon: UsersRound,
+        roles: ['investor'],
+    },
+    {
         title: 'My portfolio',
         module: 'investing',
         url: '/investor/portfolio',

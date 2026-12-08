@@ -6,6 +6,12 @@
 */
 
 return [
+    /*
+    | S9-C1 Syndicates are built but stay off until Phase 2 (escrow with a licensed partner and
+    | legal sign-off). Pooled money movement is not configurable: no code path moves club money.
+    */
+    'syndicates_enabled' => (bool) env('SYNDICATES_ENABLED', false),
+
     'fees' => [
         'listing_fee' => (int) env('VENTURES_LISTING_FEE', 0),
         'success_fee_percent' => (float) env('VENTURES_SUCCESS_FEE_PERCENT', 5),

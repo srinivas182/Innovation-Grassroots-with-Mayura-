@@ -2,6 +2,7 @@
 
 // Investing module routes (Team C). Loaded with the "web" middleware and the "investing." name prefix.
 
+use App\Modules\Investing\Http\Controllers\ClubController;
 use App\Modules\Investing\Http\Controllers\DealAdminController;
 use App\Modules\Investing\Http\Controllers\DealWorkspaceController;
 use App\Modules\Investing\Http\Controllers\ExitAdminController;
@@ -44,6 +45,17 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('investor/portfolio', [InvestmentController::class, 'index'])->name('portfolio.index');
     Route::get('investor/portfolio/{venture}', [InvestmentController::class, 'show'])->name('investment.show');
     Route::put('investor/goals', [InvestmentController::class, 'goals'])->name('goals.update');
+    // S9-C1 investment clubs (no money moves) and syndicate set-up (off until Phase 2).
+    Route::get('investor/clubs', [ClubController::class, 'index'])->name('clubs.index');
+    Route::post('investor/clubs', [ClubController::class, 'store'])->middleware('throttle:10,60,club-create')->name('clubs.store');
+    Route::post('investor/clubs/join', [ClubController::class, 'join'])->middleware('throttle:10,10,club-join')->name('clubs.join');
+    Route::get('investor/clubs/{club}', [ClubController::class, 'show'])->name('clubs.show');
+    Route::post('investor/clubs/{club}/pledges', [ClubController::class, 'pledge'])->name('clubs.pledge');
+    Route::post('investor/clubs/{club}/proposals', [ClubController::class, 'propose'])->middleware('throttle:20,60,club-propose')->name('clubs.propose');
+    Route::post('investor/clubs/{club}/leave', [ClubController::class, 'leave'])->name('clubs.leave');
+    Route::post('investor/club-proposals/{proposal}/vote', [ClubController::class, 'vote'])->name('clubs.vote');
+    Route::get('investor/syndicates/new', [ClubController::class, 'syndicate'])->name('syndicates.create');
+    Route::post('investor/syndicates', [ClubController::class, 'storeSyndicate'])->name('syndicates.store');
     // S7-C founders: monthly updates, plan, cap table and exits.
     Route::get('ventures/{venture}/updates', [FounderUpdatesController::class, 'updates'])->name('updates.index');
     Route::post('ventures/{venture}/updates', [FounderUpdatesController::class, 'store'])->middleware('throttle:20,60')->name('updates.store');
