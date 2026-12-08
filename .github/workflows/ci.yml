@@ -77,7 +77,8 @@ jobs:
       - name: Style (Pint)
         run: vendor/bin/pint --test
       - name: Static analysis (Larastan)
-        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+        # GitHub annotation format: the default table prints emoji that can crash the runner's log writer.
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress --error-format=github
 
   frontend-quick:
     needs: changes
