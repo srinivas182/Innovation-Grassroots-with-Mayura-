@@ -1,0 +1,6 @@
+# S18.4 The Laravel scheduler (every job's own time is in routes/console.php) and off-server backups.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+* * * * * __USER__ cd __BASE__/current && php artisan schedule:run >> /dev/null 2>&1
+# backup:run writes encrypted archives at 01:30 SAST; copy them off the server at 04:00.
+0 4 * * * __USER__ rclone copy __BASE__/shared/storage/app/private/backups offsite:grassroots-backups --max-age 48h >> __BASE__/shared/storage/logs/offsite.log 2>&1 && touch __BASE__/shared/storage/app/offsite-ok

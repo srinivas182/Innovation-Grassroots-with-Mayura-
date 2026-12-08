@@ -1,0 +1,13 @@
+# S18.4 MySQL 8 for a 4 vCPU / 8 GB server shared with PHP and Redis.
+[mysqld]
+bind-address = 127.0.0.1
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+default-time-zone = '+02:00'
+innodb_buffer_pool_size = 2G
+innodb_log_file_size = 256M
+innodb_flush_log_at_trx_commit = 1
+max_connections = 150
+slow_query_log = 1
+slow_query_log_file = /var/log/mysql/slow.log
+long_query_time = 1

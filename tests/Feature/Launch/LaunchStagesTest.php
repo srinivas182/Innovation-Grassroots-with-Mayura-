@@ -5,6 +5,7 @@ namespace Tests\Feature\Launch;
 use App\Models\User;
 use App\Modules\Investing\Partners\InvestmentPartner;
 use App\Modules\Investing\Partners\Partners;
+use App\Modules\Platform\Launch\LaunchStages;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -62,5 +63,20 @@ class LaunchStagesTest extends TestCase
         $this->actingAs($this->admin)->put('/admin/launch', ['live_on' => now()->toDateString(), 'report_to' => ['not-an-email']])->assertSessionHasErrors('report_to.0');
         $this->actingAs($this->admin)->put('/admin/launch', ['live_on' => now()->toDateString(), 'report_to' => ['client@example.co.za']])->assertSessionHasNoErrors();
         $this->actingAs($this->admin)->get('/admin/launch')->assertInertia(fn (Assert $page) => $page->where('hypercare.active', true)->where('settings.report_to', ['client@example.co.za']));
+    }
+
+    public function test_backups_count_as_off_server_with_a_bucket_or_a_fresh_nightly_copy(): void
+    {
+        $marker = storage_path(LaunchStages::OFFSITE_MARKER);
+        @unlink($marker);
+        config(['launch.backup.disk' => 'local']);
+        $this->assertFalse(LaunchStages::backupsOffServer());
+        touch($marker, now()->subHours(30)->timestamp);
+        $this->assertFalse(LaunchStages::backupsOffServer());
+        touch($marker);
+        $this->assertTrue(LaunchStages::backupsOffServer());
+        unlink($marker);
+        config(['launch.backup.disk' => 's3']);
+        $this->assertTrue(LaunchStages::backupsOffServer());
     }
 }
