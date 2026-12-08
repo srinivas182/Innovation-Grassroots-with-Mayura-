@@ -11,6 +11,7 @@ use App\Modules\Platform\Http\Controllers\ConflictController;
 use App\Modules\Platform\Http\Controllers\MessageController;
 use App\Modules\Platform\Http\Controllers\NotificationController;
 use App\Modules\Platform\Http\Controllers\SupportController;
+use App\Modules\Platform\Launch\Http\UatController;
 use App\Modules\Platform\Legal\Http\LegalDocumentController;
 use App\Modules\Platform\Messaging\Http\MessagingController;
 use App\Modules\Platform\Messaging\Http\WebhookController;
@@ -69,6 +70,16 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('admin/analytics', [AnalyticsController::class, 'index'])->name('admin.analytics');
     Route::get('admin/analytics/export', [AnalyticsController::class, 'export'])->middleware('throttle:10,1')->name('admin.analytics.export');
     Route::post('reports', [OperationsController::class, 'report'])->middleware('throttle:20,60')->name('reports.store');
+
+    // S11.1 User acceptance testing on staging (UAT_ENABLED=true): scripts, problem reports, triage and sign-off.
+    Route::get('uat', [UatController::class, 'index'])->name('uat.index');
+    Route::post('uat/steps/{role}/{step}', [UatController::class, 'step'])->where(['role' => '[a-z_]+', 'step' => '[a-z_]+'])->middleware('throttle:60,1,uat-step')->name('uat.step');
+    Route::post('uat/reports', [UatController::class, 'report'])->middleware('throttle:30,1,uat-report')->name('uat.report');
+    Route::get('admin/uat', [UatController::class, 'admin'])->name('admin.uat');
+    Route::get('admin/uat/export', [UatController::class, 'export'])->middleware('throttle:10,1,uat-export')->name('admin.uat.export');
+    Route::put('admin/uat/reports/{report}', [UatController::class, 'update'])->name('admin.uat.update');
+    Route::get('admin/uat/reports/{report}/screenshot', [UatController::class, 'screenshot'])->name('admin.uat.screenshot');
+    Route::post('admin/uat/signoffs/{role}', [UatController::class, 'signOff'])->where('role', '[a-z_]+')->name('admin.uat.signoff');
 
     Route::get('admin/messaging', [MessagingController::class, 'admin'])->name('admin.messaging');
     Route::put('admin/messaging/templates/{template}', [MessagingController::class, 'updateTemplate'])->name('admin.messaging.template');

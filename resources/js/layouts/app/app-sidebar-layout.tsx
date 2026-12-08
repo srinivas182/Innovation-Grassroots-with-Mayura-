@@ -3,6 +3,7 @@ import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { MobileTabBar } from '@/components/mobile-tab-bar';
+import { ReportProblem } from '@/components/uat/report-problem';
 import { mainNavItems, visibleNavItems } from '@/lib/navigation';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
@@ -17,6 +18,7 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: { child
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
                 <div className="pb-20 md:pb-0">{children}</div>
             </AppContent>
+            <ReportProblem />
             <MobileTabBar items={visibleNavItems(mainNavItems, auth?.roles ?? [])} />
         </AppShell>
     );
