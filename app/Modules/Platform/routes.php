@@ -3,6 +3,7 @@
 // Platform module routes (Team A). Loaded with the "web" middleware and the "platform." name prefix.
 
 use App\Modules\Platform\Ai\Http\AiController;
+use App\Modules\Platform\Api\Http\Controllers\AppTestingController;
 use App\Modules\Platform\Billing\Http\BillingAdminController;
 use App\Modules\Platform\Billing\Http\BillingController;
 use App\Modules\Platform\Billing\Http\NotificationController as PaymentNotificationController;
@@ -35,6 +36,11 @@ Route::get('status', [StatusController::class, 'page'])->middleware('throttle:60
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('admin/status', [StatusController::class, 'admin'])->name('admin.status');
+    // S17.4 Testing the app with the pilot cohort before public listing.
+    Route::get('admin/app-testing', [AppTestingController::class, 'admin'])->name('admin.app-testing');
+    Route::put('admin/app-testing', [AppTestingController::class, 'save'])->name('admin.app-testing.save');
+    Route::post('admin/app-testing/invite', [AppTestingController::class, 'invite'])->middleware('throttle:5,1,app-testing-invite')->name('admin.app-testing.invite');
+    Route::get('app', [AppTestingController::class, 'page'])->name('app-testing');
     Route::post('admin/status/incidents', [StatusController::class, 'store'])->name('admin.status.store');
     Route::put('admin/status/incidents/{incident}', [StatusController::class, 'update'])->name('admin.status.update');
 

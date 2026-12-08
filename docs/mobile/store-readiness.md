@@ -1,6 +1,6 @@
 # Mobile app: store readiness (Sprint 16)
 
-The app can be built for both stores as soon as the client's developer accounts exist. Store submission and push notifications are Sprint 17.
+The app can be built for both stores as soon as the client's developer accounts exist. Push credentials, testing builds and submission steps: [release.md](release.md).
 
 ## Client actions (start now)
 
@@ -13,10 +13,11 @@ The app can be built for both stores as soon as the client's developer accounts 
 | Confirm the app identifier | Client | Proposed `za.co.grassrootsenterprise.app` for both stores; it cannot change after the first release |
 | App name, icon, colours | Client | "Grassroots Enterprise"; the icon is a placeholder until the brand files arrive |
 | Privacy policy and support URLs | Client and lawyer | Both stores require them; the website's POPIA policy can be used |
+| Firebase project for Android push | Client (we can set it up in their Google account) | Needed for push on Android; see release.md |
 
 ## Store questionnaires (our answers)
 
-**Apple App Privacy / Google Data safety.** Data linked to the person: name, email and phone number (account); financial information (investments, escrow payments, net worth if they give it); user content (evidence text, quiz answers); identifiers (user ID). Used for app functionality and account management only. No tracking, no advertising, no data sold. Data is encrypted in transit (HTTPS) and the sign-in token is kept in the phone's secure storage. People can delete their account (Settings → Privacy on the website, POPIA requests).
+**Apple App Privacy / Google Data safety.** Data linked to the person: name, email and phone number (account); financial information (investments, escrow payments, net worth if they give it); user content (evidence text, quiz answers); identifiers (user ID). Used for app functionality and account management only. No tracking, no advertising, no data sold. Data is encrypted in transit (HTTPS) and the sign-in token is kept in the phone's secure storage. People can delete their account in the app (Settings → Delete my account) and on the website (Support → POPIA request).
 
 **Encryption.** Only standard HTTPS: `usesNonExemptEncryption` is false.
 
