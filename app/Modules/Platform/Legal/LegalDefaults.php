@@ -20,6 +20,8 @@ final class LegalDefaults
         // S8-C Idea Bank.
         'idea_nda' => ['Idea Bank non-disclosure agreement', 'Signed by a buyer before they see the full idea.'],
         'idea_agreement' => ['Idea sale or licence agreement', 'Concludes an Idea Bank deal between the innovator and the buyer.'],
+        // S14 Syndicates.
+        'syndicate_agreement' => ['Syndicate participation agreement', 'A backer\'s agreement to invest through a lead\'s syndicate, held by the nominee partner.'],
     ];
 
     public const REVIEW_NOTICE = 'Have a lawyer review this before use.';
@@ -28,7 +30,8 @@ final class LegalDefaults
     public const PLACEHOLDERS = [
         '{{date}}' => 'Today\'s date', '{{venture.name}}' => 'Venture name', '{{venture.legal_name}}' => 'Registered company name',
         '{{venture.cipc_number}}' => 'CIPC number', '{{founders}}' => 'Founders\' names', '{{investor.name}}' => 'Investor\'s name',
-        '{{investor.email}}' => 'Investor\'s email', '{{amount}}' => 'Amount in rand', '{{mentor.name}}' => 'Mentor\'s name',
+        '{{investor.email}}' => 'Investor\'s email', '{{syndicate.name}}' => 'Syndicate name', '{{lead.name}}' => 'Lead investor', '{{carry}}' => 'Lead\'s carry',
+        '{{escrow.partner}}' => 'Escrow partner', '{{nominee.partner}}' => 'Nominee partner', '{{amount}}' => 'Amount in rand', '{{mentor.name}}' => 'Mentor\'s name',
         '{{deal.type}}' => 'Deal type', '{{price_per_share}}' => 'Price per share', '{{shares}}' => 'Number of shares',
         '{{idea.title}}' => 'Idea title', '{{idea.fingerprint}}' => 'Idea fingerprint (SHA-256)', '{{idea.registered}}' => 'When the idea was registered',
         '{{innovator.name}}' => 'Innovator\'s name', '{{buyer.name}}' => 'Buyer\'s name', '{{buyer.organisation}}' => 'Buyer\'s organisation',
@@ -115,6 +118,21 @@ Date: {{date}}
 3. No money is paid through Grassroots Enterprise. I will pay the company directly, or through a licensed escrow partner when that service is available, only once the round closes and the full agreements are signed.
 4. I have read the risks shown on the platform: early-stage investments can lose all their value and are hard to sell.
 5. This letter is not an offer to the public. South African law applies.
+TXT,
+            'syndicate_agreement' => <<<'TXT'
+SYNDICATE PARTICIPATION AGREEMENT
+
+Syndicate: {{syndicate.name}}, led by {{lead.name}}
+Investment: {{venture.legal_name}}, trading as {{venture.name}}
+Backer: {{investor.name}} ({{investor.email}})
+Date: {{date}}
+
+1. I commit {{amount}} to this syndicate's investment in the company.
+2. I pay into escrow with {{escrow.partner}}. The money is released to the company only after Grassroots Enterprise verifies the round, or refunded if the syndicate is cancelled or I withdraw before the round closes.
+3. The shares are held for the backers by {{nominee.partner}} as nominee, in one account for this syndicate. My share of the holding is in proportion to what I paid.
+4. The lead receives a carry of {{carry}} of the profit on this investment, paid only from gains when the investment is sold. There is no yearly management fee.
+5. The lead makes decisions for the syndicate as a shareholder and reports to backers. I can see my share of the holding on Grassroots Enterprise.
+6. Early-stage investments can lose all their value and are hard to sell. This is not an offer to the public. South African law applies.
 TXT,
             'idea_nda' => <<<'TXT'
 IDEA BANK NON-DISCLOSURE AGREEMENT

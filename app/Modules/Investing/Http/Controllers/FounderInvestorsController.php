@@ -11,6 +11,7 @@ use App\Modules\Investing\Models\InvestorDecision;
 use App\Modules\Investing\Models\InvestorMeeting;
 use App\Modules\Investing\Models\InvestorQuestion;
 use App\Modules\Investing\Models\PitchLinkAnswer;
+use App\Modules\Investing\Models\Syndicate;
 use App\Modules\Investing\Partners\Partners;
 use App\Modules\Investing\Statements\VentureStatement;
 use App\Modules\Investing\Support\DealSettings;
@@ -143,8 +144,14 @@ class FounderInvestorsController extends Controller
         foreach ($data['holders'] as $h) {
             $rows[] = ['name' => (string) $h['name'], 'before' => (int) $h['shares'], 'new' => 0, 'investor_id' => null, 'amount' => 0];
         }
-        foreach ($commitments as $c) {
+        foreach ($commitments->whereNull('syndicate_id') as $c) {
             $rows[] = ['name' => $c->user->name, 'before' => 0, 'new' => (int) floor($c->amount / $price), 'investor_id' => $c->user_id, 'amount' => $c->amount];
+        }
+        // S14 Each syndicate is one line, held by the nominee partner for its backers.
+        foreach ($commitments->whereNotNull('syndicate_id')->groupBy('syndicate_id') as $syndicateId => $backings) {
+            $syndicate = Syndicate::with('nominee')->findOrFail($syndicateId);
+            $amount = (int) $backings->sum('amount');
+            $rows[] = ['name' => $syndicate->label(), 'before' => 0, 'new' => (int) floor($amount / $price), 'investor_id' => null, 'amount' => $amount, 'syndicate_id' => $syndicate->id];
         }
         foreach ($data['others'] ?? [] as $o) {
             $rows[] = ['name' => (string) $o['name'], 'before' => 0, 'new' => (int) floor((int) $o['amount'] / $price), 'investor_id' => null, 'amount' => (int) $o['amount']];

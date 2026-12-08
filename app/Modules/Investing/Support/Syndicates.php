@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Modules\Investing\Support;
+
+use App\Models\User;
+use App\Modules\Investing\Escrow\Escrow;
+use App\Modules\Investing\Escrow\EscrowPayment;
+use App\Modules\Investing\Fica\FicaCheck;
+use App\Modules\Investing\Models\Commitment;
+use App\Modules\Investing\Models\FundingRound;
+use App\Modules\Investing\Models\Syndicate;
+use App\Modules\Investing\Partners\Partners;
+use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Legal\LegalSigning;
+use App\Modules\Platform\Legal\Models\LegalDocument;
+use App\Modules\Platform\Notifications\Category;
+use App\Modules\Platform\Notifications\Notifier;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * S14 Syndicates: who may lead, opening, backing through escrow, closing and cancelling. A backing is
+ * a commitment carrying the syndicate, so escrow, FICA and the success fee apply exactly as for a
+ * direct commitment; the nominee partner holds the shares for all backers.
+ */
+class Syndicates
+{
+    public const ACTIVE_BACKING = ['awaiting_signature', 'signed', 'countersigned'];
+
+    /** Syndicates run only while commitments, escrow and a nominee partner are all active. */
+    public static function available(): bool
+    {
+        return DealSettings::commitmentsEnabled() && Partners::escrowActive() && Partners::active('nominee') !== null;
+    }
+
+    /** Why this person cannot lead a syndicate, or null when they can (decision 2). */
+    public static function cannotLead(User $user): ?string
+    {
+        return match (true) {
+            ! InvestorAccess::isVerified($user) => 'Only verified investors can lead a syndicate.',
+            AngelAcademy::certificate($user) === null => 'Complete the Angel Investor Academy to lead a syndicate.',
+            ! self::hasVerifiedInvestment($user) => 'Lead a syndicate after your first verified investment.',
+            default => null,
+        };
+    }
+
+    public static function hasVerifiedInvestment(User $user): bool
+    {
+        return Commitment::where('user_id', $user->id)->where('status', 'closed')
+            ->whereIn('round_id', FundingRound::verified()->select('id'))->exists();
+    }
+
+    /**
+     * @param  array{name: string, venture_id: int, target: int, minimum_ticket: int, carry_percent: float|int|string, closes_at: string, terms?: string|null, club_proposal_id?: int|null}  $data
+     */
+    public static function open(User $lead, array $data): Syndicate
+    {
+        $nominee = Partners::active('nominee') ?? throw new \RuntimeException('No nominee partner is active.');
+        $slug = Str::slug($data['name']);
+        $base = $slug;
+        for ($i = 2; Syndicate::where('slug', $slug)->exists(); $i++) {
+            $slug = $base.'-'.$i;
+        }
+        $syndicate = Syndicate::create([
+            ...$data, 'slug' => $slug, 'lead_id' => $lead->id, 'status' => 'open', 'opened_at' => now(), 'nominee_partner_id' => $nominee->id,
+        ]);
+        app(RecordAuditEvent::class)->handle('syndicate.opened', $syndicate, [], ['target' => $syndicate->target, 'carry' => $syndicate->carry_percent]);
+
+        return $syndicate;
+    }
+
+    /** Amounts committed (active backings) and in escrow, for progress. @return array{committed: int, inEscrow: int, backers: int} */
+    public static function progress(Syndicate $syndicate): array
+    {
+        $active = $syndicate->backings()->whereIn('status', [...self::ACTIVE_BACKING, 'closed'])->get();
+
+        return [
+            'committed' => (int) $active->sum('amount'),
+            'inEscrow' => (int) EscrowPayment::whereIn('commitment_id', $active->pluck('id'))->whereIn('status', ['funds_received', 'release_due', 'released'])->sum('amount'),
+            'backers' => $active->count(),
+        ];
+    }
+
+    /** Why this person cannot back the syndicate with this amount, or null when they can. */
+    public static function cannotBack(Syndicate $syndicate, User $user, int $amount): ?string
+    {
+        $progress = self::progress($syndicate);
+
+        return match (true) {
+            ! self::available() || $syndicate->status !== 'open' || ($syndicate->closes_at?->isPast() ?? false) => 'This syndicate is not open to backers.',
+            ! InvestorAccess::isVerified($user) => 'Only verified investors can back a syndicate.',
+            ! FicaCheck::current($user) => 'Complete FICA for investing first.',
+            Commitment::where('venture_id', $syndicate->venture_id)->where('user_id', $user->id)->whereIn('status', self::ACTIVE_BACKING)->exists() => 'You already have a commitment to this venture. Withdraw it first to change it.',
+            $amount < $syndicate->minimum_ticket => 'The smallest backing is R'.number_format($syndicate->minimum_ticket, 0, '.', ' ').'.',
+            $syndicate->target < $progress['committed'] + $amount => 'Only R'.number_format(max(0, $syndicate->target - $progress['committed']), 0, '.', ' ').' is left to reach the target.',
+            default => null,
+        };
+    }
+
+    /** The backer's commitment and the agreement they sign with a one-time code; signing opens escrow. */
+    public static function back(Syndicate $syndicate, User $user, int $amount): LegalDocument
+    {
+        return DB::transaction(function () use ($syndicate, $user, $amount): LegalDocument {
+            $venture = $syndicate->venture;
+            $commitment = Commitment::create(['venture_id' => $venture->id, 'user_id' => $user->id, 'amount' => $amount, 'syndicate_id' => $syndicate->id]);
+            $document = app(LegalSigning::class)->make('syndicate_agreement', [
+                '{{syndicate.name}}' => $syndicate->name, '{{lead.name}}' => $syndicate->lead->name,
+                '{{venture.name}}' => $venture->name, '{{venture.legal_name}}' => $venture->legal_name ?? $venture->name,
+                '{{investor.name}}' => $user->name, '{{investor.email}}' => $user->email, '{{amount}}' => 'R'.number_format($amount, 0, '.', ' '),
+                '{{carry}}' => $syndicate->carry(), '{{escrow.partner}}' => Partners::active('escrow')->name ?? 'the escrow partner',
+                '{{nominee.partner}}' => $syndicate->nominee->name ?? 'the nominee partner',
+            ], [['user_id' => $user->id, 'role' => 'backer']], $commitment, $venture->id);
+            $commitment->update(['legal_document_id' => $document->id]);
+            app(RecordAuditEvent::class)->handle('syndicate.backed', $syndicate, [], ['amount' => $amount]);
+            app(Notifier::class)->send($syndicate->lead, Category::Funding, 'New backer for '.$syndicate->name, $user->name.' is backing R'.number_format($amount, 0, '.', ' ').' once they sign.', '/syndicates/'.$syndicate->slug, 'Open syndicate');
+
+            return $document;
+        });
+    }
+
+    public static function close(Syndicate $syndicate): void
+    {
+        abort_unless($syndicate->status === 'open', 422, 'This syndicate is not open.');
+        $syndicate->update(['status' => 'closed', 'closed_at' => now()]);
+        app(RecordAuditEvent::class)->handle('syndicate.closed', $syndicate);
+        self::tellBackers($syndicate, $syndicate->name.' is closed to new backers', 'Your money stays in escrow until the round is verified.');
+    }
+
+    /** Cancelling withdraws every active backing: unpaid ones end, money in escrow becomes a refund due. */
+    public static function cancel(Syndicate $syndicate, string $reason): void
+    {
+        abort_unless(in_array($syndicate->status, ['draft', 'open', 'closed'], true), 422, 'This syndicate can no longer be cancelled.');
+        foreach ($syndicate->backings()->whereIn('status', self::ACTIVE_BACKING)->get() as $backing) {
+            $backing->update(['status' => 'withdrawn', 'withdrawn_at' => now()]);
+            $backing->document?->update(['status' => 'void']);
+            app(Escrow::class)->withdrawn($backing);
+        }
+        $syndicate->update(['status' => 'cancelled', 'cancel_reason' => $reason]);
+        app(RecordAuditEvent::class)->handle('syndicate.cancelled', $syndicate, [], ['reason' => $reason]);
+        self::tellBackers($syndicate, $syndicate->name.' was cancelled', $reason.' Any money you paid into escrow is refunded by the escrow partner.', true);
+    }
+
+    /** After staff verify a round, syndicates in it are invested. */
+    public static function roundVerified(FundingRound $round): void
+    {
+        $ids = $round->commitments()->whereNotNull('syndicate_id')->distinct()->pluck('syndicate_id');
+        foreach (Syndicate::whereIn('id', $ids)->get() as $syndicate) {
+            $syndicate->update(['status' => 'invested']);
+            self::tellBackers($syndicate, $syndicate->name.' is invested in '.$syndicate->venture->name, 'The round is verified. Your share of the holding is on your portfolio.');
+        }
+    }
+
+    private static function tellBackers(Syndicate $syndicate, string $title, string $body, bool $all = false): void
+    {
+        $statuses = $all ? [...self::ACTIVE_BACKING, 'closed', 'withdrawn'] : [...self::ACTIVE_BACKING, 'closed'];
+        foreach ($syndicate->backings()->with('user')->whereIn('status', $statuses)->get()->unique('user_id') as $backing) {
+            app(Notifier::class)->send($backing->user, Category::Funding, $title, $body, '/syndicates/'.$syndicate->slug, 'Open syndicate');
+        }
+    }
+}

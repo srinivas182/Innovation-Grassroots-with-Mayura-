@@ -1,0 +1,177 @@
+<?php
+
+namespace App\Modules\Investing\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Investing\Fica\FicaCheck;
+use App\Modules\Investing\Models\Commitment;
+use App\Modules\Investing\Models\Syndicate;
+use App\Modules\Investing\Partners\Partners;
+use App\Modules\Investing\Support\AngelAcademy;
+use App\Modules\Investing\Support\DealSettings;
+use App\Modules\Investing\Support\PitchFeed;
+use App\Modules\Investing\Support\Syndicates;
+use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Ventures\Models\Venture;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** S14.1 Syndicates: a qualifying lead raises from backers for one deal; money through escrow, shares with the nominee partner. */
+class SyndicateController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $user = $this->investor($request);
+
+        return Inertia::render('investing/syndicates', [
+            'available' => Syndicates::available(),
+            'cannotLead' => Syndicates::cannotLead($user),
+            'open' => Syndicate::with('venture:id,name,slug', 'lead:id,name')->where('status', 'open')->latest('opened_at')->get()->map(fn (Syndicate $s): array => $this->card($s)),
+            'mine' => Syndicate::with('venture:id,name,slug', 'lead:id,name')->where(fn ($q) => $q->where('lead_id', $user->id)->orWhereIn('id', Commitment::where('user_id', $user->id)->whereNotNull('syndicate_id')->select('syndicate_id')))
+                ->latest('id')->get()->map(fn (Syndicate $s): array => $this->card($s)),
+        ]);
+    }
+
+    public function create(Request $request): Response|RedirectResponse
+    {
+        $user = $this->investor($request);
+        if (($reason = Syndicates::cannotLead($user)) !== null || ! Syndicates::available()) {
+            return to_route('investing.syndicates.index')->withErrors(['lead' => $reason ?? 'Syndicates open once escrow and a nominee partner are active.']);
+        }
+        $settings = DealSettings::all();
+
+        return Inertia::render('investing/syndicate', [
+            'ventures' => PitchFeed::listed()->orderBy('name')->get(['ventures.id', 'ventures.name'])->map(fn (Venture $v): array => ['id' => $v->id, 'name' => $v->name])->values(),
+            'maxCarry' => $settings['syndicate_max_carry'], 'minimum' => $settings['syndicate_minimum'],
+            'nominee' => Partners::active('nominee')?->name, 'escrow' => Partners::active('escrow')?->name,
+            'prefill' => $request->only(['venture_id', 'target', 'name', 'proposal']),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $user = $this->investor($request);
+        abort_unless(Syndicates::available() && Syndicates::cannotLead($user) === null, 403);
+        $settings = DealSettings::all();
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'venture_id' => ['required', 'integer', Rule::in(PitchFeed::listed()->pluck('ventures.id')->all())],
+            'target' => ['required', 'integer', 'min:10000', 'max:1000000000'],
+            'minimum_ticket' => ['required', 'integer', 'min:'.$settings['syndicate_minimum'], 'lte:target'],
+            'carry_percent' => ['required', 'numeric', 'min:0', 'max:'.$settings['syndicate_max_carry']],
+            'closes_at' => ['required', 'date', 'after:today', 'before:'.now()->addDays(120)->toDateString()],
+            'terms' => ['nullable', 'string', 'max:5000'],
+        ], ['minimum_ticket.min' => 'The smallest backing must be at least R'.number_format($settings['syndicate_minimum'], 0, '.', ' ').'.', 'carry_percent.max' => 'Carry can be at most '.$settings['syndicate_max_carry'].'%.']);
+        $syndicate = Syndicates::open($user, $data);
+
+        return to_route('investing.syndicates.show', $syndicate)->with('status', 'syndicate-opened');
+    }
+
+    public function show(Request $request, Syndicate $syndicate): Response
+    {
+        $user = $this->investor($request);
+        $syndicate->loadMissing('venture', 'lead', 'nominee');
+        $mine = Commitment::where('syndicate_id', $syndicate->id)->where('user_id', $user->id)->latest('id')->first();
+        $lead = $syndicate->lead;
+
+        return Inertia::render('investing/syndicate-show', [
+            'syndicate' => [
+                ...$this->card($syndicate), 'terms' => $syndicate->terms, 'nominee' => $syndicate->nominee?->name, 'nomineeReference' => $syndicate->nominee_reference,
+                'escrow' => Partners::active('escrow')?->name, 'cancelReason' => $syndicate->cancel_reason,
+                'leadRecord' => [
+                    'verifiedInvestments' => Commitment::where('user_id', $lead->id)->where('status', 'closed')->whereNull('syndicate_id')->count(),
+                    'syndicatesLed' => Syndicate::where('lead_id', $lead->id)->whereIn('status', ['invested'])->count(),
+                    'academy' => AngelAcademy::certificate($lead) !== null,
+                ],
+            ],
+            'isLead' => $syndicate->lead_id === $user->id,
+            'ficaCurrent' => FicaCheck::current($user),
+            'mine' => $mine === null ? null : ['id' => $mine->id, 'amount' => $mine->amount, 'status' => Commitment::STATUSES[$mine->status], 'active' => $mine->isActive(), 'document' => $mine->legal_document_id],
+            'backers' => $syndicate->lead_id === $user->id ? $syndicate->backings()->with('user:id,name')->whereIn('status', [...Syndicates::ACTIVE_BACKING, 'closed'])->get()
+                ->map(fn (Commitment $c): array => ['name' => $c->user->name, 'amount' => $c->amount, 'status' => Commitment::STATUSES[$c->status]])->values() : [],
+        ]);
+    }
+
+    public function back(Request $request, Syndicate $syndicate): RedirectResponse
+    {
+        $user = $this->investor($request);
+        $data = $request->validate(['amount' => ['required', 'integer', 'min:1', 'max:1000000000'], 'risks' => ['accepted']], ['risks.accepted' => 'Confirm that you understand the risks.']);
+        if (($reason = Syndicates::cannotBack($syndicate, $user, (int) $data['amount'])) !== null) {
+            return back()->withErrors(['amount' => $reason]);
+        }
+        $document = Syndicates::back($syndicate, $user, (int) $data['amount']);
+
+        return to_route('platform.legal.show', $document);
+    }
+
+    public function close(Request $request, Syndicate $syndicate): RedirectResponse
+    {
+        abort_unless($syndicate->lead_id === $this->investor($request)->id, 403);
+        Syndicates::close($syndicate);
+
+        return back()->with('status', 'syndicate-closed');
+    }
+
+    public function cancel(Request $request, Syndicate $syndicate): RedirectResponse
+    {
+        $user = $this->user($request);
+        abort_unless($syndicate->lead_id === $user->id || $user->can('admin'), 403);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
+        Syndicates::cancel($syndicate, $data['reason']);
+
+        return back()->with('status', 'syndicate-cancelled');
+    }
+
+    public function admin(): Response
+    {
+        Gate::authorize('staff');
+
+        return Inertia::render('admin/syndicates', [
+            'syndicates' => Syndicate::with('venture:id,name,slug', 'lead:id,name', 'nominee:id,name')->latest('id')->limit(200)->get()->map(fn (Syndicate $s): array => [
+                ...$this->card($s), 'nominee' => $s->nominee?->name, 'nomineeReference' => $s->nominee_reference,
+            ]),
+        ]);
+    }
+
+    public function nominee(Request $request, Syndicate $syndicate): RedirectResponse
+    {
+        Gate::authorize('admin');
+        $data = $request->validate(['nominee_reference' => ['required', 'string', 'max:120']]);
+        $before = ['nominee_reference' => $syndicate->nominee_reference];
+        $syndicate->update($data);
+        app(RecordAuditEvent::class)->handle('syndicate.nominee_reference', $syndicate, $before, $data);
+
+        return back()->with('status', 'syndicate-updated');
+    }
+
+    /** @return array<string, mixed> */
+    private function card(Syndicate $s): array
+    {
+        return [
+            'id' => $s->id, 'slug' => $s->slug, 'name' => $s->name, 'venture' => $s->venture->name, 'ventureSlug' => $s->venture->slug, 'lead' => $s->lead->name,
+            'target' => $s->target, 'minimum' => $s->minimum_ticket, 'carry' => $s->carry(), 'status' => $s->status, 'statusLabel' => Syndicate::STATUSES[$s->status],
+            'closesAt' => $s->closes_at?->toFormattedDateString(), 'fromClub' => $s->club_proposal_id !== null, ...Syndicates::progress($s),
+        ];
+    }
+
+    private function investor(Request $request): User
+    {
+        $user = $this->user($request);
+        abort_unless($user->hasRole('investor') || $user->can('staff'), 403);
+
+        return $user;
+    }
+
+    private function user(Request $request): User
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return $user;
+    }
+}

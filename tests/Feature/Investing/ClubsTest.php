@@ -68,7 +68,7 @@ class ClubsTest extends TestCase
         $this->actingAs($members[1])->post(route('investing.clubs.pledge', $club), ['amount' => 7000])->assertSessionHasNoErrors();
         $this->actingAs($members[2])->get('/investor/clubs/'.$club->slug)->assertInertia(fn ($p) => $p->component('investing/club')
             ->where('pledged', 27000)->has('members', 6)->where('club.inviteCode', null)->where('ventures.0.name', 'Lima Water')
-            ->where('pooledMoney', fn ($text) => str_contains((string) $text, 'No money is pooled')));
+            ->where('pooledMoney', fn ($text) => str_contains((string) $text, 'never holds members')));
 
         // Only listed ventures can be proposed.
         $other = Venture::create(['created_by' => $members[0]->id, 'kind' => 'market_ready', 'name' => 'Draft Co', 'slug' => 'draft-co', 'stage' => 'idea', 'status' => 'draft']);
@@ -123,16 +123,12 @@ class ClubsTest extends TestCase
         $this->assertTrue($club->isMember($members[1]));
     }
 
-    public function test_syndicate_set_up_stays_off_until_phase_two(): void
+    public function test_syndicates_stay_off_until_escrow_and_a_nominee_partner_are_active(): void
     {
         $lead = $this->investor('Lead Angel');
-        $this->actingAs($lead)->get('/investor/syndicates/new')->assertNotFound();
-        $this->actingAs($lead)->post(route('investing.syndicates.store'), ['venture_id' => $this->venture->id, 'target' => 100000, 'minimum_ticket' => 5000, 'carry_percent' => 20])->assertNotFound();
+        $this->actingAs($lead)->get('/investor/syndicates/new')->assertRedirect('/investor/syndicates')->assertSessionHasErrors('lead');
+        $this->actingAs($lead)->post(route('investing.syndicates.store'), ['venture_id' => $this->venture->id, 'target' => 100000, 'minimum_ticket' => 5000, 'carry_percent' => 20])->assertForbidden();
         $this->actingAs($lead)->get('/investor/clubs')->assertInertia(fn ($p) => $p->where('syndicates', false));
-
-        config(['ventures.syndicates_enabled' => true]);
-        $this->actingAs($lead)->get('/investor/syndicates/new')->assertInertia(fn ($p) => $p->component('investing/syndicate'));
-        $this->actingAs($lead)->post(route('investing.syndicates.store'), ['venture_id' => $this->venture->id, 'target' => 100000, 'minimum_ticket' => 5000, 'carry_percent' => 20])->assertSessionHasNoErrors();
-        $this->assertSame('draft', Syndicate::firstOrFail()->status);
+        $this->assertSame(0, Syndicate::count());
     }
 }

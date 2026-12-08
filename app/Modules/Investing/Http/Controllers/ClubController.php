@@ -8,10 +8,10 @@ use App\Modules\Investing\Models\ClubPledge;
 use App\Modules\Investing\Models\ClubProposal;
 use App\Modules\Investing\Models\ClubVote;
 use App\Modules\Investing\Models\InvestmentClub;
-use App\Modules\Investing\Models\Syndicate;
 use App\Modules\Investing\Support\ClubVoting;
 use App\Modules\Investing\Support\InvestorAccess;
 use App\Modules\Investing\Support\PitchFeed;
+use App\Modules\Investing\Support\Syndicates;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
@@ -27,8 +27,8 @@ use Inertia\Response;
 /** S9-C1 Investment clubs (IN-16) and syndicate set-up (IN-15, off until Phase 2). */
 class ClubController extends Controller
 {
-    public const POOLED_MONEY = 'Clubs record pledges and votes only. No money is pooled, collected or held: each member invests in their own name. '
-        .'Pooled investing stays off until legal review and a licensed escrow partner (Phase 2).';
+    public const POOLED_MONEY = 'Clubs record pledges and votes. A passed proposal can become a syndicate: members who choose to take part pay the licensed escrow partner, '
+        .'and the nominee partner holds the shares. The platform never holds members\' money.';
 
     public function index(Request $request): Response
     {
@@ -39,7 +39,7 @@ class ClubController extends Controller
                 ->map(fn (InvestmentClub $c): array => ['slug' => $c->slug, 'name' => $c->name, 'members' => (int) $c->getAttribute('members_count'),
                     'open' => $c->proposals()->where('status', 'open')->count()])->values(),
             'pooledMoney' => self::POOLED_MONEY,
-            'syndicates' => (bool) config('ventures.syndicates_enabled'),
+            'syndicates' => Syndicates::available(),
         ]);
     }
 
@@ -142,32 +142,6 @@ class ClubController extends Controller
         $club->members()->updateExistingPivot($user->id, ['left_at' => now()]);
 
         return to_route('investing.clubs.index');
-    }
-
-    /** IN-15 Syndicate set-up: built, but switched off until Phase 2. */
-    public function syndicate(Request $request): Response
-    {
-        abort_unless((bool) config('ventures.syndicates_enabled'), 404);
-        $this->investor($request);
-
-        return Inertia::render('investing/syndicate', [
-            'ventures' => PitchFeed::listed()->orderBy('name')->get(['ventures.id', 'ventures.name'])->map(fn (Venture $v): array => ['id' => $v->id, 'name' => $v->name])->values(),
-            'pooledMoney' => self::POOLED_MONEY,
-        ]);
-    }
-
-    public function storeSyndicate(Request $request): RedirectResponse
-    {
-        abort_unless((bool) config('ventures.syndicates_enabled'), 404);
-        $user = $this->investor($request);
-        $data = $request->validate([
-            'venture_id' => ['required', 'integer', Rule::in(PitchFeed::listed()->pluck('ventures.id')->all())],
-            'target' => ['required', 'integer', 'min:10000'], 'minimum_ticket' => ['required', 'integer', 'min:1000', 'lte:target'],
-            'carry_percent' => ['required', 'numeric', 'between:0,30'], 'terms' => ['nullable', 'string', 'max:5000'],
-        ]);
-        Syndicate::create($data + ['lead_id' => $user->id, 'status' => 'draft']);
-
-        return to_route('investing.clubs.index')->with('status', 'syndicate-drafted');
     }
 
     private function investor(Request $request): User

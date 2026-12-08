@@ -85,7 +85,7 @@ class SecurityTest extends TestCase
     {
         $this->artisan('security:check')->assertFailed();
         config(['app.debug' => false, 'app.url' => 'https://grassroots.example', 'session.secure' => true, 'session.same_site' => 'lax', 'app.fake_messages_log' => false,
-            'ventures.syndicates_enabled' => false, 'hashing.bcrypt.rounds' => 12]);
+            'hashing.bcrypt.rounds' => 12]);
         $this->app->detectEnvironment(fn () => 'production');
         $this->artisan('security:check')->assertSuccessful();
     }

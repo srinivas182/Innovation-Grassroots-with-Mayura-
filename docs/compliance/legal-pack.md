@@ -12,10 +12,10 @@ Sprint 10 (S10.3, decision 4). One pack for the lawyer: what the platform does w
 | 4 | POPIA requests (access, correction, deletion) within 30 days, alerts 3 days before; deletion anonymises; exports exclude passwords and security data | S4, S7-A2 | Lawyer | Waiting |
 | 5 | Hub-assisted sign-up: consent ticked by the person at the hub; they set their own password from a 72-hour link | S7-B2 | Lawyer | Waiting |
 | 6 | Public pages: mentor portfolios, investor portfolios (opt-in, amounts and stakes opt-in), founder stories (people featured only with written consent), live venture pages (no pitch or amounts) | S5–S7 | Lawyer | Waiting |
-| 7 | Legal templates (8): NDA, mentorship agreement, term sheet, shareholder agreement, IP assignment, commitment letter, Idea Bank NDA, idea sale or licence agreement; advisor terms appendix | Admin → Deals → Templates | Lawyer | Waiting (each shows "Have a lawyer review this") |
+| 7 | Legal templates (9): NDA, mentorship agreement, term sheet, shareholder agreement, IP assignment, commitment letter, Idea Bank NDA, idea sale or licence agreement, syndicate participation agreement; advisor terms appendix | Admin → Deals → Templates | Lawyer | Waiting (each shows "Have a lawyer review this") |
 | 8 | Commitments: off until the securities lawyer's sign-off is recorded in Admin → Deals; no money paid through the platform | S6-C | Securities lawyer | Waiting |
 | 9 | Idea Bank: 10% buyer commission shown before signing; payment directly between the parties | S8-C | Lawyer | Waiting |
-| 10 | Investment clubs: pledges and votes only, no pooled money; syndicates off until Phase 2 | S9-C1 | Securities lawyer | Waiting |
+| 10 | Investment clubs and syndicates: a lead's syndicate (carry up to 20%, no management fee) with backers paying the escrow partner and the nominee partner holding the shares; passed club proposals become syndicates, nobody committed automatically | S9-C1, S14 | Securities lawyer | Waiting (end-to-end review) |
 | 11 | Exchange-control guidance for non-residents | `/diaspora/exchange-control` | Authorised dealer | Waiting |
 | 12 | Angel Investor Academy text | Learning → Angel Investor Academy | Qualified financial adviser | Waiting |
 | 14 | Escrow (Phase 2): investors pay the licensed escrow partner directly; release only after staff verify the round; refunds through the partner | Admin → Investment partners, Admin → Escrow | Securities lawyer | Waiting (end-to-end review) |
