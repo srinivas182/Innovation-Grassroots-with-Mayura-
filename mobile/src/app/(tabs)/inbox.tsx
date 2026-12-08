@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Switch, View } from 'react-native';
 
 import { Badge, Body, Button, Card, ErrorNote, Heading, OfflineNote, Screen, Title } from '../../components/ui';
@@ -72,6 +73,7 @@ export default function Inbox() {
                 </View>
             ))}
             <Heading>Account</Heading>
+            <Button title="Notification settings and account" variant="outline" onPress={() => router.push('/settings')} />
             <Body muted>Signed in as {session.me?.email}</Body>
             <Button title="Open the website" variant="outline" onPress={() => void openOnWebsite(session.api, '/dashboard')} />
             <Button title="Sign out" variant="danger" onPress={() => void session.signOut()} />
