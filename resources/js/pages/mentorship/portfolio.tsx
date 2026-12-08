@@ -3,6 +3,7 @@ import { CalendarDays, ExternalLink, MapPin, Trash2 } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 import InputError from '@/components/input-error';
+import { ReportButton } from '@/components/operations/report-button';
 import { pretty } from '@/components/teams/team-fields';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -167,6 +168,7 @@ export default function Portfolio({ mentor, outcomes, reported, isOwn, signedIn 
                                             {r.title}
                                             {r.year && <span className="text-muted-foreground font-normal"> · {r.year}</span>}
                                         </span>
+                                        {signedIn && !isOwn && <ReportButton type="mentor_outcome" id={r.id} />}
                                         {isOwn && (
                                             <Button
                                                 size="icon"

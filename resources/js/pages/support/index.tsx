@@ -135,10 +135,20 @@ export default function Support({
                                     </option>
                                 ))}
                             </select>
+                            {popia.data.reason === 'correction' && (
+                                <Textarea
+                                    className="w-full"
+                                    rows={3}
+                                    aria-label="What should we correct?"
+                                    placeholder="Which details are wrong, and what should they be?"
+                                    value={popia.data.details}
+                                    onChange={(e) => popia.setData('details', e.target.value)}
+                                />
+                            )}
                             <Button type="submit" variant="outline" disabled={popia.processing}>
                                 Send request
                             </Button>
-                            <InputError className="w-full" message={popia.errors.reason} />
+                            <InputError className="w-full" message={popia.errors.reason ?? popia.errors.details} />
                         </form>
                     </section>
                     {cases.length > 0 && (

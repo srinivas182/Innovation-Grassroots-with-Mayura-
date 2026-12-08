@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { EventForm } from '@/components/events/event-form';
+import { ReportButton } from '@/components/operations/report-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -11,7 +12,7 @@ import { type SharedData } from '@/types';
 import { type EventCard } from './index';
 
 interface Props {
-    event: EventCard & { description: string; streamUrl: string | null; recordingUrl: string | null; published: boolean };
+    event: EventCard & { id: number; description: string; streamUrl: string | null; recordingUrl: string | null; published: boolean };
     ventures: { name: string; slug: string; tagline: string | null }[];
     registration: string | null;
     signedIn: boolean;
@@ -168,6 +169,7 @@ export default function EventShow({ event, ventures, registration, signedIn, man
                         {event.spaces === 0 ? 'Join the waiting list' : 'Register'}
                     </Button>
                 )}
+                {signedIn && !manage && <ReportButton type="event" id={event.id} label="Report this event" />}
                 {flash?.status === 'event-waitlist' && <p className="text-sm">The event is full, so you are on the waiting list.</p>}
                 {ventures.length > 0 && (
                     <section className="space-y-2">

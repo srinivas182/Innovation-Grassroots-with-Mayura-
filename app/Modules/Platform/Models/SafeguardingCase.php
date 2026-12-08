@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $handled_by
  * @property Carbon|null $due_at
  * @property Carbon|null $escalated_at
+ * @property Carbon|null $deadline_alerted_at
  * @property string|null $export_path
  * @property-read User|null $assignee
  * @property-read User|null $otherParty
@@ -54,7 +55,7 @@ class SafeguardingCase extends Model
         'payment' => 'Payment or fees', 'organisation' => 'Partner organisation', 'other' => 'Something else',
     ];
 
-    public const POPIA_REASONS = ['access' => 'Copy of my data', 'deletion' => 'Delete my account and data'];
+    public const POPIA_REASONS = ['access' => 'Copy of my data', 'correction' => 'Correct my details', 'deletion' => 'Delete my account and data'];
 
     /** Statuses that still need work. */
     public const ACTIVE = ['open', 'in_progress', 'escalated'];
@@ -63,7 +64,7 @@ class SafeguardingCase extends Model
 
     protected $fillable = [
         'kind', 'reporter_id', 'other_party_id', 'message_id', 'conversation_id', 'source', 'reason', 'subject', 'details',
-        'involves_minor', 'status', 'assigned_to', 'due_at', 'escalated_at', 'resolution', 'export_path', 'handled_by', 'resolved_at',
+        'involves_minor', 'status', 'assigned_to', 'due_at', 'escalated_at', 'resolution', 'export_path', 'handled_by', 'resolved_at', 'deadline_alerted_at',
     ];
 
     protected static function booted(): void
@@ -75,7 +76,7 @@ class SafeguardingCase extends Model
 
     protected function casts(): array
     {
-        return ['involves_minor' => 'boolean', 'resolved_at' => 'datetime', 'due_at' => 'datetime', 'escalated_at' => 'datetime'];
+        return ['involves_minor' => 'boolean', 'resolved_at' => 'datetime', 'due_at' => 'datetime', 'escalated_at' => 'datetime', 'deadline_alerted_at' => 'datetime'];
     }
 
     public function isOverdue(): bool

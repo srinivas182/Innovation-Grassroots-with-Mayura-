@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Modules\Platform\Models\UserNotification;
+use App\Modules\Platform\Operations\ModuleSwitches;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -54,6 +55,8 @@ class HandleInertiaRequests extends Middleware
 
                 return $user === null ? null : ['notifications' => UserNotification::where('user_id', $user->id)->whereNull('read_at')->count()];
             },
+            // S7-A2: switched-off modules are hidden from navigation.
+            'modules' => fn () => ModuleSwitches::all(),
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
             ],

@@ -2,6 +2,7 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { ReportButton } from '@/components/operations/report-button';
 import { ProviderCard, type ProviderCardData } from '@/components/providers/provider-card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,7 +17,7 @@ interface Props {
         professionalBody: string | null;
         membershipNumber: string | null;
     };
-    reviews: { rating: number; body: string | null; by: string; on: string | null }[];
+    reviews: { id: number; rating: number; body: string | null; by: string; on: string | null }[];
     ventures: { id: number; name: string }[];
     open: boolean;
     own: boolean;
@@ -111,6 +112,7 @@ export default function Provider({ provider, reviews, ventures, open, own, speci
                                 </span>
                             </p>
                             {r.body && <p>{r.body}</p>}
+                            <ReportButton type="provider_review" id={r.id} />
                         </div>
                     ))}
                 </section>

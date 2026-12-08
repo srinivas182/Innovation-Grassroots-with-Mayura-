@@ -42,7 +42,8 @@ class SupportController extends Controller
             'kind' => ['required', Rule::in(['dispute', 'popia'])],
             'reason' => ['required', Rule::in(array_keys($request->input('kind') === 'popia' ? SafeguardingCase::POPIA_REASONS : SafeguardingCase::DISPUTE_REASONS))],
             'subject' => ['required_if:kind,dispute', 'nullable', 'string', 'max:160'],
-            'details' => ['required_if:kind,dispute', 'nullable', 'string', 'max:3000'],
+            // A correction request says what is wrong and what it should be (S7-A2).
+            'details' => [Rule::requiredIf(fn (): bool => $request->input('kind') === 'dispute' || $request->input('reason') === 'correction'), 'nullable', 'string', 'max:3000'],
             'other_party_email' => ['nullable', 'email', Rule::exists('users', 'email')],
         ], ['other_party_email.exists' => 'We could not find anyone with that email. Leave it empty and describe them instead.']);
 

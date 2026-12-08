@@ -48,7 +48,7 @@ class EventController extends Controller
 
         return Inertia::render('events/show', [
             'event' => $this->card($event) + [
-                'description' => $event->description,
+                'id' => $event->id, 'description' => $event->description,
                 'streamUrl' => $registration?->status === 'registered' || $manager ? $event->stream_url : null,
                 'recordingUrl' => $event->recording_url,
                 'published' => $event->published_at !== null,

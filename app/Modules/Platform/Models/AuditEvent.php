@@ -30,6 +30,13 @@ class AuditEvent extends Model
         'actor_id', 'action', 'subject_type', 'subject_id', 'before', 'after', 'ip_address', 'user_agent',
     ];
 
+    /** ★ S7-A2: audit entries cannot be changed or deleted through the application. */
+    protected static function booted(): void
+    {
+        static::updating(fn () => throw new \LogicException('Audit entries cannot be changed.'));
+        static::deleting(fn () => throw new \LogicException('Audit entries cannot be deleted.'));
+    }
+
     protected function casts(): array
     {
         return [
