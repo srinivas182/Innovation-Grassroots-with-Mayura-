@@ -39,7 +39,13 @@ interface Round {
 interface Props {
     tab: 'settings' | 'templates' | 'rounds' | 'listing';
     isAdmin: boolean;
-    settings: { commitments_enabled: boolean; legal_signoff_by: string | null; legal_signoff_on: string | null; minimum: number };
+    settings: {
+        commitments_enabled: boolean;
+        legal_signoff_by: string | null;
+        legal_signoff_on: string | null;
+        minimum: number;
+        success_fee_percent: number;
+    };
     templates: Template[];
     placeholders: Record<string, string>;
     rounds: Round[];
@@ -168,11 +174,18 @@ function RoundCard({ r }: { r: Round }) {
 /** S6-C back office: round checks, listing fees, legal templates and the commitments switch. */
 export default function Deals(props: Props) {
     const { flash } = usePage<SharedData>().props;
-    const settings = useForm<{ commitments_enabled: boolean; legal_signoff_by: string; legal_signoff_on: string; minimum: string }>({
+    const settings = useForm<{
+        commitments_enabled: boolean;
+        legal_signoff_by: string;
+        legal_signoff_on: string;
+        minimum: string;
+        success_fee_percent: string;
+    }>({
         commitments_enabled: props.settings.commitments_enabled,
         legal_signoff_by: props.settings.legal_signoff_by ?? '',
         legal_signoff_on: props.settings.legal_signoff_on ?? '',
         minimum: String(props.settings.minimum),
+        success_fee_percent: String(props.settings.success_fee_percent),
     });
 
     return (
@@ -289,6 +302,17 @@ export default function Deals(props: Props) {
                                     onChange={(e) => settings.setData('minimum', e.target.value)}
                                     disabled={!props.isAdmin}
                                 />
+                            </label>
+                            <label className="space-y-1">
+                                <span>Success fee (% of money released to a venture, paid by the venture)</span>
+                                <Input
+                                    type="number"
+                                    step="0.1"
+                                    value={settings.data.success_fee_percent}
+                                    onChange={(e) => settings.setData('success_fee_percent', e.target.value)}
+                                    disabled={!props.isAdmin}
+                                />
+                                <InputError message={settings.errors.success_fee_percent} />
                             </label>
                         </div>
                         {props.isAdmin && (

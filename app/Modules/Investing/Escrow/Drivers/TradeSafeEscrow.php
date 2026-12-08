@@ -71,10 +71,7 @@ class TradeSafeEscrow implements EscrowDriver
                 'daysToDeliver' => 60,
                 'daysToInspect' => 7,
             ]]],
-            'parties' => ['create' => [
-                ['token' => $buyer, 'role' => 'BUYER'],
-                ['token' => $seller, 'role' => 'SELLER'],
-            ]],
+            'parties' => ['create' => $this->parties($buyer, $seller, $payment)],
         ]]);
         $transaction = $data['transactionCreate'] ?? null;
         if (! is_array($transaction) || empty($transaction['id'])) {
@@ -84,6 +81,25 @@ class TradeSafeEscrow implements EscrowDriver
             'external_id' => (string) $transaction['id'], 'allocation_id' => (string) ($transaction['allocations'][0]['id'] ?? ''),
             'buyer_token' => $buyer, 'partner_state' => (string) ($transaction['state'] ?? 'CREATED'),
         ]);
+    }
+
+    /**
+     * Investor as buyer, venture as seller and, when there is a success fee, the platform as agent:
+     * TradeSafe then deducts the fee from the venture's payout (S13.1).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function parties(string $buyer, string $seller, EscrowPayment $payment): array
+    {
+        $parties = [['token' => $buyer, 'role' => 'BUYER'], ['token' => $seller, 'role' => 'SELLER']];
+        if ((float) $payment->success_fee_percent > 0) {
+            $parties[] = [
+                'token' => $this->partner->credential('agent_token'), 'role' => 'AGENT', 'fee' => (float) $payment->success_fee_percent,
+                'feeType' => $this->setting('agent_fee_type', 'PERCENT'), 'feeAllocation' => $this->setting('agent_fee_allocation', 'SELLER'),
+            ];
+        }
+
+        return $parties;
     }
 
     public function checkoutUrl(EscrowPayment $payment): ?string

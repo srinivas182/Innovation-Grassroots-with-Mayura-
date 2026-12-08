@@ -16,7 +16,10 @@ use Illuminate\Support\Carbon;
  * @property int $partner_id
  * @property string $reference
  * @property int $amount
- * @property int $fee
+ * @property int $fee the escrow partner's fee, paid by the venture
+ * @property string $success_fee_percent
+ * @property int $success_fee the platform's success fee, paid by the venture
+ * @property int|null $success_fee_invoice_id
  * @property string $status
  * @property string|null $external_id
  * @property string|null $allocation_id
@@ -46,11 +49,17 @@ class EscrowPayment extends Model
     /** Money is with the partner in these states. */
     public const HELD = ['funds_received', 'release_due', 'refund_due'];
 
-    protected $fillable = ['commitment_id', 'partner_id', 'reference', 'amount', 'fee', 'status', 'external_id', 'allocation_id', 'buyer_token', 'partner_state', 'note', 'paid_at', 'released_at', 'refunded_at'];
+    protected $fillable = ['commitment_id', 'partner_id', 'reference', 'amount', 'fee', 'status', 'external_id', 'allocation_id', 'buyer_token', 'partner_state', 'note', 'paid_at', 'released_at', 'refunded_at', 'success_fee_percent', 'success_fee', 'success_fee_invoice_id'];
 
     protected function casts(): array
     {
-        return ['amount' => 'integer', 'fee' => 'integer', 'paid_at' => 'datetime', 'released_at' => 'datetime', 'refunded_at' => 'datetime'];
+        return ['amount' => 'integer', 'fee' => 'integer', 'success_fee' => 'integer', 'paid_at' => 'datetime', 'released_at' => 'datetime', 'refunded_at' => 'datetime'];
+    }
+
+    /** What the venture receives: the amount less the partner's fee and the success fee (decision 2). */
+    public function net(): int
+    {
+        return max(0, $this->amount - $this->fee - $this->success_fee);
     }
 
     /** @return BelongsTo<Commitment, $this> */

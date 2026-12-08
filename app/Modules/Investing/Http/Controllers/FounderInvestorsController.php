@@ -70,6 +70,8 @@ class FounderInvestorsController extends Controller
                 'escrow' => ($e = EscrowPayment::where('commitment_id', $c->id)->first()) === null ? null : EscrowPayment::STATUSES[$e->status],
             ]),
             'commitmentsEnabled' => DealSettings::commitmentsEnabled(),
+            // S13.1 What the venture pays from money released: shown before any money moves.
+            'fees' => $this->fees($venture),
             'round' => $round === null ? null : [
                 'status' => $round->status, 'totalRaised' => $round->total_raised, 'pricePerShare' => (float) $round->price_per_share,
                 'capTable' => $round->cap_table, 'closedOn' => $round->closed_at->toFormattedDateString(), 'verifiedOn' => $round->verified_at?->toFormattedDateString(),
@@ -169,6 +171,22 @@ class FounderInvestorsController extends Controller
         }
 
         return back()->with('status', 'round-closed');
+    }
+
+    /**
+     * S13.1 Fees the venture pays from money released, and the totals so far.
+     *
+     * @return array{successFeePercent: float, escrowActive: bool, released: int, partnerFees: int, successFees: int, net: int}
+     */
+    private function fees(Venture $venture): array
+    {
+        $released = EscrowPayment::where('status', 'released')->whereHas('commitment', fn ($q) => $q->where('venture_id', $venture->id))->get();
+
+        return [
+            'successFeePercent' => DealSettings::all()['success_fee_percent'], 'escrowActive' => Partners::escrowActive(),
+            'released' => (int) $released->sum('amount'), 'partnerFees' => (int) $released->sum('fee'), 'successFees' => (int) $released->sum('success_fee'),
+            'net' => (int) $released->sum(fn (EscrowPayment $p): int => $p->net()),
+        ];
     }
 
     private function user(Request $request): User

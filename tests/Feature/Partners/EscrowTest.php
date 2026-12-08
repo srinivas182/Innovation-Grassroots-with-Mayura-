@@ -171,7 +171,8 @@ class EscrowTest extends TestCase
         $payment->refresh();
         $this->assertSame(['awaiting_payment', 'tx-1', 'alloc-1', 'buyer-tok'], [$payment->status, $payment->external_id, $payment->allocation_id, $payment->buyer_token]);
         $create = collect($graph)->first(fn ($g) => str_contains($g['query'], 'transactionCreate'));
-        $this->assertSame([['token' => 'buyer-tok', 'role' => 'BUYER'], ['token' => 'seller-tok', 'role' => 'SELLER']], $create['variables']['input']['parties']['create']);
+        $this->assertSame([['token' => 'buyer-tok', 'role' => 'BUYER'], ['token' => 'seller-tok', 'role' => 'SELLER']], array_slice($create['variables']['input']['parties']['create'], 0, 2));
+        $this->assertSame('AGENT', $create['variables']['input']['parties']['create'][2]['role']);
         $this->assertSame(['ZAR', 100000, $payment->reference], [$create['variables']['input']['currency'], $create['variables']['input']['allocations']['create'][0]['value'], $create['variables']['input']['reference']]);
 
         // The investor goes to TradeSafe's hosted checkout.

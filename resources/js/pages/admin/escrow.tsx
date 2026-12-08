@@ -18,6 +18,8 @@ interface Payment {
     reference: string;
     amount: number;
     fee: number;
+    successFee: number;
+    net: number;
     status: string;
     partner: string;
     manual: boolean;
@@ -43,7 +45,8 @@ function Row({ p, statuses }: { p: Payment; statuses: Record<string, string> }) 
             </div>
             <p className="text-muted-foreground text-xs">
                 {p.partner}
-                {p.partnerState && <> · partner says {p.partnerState}</>} · fee {zar(p.fee)} · opened {p.created}
+                {p.partnerState && <> · partner says {p.partnerState}</>} · partner fee {zar(p.fee)} · success fee {zar(p.successFee)} · net to
+                venture {zar(p.net)} · opened {p.created}
             </p>
             {p.note && <p className="text-xs">{p.note}</p>}
             <div className="flex flex-wrap items-center gap-2">

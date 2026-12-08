@@ -162,6 +162,31 @@ class Billing
         }];
     }
 
+    /**
+     * S13.1 An invoice that is not for a plan, such as the success fee on money released to a venture.
+     * Same seller details, VAT handling and sequential numbering as every other invoice.
+     *
+     * @param  array<string, string|null>  $buyer
+     */
+    public function oneOff(User $user, string $kind, string $description, int $priceCents, array $buyer, int $dueInDays = 14): Invoice
+    {
+        $settings = BillingSettings::all();
+        $amounts = BillingSettings::split($priceCents);
+        $invoice = Invoice::create([
+            'reference' => strtoupper(Str::random(16)), 'user_id' => $user->id, 'kind' => $kind, 'description' => Str::limit($description, 200, ''),
+            'price_cents' => $priceCents, 'discount_cents' => 0, 'subtotal_cents' => $amounts['subtotal'], 'vat_cents' => $amounts['vat'],
+            'total_cents' => $amounts['total'], 'vat_rate' => BillingSettings::vatRate(), 'vat_registered' => (bool) $settings['vat_registered'],
+            'seller' => array_intersect_key($settings, array_flip(['legal_name', 'registration_number', 'address', 'email', 'phone', 'vat_number'])),
+            'buyer' => array_filter($buyer + ['contact' => $user->name, 'email' => $user->email]),
+            'due_at' => now()->addDays($dueInDays),
+        ]);
+        $invoice->update(['number' => $settings['invoice_prefix'].'-'.now()->format('Y').'-'.str_pad((string) $invoice->id, 6, '0', STR_PAD_LEFT)]);
+        app(RecordAuditEvent::class)->handle('billing.invoice_issued', $invoice, [], ['kind' => $kind, 'total' => $invoice->total_cents]);
+        $this->notifier->send($user, Category::Account, 'New invoice: '.$invoice->description, 'Invoice '.$invoice->number.' · R'.number_format($invoice->total_cents / 100, 2).' due '.$invoice->due_at->toFormattedDateString(), '/billing/invoices/'.$invoice->reference, 'View and pay');
+
+        return $invoice;
+    }
+
     private function invoice(Subscription $subscription, Plan $plan, string $kind, ?Coupon $coupon, Carbon $start, ?Carbon $end, Carbon $due): Invoice
     {
         $settings = BillingSettings::all();
