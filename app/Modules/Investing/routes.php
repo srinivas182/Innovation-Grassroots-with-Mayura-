@@ -102,6 +102,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('investor-questions/{question}/answer', [FounderInvestorsController::class, 'answer'])->name('founder.answer');
     Route::post('investor-meetings/{meeting}/schedule', [FounderInvestorsController::class, 'schedule'])->name('founder.schedule');
     Route::post('ventures/{venture}/round', [FounderInvestorsController::class, 'closeRound'])->name('founder.round');
+    Route::get('ventures/{venture}/statement', [FounderInvestorsController::class, 'statement'])->middleware('throttle:20,1,venture-statement')->name('founder.statement');
 
     // Back office.
     Route::get('admin/deals', [DealAdminController::class, 'index'])->name('admin.deals');

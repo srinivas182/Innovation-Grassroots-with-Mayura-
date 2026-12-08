@@ -28,12 +28,14 @@ interface Payment {
     venture: string;
     note: string | null;
     created: string;
+    mismatch: string | null;
+    reconciled: string | null;
 }
 
 function Row({ p, statuses }: { p: Payment; statuses: Record<string, string> }) {
     const [note, setNote] = useState('');
     const act = (action: string) => router.post(route('investing.admin.escrow.act', p.id), { action, note }, { preserveScroll: true });
-    const urgent = ['setup_failed', 'refund_due', 'release_due'].includes(p.status);
+    const urgent = p.mismatch !== null || ['setup_failed', 'refund_due', 'release_due'].includes(p.status);
 
     return (
         <li className="space-y-2 p-3 text-sm">
@@ -49,6 +51,12 @@ function Row({ p, statuses }: { p: Payment; statuses: Record<string, string> }) 
                 venture {zar(p.net)} · opened {p.created}
             </p>
             {p.note && <p className="text-xs">{p.note}</p>}
+            {p.mismatch && (
+                <p className="text-destructive text-xs font-medium">
+                    Does not match the partner: {p.mismatch} Check it in the partner's portal before acting.
+                </p>
+            )}
+            {p.reconciled && <p className="text-muted-foreground text-xs">Checked with the partner {p.reconciled}</p>}
             <div className="flex flex-wrap items-center gap-2">
                 <Input
                     className="h-9 max-w-72"

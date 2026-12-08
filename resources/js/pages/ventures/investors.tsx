@@ -274,6 +274,13 @@ export default function Investors(props: Props) {
                         </p>
                     )}
                     {props.fees && props.fees.released > 0 && (
+                        <p className="space-x-2">
+                            <a className="underline" href={route('investing.founder.statement', props.venture.slug)}>
+                                Download the funding statement (PDF)
+                            </a>
+                        </p>
+                    )}
+                    {props.fees && props.fees.released > 0 && (
                         <p>
                             Released {zar(props.fees.released)} · escrow fees {zar(props.fees.partnerFees)} · success fees{' '}
                             {zar(props.fees.successFees)} · net to {props.venture.name} <strong>{zar(props.fees.net)}</strong>
