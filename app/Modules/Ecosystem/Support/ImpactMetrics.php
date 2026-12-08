@@ -5,6 +5,7 @@ namespace App\Modules\Ecosystem\Support;
 use App\Models\User;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Investing\Models\FundingRound;
+use App\Modules\Investing\Models\VentureExit;
 use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Mentorship\Models\JobApplication;
@@ -31,7 +32,7 @@ class ImpactMetrics
     {
         $province = $filters['province'] ?? null;
         $sector = $filters['sector'] ?? null;
-        $key = 'impact:v2:'.($province ?? 'all').':'.($sector ?? 'all');
+        $key = 'impact:v3:'.self::generation().':'.($province ?? 'all').':'.($sector ?? 'all');
 
         return Cache::remember($key, self::CACHE_SECONDS, fn (): array => [
             // People
@@ -49,9 +50,21 @@ class ImpactMetrics
             'investmentRaised' => (int) FundingRound::verified()->whereIn('venture_id', $this->ventures($province, $sector)->select('id'))->sum('total_raised'),
             // S6-B2: hires confirmed by both the venture and the person.
             'jobsCreated' => JobApplication::confirmedHires()->whereHas('job', fn ($q) => $q->whereIn('venture_id', $this->ventures($province, $sector)->select('id')))->count(),
-            'exits' => 0,
+            // S7-C2: exits confirmed by staff.
+            'exits' => VentureExit::where('status', 'checked')->whereIn('venture_id', $this->ventures($province, $sector)->select('id'))->count(),
             'mentorsJoined' => User::role(Role::Mentor->value)->count(),
         ]);
+    }
+
+    /** ★ S8-A1 A checked result clears every cached view of the figures at once. */
+    public static function refresh(): void
+    {
+        Cache::forever('impact:generation', self::generation() + 1);
+    }
+
+    public static function generation(): int
+    {
+        return (int) Cache::get('impact:generation', 0);
     }
 
     /** @return Builder<Venture> */

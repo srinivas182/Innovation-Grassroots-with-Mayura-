@@ -7,7 +7,11 @@ use App\Modules\Ecosystem\Console\SendEventReminders;
 use App\Modules\Ecosystem\Console\SendFundingDeadlineAlerts;
 use App\Modules\Ecosystem\Console\SendOpportunityAlerts;
 use App\Modules\Ecosystem\Console\SendSupplierExpiryReminders;
+use App\Modules\Ecosystem\Support\ImpactMetrics;
 use App\Modules\Identity\Enums\Role;
+use App\Modules\Investing\Models\FundingRound;
+use App\Modules\Investing\Models\VentureExit;
+use App\Modules\Mentorship\Models\JobApplication;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Support\Facades\Gate;
 
@@ -27,6 +31,11 @@ class EcosystemServiceProvider extends ModuleServiceProvider
 
         // Site-wide business settings (prices) are changed by administrators only.
         Gate::define('admin', fn (User $user): bool => $user->hasRole(Role::Admin->value));
+
+        // S8-A1 Checked results reach the public dashboard at once, not when the cache expires.
+        FundingRound::saved(fn (FundingRound $r) => $r->wasChanged('status') || $r->wasRecentlyCreated ? ImpactMetrics::refresh() : null);
+        VentureExit::saved(fn (VentureExit $e) => $e->wasChanged('status') ? ImpactMetrics::refresh() : null);
+        JobApplication::saved(fn (JobApplication $a) => $a->wasChanged(['hire_confirmed_by_venture_at', 'hire_confirmed_by_person_at']) ? ImpactMetrics::refresh() : null);
 
         if ($this->app->runningInConsole()) {
             $this->commands([SendFundingDeadlineAlerts::class, SendSupplierExpiryReminders::class, SendOpportunityAlerts::class, SendEventReminders::class]);

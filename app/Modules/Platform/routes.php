@@ -13,6 +13,7 @@ use App\Modules\Platform\Http\Controllers\SupportController;
 use App\Modules\Platform\Legal\Http\LegalDocumentController;
 use App\Modules\Platform\Messaging\Http\MessagingController;
 use App\Modules\Platform\Messaging\Http\WebhookController;
+use App\Modules\Platform\Operations\Http\AnalyticsController;
 use App\Modules\Platform\Operations\Http\OperationsController;
 use Illuminate\Support\Facades\Route;
 
@@ -57,6 +58,9 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('admin/modules', [OperationsController::class, 'modules'])->name('admin.modules');
     Route::put('admin/modules', [OperationsController::class, 'updateModules'])->name('admin.modules.update');
     Route::get('admin/audit/export', [OperationsController::class, 'exportAudit'])->name('admin.audit.export');
+    // S8-A2 analytics and the Excel export.
+    Route::get('admin/analytics', [AnalyticsController::class, 'index'])->name('admin.analytics');
+    Route::get('admin/analytics/export', [AnalyticsController::class, 'export'])->middleware('throttle:10,1')->name('admin.analytics.export');
     Route::post('reports', [OperationsController::class, 'report'])->middleware('throttle:20,60')->name('reports.store');
 
     Route::get('admin/messaging', [MessagingController::class, 'admin'])->name('admin.messaging');

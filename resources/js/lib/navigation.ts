@@ -19,6 +19,7 @@ import {
     Landmark,
     LayoutGrid,
     LifeBuoy,
+    LineChart,
     MessageSquareText,
     Mic,
     PieChart,
@@ -146,6 +147,18 @@ export const staffNavItems: NavItem[] = [
         title: 'Operations',
         url: '/admin',
         icon: Gauge,
+        roles: ['admin', 'moderator'],
+    },
+    {
+        title: 'Analytics',
+        url: '/admin/analytics',
+        icon: LineChart,
+        roles: ['admin', 'moderator'],
+    },
+    {
+        title: 'Platform goals',
+        url: '/admin/goals/platform',
+        icon: Target,
         roles: ['admin', 'moderator'],
     },
     {
