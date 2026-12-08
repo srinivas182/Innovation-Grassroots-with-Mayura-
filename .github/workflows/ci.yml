@@ -77,8 +77,10 @@ jobs:
       - name: Style (Pint)
         run: vendor/bin/pint --test
       - name: Static analysis (Larastan)
-        # GitHub annotation format: the default table prints emoji that can crash the runner's log writer.
-        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress --error-format=github
+        # Findings as GitHub annotations, with non-ASCII characters removed: Larastan's emoji tips crash the runner's log writer.
+        run: |
+          set -o pipefail
+          vendor/bin/phpstan analyse --memory-limit=1G --no-progress --error-format=github | LC_ALL=C tr -cd '\11\12\15\40-\176'
 
   frontend-quick:
     needs: changes
