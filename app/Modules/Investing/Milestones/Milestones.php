@@ -84,7 +84,7 @@ class Milestones
         return DB::transaction(function () use ($venture, $rows, $publish): MilestonePlan {
             $plan = self::current($venture) ?? MilestonePlan::create(['venture_id' => $venture->id]);
             $plan->milestones()->delete();
-            foreach (array_values($rows) as $i => $row) {
+            foreach ($rows as $i => $row) {
                 $plan->milestones()->create([
                     'position' => $i + 1, 'title' => $i === 0 ? 'Round verified' : $row['title'],
                     'evidence_required' => $i === 0 ? 'Our team verifies the round close.' : $row['evidence_required'],
