@@ -5,6 +5,7 @@ namespace App\Modules\Platform\Billing\Http;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Ecosystem\Models\Organisation;
+use App\Modules\Ecosystem\Support\FundingReport;
 use App\Modules\Platform\Billing\Billing;
 use App\Modules\Platform\Billing\BillingSettings;
 use App\Modules\Platform\Billing\Gateways\Checkout;
@@ -189,6 +190,8 @@ class BillingController extends Controller
     {
         if (! in_array($plan->audience, ['organisation', 'corporate'], true)) {
             abort_if($plan->audience === 'investor' && ! $user->hasRole('investor'), 403, 'Investor plans are for investors.');
+            // S7-D2 decision 3: the premium report is sold only once 30 rounds have been checked.
+            abort_if($plan->audience === 'funding_report' && ! FundingReport::onSale(), 404);
 
             return null;
         }
@@ -219,6 +222,7 @@ class BillingController extends Controller
             $this->adminOrganisations($user) !== [] ? 'corporate' : null,
             'idea_buyer', 'provider',
             $user->hasAnyRole(['founder', 'student']) ? 'listing' : null,
+            FundingReport::onSale() ? 'funding_report' : null,
         ]);
 
         return Plan::where('active', true)->whereIn('audience', $audiences)->orderBy('sort')->get();

@@ -24,6 +24,7 @@ class Plan extends Model
     public const AUDIENCES = [
         'investor' => 'Investors', 'organisation' => 'Organisations', 'corporate' => 'Corporates and municipalities',
         'idea_buyer' => 'Idea buyers', 'provider' => 'Service providers', 'listing' => 'Venture listings',
+        'funding_report' => 'SA Startup Funding Report',
     ];
 
     public const INTERVALS = ['month' => 'per month', 'year' => 'per year', 'once' => 'once'];

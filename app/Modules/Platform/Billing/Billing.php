@@ -153,7 +153,12 @@ class Billing
         return [$start, match ($plan->interval) {
             'month' => $start->copy()->addMonthNoOverflow(),
             'year' => $start->copy()->addYearNoOverflow(),
-            default => $plan->key === 'featured_listing' ? $start->copy()->addDays(90) : null,
+            default => match ($plan->key) {
+                'featured_listing' => $start->copy()->addDays(90),
+                // S7-D2: one quarter of premium access to the funding report.
+                'funding_report' => $start->copy()->addMonthsNoOverflow(3),
+                default => null,
+            },
         }];
     }
 
