@@ -6,10 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Investing\Protection\InvestorProtection;
-use App\Modules\Platform\Actions\RecordAuditEvent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -39,32 +37,9 @@ class InvestorCheckController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = $this->user($request);
-        $count = count(InvestorProtection::questions());
-        $data = $request->validate([
-            'category' => ['required', Rule::in(array_keys(InvestorProtection::CATEGORIES))],
-            'reasons' => ['array', Rule::requiredIf(fn (): bool => $request->input('category') === 'sophisticated'), 'min:'.($request->input('category') === 'sophisticated' ? 1 : 0)],
-            'reasons.*' => [Rule::in(array_keys(InvestorProtection::REASONS))],
-            'net_worth' => ['nullable', 'integer', 'min:0', 'max:100000000000'],
-            'answers' => ['required', 'array', 'size:'.$count],
-            'answers.*' => ['required', 'integer', 'min:0', 'max:3'],
-            'back' => ['nullable', 'string', 'max:200'],
-        ], ['reasons.required' => 'Choose at least one reason you are a sophisticated investor, or choose "Everyday investor".',
-            'reasons.min' => 'Choose at least one reason you are a sophisticated investor, or choose "Everyday investor".',
-            'answers.size' => 'Answer every question.']);
+        $data = $request->validate(InvestorProtection::rules($request->input('category')) + ['back' => ['nullable', 'string', 'max:200']], InvestorProtection::MESSAGES);
 
-        $answers = array_values(array_map('intval', $data['answers']));
-        $results = [];
-        foreach (InvestorProtection::questions() as $i => [, , $correct, $explanation]) {
-            $results[] = ['correct' => ($answers[$i] ?? -1) === $correct, 'explanation' => $explanation];
-        }
-        $passed = collect($results)->every(fn (array $r): bool => $r['correct']);
-        $profile = InvestorProfile::firstOrCreate(['user_id' => $user->id]);
-        $profile->update([
-            'investor_category' => $data['category'], 'category_reasons' => $data['category'] === 'sophisticated' ? array_values($data['reasons'] ?? []) : [],
-            'net_worth' => $data['net_worth'] ?? null, 'readiness_answers' => $answers,
-            'readiness_passed_at' => $passed ? ($profile->readiness_passed_at ?? now()) : $profile->readiness_passed_at,
-        ]);
-        app(RecordAuditEvent::class)->handle('investor.check', $profile, [], ['category' => $data['category'], 'passed' => $passed]);
+        [$passed, $results] = InvestorProtection::submit($user, $data);
         $request->session()->flash('checkResults', $results);
         if (! $passed) {
             throw ValidationException::withMessages(['answers' => 'Some answers are not right yet. Read the explanations and try again.']);
