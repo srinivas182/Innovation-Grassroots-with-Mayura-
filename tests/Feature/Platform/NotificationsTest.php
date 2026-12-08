@@ -69,7 +69,7 @@ class NotificationsTest extends TestCase
         $held = app(Notifier::class)->send($user, Category::Mentoring, 'Session moved', urgent: true);
         app(Notifier::class)->send($user, Category::Safeguarding, 'Safety alert', urgent: true);
 
-        $this->assertSame(['email', 'whatsapp'], $held->fresh()->pending_channels);
+        $this->assertSame(['email', 'push', 'whatsapp_fallback'], $held->fresh()->pending_channels); // S17.1 push first, WhatsApp if no phone took it
         $this->assertCount(1, $this->whatsapp()->sentTo((string) $user->mobile), 'Only the safeguarding alert went now.');
 
         $this->artisan('notifications:send-held')->expectsOutput('Sent 1 held notifications.');

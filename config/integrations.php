@@ -26,6 +26,12 @@ return [
         'driver' => env('INTEGRATION_SMS_DRIVER', 'fake'),
         'drivers' => ['fake' => Fakes\FakeMessaging::class],
     ],
+    // S17.1 Push to the iOS and Android app.
+    'push' => [
+        'contract' => Contracts\PushGateway::class,
+        'driver' => env('INTEGRATION_PUSH_DRIVER', 'fake'),
+        'drivers' => ['fake' => Fakes\FakePush::class, 'expo' => Drivers\ExpoPush::class],
+    ],
     'payments' => [
         'contract' => Contracts\PaymentGateway::class,
         'driver' => env('INTEGRATION_PAYMENTS_DRIVER', 'fake'),

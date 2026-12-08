@@ -64,4 +64,10 @@ return [
     'sms' => [
         'webhook_token' => env('SMS_WEBHOOK_TOKEN'),
     ],
+
+    // S17.1 Expo push service (only needed when the Expo project requires an access token).
+    'expo' => [
+        'access_token' => env('EXPO_ACCESS_TOKEN'),
+    ],
+
 ];

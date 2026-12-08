@@ -3,6 +3,8 @@
 namespace App\Modules\Platform\Notifications;
 
 use App\Models\User;
+use App\Modules\Platform\Api\Models\DeviceToken;
+use App\Modules\Platform\Integrations\Contracts\PushGateway;
 use App\Modules\Platform\Integrations\Contracts\SmsGateway;
 use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Platform\Messaging\Models\MessageOptOut;
@@ -13,8 +15,9 @@ use Illuminate\Support\Facades\URL;
 
 /**
  * Sends a notification: always in-app, plus the person's chosen channels.
- * Urgent alerts always go to WhatsApp too. During quiet hours (22:00–06:00 SAST)
- * external channels wait until morning, except safeguarding alerts.
+ * Urgent alerts always go by push (S17.1) and by WhatsApp when no phone took the push; safeguarding
+ * alerts always go by WhatsApp too. During quiet hours external channels wait until morning, except
+ * safeguarding alerts.
  */
 class Notifier
 {
@@ -22,11 +25,18 @@ class Notifier
 
     public const QUIET_UNTIL = 6;
 
+    /** Channels a person can choose per category (S17.1 adds push). */
+    public const CHANNELS = ['email', 'sms', 'whatsapp', 'push'];
+
     public function send(User $user, Category $category, string $title, ?string $body = null, ?string $actionUrl = null, ?string $actionLabel = null, bool $urgent = false): UserNotification
     {
         $channels = self::channelsFor($user, $category);
+        if ($urgent && ! in_array('push', $channels, true)) {
+            $channels[] = 'push';
+        }
+        // S17.1 WhatsApp for urgent alerts only when push did not reach a phone; safeguarding always.
         if ($urgent && ! in_array('whatsapp', $channels, true)) {
-            $channels[] = 'whatsapp';
+            $channels[] = $category === Category::Safeguarding ? 'whatsapp' : 'whatsapp_fallback';
         }
         if ($user->daily_digest && ! $urgent && $category !== Category::Safeguarding) {
             $channels = array_values(array_diff($channels, ['email']));
@@ -51,6 +61,14 @@ class Notifier
     {
         $text = $notification->title.($notification->body ? ': '.$notification->body : '');
         $link = $notification->action_url ? url($notification->action_url) : url('/notifications');
+        // Push goes first, so WhatsApp can be the fallback for urgent alerts.
+        $pushed = in_array('push', $channels, true) ? $this->push($user, $notification) : 0;
+        if (in_array('whatsapp_fallback', $channels, true)) {
+            $channels = array_values(array_diff($channels, ['whatsapp_fallback']));
+            if ($pushed === 0) {
+                $channels[] = 'whatsapp';
+            }
+        }
 
         foreach ($channels as $channel) {
             match ($channel) {
@@ -69,12 +87,31 @@ class Notifier
         }
     }
 
+    /** S17.1 Pushes to every signed-in phone that allows it; forgets phones the app was removed from. Returns how many took it. */
+    private function push(User $user, UserNotification $notification): int
+    {
+        $devices = DeviceToken::pushTargets($user);
+        if ($devices->isEmpty()) {
+            return 0;
+        }
+        $results = app(PushGateway::class)->send($devices->pluck('push_token')->filter()->values()->all(), $notification->title, $notification->body, [
+            'notificationId' => $notification->id, 'path' => $notification->action_url, 'category' => $notification->category->value,
+        ]);
+        foreach ($devices as $device) {
+            if (($results[(string) $device->push_token] ?? null) === 'gone') {
+                $device->forceFill(['push_token' => null])->save();
+            }
+        }
+
+        return count(array_filter($results, fn (string $r): bool => $r === 'ok'));
+    }
+
     /** @return list<string> */
     public static function channelsFor(User $user, Category $category): array
     {
         $chosen = $user->notification_channels[$category->value] ?? null;
 
-        return is_array($chosen) ? array_values(array_intersect($chosen, ['email', 'sms', 'whatsapp'])) : $category->defaultChannels();
+        return is_array($chosen) ? array_values(array_intersect($chosen, self::CHANNELS)) : $category->defaultChannels();
     }
 
     public static function isQuietTime(?Carbon $at = null): bool

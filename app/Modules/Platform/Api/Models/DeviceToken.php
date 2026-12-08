@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -21,6 +22,9 @@ use Illuminate\Support\Str;
  * @property Carbon|null $last_used_at
  * @property string|null $last_ip
  * @property Carbon|null $revoked_at
+ * @property string|null $push_token Expo push token (S17.1)
+ * @property bool $push_enabled
+ * @property Carbon|null $push_registered_at
  * @property Carbon $created_at
  * @property-read User $user
  */
@@ -28,13 +32,13 @@ class DeviceToken extends Model
 {
     public const IDLE_DAYS = 90;
 
-    protected $fillable = ['user_id', 'name', 'platform', 'app_version', 'token_hash', 'last_used_at', 'last_ip', 'revoked_at'];
+    protected $fillable = ['user_id', 'name', 'platform', 'app_version', 'token_hash', 'last_used_at', 'last_ip', 'revoked_at', 'push_token', 'push_enabled', 'push_registered_at'];
 
-    protected $hidden = ['token_hash'];
+    protected $hidden = ['token_hash', 'push_token'];
 
     protected function casts(): array
     {
-        return ['last_used_at' => 'datetime', 'revoked_at' => 'datetime'];
+        return ['last_used_at' => 'datetime', 'revoked_at' => 'datetime', 'push_enabled' => 'boolean', 'push_registered_at' => 'datetime'];
     }
 
     /** @return BelongsTo<User, $this> */
@@ -66,5 +70,16 @@ class DeviceToken extends Model
         }
 
         return $token;
+    }
+
+    /**
+     * S17.1 The push addresses of a person's signed-in phones that allow push.
+     *
+     * @return Collection<int, self>
+     */
+    public static function pushTargets(User $user): Collection
+    {
+        return self::where('user_id', $user->id)->whereNull('revoked_at')->where('push_enabled', true)->whereNotNull('push_token')
+            ->where('last_used_at', '>=', now()->subDays(self::IDLE_DAYS))->get()->toBase();
     }
 }
