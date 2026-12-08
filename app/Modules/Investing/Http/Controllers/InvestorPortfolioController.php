@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\InvestorProfile;
+use App\Modules\Investing\Models\VentureExit;
 use App\Modules\Investing\Support\InvestorAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,18 +17,24 @@ use Inertia\Response;
 /** S6-C2 The investor's portfolio of verified rounds, public only if they choose, amounts only if they choose. */
 class InvestorPortfolioController extends Controller
 {
-    /** @return list<array{venture: string, slug: string, amount: int, closedOn: string, verifiedOn: string|null}> */
+    /** @return list<array{venture: string, slug: string, sector: string|null, amount: int, percent: float|null, closedOn: string, closedOnIso: string, verifiedOn: string|null, exit: string|null}> */
     public static function holdings(User $user): array
     {
         $rounds = FundingRound::verified()->whereIn('id', Commitment::where('user_id', $user->id)->where('status', 'closed')->select('round_id'))->get()->keyBy('id');
+        $exits = VentureExit::where('status', 'checked')->whereIn('venture_id', $rounds->pluck('venture_id'))->get()->keyBy('venture_id');
 
-        return Commitment::with(['venture:id,name,slug'])->where('user_id', $user->id)->where('status', 'closed')->whereIn('round_id', $rounds->keys())->latest('id')->get()
-            ->map(function (Commitment $c) use ($rounds): array {
+        return Commitment::with(['venture:id,name,slug,sector'])->where('user_id', $user->id)->where('status', 'closed')->whereIn('round_id', $rounds->keys())->latest('id')->get()
+            ->map(function (Commitment $c) use ($rounds, $exits, $user): array {
                 $round = $rounds->get((int) $c->round_id);
+                $row = $round === null ? null : collect($round->cap_table)->firstWhere('investor_id', $user->id);
+                $exit = $exits->get($c->venture_id);
 
                 return [
-                    'venture' => $c->venture->name, 'slug' => $c->venture->slug, 'amount' => $c->amount,
-                    'closedOn' => $round?->closed_at->toFormattedDateString() ?? '', 'verifiedOn' => $round?->verified_at?->toFormattedDateString(),
+                    'venture' => $c->venture->name, 'slug' => $c->venture->slug, 'sector' => $c->venture->sector, 'amount' => $c->amount,
+                    'percent' => $row === null ? null : round((float) $row['percent'], 2),
+                    'closedOn' => $round?->closed_at->toFormattedDateString() ?? '', 'closedOnIso' => $round?->closed_at->toDateString() ?? '',
+                    'verifiedOn' => $round?->verified_at?->toFormattedDateString(),
+                    'exit' => $exit === null ? null : (VentureExit::KINDS[$exit->kind] ?? $exit->kind).' '.$exit->exit_on->format('M Y'),
                 ];
             })->values()->all();
     }
@@ -40,8 +47,13 @@ class InvestorPortfolioController extends Controller
 
         return Inertia::render('investing/portfolio', [
             'name' => $investor->name,
-            'holdings' => $profile->portfolio_amounts ? $holdings : array_map(fn (array $h): array => array_merge($h, ['amount' => null]), $holdings),
+            // ★ Projects always show; amounts and stake sizes only if the investor chooses.
+            'holdings' => array_map(fn (array $h): array => [
+                'venture' => $h['venture'], 'slug' => $h['slug'], 'closedOn' => $h['closedOn'], 'exit' => $h['exit'],
+                'amount' => $profile->portfolio_amounts ? $h['amount'] : null, 'percent' => $profile->portfolio_stakes ? $h['percent'] : null,
+            ], $holdings),
             'showAmounts' => $profile->portfolio_amounts,
+            'showStakes' => $profile->portfolio_stakes,
         ]);
     }
 
@@ -51,7 +63,7 @@ class InvestorPortfolioController extends Controller
         $user = $request->user();
         $profile = InvestorAccess::profile($user);
         abort_if($profile === null, 403);
-        $data = $request->validate(['portfolio_public' => ['required', 'boolean'], 'portfolio_amounts' => ['required', 'boolean']]);
+        $data = $request->validate(['portfolio_public' => ['required', 'boolean'], 'portfolio_amounts' => ['required', 'boolean'], 'portfolio_stakes' => ['sometimes', 'boolean']]);
         $profile->update($data);
 
         return back()->with('status', 'portfolio-saved');

@@ -28,7 +28,12 @@ function Portfolio({ portfolio, settings }: { portfolio: Props['portfolio']; set
 
     return (
         <section className="space-y-3">
-            <h2 className="font-semibold">Your portfolio</h2>
+            <div className="flex flex-wrap items-center gap-2">
+                <h2 className="flex-1 font-semibold">Your portfolio</h2>
+                <Link className="text-sm underline" href="/investor/portfolio">
+                    Goals, updates and privacy
+                </Link>
+            </div>
             {portfolio.length === 0 ? (
                 <p className="text-muted-foreground text-sm">
                     Investments show here once a round you committed to is closed and checked by our team.
@@ -37,7 +42,9 @@ function Portfolio({ portfolio, settings }: { portfolio: Props['portfolio']; set
                 <ul className="divide-y rounded-xl border text-sm">
                     {portfolio.map((h) => (
                         <li key={`${h.slug}-${h.closedOn}`} className="flex flex-wrap items-center gap-3 p-3">
-                            <span className="flex-1 font-medium">{h.venture}</span>
+                            <Link className="flex-1 font-medium underline" href={`/investor/portfolio/${h.slug}`}>
+                                {h.venture}
+                            </Link>
                             <span>R{new Intl.NumberFormat('en-ZA').format(h.amount)}</span>
                             <span className="text-muted-foreground text-xs">Verified {h.verifiedOn}</span>
                         </li>

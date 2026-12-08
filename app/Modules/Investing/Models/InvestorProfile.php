@@ -36,6 +36,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $onboarded_at
  * @property bool $portfolio_public
  * @property bool $portfolio_amounts
+ * @property bool $portfolio_stakes
+ * @property int|null $goal_investments
+ * @property int|null $goal_amount
+ * @property list<string>|null $goal_sectors
  * @property-read User $user
  */
 class InvestorProfile extends Model
@@ -46,7 +50,7 @@ class InvestorProfile extends Model
         'user_id', 'investor_type', 'entity_name', 'income_band', 'net_worth_band', 'experience', 'quiz_answers', 'quiz_score',
         'suggested_limit', 'source_of_funds', 'source_of_funds_detail', 'conflicts', 'sectors', 'stages', 'provinces', 'deal_types',
         'ticket_min', 'ticket_max', 'impact_themes', 'plan', 'plan_period', 'payment_status', 'plan_chosen_at', 'completed_steps', 'onboarded_at',
-        'portfolio_public', 'portfolio_amounts',
+        'portfolio_public', 'portfolio_amounts', 'portfolio_stakes', 'goal_investments', 'goal_amount', 'goal_sectors',
     ];
 
     protected function casts(): array
@@ -55,6 +59,7 @@ class InvestorProfile extends Model
             'quiz_answers' => 'array', 'conflicts' => 'array', 'sectors' => 'array', 'stages' => 'array', 'provinces' => 'array',
             'deal_types' => 'array', 'impact_themes' => 'array', 'completed_steps' => 'array',
             'plan_chosen_at' => 'datetime', 'onboarded_at' => 'datetime', 'portfolio_public' => 'boolean', 'portfolio_amounts' => 'boolean',
+            'portfolio_stakes' => 'boolean', 'goal_sectors' => 'array', 'goal_investments' => 'integer', 'goal_amount' => 'integer',
         ];
     }
 
