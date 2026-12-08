@@ -97,7 +97,7 @@ class IdeaBankController extends Controller
         $profile = IdeaBuyerProfile::where('user_id', $user->id)->first();
 
         return Inertia::render('idea-bank/profile', [
-            'profile' => ['organisation' => $profile?->organisation ?? '', 'interests' => $profile->interests ?? [], 'about' => $profile?->about ?? ''],
+            'profile' => ['organisation' => $profile->organisation ?? '', 'interests' => $profile->interests ?? [], 'about' => $profile->about ?? ''],
             'sectors' => ProfileWizardController::SECTORS,
         ]);
     }
