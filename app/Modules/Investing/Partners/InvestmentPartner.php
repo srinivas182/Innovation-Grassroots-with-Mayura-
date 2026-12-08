@@ -40,10 +40,20 @@ class InvestmentPartner extends Model
 
     public const DRIVERS = ['manual' => 'Manual (staff record each step)', 'tradesafe' => 'TradeSafe API'];
 
-    /** Credential fields per driver; the second value marks secrets, masked in the back office. */
+    /**
+     * Credential and setting fields per driver: label, secret (masked in the back office), optional.
+     * TradeSafe's enum values are agreed with TradeSafe for our account; the driver has defaults.
+     */
     public const FIELDS = [
         'manual' => [],
-        'tradesafe' => ['client_id' => ['Client ID', false], 'client_secret' => ['Client secret', true], 'agent_token' => ['Your TradeSafe token (agent)', false]],
+        'tradesafe' => [
+            'client_id' => ['Client ID', false, false],
+            'client_secret' => ['Client secret', true, false],
+            'agent_token' => ['Your TradeSafe token (agent)', false, false],
+            'industry' => ['Industry value (default GENERAL_GOODS_SERVICES)', false, true],
+            'fee_allocation' => ['Fee allocation value (default SELLER)', false, true],
+            'workflow' => ['Workflow value (default STANDARD)', false, true],
+        ],
     ];
 
     protected $fillable = ['key', 'name', 'driver', 'roles', 'enabled', 'mode', 'credentials', 'fee_percent', 'fee_minimum', 'fee_note', 'regulator', 'licence_number', 'website', 'contact_email', 'payment_instructions', 'notes', 'sort'];
@@ -72,8 +82,8 @@ class InvestmentPartner extends Model
 
     public function isConfigured(): bool
     {
-        foreach (array_keys(self::FIELDS[$this->driver] ?? []) as $field) {
-            if ($this->credential($field) === '') {
+        foreach (self::FIELDS[$this->driver] ?? [] as $field => [, , $optional]) {
+            if (! $optional && $this->credential($field) === '') {
                 return false;
             }
         }

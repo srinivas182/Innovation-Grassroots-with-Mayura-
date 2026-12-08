@@ -1,0 +1,89 @@
+import { Head, router, usePage } from '@inertiajs/react';
+
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
+import AppLayout from '@/layouts/app-layout';
+import { useMoney } from '@/lib/money';
+import { type SharedData } from '@/types';
+
+interface Payment {
+    reference: string;
+    amount: number;
+    fee: number;
+    status: string;
+    statusLabel: string;
+    venture: string;
+    partner: string;
+    regulator: string | null;
+    licence: string | null;
+    feeNote: string | null;
+    hostedCheckout: boolean;
+    instructions: string | null;
+    paidAt: string | null;
+    releasedAt: string | null;
+    refundedAt: string | null;
+}
+
+/** S12.2 The investor's escrow payment: pay the licensed partner directly and follow the money. */
+export default function EscrowPayment({ payment }: { payment: Payment }) {
+    const money = useMoney();
+    const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
+    const waiting = payment.status === 'awaiting_payment';
+
+    return (
+        <AppLayout breadcrumbs={[{ title: 'Escrow payment', href: `/escrow/${payment.reference}` }]}>
+            <Head title="Escrow payment" />
+            <div className="mx-auto w-full max-w-2xl space-y-6 p-4 md:p-6">
+                <PageHeader
+                    eyebrow={`Reference ${payment.reference}`}
+                    title={`Your investment in ${payment.venture}`}
+                    description={`${payment.partner} holds the money until our team verifies the round. Grassroots Enterprise never holds investors' money.`}
+                />
+                <section className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <strong className="flex-1 text-2xl">{money(payment.amount)}</strong>
+                        <Badge variant={payment.status === 'released' ? 'success' : waiting ? 'warning' : 'info'}>{payment.statusLabel}</Badge>
+                    </div>
+                    {payment.fee > 0 && (
+                        <p className="text-muted-foreground">
+                            Escrow fee {money(payment.fee)}
+                            {payment.feeNote && <> · {payment.feeNote}</>}
+                        </p>
+                    )}
+                    <p className="text-muted-foreground">
+                        {payment.partner}
+                        {payment.regulator && <> · {payment.regulator}</>}
+                        {payment.licence && <> · {payment.licence}</>}
+                    </p>
+                    {payment.paidAt && <p>Received in escrow on {payment.paidAt}.</p>}
+                    {payment.releasedAt && (
+                        <p>
+                            Released to {payment.venture} on {payment.releasedAt}.
+                        </p>
+                    )}
+                    {payment.refundedAt && <p>Refunded on {payment.refundedAt}.</p>}
+                </section>
+                {waiting && payment.hostedCheckout && (
+                    <section className="space-y-2">
+                        <Button onClick={() => router.post(route('investing.escrow.pay', payment.reference))}>Pay with {payment.partner}</Button>
+                        <p className="text-muted-foreground text-xs">
+                            You pay on {payment.partner}'s secure page. We update this page when they tell us the money arrived.
+                        </p>
+                        <InputError message={errors.payment} />
+                    </section>
+                )}
+                {waiting && payment.instructions && (
+                    <section className="space-y-2 rounded-xl border p-4 text-sm">
+                        <h2 className="font-semibold">How to pay</h2>
+                        <p className="whitespace-pre-line">{payment.instructions}</p>
+                        <p>
+                            Always use the reference <strong>{payment.reference}</strong>. Our team confirms the payment with {payment.partner}.
+                        </p>
+                    </section>
+                )}
+            </div>
+        </AppLayout>
+    );
+}

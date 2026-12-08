@@ -31,7 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // Payment gateways post notifications without a CSRF token; each one is verified by its driver.
-        $middleware->validateCsrfTokens(except: ['payments/*/notify', 'webhooks/whatsapp', 'webhooks/sms']);
+        $middleware->validateCsrfTokens(except: ['payments/*/notify', 'webhooks/whatsapp', 'webhooks/sms', 'webhooks/escrow/*']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // S11.3 Errors go to Sentry once SENTRY_LARAVEL_DSN is set (see config/sentry.php for the scrubbing).

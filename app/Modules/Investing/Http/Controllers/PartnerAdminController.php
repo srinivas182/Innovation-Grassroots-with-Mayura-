@@ -32,10 +32,10 @@ class PartnerAdminController extends Controller
                 ...$p->only(['id', 'key', 'name', 'driver', 'roles', 'enabled', 'mode', 'fee_percent', 'fee_minimum', 'fee_note', 'regulator', 'licence_number', 'website', 'contact_email', 'payment_instructions', 'notes']),
                 'configured' => $p->isConfigured(),
                 'fields' => collect(InvestmentPartner::FIELDS[$p->driver] ?? [])->map(fn (array $f, string $name): array => [
-                    'name' => $name, 'label' => $f[0], 'secret' => $f[1],
+                    'name' => $name, 'label' => $f[0], 'secret' => $f[1], 'optional' => $f[2],
                     'value' => $f[1] ? ($p->credential($name) !== '' ? '••••'.substr($p->credential($name), -4) : '') : $p->credential($name),
                 ])->values(),
-                'callbackUrl' => $p->driver === 'tradesafe' ? url('/webhooks/escrow/'.$p->key) : null,
+                'callbackUrl' => $p->driver === 'tradesafe' ? route('investing.escrow.callback', $p->key) : null,
             ]),
         ]);
     }

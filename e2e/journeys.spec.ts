@@ -126,6 +126,7 @@ test.describe('Staff', () => {
         await visit(page, '/admin/pilot', /Pilot cohort/);
         await visit(page, '/admin/status', /System status/);
         await visit(page, '/admin/partners', /Investment partners/);
+        await visit(page, '/admin/escrow', /Escrow/);
     });
 });
 

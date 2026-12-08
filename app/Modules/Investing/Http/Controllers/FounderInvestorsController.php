@@ -4,12 +4,14 @@ namespace App\Modules\Investing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Investing\Escrow\EscrowPayment;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\InvestorDecision;
 use App\Modules\Investing\Models\InvestorMeeting;
 use App\Modules\Investing\Models\InvestorQuestion;
 use App\Modules\Investing\Models\PitchLinkAnswer;
+use App\Modules\Investing\Partners\Partners;
 use App\Modules\Investing\Support\DealSettings;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Integrations\Contracts\VideoMeetings;
@@ -65,13 +67,14 @@ class FounderInvestorsController extends Controller
             'commitments' => Commitment::with('user:id,name')->where('venture_id', $venture->id)->latest()->get()->map(fn (Commitment $c): array => [
                 'id' => $c->id, 'investor' => $c->user->name, 'amount' => $c->amount, 'status' => $c->status, 'statusLabel' => Commitment::STATUSES[$c->status],
                 'document' => $c->legal_document_id, 'conflict' => in_array($c->user_id, $linked, true),
+                'escrow' => ($e = EscrowPayment::where('commitment_id', $c->id)->first()) === null ? null : EscrowPayment::STATUSES[$e->status],
             ]),
             'commitmentsEnabled' => DealSettings::commitmentsEnabled(),
             'round' => $round === null ? null : [
                 'status' => $round->status, 'totalRaised' => $round->total_raised, 'pricePerShare' => (float) $round->price_per_share,
                 'capTable' => $round->cap_table, 'closedOn' => $round->closed_at->toFormattedDateString(), 'verifiedOn' => $round->verified_at?->toFormattedDateString(),
             ],
-            'escrow' => Commitment::ESCROW,
+            'escrow' => Commitment::escrowNote(),
         ]);
     }
 
@@ -121,8 +124,15 @@ class FounderInvestorsController extends Controller
             'others' => ['array', 'max:50'], 'others.*.name' => ['required', 'string', 'max:120'], 'others.*.amount' => ['required', 'integer', 'min:1'],
         ], [], ['price_per_share' => 'price per share']);
         $commitments = Commitment::with('user:id,name')->where('venture_id', $venture->id)->where('status', 'countersigned')->get();
+        // S12.2 While escrow is active only commitments whose money is in escrow count.
+        $unpaid = collect();
+        if (Partners::escrowActive()) {
+            $paid = EscrowPayment::whereIn('commitment_id', $commitments->pluck('id'))->where('status', 'funds_received')->pluck('commitment_id')->all();
+            $unpaid = $commitments->reject(fn (Commitment $c): bool => in_array($c->id, $paid, true));
+            $commitments = $commitments->filter(fn (Commitment $c): bool => in_array($c->id, $paid, true))->values();
+        }
         if ($commitments->isEmpty() && empty($data['others'])) {
-            return back()->withErrors(['others' => 'Add the investors in this round, or wait for countersigned commitments.']);
+            return back()->withErrors(['others' => Partners::escrowActive() ? 'Add the investors in this round, or wait for money to reach escrow.' : 'Add the investors in this round, or wait for countersigned commitments.']);
         }
 
         $price = (float) $data['price_per_share'];
@@ -140,7 +150,7 @@ class FounderInvestorsController extends Controller
         $cap = array_map(fn (array $r): array => $r + ['total' => $r['before'] + $r['new'], 'percent' => $total > 0 ? round(($r['before'] + $r['new']) / $total * 100, 2) : 0.0], $rows);
         $raised = array_sum(array_column($rows, 'amount'));
 
-        DB::transaction(function () use ($venture, $data, $cap, $raised, $commitments, $request, $price): void {
+        DB::transaction(function () use ($venture, $data, $cap, $raised, $commitments, $unpaid, $request, $price): void {
             $round = FundingRound::create([
                 'venture_id' => $venture->id, 'status' => 'closed', 'price_per_share' => $price,
                 'holders_before' => array_values($data['holders']), 'other_investors' => array_values($data['others'] ?? []), 'cap_table' => $cap,
@@ -149,6 +159,9 @@ class FounderInvestorsController extends Controller
             Commitment::whereIn('id', $commitments->pluck('id'))->update(['status' => 'closed', 'round_id' => $round->id]);
             // Commitments not countersigned in time lapse with the round.
             Commitment::where('venture_id', $venture->id)->whereIn('status', ['awaiting_signature', 'signed'])->update(['status' => 'withdrawn', 'withdrawn_at' => now()]);
+            // Countersigned but never paid into escrow: they lapse too, and their escrow set-up is cancelled.
+            Commitment::whereIn('id', $unpaid->pluck('id'))->update(['status' => 'withdrawn', 'withdrawn_at' => now()]);
+            EscrowPayment::whereIn('commitment_id', $unpaid->pluck('id'))->whereIn('status', ['awaiting_payment', 'setup_failed'])->update(['status' => 'cancelled']);
         });
         app(RecordAuditEvent::class)->handle('round.closed', $venture, [], ['raised' => $raised]);
         foreach ($commitments as $c) {

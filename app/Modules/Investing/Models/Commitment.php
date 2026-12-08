@@ -3,6 +3,7 @@
 namespace App\Modules\Investing\Models;
 
 use App\Models\User;
+use App\Modules\Investing\Partners\Partners;
 use App\Modules\Platform\Legal\Models\LegalDocument;
 use App\Modules\Ventures\Models\Venture;
 use Illuminate\Database\Eloquent\Model;
@@ -34,6 +35,15 @@ class Commitment extends Model
     ];
 
     public const ESCROW = 'Phase 2: escrow with a licensed partner. Until then no money is paid through the platform.';
+
+    /** What investors and founders are told about where the money goes (S12.2). */
+    public static function escrowNote(): string
+    {
+        $partner = Partners::active('escrow');
+
+        return $partner === null ? self::ESCROW
+            : 'Investors pay '.$partner->name.', a licensed escrow partner, which holds the money until our team verifies the round. The platform never holds investors\' money.';
+    }
 
     protected $fillable = ['venture_id', 'user_id', 'amount', 'status', 'legal_document_id', 'round_id', 'withdrawn_at'];
 

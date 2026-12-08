@@ -40,6 +40,7 @@ import {
     UserCog,
     Users,
     UsersRound,
+    Vault,
     Wrench,
 } from 'lucide-react';
 
@@ -316,6 +317,12 @@ export const staffNavItems: NavItem[] = [
         url: '/admin/partners',
         icon: Landmark,
         roles: ['admin'],
+    },
+    {
+        title: 'Escrow',
+        url: '/admin/escrow',
+        icon: Vault,
+        roles: ['admin', 'moderator'],
     },
     {
         title: 'Deals',

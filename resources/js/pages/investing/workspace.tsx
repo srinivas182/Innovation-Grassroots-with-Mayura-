@@ -18,7 +18,15 @@ interface Props {
     meetings: { id: number; agenda: string; status: string; proposed: string[]; scheduledAt: string | null; joinUrl: string | null }[];
     notes: { id: number; body: string; at: string | null }[];
     decisions: { decision: string; label: string; reason: string | null; comment: string | null; at: string }[];
-    commitment: { id: number; amount: number; status: string; statusLabel: string; document: number | null; active: boolean } | null;
+    commitment: {
+        id: number;
+        amount: number;
+        status: string;
+        statusLabel: string;
+        document: number | null;
+        active: boolean;
+        escrow?: { reference: string; status: string } | null;
+    } | null;
     commitments: { enabled: boolean; minimum: number; escrow: string };
     options: { decisions: Record<string, string>; passReasons: Record<string, string> };
 }
@@ -139,6 +147,11 @@ export default function Workspace(props: Props) {
                                 <Badge variant="info">{props.commitment.statusLabel}</Badge>
                             </p>
                             <div className="flex flex-wrap gap-2">
+                                {props.commitment.escrow && (
+                                    <Button asChild size="sm">
+                                        <Link href={`/escrow/${props.commitment.escrow.reference}`}>Escrow: {props.commitment.escrow.status}</Link>
+                                    </Button>
+                                )}
                                 {props.commitment.document && (
                                     <Button asChild size="sm" variant="outline">
                                         <Link href={`/documents/legal/${props.commitment.document}`}>Open the commitment letter</Link>
