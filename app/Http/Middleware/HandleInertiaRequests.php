@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Modules\Investing\Support\Fx;
 use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Platform\Operations\ModuleSwitches;
 use Illuminate\Foundation\Inspiring;
@@ -57,6 +58,8 @@ class HandleInertiaRequests extends Middleware
             },
             // S7-A2: switched-off modules are hidden from navigation.
             'modules' => fn () => ModuleSwitches::all(),
+            // S9-C2 investors who chose another currency see it beside the rand.
+            'fx' => fn () => Fx::for($request->user()),
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
             ],

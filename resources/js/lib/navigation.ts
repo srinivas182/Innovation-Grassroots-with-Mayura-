@@ -14,6 +14,7 @@ import {
     Flag,
     Gauge,
     Gift,
+    Globe,
     GraduationCap,
     HandCoins,
     Handshake,
@@ -80,6 +81,13 @@ export const mainNavItems: NavItem[] = [
         module: 'investing',
         url: '/investor/clubs',
         icon: UsersRound,
+        roles: ['investor'],
+    },
+    {
+        title: 'Country and currency',
+        module: 'investing',
+        url: '/investor/residency',
+        icon: Globe,
         roles: ['investor'],
     },
     {
@@ -239,6 +247,12 @@ export const staffNavItems: NavItem[] = [
         title: 'Pages',
         url: '/admin/pages',
         icon: FileText,
+    },
+    {
+        title: 'Diaspora and rates',
+        url: '/admin/diaspora',
+        icon: Globe,
+        roles: ['admin', 'moderator'],
     },
     {
         title: 'AI review',

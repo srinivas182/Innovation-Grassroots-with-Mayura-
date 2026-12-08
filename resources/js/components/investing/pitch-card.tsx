@@ -1,3 +1,4 @@
+import { useMoney } from '@/lib/money';
 import { Link, router } from '@inertiajs/react';
 import { BadgeCheck, Star } from 'lucide-react';
 
@@ -11,6 +12,7 @@ export interface PitchCardData {
     sector: string | null;
     stage: string;
     province: string | null;
+    showcase?: boolean;
     dealType: string | null;
     amount: number | null;
     grade: string | null;
@@ -20,11 +22,11 @@ export interface PitchCardData {
     match: { met: number; of: number } | null;
 }
 
-const zar = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
 const label = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 /** A listed venture in the investor feed. Only ventures that passed due diligence are shown. */
 export function PitchCard({ pitch }: { pitch: PitchCardData }) {
+    const zar = useMoney();
     return (
         <article className="bg-card flex flex-col gap-3 rounded-xl border p-4">
             <div className="flex items-start gap-2">
@@ -48,6 +50,7 @@ export function PitchCard({ pitch }: { pitch: PitchCardData }) {
                 {pitch.sector && <Badge variant="secondary">{pitch.sector}</Badge>}
                 <Badge variant="secondary">{label(pitch.stage)}</Badge>
                 {pitch.province && <Badge variant="secondary">{pitch.province}</Badge>}
+                {pitch.showcase && <Badge variant="success">Diaspora showcase</Badge>}
                 {pitch.grade && <Badge variant="outline">Risk grade {pitch.grade}</Badge>}
             </div>
             <dl className="grid grid-cols-2 gap-2 text-sm">

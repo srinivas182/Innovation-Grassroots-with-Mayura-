@@ -3,6 +3,7 @@
 namespace App\Modules\Investing;
 
 use App\Modules\Investing\Console\CloseClubVotes;
+use App\Modules\Investing\Console\RefreshExchangeRates;
 use App\Modules\Investing\Console\SendUpdateReminders;
 use App\Modules\Investing\Listeners\UpdateCommitmentOnSigning;
 use App\Modules\Platform\Legal\Events\LegalDocumentSigned;
@@ -24,7 +25,7 @@ class InvestingServiceProvider extends ModuleServiceProvider
         parent::boot();
         Event::listen(LegalDocumentSigned::class, [UpdateCommitmentOnSigning::class, 'handle']);
         if ($this->app->runningInConsole()) {
-            $this->commands([SendUpdateReminders::class, CloseClubVotes::class]);
+            $this->commands([SendUpdateReminders::class, CloseClubVotes::class, RefreshExchangeRates::class]);
         }
     }
 }

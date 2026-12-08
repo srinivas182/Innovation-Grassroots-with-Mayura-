@@ -1,3 +1,4 @@
+import { useMoney } from '@/lib/money';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 
@@ -45,10 +46,9 @@ interface Props {
     pooledMoney: string;
 }
 
-const rand = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
-
 /** S9-C1 One club: members, pledges, proposals and votes. */
 export default function Club({ club, members, pledged, myPledge, proposals, ventures, pooledMoney }: Props) {
+    const rand = useMoney();
     const { flash } = usePage<SharedData>().props;
     const pledge = useForm({ amount: myPledge ? String(myPledge.amount) : '', note: myPledge?.note ?? '' });
     const propose = useForm({ venture_id: '', amount: '', rationale: '', days: '7' });

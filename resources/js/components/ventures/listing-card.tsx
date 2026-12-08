@@ -1,3 +1,4 @@
+import { useMoney } from '@/lib/money';
 import { BadgeCheck, PlayCircle } from 'lucide-react';
 
 import { pretty } from '@/components/teams/team-fields';
@@ -74,10 +75,10 @@ export function PilotResultCard({ pilot: p }: { pilot: PilotResult }) {
         </div>
     );
 }
-const zar = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
 
 /** A pitch as investors see it. */
 export function ListingCard({ listing: l }: { listing: Listing }) {
+    const zar = useMoney();
     return (
         <article className="space-y-6">
             <header className="space-y-2">

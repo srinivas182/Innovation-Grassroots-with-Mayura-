@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import { useMoney } from '@/lib/money';
 
 export interface UpdateRow {
     period: string;
@@ -26,6 +27,7 @@ const num = (n: number) => new Intl.NumberFormat('en-ZA').format(n);
 
 /** S7-C1 Monthly updates, newest first. */
 export function UpdateList({ updates }: { updates: UpdateRow[] }) {
+    const money = useMoney();
     if (updates.length === 0) {
         return <p className="text-muted-foreground text-sm">No updates yet.</p>;
     }
@@ -41,10 +43,10 @@ export function UpdateList({ updates }: { updates: UpdateRow[] }) {
                     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                         {(
                             [
-                                ['Revenue', rand(u.revenue)],
+                                ['Revenue', money(u.revenue)],
                                 ['Customers', num(u.customers)],
                                 ['Jobs', num(u.jobs)],
-                                ['Cash', rand(u.cash)],
+                                ['Cash', money(u.cash)],
                             ] as const
                         ).map(([k, v]) => (
                             <div key={k}>

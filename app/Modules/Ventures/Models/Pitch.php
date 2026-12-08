@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $mentor_approved_at
  * @property string|null $mentor_note
  * @property Carbon|null $approval_requested_at
+ * @property Carbon|null $diaspora_showcase_at
  * @property-read Venture $venture
  * @property-read Document|null $deck
  */
@@ -52,12 +53,12 @@ class Pitch extends Model
     protected $fillable = [
         'venture_id', 'story', 'problem', 'solution', 'market', 'business_model', 'team', 'traction', 'deal_type',
         'amount', 'terms', 'use_of_funds', 'deck_document_id', 'videos', 'status', 'ready_at',
-        'mentor_approved_by', 'mentor_approved_at', 'mentor_note', 'approval_requested_at',
+        'mentor_approved_by', 'mentor_approved_at', 'mentor_note', 'approval_requested_at', 'diaspora_showcase_at',
     ];
 
     protected function casts(): array
     {
-        return ['deal_type' => DealType::class, 'terms' => 'array', 'use_of_funds' => 'array', 'videos' => 'array', 'ready_at' => 'datetime', 'mentor_approved_at' => 'datetime', 'approval_requested_at' => 'datetime'];
+        return ['deal_type' => DealType::class, 'terms' => 'array', 'use_of_funds' => 'array', 'videos' => 'array', 'ready_at' => 'datetime', 'mentor_approved_at' => 'datetime', 'approval_requested_at' => 'datetime', 'diaspora_showcase_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Venture, $this> */

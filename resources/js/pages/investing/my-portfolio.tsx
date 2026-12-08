@@ -1,8 +1,8 @@
+import { useMoney } from '@/lib/money';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
 import { AcademyBadge, type Academy } from '@/components/investing/academy-badge';
-import { rand } from '@/components/investing/update-list';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -32,6 +32,7 @@ const pct = (part: number, whole: number | null) => (whole ? Math.min(100, Math.
 
 /** S7-C2 The investor's portfolio, goals with progress, and public-page privacy. */
 export default function MyPortfolio({ holdings, goals, settings, sectors, academy }: Props) {
+    const rand = useMoney();
     const { flash } = usePage<SharedData>().props;
     const form = useForm<{ goal_investments: string; goal_amount: string; goal_sectors: string[] }>({
         goal_investments: goals.investments === null ? '' : String(goals.investments),

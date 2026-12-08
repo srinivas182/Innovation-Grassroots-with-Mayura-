@@ -126,6 +126,11 @@ class DealWorkspaceController extends Controller
     {
         $user = $this->investor($request, $venture);
         abort_unless(DealSettings::commitmentsEnabled(), 403, 'Commitments are not open yet.');
+        // S9-C2 non-residents confirm they have read the exchange-control guidance before committing.
+        $profile = InvestorAccess::profile($user);
+        if ($profile?->residency === 'non_resident' && $profile->exchange_control_ack_at === null) {
+            return back()->withErrors(['amount' => 'Read the exchange-control guidance and confirm it under "Country and currency" first.']);
+        }
         if (Commitment::where('venture_id', $venture->id)->where('user_id', $user->id)->whereIn('status', ['awaiting_signature', 'signed', 'countersigned'])->exists()) {
             return back()->withErrors(['amount' => 'You already have a commitment to this round. Withdraw it first to change the amount.']);
         }

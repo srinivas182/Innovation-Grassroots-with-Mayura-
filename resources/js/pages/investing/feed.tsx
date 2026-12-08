@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Pager, type Paginated } from '@/components/ui/pager';
 import AppLayout from '@/layouts/app-layout';
 
-type Filters = Partial<Record<'sector' | 'stage' | 'province' | 'deal_type' | 'raise' | 'watching', string>>;
+type Filters = Partial<Record<'sector' | 'stage' | 'province' | 'deal_type' | 'raise' | 'watching' | 'showcase', string>>;
 
 interface Props {
     pitches: Paginated<PitchCardData>;
@@ -86,6 +86,13 @@ export default function Feed({ pitches, filters, options }: Props) {
                         onClick={() => apply('watching', filters.watching ? '' : '1')}
                     >
                         Watchlist only
+                    </Button>
+                    <Button
+                        size="sm"
+                        variant={filters.showcase ? 'default' : 'outline'}
+                        onClick={() => apply('showcase', filters.showcase ? '' : '1')}
+                    >
+                        Diaspora showcase
                     </Button>
                     {Object.keys(filters).length > 0 && (
                         <Button size="sm" variant="ghost" onClick={() => router.get('/investor/pitches')}>
