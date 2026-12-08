@@ -9,6 +9,7 @@ use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Investing\Models\VentureExit;
+use App\Modules\Investing\Portfolio\Valuation;
 use App\Modules\Investing\Support\AngelAcademy;
 use App\Modules\Investing\Support\InvestorAccess;
 use App\Modules\Investing\Support\Syndicates;
@@ -21,7 +22,7 @@ use Inertia\Response;
 class InvestorPortfolioController extends Controller
 {
     /**
-     * @return list<array{venture: string, slug: string, sector: string|null, amount: int, percent: float|null, via: string|null, nomineeReference: string|null, closedOn: string, closedOnIso: string, verifiedOn: string|null, exit: string|null}>
+     * @return list<array{venture: string, slug: string, sector: string|null, amount: int, percent: float|null, via: string|null, nomineeReference: string|null, closedOn: string, closedOnIso: string, verifiedOn: string|null, exit: string|null, shares: int|null, estimate: array{value: int, price: float, roundOn: string}|null}>
      */
     public static function holdings(User $user): array
     {
@@ -43,6 +44,9 @@ class InvestorPortfolioController extends Controller
                     'closedOn' => $round?->closed_at->toFormattedDateString() ?? '', 'closedOnIso' => $round?->closed_at->toDateString() ?? '',
                     'verifiedOn' => $round?->verified_at?->toFormattedDateString(),
                     'exit' => $exit === null ? null : (VentureExit::KINDS[$exit->kind] ?? $exit->kind).' '.$exit->exit_on->format('M Y'),
+                    // S15.5 Shares bought in this round and an estimate at the latest verified round price (within 3 years).
+                    'shares' => $shares = ($through !== null ? $through['shares'] : ($row === null ? null : (int) $row['new'])),
+                    'estimate' => $shares === null || $exit !== null ? null : Valuation::estimate($c->venture_id, $shares),
                 ];
             })->values()->all();
     }

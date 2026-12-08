@@ -102,6 +102,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('syndicates/{syndicate}', [SyndicateController::class, 'show'])->name('syndicates.show');
     Route::post('syndicates/{syndicate}/back', [SyndicateController::class, 'back'])->middleware('throttle:10,1,syndicate-back')->name('syndicates.back');
     Route::post('syndicates/{syndicate}/updates', [SyndicateController::class, 'postUpdate'])->middleware('throttle:10,60,syndicate-update')->name('syndicates.updates');
+    Route::post('syndicate-leads/{lead}/follow', [SyndicateController::class, 'follow'])->whereNumber('lead')->name('syndicates.follow');
     Route::post('syndicates/{syndicate}/close', [SyndicateController::class, 'close'])->name('syndicates.close');
     Route::post('syndicates/{syndicate}/cancel', [SyndicateController::class, 'cancel'])->name('syndicates.cancel');
     Route::get('admin/syndicates', [SyndicateController::class, 'admin'])->name('admin.syndicates');

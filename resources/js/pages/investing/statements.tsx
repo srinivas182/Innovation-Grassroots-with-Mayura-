@@ -13,7 +13,7 @@ export default function Statements({
     current,
 }: {
     years: { year: number; label: string; complete: boolean }[];
-    current: { committed: number; paidIn: number; refunded: number; baseCost: number } | null;
+    current: { committed: number; paidIn: number; refunded: number; baseCost: number; estimate: number } | null;
 }) {
     const money = useMoney();
 
@@ -32,6 +32,7 @@ export default function Statements({
                         <StatTile label="Paid into escrow" value={money(current.paidIn)} />
                         <StatTile label="Refunded" value={money(current.refunded)} />
                         <StatTile label="Base cost of holdings" value={money(current.baseCost)} />
+                        <StatTile label="Estimated value (latest round price)" value={money(current.estimate)} />
                     </section>
                 )}
                 {years.length === 0 && <p className="text-muted-foreground text-sm">Your first statement appears once you make a commitment.</p>}

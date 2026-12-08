@@ -89,7 +89,7 @@ trait SyndicateFixtures
     {
         $this->actingAs($this->lead)->post(route('investing.syndicates.store'), [
             'name' => 'Lima Angels', 'venture_id' => $this->venture->id, 'target' => 100000, 'minimum_ticket' => 5000, 'carry_percent' => 15,
-            'closes_at' => now()->addDays(30)->toDateString(), 'terms' => 'Water for 10 000 homes.', ...$overrides,
+            'closes_at' => now()->addDays(30)->toDateString(), 'terms' => 'Water for 10 000 homes.', 'lead_amount' => 5000, 'conflicts' => 'None', ...$overrides,
         ])->assertSessionHasNoErrors();
 
         return Syndicate::latest('id')->firstOrFail();

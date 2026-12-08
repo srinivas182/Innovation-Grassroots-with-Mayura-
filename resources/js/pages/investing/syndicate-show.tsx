@@ -22,9 +22,28 @@ interface Props {
         nomineeReference: string | null;
         escrow: string | null;
         cancelReason: string | null;
-        leadRecord: { verifiedInvestments: number; syndicatesLed: number; academy: boolean };
+        leadRecord: {
+            verifiedInvestments: number;
+            syndicatesLed: number;
+            academy: boolean;
+            leadAmount: number | null;
+            leadStake: number;
+            conflicts: string | null;
+            followers: number;
+        };
     };
     isLead: boolean;
+    leadId: number;
+    following: boolean;
+    exit: {
+        value: number;
+        percent: number;
+        gross: number;
+        capital: number;
+        carry: number;
+        net: number;
+        mine: { capital: number; gross: number; carry: number; net: number } | null;
+    } | null;
     ficaCurrent: boolean;
     suggested: number;
     mine: { id: number; amount: number; status: string; active: boolean; document: number | null } | null;
@@ -35,7 +54,20 @@ interface Props {
 }
 
 /** S14.1 and S14.3 A syndicate: terms, carry, nominee and lead record before anyone commits; backing through escrow. */
-export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, checkNeeded, warnAbove, suggested, mine, backers, updates }: Props) {
+export default function SyndicateShow({
+    syndicate: s,
+    isLead,
+    leadId,
+    following,
+    exit,
+    ficaCurrent,
+    checkNeeded,
+    warnAbove,
+    suggested,
+    mine,
+    backers,
+    updates,
+}: Props) {
     const money = useMoney();
     const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const form = useForm<{ amount: string; risks: boolean; large_ack: boolean }>({ amount: String(suggested), risks: false, large_ack: false });
@@ -83,6 +115,21 @@ export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, check
                                 {s.leadRecord.verifiedInvestments} verified investment{s.leadRecord.verifiedInvestments === 1 ? '' : 's'},{' '}
                                 {s.leadRecord.syndicatesLed} syndicate{s.leadRecord.syndicatesLed === 1 ? '' : 's'} invested
                                 {s.leadRecord.academy && ', Angel Investor Academy'}
+                                {' · '}
+                                {s.leadRecord.followers} follower{s.leadRecord.followers === 1 ? '' : 's'}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt className="text-muted-foreground">Lead's own money</dt>
+                            <dd className="font-medium">
+                                {s.leadRecord.leadAmount !== null ? `${money(s.leadRecord.leadAmount)} promised` : 'Not stated'} ·{' '}
+                                {money(s.leadRecord.leadStake)} committed so far
+                            </dd>
+                        </div>
+                        <div className="sm:col-span-2">
+                            <dt className="text-muted-foreground">Lead's conflicts of interest</dt>
+                            <dd className="font-medium whitespace-pre-line">
+                                {s.leadRecord.conflicts ?? 'Not declared (opened before declarations were required)'}
                             </dd>
                         </div>
                         {s.closesAt && (
@@ -99,7 +146,33 @@ export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, check
                         </Link>
                     </p>
                     {s.cancelReason && <p className="text-destructive">Cancelled: {s.cancelReason}</p>}
+                    {!isLead && (
+                        <Button
+                            size="sm"
+                            variant={following ? 'default' : 'outline'}
+                            onClick={() => router.post(route('investing.syndicates.follow', leadId), {}, { preserveScroll: true })}
+                        >
+                            {following ? `Following ${s.lead}` : `Follow ${s.lead} for future syndicates`}
+                        </Button>
+                    )}
                 </section>
+
+                {exit && (
+                    <section className="space-y-2 rounded-xl border p-4 text-sm">
+                        <h2 className="font-semibold">Exit</h2>
+                        <p>
+                            The company was valued at {money(exit.value)}; the syndicate's {exit.percent}% is worth {money(exit.gross)} before carry.
+                            Carry is paid only on profit, what comes back above the {money(exit.capital)} backers put in: {money(exit.carry)} in
+                            total.
+                        </p>
+                        {exit.mine && (
+                            <p className="font-medium">
+                                Your line: put in {money(exit.mine.capital)}, share {money(exit.mine.gross)}, carry {money(exit.mine.carry)}, you
+                                receive {money(exit.mine.net)}.
+                            </p>
+                        )}
+                    </section>
+                )}
 
                 {mine ? (
                     <section className="rounded-xl border p-4 text-sm">
@@ -112,7 +185,7 @@ export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, check
                     </section>
                 ) : (
                     s.status === 'open' &&
-                    !isLead && (
+                    (!isLead || s.leadRecord.leadStake < s.minimum) && (
                         <form
                             className="space-y-3 rounded-xl border p-4 text-sm"
                             onSubmit={(e) => {
@@ -120,7 +193,10 @@ export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, check
                                 form.post(route('investing.syndicates.back', s.slug));
                             }}
                         >
-                            <h2 className="font-semibold">Back this syndicate</h2>
+                            <h2 className="font-semibold">{isLead ? 'Put in your own money' : 'Back this syndicate'}</h2>
+                            {isLead && (
+                                <p>Back your own syndicate with at least the smallest backing before you close it. Backers see what you put in.</p>
+                            )}
                             {checkNeeded && <InvestorCheckNotice back={`/syndicates/${s.slug}`} />}
                             {!ficaCurrent && (
                                 <p>
@@ -216,6 +292,7 @@ export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, check
                                 </li>
                             ))}
                         </ul>
+                        <InputError message={errors.syndicate} />
                         {s.status === 'open' && (
                             <Button
                                 variant="outline"

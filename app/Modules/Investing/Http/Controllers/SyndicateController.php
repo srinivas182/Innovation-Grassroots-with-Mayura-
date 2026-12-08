@@ -18,10 +18,12 @@ use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\Models\Venture;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /** S14.1 Syndicates: a qualifying lead raises from backers for one deal; money through escrow, shares with the nominee partner. */
 class SyndicateController extends Controller
@@ -68,10 +70,13 @@ class SyndicateController extends Controller
             'carry_percent' => ['required', 'numeric', 'min:0', 'max:'.$settings['syndicate_max_carry']],
             'closes_at' => ['required', 'date', 'after:today', 'before:'.now()->addDays(120)->toDateString()],
             'terms' => ['nullable', 'string', 'max:5000'],
+            // S15.5 The lead invests too, and says what conflicts they have.
+            'lead_amount' => ['required', 'integer', 'gte:minimum_ticket', 'lte:target'],
+            'conflicts' => ['required', 'string', 'min:4', 'max:2000'],
             // S14.2 Turning a passed club proposal into a syndicate: only its proposer, once, for its venture.
             'club_proposal_id' => ['nullable', 'integer', Rule::exists('investment_club_proposals', 'id')->where('status', 'passed')->where('proposed_by', $user->id),
                 Rule::unique('syndicates', 'club_proposal_id')],
-        ], ['minimum_ticket.min' => 'The smallest backing must be at least R'.number_format($settings['syndicate_minimum'], 0, '.', ' ').'.', 'carry_percent.max' => 'Carry can be at most '.$settings['syndicate_max_carry'].'%.']);
+        ], ['lead_amount.gte' => 'Put in at least the smallest backing yourself.', 'conflicts.required' => 'Declare any conflicts of interest, or write "None".', 'minimum_ticket.min' => 'The smallest backing must be at least R'.number_format($settings['syndicate_minimum'], 0, '.', ' ').'.', 'carry_percent.max' => 'Carry can be at most '.$settings['syndicate_max_carry'].'%.']);
         if (isset($data['club_proposal_id']) && ClubProposal::whereKey($data['club_proposal_id'])->value('venture_id') !== (int) $data['venture_id']) {
             return back()->withErrors(['venture_id' => 'Choose the venture the club voted for.']);
         }
@@ -98,9 +103,15 @@ class SyndicateController extends Controller
                     'verifiedInvestments' => Commitment::where('user_id', $lead->id)->where('status', 'closed')->whereNull('syndicate_id')->count(),
                     'syndicatesLed' => Syndicate::where('lead_id', $lead->id)->whereIn('status', ['invested'])->count(),
                     'academy' => AngelAcademy::certificate($lead) !== null,
+                    // S15.5 Skin in the game, conflicts and followers.
+                    'leadAmount' => $syndicate->lead_amount, 'leadStake' => Syndicates::leadStake($syndicate), 'conflicts' => $syndicate->conflicts,
+                    'followers' => DB::table('lead_follows')->where('lead_id', $lead->id)->count(),
                 ],
             ],
             'isLead' => $syndicate->lead_id === $user->id,
+            'leadId' => $lead->id,
+            'following' => DB::table('lead_follows')->where(['lead_id' => $lead->id, 'user_id' => $user->id])->exists(),
+            'exit' => $this->exitFor($syndicate, $user),
             'ficaCurrent' => FicaCheck::current($user),
             // S15.4 The investor check and the 5% warning limit.
             'checkNeeded' => ! InvestorProtection::ready($user), 'warnAbove' => InvestorProtection::limit($user),
@@ -113,6 +124,33 @@ class SyndicateController extends Controller
             'backers' => $syndicate->lead_id === $user->id ? $syndicate->backings()->with('user:id,name')->whereIn('status', [...Syndicates::ACTIVE_BACKING, 'closed'])->get()
                 ->map(fn (Commitment $c): array => ['name' => $c->user->name, 'amount' => $c->amount, 'status' => Commitment::STATUSES[$c->status]])->values() : [],
         ]);
+    }
+
+    /**
+     * S15.5 The exit as this person sees it: the lead sees the totals, a backer their own line.
+     *
+     * @return array{value: int, percent: float, gross: int, capital: int, carry: int, net: int, mine: array{capital: int, gross: int, carry: int, net: int}|null}|null
+     */
+    private function exitFor(Syndicate $syndicate, User $user): ?array
+    {
+        $p = Syndicates::exitProceeds($syndicate);
+        if ($p === null) {
+            return null;
+        }
+        $mine = collect($p['backers'])->firstWhere('user_id', $user->id);
+
+        return [...array_diff_key($p, ['backers' => true]), 'mine' => $mine === null ? null : array_diff_key($mine, ['user_id' => true])];
+    }
+
+    /** S15.5 Follow a lead to hear about their next syndicate. */
+    public function follow(Request $request, User $lead): RedirectResponse
+    {
+        $user = $this->investor($request);
+        abort_if($lead->id === $user->id || ! Syndicate::where('lead_id', $lead->id)->exists(), 404);
+        $exists = DB::table('lead_follows')->where(['user_id' => $user->id, 'lead_id' => $lead->id]);
+        $exists->exists() ? $exists->delete() : DB::table('lead_follows')->insert(['user_id' => $user->id, 'lead_id' => $lead->id, 'created_at' => now(), 'updated_at' => now()]);
+
+        return back()->with('status', 'follow-updated');
     }
 
     public function back(Request $request, Syndicate $syndicate): RedirectResponse
@@ -144,7 +182,11 @@ class SyndicateController extends Controller
     public function close(Request $request, Syndicate $syndicate): RedirectResponse
     {
         abort_unless($syndicate->lead_id === $this->investor($request)->id, 403);
-        Syndicates::close($syndicate);
+        try {
+            Syndicates::close($syndicate);
+        } catch (HttpException $e) {
+            return back()->withErrors(['syndicate' => $e->getMessage()]);
+        }
 
         return back()->with('status', 'syndicate-closed');
     }

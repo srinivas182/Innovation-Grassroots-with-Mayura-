@@ -61,7 +61,7 @@ class ClubSyndicateTest extends TestCase
         $this->actingAs($members[0])->get('/investor/clubs/'.$club->slug)->assertInertia(fn (Assert $page) => $page->where('proposals.0.canConvert', false));
         $this->actingAs($this->lead)->get('/investor/clubs/'.$club->slug)->assertInertia(fn (Assert $page) => $page->where('proposals.0.canConvert', true));
 
-        $form = ['name' => 'Soweto Angels in Lima Water', 'venture_id' => $this->venture->id, 'target' => 60000, 'minimum_ticket' => 5000, 'carry_percent' => 0, 'closes_at' => now()->addDays(14)->toDateString(), 'club_proposal_id' => $proposal->id];
+        $form = ['name' => 'Soweto Angels in Lima Water', 'venture_id' => $this->venture->id, 'target' => 60000, 'minimum_ticket' => 5000, 'carry_percent' => 0, 'closes_at' => now()->addDays(14)->toDateString(), 'club_proposal_id' => $proposal->id, 'lead_amount' => 5000, 'conflicts' => 'None'];
         // Only the proposer can convert it.
         $this->qualify($members[0]);
         $this->actingAs($members[0])->post(route('investing.syndicates.store'), $form)->assertSessionHasErrors('club_proposal_id');
