@@ -9,6 +9,7 @@ use App\Modules\Investing\Models\ClubProposal;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\Syndicate;
 use App\Modules\Investing\Partners\Partners;
+use App\Modules\Investing\Protection\InvestorProtection;
 use App\Modules\Investing\Support\AngelAcademy;
 use App\Modules\Investing\Support\DealSettings;
 use App\Modules\Investing\Support\PitchFeed;
@@ -101,6 +102,8 @@ class SyndicateController extends Controller
             ],
             'isLead' => $syndicate->lead_id === $user->id,
             'ficaCurrent' => FicaCheck::current($user),
+            // S15.4 The investor check and the 5% warning limit.
+            'checkNeeded' => ! InvestorProtection::ready($user), 'warnAbove' => InvestorProtection::limit($user),
             // S14.2 Club members arrive with their pledge as the suggested amount.
             'suggested' => max($syndicate->minimum_ticket, (int) $request->query('amount', '0')),
             'mine' => $mine === null ? null : ['id' => $mine->id, 'amount' => $mine->amount, 'status' => Commitment::STATUSES[$mine->status], 'active' => $mine->isActive(), 'document' => $mine->legal_document_id],
@@ -115,9 +118,13 @@ class SyndicateController extends Controller
     public function back(Request $request, Syndicate $syndicate): RedirectResponse
     {
         $user = $this->investor($request);
-        $data = $request->validate(['amount' => ['required', 'integer', 'min:1', 'max:1000000000'], 'risks' => ['accepted']], ['risks.accepted' => 'Confirm that you understand the risks.']);
+        $data = $request->validate(['amount' => ['required', 'integer', 'min:1', 'max:1000000000'], 'risks' => ['accepted'], 'large_ack' => ['boolean']], ['risks.accepted' => 'Confirm that you understand the risks.']);
         if (($reason = Syndicates::cannotBack($syndicate, $user, (int) $data['amount'])) !== null) {
             return back()->withErrors(['amount' => $reason]);
+        }
+        // S15.4 Warned, not blocked, above 5% of net worth.
+        if (($warning = InvestorProtection::warning($user, (int) $data['amount'])) !== null && ! $request->boolean('large_ack')) {
+            return back()->withErrors(['large_ack' => $warning]);
         }
         $document = Syndicates::back($syndicate, $user, (int) $data['amount']);
 

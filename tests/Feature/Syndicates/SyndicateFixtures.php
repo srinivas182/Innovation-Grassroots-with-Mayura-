@@ -57,7 +57,8 @@ trait SyndicateFixtures
     {
         $user = User::factory()->create(['name' => $name, 'verified_at' => now(), 'mobile' => '+27822220'.($this->mobile++), 'mobile_verified_at' => now()]);
         $user->assignRole('investor');
-        InvestorProfile::create(['user_id' => $user->id, 'plan' => 'member', 'onboarded_at' => now()]);
+        // S15.4 The investor check is passed before the first commitment.
+        InvestorProfile::create(['user_id' => $user->id, 'plan' => 'member', 'onboarded_at' => now(), 'investor_category' => 'everyday', 'readiness_passed_at' => now()]);
         if ($fica) {
             FicaCheck::create(['user_id' => $user->id, 'status' => 'verified', 'source_of_funds' => 'salary', 'source_details' => 'Engineer', 'proof_of_address_path' => 'x', 'expires_at' => now()->addYear()]);
         }

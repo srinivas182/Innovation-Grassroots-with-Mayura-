@@ -14,6 +14,7 @@ use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\Syndicate;
 use App\Modules\Investing\Partners\Partners;
+use App\Modules\Investing\Protection\InvestorProtection;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Legal\LegalSigning;
 use App\Modules\Platform\Legal\Models\LegalDocument;
@@ -98,6 +99,7 @@ class Syndicates
             ! self::available() || $syndicate->status !== 'open' || ($syndicate->closes_at?->isPast() ?? false) => 'This syndicate is not open to backers.',
             ! InvestorAccess::isVerified($user) => 'Only verified investors can back a syndicate.',
             ($blocked = Milestones::blocksCommitments($syndicate->venture)) !== null => $blocked,
+            ($check = InvestorProtection::blocks($user)) !== null => $check,
             ! FicaCheck::current($user) => 'Complete FICA for investing first.',
             Commitment::where('venture_id', $syndicate->venture_id)->where('user_id', $user->id)->whereIn('status', self::ACTIVE_BACKING)->exists() => 'You already have a commitment to this venture. Withdraw it first to change it.',
             $amount < $syndicate->minimum_ticket => 'The smallest backing is R'.number_format($syndicate->minimum_ticket, 0, '.', ' ').'.',

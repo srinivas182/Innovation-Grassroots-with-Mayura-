@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { InvestorCheckNotice, LargeCommitmentWarning } from '@/components/investing/investor-protection';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -28,14 +29,16 @@ interface Props {
     suggested: number;
     mine: { id: number; amount: number; status: string; active: boolean; document: number | null } | null;
     backers: { name: string; amount: number; status: string }[];
+    checkNeeded: boolean;
+    warnAbove: number | null;
     updates: { title: string; body: string; at: string }[];
 }
 
 /** S14.1 and S14.3 A syndicate: terms, carry, nominee and lead record before anyone commits; backing through escrow. */
-export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, suggested, mine, backers, updates }: Props) {
+export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, checkNeeded, warnAbove, suggested, mine, backers, updates }: Props) {
     const money = useMoney();
     const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
-    const form = useForm<{ amount: string; risks: boolean }>({ amount: String(suggested), risks: false });
+    const form = useForm<{ amount: string; risks: boolean; large_ack: boolean }>({ amount: String(suggested), risks: false, large_ack: false });
     const [reason, setReason] = useState('');
     const update = useForm({ title: '', body: '' });
 
@@ -118,6 +121,7 @@ export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, sugge
                             }}
                         >
                             <h2 className="font-semibold">Back this syndicate</h2>
+                            {checkNeeded && <InvestorCheckNotice back={`/syndicates/${s.slug}`} />}
                             {!ficaCurrent && (
                                 <p>
                                     Complete <Link href="/investor/fica">FICA for investing</Link> first.
@@ -139,7 +143,14 @@ export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, sugge
                                 <span>I understand early-stage investments can lose all their value and are hard to sell.</span>
                             </label>
                             <InputError message={form.errors.risks} />
-                            <Button type="submit" disabled={form.processing || !ficaCurrent}>
+                            <LargeCommitmentWarning
+                                amount={Number(form.data.amount)}
+                                warnAbove={warnAbove}
+                                checked={form.data.large_ack}
+                                onChange={(v) => form.setData('large_ack', v)}
+                                error={form.errors.large_ack}
+                            />
+                            <Button type="submit" disabled={form.processing || !ficaCurrent || checkNeeded}>
                                 Prepare my agreement
                             </Button>
                         </form>
