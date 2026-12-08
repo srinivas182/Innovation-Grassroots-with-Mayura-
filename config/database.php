@@ -62,6 +62,20 @@ return [
             ]) : [],
         ],
 
+        // S18.4 The empty database the nightly backup restore test overwrites (BACKUP_VERIFY_CONNECTION=restore_test).
+        'restore_test' => [
+            'driver' => 'mysql',
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '3306'),
+            'database' => env('DB_RESTORE_DATABASE', env('DB_DATABASE', 'laravel').'_restore_test'),
+            'username' => env('DB_USERNAME', 'root'),
+            'password' => env('DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => true,
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

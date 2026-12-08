@@ -21,6 +21,20 @@ final class LaunchStages
 {
     public const STAGES = ['open' => 'Day one: learning, mentoring, ventures and the apps', 'investing' => 'Investing switched on'];
 
+    /** S18.4 On the VPS, archives stay on the local disk and cron copies them off with rclone, touching this file when it works. */
+    public const OFFSITE_MARKER = 'app/offsite-ok';
+
+    public static function backupsOffServer(): bool
+    {
+        if (config('launch.backup.disk') !== 'local') {
+            return true;
+        }
+        $marker = storage_path(self::OFFSITE_MARKER);
+        clearstatcache(true, $marker);
+
+        return is_file($marker) && (int) filemtime($marker) >= now()->subHours((int) config('launch.backup.max_age_hours'))->timestamp;
+    }
+
     /** @return array<string, bool> label => done */
     public static function checks(string $stage): array
     {
@@ -45,7 +59,7 @@ final class LaunchStages
             'Pilot cohort onboarded (S11.2)' => $pilots->isNotEmpty() && $pilots->contains(fn (Cohort $c): bool => PilotHealth::for($c)['onboarded']),
             'Error tracking on (SENTRY_LARAVEL_DSN)' => filled(config('sentry.dsn')),
             'Uptime monitor token set (HEALTH_TOKEN)' => filled(config('launch.health_token')),
-            'Backups go to another region (BACKUP_DISK is not local)' => config('launch.backup.disk') !== 'local',
+            'Backups leave the server (a bucket on BACKUP_DISK, or the nightly off-server copy)' => self::backupsOffServer(),
             'Backups are encrypted (BACKUP_PASSWORD)' => filled(config('launch.backup.password')),
             'A good backup in the last 26 hours' => $health['backup']['ok'],
             'Restore test passed in the last 26 hours' => $verify?->finished_at?->gte(now()->subHours(26)) ?? false,

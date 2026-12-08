@@ -2,7 +2,7 @@
 
 S11.3 is done when every box below is ticked. `php artisan launch:check` checks everything marked ⚙ on the production server and fails while any of it is open; the rest needs a person.
 
-Working answers until the client confirms (see `docs/specs/S11-launch.md`): AWS af-south-1 or Azure South Africa North; Sentry; pentest within 30 days of launch.
+Hosting (S18, decision 3): an RSA VPS in Johannesburg set up with `scripts/deploy/`; see `docs/launch/vps.md` for the set-up and the go-live runbook. Sentry; pentest within 30 days of launch.
 
 ## T–2 weeks: decisions and accounts
 
@@ -23,7 +23,7 @@ Working answers until the client confirms (see `docs/specs/S11-launch.md`): AWS 
 - [ ] ⚙ Cron runs `php artisan schedule:run` every minute (the heartbeat proves it)
 - [ ] ⚙ `SENTRY_LARAVEL_DSN`, `SENTRY_RELEASE` (the git commit) and `SENTRY_TRACES_SAMPLE_RATE=0.1`
 - [ ] ⚙ `HEALTH_TOKEN` set; the uptime monitor calls `https://<domain>/health?token=…` every minute and alerts on a 503 or on `"status":"degraded"` for 10 minutes
-- [ ] ⚙ `BACKUP_DISK` is a bucket in another region, `BACKUP_PASSWORD` stored in the password manager, `BACKUP_VERIFY_CONNECTION` points to an empty scratch database
+- [ ] ⚙ Backups leave the server (a bucket on `BACKUP_DISK`, or on the VPS the nightly `rclone` copy), `BACKUP_PASSWORD` stored in the password manager, `BACKUP_VERIFY_CONNECTION=restore_test`
 - [ ] ⚙ Mail, WhatsApp and SMS on real providers; `php artisan content:status` shows every template approved
 - [ ] ⚙ `UAT_ENABLED=false` on production (it stays `true` only on staging)
 - [ ] `qpdf` installed for watermarking
