@@ -63,14 +63,13 @@ final class ChapterStats
         $members = User::where('referred_organisation_id', $chapter->id)
             ->orWhereIn('id', DB::table('organisation_user')->where('organisation_id', $chapter->id)->select('user_id'))->get(['id', 'created_at', 'mobile_verified_at']);
         $ids = $members->pluck('id');
-        $byMonth = [];
-        $bump = function (?\DateTimeInterface $at, string $key) use (&$byMonth): void {
-            if ($at === null) {
-                return;
+        /** @var array<string, array<string, int>> $counts metric => month => count */
+        $counts = [];
+        $bump = function (?\DateTimeInterface $at, string $key) use (&$counts): void {
+            if ($at !== null) {
+                $month = $at->format('Y-m');
+                $counts[$key][$month] = ($counts[$key][$month] ?? 0) + 1;
             }
-            $month = $at->format('Y-m');
-            $byMonth[$month] ??= ['month' => $month, 'signups' => 0, 'verified' => 0, 'coursesCompleted' => 0, 'inTeams' => 0, 'eventsAttended' => 0];
-            $byMonth[$month][$key]++;
         };
         foreach ($members as $m) {
             $bump($m->created_at, 'signups');
@@ -85,8 +84,24 @@ final class ChapterStats
         foreach (EventRegistration::whereIn('user_id', $ids)->whereNotNull('attended_at')->whereIn('event_id', Event::where('organisation_id', $chapter->id)->select('id'))->get(['attended_at']) as $r) {
             $bump($r->attended_at, 'eventsAttended');
         }
-        ksort($byMonth);
+        $months = [];
+        foreach ($counts as $byMonth) {
+            $months += array_flip(array_keys($byMonth));
+        }
+        ksort($months);
+        $rows = [];
+        foreach (array_keys($months) as $month) {
+            $month = (string) $month;
+            $rows[] = [
+                'month' => $month,
+                'signups' => $counts['signups'][$month] ?? 0,
+                'verified' => $counts['verified'][$month] ?? 0,
+                'coursesCompleted' => $counts['coursesCompleted'][$month] ?? 0,
+                'inTeams' => $counts['inTeams'][$month] ?? 0,
+                'eventsAttended' => $counts['eventsAttended'][$month] ?? 0,
+            ];
+        }
 
-        return array_values($byMonth);
+        return $rows;
     }
 }
