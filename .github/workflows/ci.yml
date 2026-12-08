@@ -26,6 +26,7 @@ jobs:
     outputs:
       php: ${{ steps.filter.outputs.php }}
       frontend: ${{ steps.filter.outputs.frontend }}
+      mobile: ${{ steps.filter.outputs.mobile }}
     steps:
       - uses: actions/checkout@v4
       - id: filter
@@ -52,6 +53,10 @@ jobs:
               - 'vite.config.js'
               - 'tsconfig.json'
               - 'eslint.config.js'
+              - '.prettierrc'
+              - '.github/workflows/**'
+            mobile:
+              - 'mobile/**'
               - '.prettierrc'
               - '.github/workflows/**'
 
@@ -102,6 +107,39 @@ jobs:
         run: npm run format:check
       - name: Types (TypeScript)
         run: npm run types
+
+  # S16.5 The iOS and Android app: types, lint, format, unit tests, and that both platforms bundle.
+  mobile:
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Dependency audit (app dependencies, high and critical)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Types (TypeScript)
+        run: npx tsc --noEmit
+      - name: Lint (Expo)
+        run: npx eslint src __tests__ --max-warnings=0
+      - name: Format (Prettier, the platform's settings)
+        run: npm run format:check
+      - name: Unit tests (Jest)
+        run: npx jest --ci
+      - name: Bundle both platforms
+        if: github.event.pull_request.draft == false
+        run: |
+          CI=1 EXPO_OFFLINE=1 npx expo export --platform android --output-dir /tmp/android
+          CI=1 EXPO_OFFLINE=1 npx expo export --platform ios --output-dir /tmp/ios
 
   php-tests:
     needs: [changes, php-quick]
