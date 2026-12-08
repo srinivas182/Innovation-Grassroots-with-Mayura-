@@ -5,6 +5,7 @@
 use App\Modules\Investing\Http\Controllers\ClubController;
 use App\Modules\Investing\Http\Controllers\DealAdminController;
 use App\Modules\Investing\Http\Controllers\DealWorkspaceController;
+use App\Modules\Investing\Http\Controllers\DiasporaController;
 use App\Modules\Investing\Http\Controllers\ExitAdminController;
 use App\Modules\Investing\Http\Controllers\FounderInvestorsController;
 use App\Modules\Investing\Http\Controllers\FounderUpdatesController;
@@ -17,7 +18,17 @@ use Illuminate\Support\Facades\Route;
 // S6-C2 public investor portfolio, only when the investor makes it public.
 Route::get('investors/{investor}', [InvestorPortfolioController::class, 'show'])->whereNumber('investor')->middleware('throttle:60,1')->name('portfolio.show');
 
+// S9-C2 public diaspora pages.
+Route::get('diaspora', [DiasporaController::class, 'showcase'])->middleware('throttle:60,1,diaspora')->name('diaspora');
+Route::get('diaspora/exchange-control', [DiasporaController::class, 'guidance'])->middleware('throttle:60,1,diaspora')->name('diaspora.guidance');
+
 Route::middleware(['auth', 'account.ready'])->group(function () {
+    Route::get('investor/residency', [DiasporaController::class, 'residency'])->name('residency');
+    Route::put('investor/residency', [DiasporaController::class, 'saveResidency'])->name('residency.update');
+    Route::get('admin/diaspora', [DiasporaController::class, 'admin'])->name('admin.diaspora');
+    Route::post('admin/diaspora/rates', [DiasporaController::class, 'setRate'])->name('admin.diaspora.rate');
+    Route::post('admin/diaspora/rates/{currency}/automatic', [DiasporaController::class, 'automatic'])->where('currency', '[A-Z]{3}')->name('admin.diaspora.automatic');
+    Route::post('admin/diaspora/showcase/{venture}', [DiasporaController::class, 'toggleShowcase'])->name('admin.diaspora.showcase');
     Route::get('investor/onboarding/{step?}', [InvestorOnboardingController::class, 'show'])->name('onboarding');
     Route::put('investor/onboarding/{step}', [InvestorOnboardingController::class, 'update'])->name('onboarding.update');
     Route::get('investor/membership', [InvestorOnboardingController::class, 'membership'])->name('membership');

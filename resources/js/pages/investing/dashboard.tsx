@@ -1,4 +1,5 @@
 import { DashboardBriefing, type Briefing } from '@/components/ai/dashboard-briefing';
+import { useMoney } from '@/lib/money';
 import { Head, Link, router } from '@inertiajs/react';
 import { Lock } from 'lucide-react';
 
@@ -27,6 +28,7 @@ interface Props {
 
 /** S6-C2 Verified investments, with privacy choices for the public portfolio page. */
 function Portfolio({ portfolio, settings }: { portfolio: Props['portfolio']; settings: Props['portfolioSettings'] }) {
+    const money = useMoney();
     const save = (data: { portfolio_public: boolean; portfolio_amounts: boolean }) =>
         router.put(route('investing.portfolio.update'), data, { preserveScroll: true });
 
@@ -49,7 +51,7 @@ function Portfolio({ portfolio, settings }: { portfolio: Props['portfolio']; set
                             <Link className="flex-1 font-medium underline" href={`/investor/portfolio/${h.slug}`}>
                                 {h.venture}
                             </Link>
-                            <span>R{new Intl.NumberFormat('en-ZA').format(h.amount)}</span>
+                            <span>{money(h.amount)}</span>
                             <span className="text-muted-foreground text-xs">Verified {h.verifiedOn}</span>
                         </li>
                     ))}

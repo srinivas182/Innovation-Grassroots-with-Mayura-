@@ -1,3 +1,4 @@
+import { useMoney } from '@/lib/money';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
@@ -22,7 +23,6 @@ interface Props {
     options: { decisions: Record<string, string>; passReasons: Record<string, string> };
 }
 
-const zar = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -36,6 +36,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 /** S6-C1 Investor workspace for one pitch (IN-09, IN-11). */
 export default function Workspace(props: Props) {
+    const zar = useMoney();
     const { flash } = usePage<SharedData>().props;
     const { venture } = props;
     const question = useForm<{ body: string; shared: boolean }>({ body: '', shared: false });

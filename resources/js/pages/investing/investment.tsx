@@ -1,6 +1,7 @@
+import { useMoney } from '@/lib/money';
 import { Head, Link } from '@inertiajs/react';
 
-import { METRIC_LABELS, PlanVsActual, UpdateList, rand, type PlanRow, type UpdateRow } from '@/components/investing/update-list';
+import { METRIC_LABELS, PlanVsActual, UpdateList, type PlanRow, type UpdateRow } from '@/components/investing/update-list';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatTile } from '@/components/ui/stat-tile';
 import AppLayout from '@/layouts/app-layout';
@@ -18,6 +19,7 @@ interface Props {
 
 /** S7-C1 One investment: updates, plan against actual, documents and cap-table position (IN-12). */
 export default function Investment({ venture, invested, documents, position, streak, updates, planVsActual, exit }: Props) {
+    const rand = useMoney();
     return (
         <AppLayout
             breadcrumbs={[

@@ -40,17 +40,23 @@ use Illuminate\Support\Carbon;
  * @property int|null $goal_investments
  * @property int|null $goal_amount
  * @property list<string>|null $goal_sectors
+ * @property string|null $residency
+ * @property string|null $country
+ * @property string|null $tax_residence
+ * @property string $currency
+ * @property Carbon|null $exchange_control_ack_at
  * @property-read User $user
  */
 class InvestorProfile extends Model
 {
-    protected $attributes = ['plan' => 'free'];
+    protected $attributes = ['plan' => 'free', 'currency' => 'ZAR'];
 
     protected $fillable = [
         'user_id', 'investor_type', 'entity_name', 'income_band', 'net_worth_band', 'experience', 'quiz_answers', 'quiz_score',
         'suggested_limit', 'source_of_funds', 'source_of_funds_detail', 'conflicts', 'sectors', 'stages', 'provinces', 'deal_types',
         'ticket_min', 'ticket_max', 'impact_themes', 'plan', 'plan_period', 'payment_status', 'plan_chosen_at', 'completed_steps', 'onboarded_at',
         'portfolio_public', 'portfolio_amounts', 'portfolio_stakes', 'goal_investments', 'goal_amount', 'goal_sectors',
+        'residency', 'country', 'tax_residence', 'currency', 'exchange_control_ack_at',
     ];
 
     protected function casts(): array
@@ -60,6 +66,7 @@ class InvestorProfile extends Model
             'deal_types' => 'array', 'impact_themes' => 'array', 'completed_steps' => 'array',
             'plan_chosen_at' => 'datetime', 'onboarded_at' => 'datetime', 'portfolio_public' => 'boolean', 'portfolio_amounts' => 'boolean',
             'portfolio_stakes' => 'boolean', 'goal_sectors' => 'array', 'goal_investments' => 'integer', 'goal_amount' => 'integer',
+            'exchange_control_ack_at' => 'datetime',
         ];
     }
 

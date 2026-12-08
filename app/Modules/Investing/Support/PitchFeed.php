@@ -54,6 +54,10 @@ final class PitchFeed
         if ($raise !== null) {
             $query->whereHas('pitch', fn ($q) => $q->whereBetween('amount', [$raise['min'], $raise['max']]));
         }
+        // S9-C2 ventures the team chose for diaspora investors.
+        if (! empty($filters['showcase'])) {
+            $query->whereHas('pitch', fn ($q) => $q->whereNotNull('diaspora_showcase_at'));
+        }
         if (! empty($filters['watching'])) {
             $query->whereIn('id', WatchlistItem::where('user_id', $user->id)->select('venture_id'));
         }
@@ -77,7 +81,7 @@ final class PitchFeed
         return [
             'slug' => $venture->slug, 'name' => $venture->name, 'tagline' => $venture->tagline,
             'sector' => $venture->sector, 'stage' => $venture->stage->value, 'province' => $venture->province,
-            'dealType' => $pitch?->deal_type?->label(), 'amount' => $pitch?->amount,
+            'dealType' => $pitch?->deal_type?->label(), 'amount' => $pitch?->amount, 'showcase' => $pitch?->diaspora_showcase_at !== null,
             'grade' => $review?->risk_grade, 'listedOn' => $venture->listed_at?->toFormattedDateString(),
             'mentorApproved' => $pitch?->mentor_approved_at !== null,
             'watching' => in_array($venture->id, $watching, true),

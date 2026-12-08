@@ -93,7 +93,7 @@ TXT;
         $filters = $request->validate([
             'sector' => ['nullable', 'string', 'max:60'], 'stage' => ['nullable', Rule::enum(VentureStage::class)],
             'province' => ['nullable', 'string', 'max:40'], 'deal_type' => ['nullable', Rule::enum(DealType::class)],
-            'raise' => ['nullable', Rule::in(array_keys(PitchFeed::RAISE_SIZES))], 'watching' => ['nullable', 'boolean'],
+            'raise' => ['nullable', Rule::in(array_keys(PitchFeed::RAISE_SIZES))], 'watching' => ['nullable', 'boolean'], 'showcase' => ['nullable', 'boolean'],
         ]);
         $watching = $this->watching($user);
         $profile = InvestorAccess::profile($user);
