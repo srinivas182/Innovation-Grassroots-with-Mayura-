@@ -27,13 +27,10 @@ final class OperationsOverview
     {
         $items = self::items();
         $queues = [];
-        foreach ($items as $item) {
-            $q = &$queues[$item['queue']];
-            $q ??= ['queue' => $item['queue'], 'label' => $item['queueLabel'], 'url' => $item['queueUrl'], 'target' => $item['targetHours'], 'count' => 0, 'overdue' => 0, 'oldestHours' => 0];
-            $q['count']++;
-            $q['overdue'] += $item['overdue'] ? 1 : 0;
-            $q['oldestHours'] = max($q['oldestHours'], $item['ageHours']);
-            unset($q);
+        foreach (collect($items)->groupBy('queue') as $group) {
+            $first = $group->first();
+            $queues[] = ['queue' => $first['queue'], 'label' => $first['queueLabel'], 'url' => $first['queueUrl'], 'target' => $first['targetHours'],
+                'count' => $group->count(), 'overdue' => $group->where('overdue', true)->count(), 'oldestHours' => (int) $group->max('ageHours')];
         }
 
         // ★ Safeguarding first, then overdue, then the closest to its target.
@@ -57,7 +54,7 @@ final class OperationsOverview
                 'ventures' => Venture::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
                 'reviews' => VentureReview::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
             ],
-            'queues' => array_values($queues),
+            'queues' => $queues,
             'attention' => array_slice($items, 0, 25),
         ];
     }
