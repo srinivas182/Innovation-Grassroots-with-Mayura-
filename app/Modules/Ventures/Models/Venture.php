@@ -41,6 +41,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $listed_at
  * @property Carbon|null $listing_fee_paid_at
  * @property Carbon|null $listing_fee_waived_at
+ * @property string|null $escrow_token payout account at the escrow partner (S12.2)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
