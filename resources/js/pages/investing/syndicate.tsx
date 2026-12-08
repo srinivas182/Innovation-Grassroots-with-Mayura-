@@ -24,7 +24,7 @@ export default function SyndicateSetup({
     minimum: number;
     nominee: string | null;
     escrow: string | null;
-    prefill: { venture_id?: string; target?: string; name?: string; proposal?: string };
+    prefill: { venture_id?: string; target?: string; name?: string; club_proposal_id?: string };
 }) {
     const form = useForm({
         name: prefill.name ?? '',
@@ -34,6 +34,7 @@ export default function SyndicateSetup({
         carry_percent: '0',
         closes_at: '',
         terms: '',
+        club_proposal_id: prefill.club_proposal_id ?? '',
     });
     const field = (key: 'name' | 'target' | 'minimum_ticket' | 'carry_percent' | 'closes_at', label: string, type = 'text') => (
         <div className="grid gap-1.5">
@@ -58,6 +59,9 @@ export default function SyndicateSetup({
                     title="Lead a syndicate"
                     description={`Backers pay ${escrow ?? 'the escrow partner'}; ${nominee ?? 'the nominee partner'} holds the shares for all of them in one account. Your carry is shown to everyone before they commit. No management fee.`}
                 />
+                {prefill.club_proposal_id && (
+                    <p className="rounded-lg border p-3">From your club's passed vote. Members who voted yes are invited when you open it.</p>
+                )}
                 {field('name', 'Syndicate name')}
                 <div className="grid gap-1.5">
                     <Label htmlFor="venture">Venture</Label>

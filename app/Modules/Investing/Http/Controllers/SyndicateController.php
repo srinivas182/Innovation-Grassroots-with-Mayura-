@@ -5,6 +5,7 @@ namespace App\Modules\Investing\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Investing\Fica\FicaCheck;
+use App\Modules\Investing\Models\ClubProposal;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\Syndicate;
 use App\Modules\Investing\Partners\Partners;
@@ -49,7 +50,7 @@ class SyndicateController extends Controller
             'ventures' => PitchFeed::listed()->orderBy('name')->get(['ventures.id', 'ventures.name'])->map(fn (Venture $v): array => ['id' => $v->id, 'name' => $v->name])->values(),
             'maxCarry' => $settings['syndicate_max_carry'], 'minimum' => $settings['syndicate_minimum'],
             'nominee' => Partners::active('nominee')?->name, 'escrow' => Partners::active('escrow')?->name,
-            'prefill' => $request->only(['venture_id', 'target', 'name', 'proposal']),
+            'prefill' => $request->only(['venture_id', 'target', 'name', 'club_proposal_id']),
         ]);
     }
 
@@ -66,8 +67,17 @@ class SyndicateController extends Controller
             'carry_percent' => ['required', 'numeric', 'min:0', 'max:'.$settings['syndicate_max_carry']],
             'closes_at' => ['required', 'date', 'after:today', 'before:'.now()->addDays(120)->toDateString()],
             'terms' => ['nullable', 'string', 'max:5000'],
+            // S14.2 Turning a passed club proposal into a syndicate: only its proposer, once, for its venture.
+            'club_proposal_id' => ['nullable', 'integer', Rule::exists('investment_club_proposals', 'id')->where('status', 'passed')->where('proposed_by', $user->id),
+                Rule::unique('syndicates', 'club_proposal_id')],
         ], ['minimum_ticket.min' => 'The smallest backing must be at least R'.number_format($settings['syndicate_minimum'], 0, '.', ' ').'.', 'carry_percent.max' => 'Carry can be at most '.$settings['syndicate_max_carry'].'%.']);
+        if (isset($data['club_proposal_id']) && ClubProposal::whereKey($data['club_proposal_id'])->value('venture_id') !== (int) $data['venture_id']) {
+            return back()->withErrors(['venture_id' => 'Choose the venture the club voted for.']);
+        }
         $syndicate = Syndicates::open($user, $data);
+        if ($syndicate->club_proposal_id !== null) {
+            Syndicates::inviteClub($syndicate);
+        }
 
         return to_route('investing.syndicates.show', $syndicate)->with('status', 'syndicate-opened');
     }
@@ -91,6 +101,8 @@ class SyndicateController extends Controller
             ],
             'isLead' => $syndicate->lead_id === $user->id,
             'ficaCurrent' => FicaCheck::current($user),
+            // S14.2 Club members arrive with their pledge as the suggested amount.
+            'suggested' => max($syndicate->minimum_ticket, (int) $request->query('amount', '0')),
             'mine' => $mine === null ? null : ['id' => $mine->id, 'amount' => $mine->amount, 'status' => Commitment::STATUSES[$mine->status], 'active' => $mine->isActive(), 'document' => $mine->legal_document_id],
             'backers' => $syndicate->lead_id === $user->id ? $syndicate->backings()->with('user:id,name')->whereIn('status', [...Syndicates::ACTIVE_BACKING, 'closed'])->get()
                 ->map(fn (Commitment $c): array => ['name' => $c->user->name, 'amount' => $c->amount, 'status' => Commitment::STATUSES[$c->status]])->values() : [],

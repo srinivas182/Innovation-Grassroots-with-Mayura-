@@ -25,15 +25,16 @@ interface Props {
     };
     isLead: boolean;
     ficaCurrent: boolean;
+    suggested: number;
     mine: { id: number; amount: number; status: string; active: boolean; document: number | null } | null;
     backers: { name: string; amount: number; status: string }[];
 }
 
 /** S14.1 and S14.3 A syndicate: terms, carry, nominee and lead record before anyone commits; backing through escrow. */
-export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, mine, backers }: Props) {
+export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, suggested, mine, backers }: Props) {
     const money = useMoney();
     const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
-    const form = useForm<{ amount: string; risks: boolean }>({ amount: String(s.minimum), risks: false });
+    const form = useForm<{ amount: string; risks: boolean }>({ amount: String(suggested), risks: false });
     const [reason, setReason] = useState('');
 
     return (
