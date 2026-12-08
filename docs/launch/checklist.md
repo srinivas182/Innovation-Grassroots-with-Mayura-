@@ -41,6 +41,8 @@ Working answers until the client confirms (see `docs/specs/S11-launch.md`): AWS 
 
 ## Rollback
 
+The full runbook for the RSA VPS, with timings and the rehearsal record, is `docs/launch/rollback.md`. In short:
+
 Use when a release breaks sign-in, payments, messaging or data, and a fix will take more than 30 minutes.
 
 1. Post an incident on the status page (Admin → System status).

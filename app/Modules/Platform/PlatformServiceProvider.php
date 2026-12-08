@@ -13,6 +13,7 @@ use App\Modules\Platform\Console\SendPopiaDeadlineAlerts;
 use App\Modules\Platform\Integrations\IntegrationsServiceProvider;
 use App\Modules\Platform\Launch\Console\LaunchCheck;
 use App\Modules\Platform\Launch\Console\RunBackup;
+use App\Modules\Platform\Launch\Console\SendLaunchReport;
 use App\Support\Modules\ModuleServiceProvider;
 
 /**
@@ -35,7 +36,7 @@ class PlatformServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SendHeldNotifications::class, SendDailyDigest::class, EscalateOverdueCases::class, ProcessRenewals::class, SendPopiaDeadlineAlerts::class, SecurityCheck::class, PruneData::class, ContentStatus::class, RunBackup::class, LaunchCheck::class]);
+            $this->commands([SendHeldNotifications::class, SendDailyDigest::class, EscalateOverdueCases::class, ProcessRenewals::class, SendPopiaDeadlineAlerts::class, SecurityCheck::class, PruneData::class, ContentStatus::class, RunBackup::class, LaunchCheck::class, SendLaunchReport::class]);
         }
     }
 }
