@@ -1,8 +1,8 @@
 # Sprint 11 specification: Launch
 
-**Weeks 23–24 · 3 PRs (#49, #50, #51) · built; the "done when" items wait on the client.** User acceptance testing, the pilot cohort, go-live and handover. Review approved 8 Dec 2026 ("proceed") with the recommendations (★). The five decisions were taken as recommended and are **working answers until the client confirms them**:
+**Weeks 23–24 · 3 PRs (#49, #50, #51) · built; the "done when" items wait on the client.** **Client decision 8 Dec 2026: the live launch moves to the end, after Phase 2.** Acceptance testing, the pilot and go-live run once, over v1.0 and Phase 2 together, in the final sprint. User acceptance testing, the pilot cohort, go-live and handover. Review approved 8 Dec 2026 ("proceed") with the recommendations (★). The five decisions were taken as recommended and are **working answers until the client confirms them**:
 
-1. **Hosting:** AWS af-south-1 (Cape Town), or Azure South Africa North, managed by us. Provider still to be confirmed by the client.
+1. **Hosting (client, 8 Dec 2026):** a VPS or DigitalOcean. DigitalOcean has no South African region, so the nearest is London, Frankfurt or Amsterdam; final choice and region still to be confirmed.
 2. **Testers:** one named person per role, 5 working days. Names still to be confirmed.
 3. **Pilot partner:** one partner organisation, 20–30 founders and at least 5 mentors. Partner still to be confirmed.
 4. **Monitoring:** Sentry for errors, plus uptime checks and a public status page.
