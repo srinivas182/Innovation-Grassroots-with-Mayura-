@@ -88,7 +88,7 @@ class FundingReportController extends Controller
         $title = $edition === null ? 'SA Startup Funding Report' : 'SA Startup Funding Report '.FundingReport::label($edition->quarter);
 
         return Inertia::render('public/funding-report', [
-            'edition' => $data === null || $edition === null ? null : $data + ['commentary' => $edition->commentary, 'publishedOn' => $edition->published_at->toFormattedDateString()],
+            'edition' => $data === null ? null : $data + ['commentary' => $edition->commentary, 'publishedOn' => $edition->published_at->toFormattedDateString()],
             'editions' => FundingReportEdition::latest('quarter')->pluck('quarter')->map(fn (string $q): array => ['quarter' => $q, 'label' => FundingReport::label($q)])->values(),
             'premium' => $premium,
             'onSale' => FundingReport::onSale() && $plan !== null,

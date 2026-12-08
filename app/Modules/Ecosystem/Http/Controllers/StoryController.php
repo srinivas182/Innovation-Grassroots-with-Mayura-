@@ -85,7 +85,7 @@ class StoryController extends Controller
             'stories' => $stories->map(fn (Story $s): array => self::card($s))->values(),
         ])->withViewData(['meta' => Seo::page($venture->name, $venture->tagline ?? Str::limit((string) $venture->description, 155), [[
             '@context' => 'https://schema.org', '@type' => 'Organization', 'name' => $venture->name, 'url' => url('/startups/'.$venture->slug),
-            'description' => $venture->tagline ?? Str::limit((string) $venture->description, 300), 'sameAs' => array_values(array_filter([$venture->website])),
+            'description' => $venture->tagline ?? Str::limit((string) $venture->description, 300), 'sameAs' => $venture->website === null ? [] : [$venture->website],
             'address' => ['@type' => 'PostalAddress', 'addressCountry' => 'ZA'],
         ]])]);
     }

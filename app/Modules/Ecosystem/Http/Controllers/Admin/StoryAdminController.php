@@ -118,10 +118,10 @@ class StoryAdminController extends Controller
         return [
             'kind' => $data['kind'], 'title' => $data['title'], 'slug' => $data['slug'], 'summary' => $data['summary'], 'body' => $data['body'],
             'venture_id' => $data['venture_id'] ?? null, 'people' => $people === [] ? null : $people,
-            'people_consent_at' => $consent ? ($story?->people_consent_at ?? now()) : null,
+            'people_consent_at' => $consent ? ($story->people_consent_at ?? now()) : null,
             'audio_url' => $data['audio_url'] ?? null, 'duration_minutes' => $data['duration_minutes'] ?? null,
             'faqs' => array_values($data['faqs'] ?? []) ?: null,
-            'published_at' => ($data['published'] ?? false) ? ($story?->published_at ?? now()) : null,
+            'published_at' => ($data['published'] ?? false) ? ($story->published_at ?? now()) : null,
         ];
     }
 }
