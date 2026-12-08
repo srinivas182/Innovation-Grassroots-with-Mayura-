@@ -5,6 +5,7 @@ namespace App\Modules\Platform\Api\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Platform\Models\UserNotification;
+use App\Modules\Platform\Notifications\NotificationSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -43,6 +44,20 @@ class NotificationController extends Controller
         $user->update(['low_data_mode' => (bool) $data['low_data_mode']]);
 
         return response()->json(['lowDataMode' => $user->low_data_mode]);
+    }
+
+    /** S17.2 The same notification settings as the website. */
+    public function settings(Request $request): JsonResponse
+    {
+        return response()->json(NotificationSettings::present($this->user($request)));
+    }
+
+    public function updateSettings(Request $request): JsonResponse
+    {
+        $user = $this->user($request);
+        NotificationSettings::save($user, $request->validate(NotificationSettings::rules()));
+
+        return response()->json(NotificationSettings::present($user));
     }
 
     private function user(Request $request): User

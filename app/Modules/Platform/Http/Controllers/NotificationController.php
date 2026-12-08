@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Modules\Platform\Messaging\Http\MessagingController;
 use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Platform\Notifications\Category;
-use App\Modules\Platform\Notifications\Notifier;
+use App\Modules\Platform\Notifications\NotificationSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -60,11 +60,7 @@ class NotificationController extends Controller
         $user = $this->user($request);
 
         return Inertia::render('settings/notifications', [
-            'categories' => array_map(fn (Category $c): array => [
-                'value' => $c->value, 'label' => $c->label(), 'channels' => Notifier::channelsFor($user, $c),
-            ], Category::cases()),
-            'quietHours' => $user->quiet_hours,
-            'dailyDigest' => $user->daily_digest,
+            ...NotificationSettings::present($user),
             'mobileVerified' => $user->mobile_verified_at !== null,
             'allowed' => MessagingController::allowed($user),
         ]);
@@ -73,19 +69,7 @@ class NotificationController extends Controller
     public function updateSettings(Request $request): RedirectResponse
     {
         $user = $this->user($request);
-        $data = $request->validate([
-            'channels' => ['required', 'array'],
-            'channels.*' => ['array'],
-            'channels.*.*' => [Rule::in(['email', 'sms', 'whatsapp'])],
-            'quiet_hours' => ['required', 'boolean'],
-            'daily_digest' => ['required', 'boolean'],
-        ]);
-        $valid = array_map(fn (Category $c): string => $c->value, Category::cases());
-        $channels = array_intersect_key($data['channels'], array_flip($valid));
-        // Safeguarding alerts always reach the person by email.
-        $channels['safeguarding'] = array_values(array_unique([...($channels['safeguarding'] ?? []), 'email']));
-
-        $user->forceFill(['notification_channels' => $channels, 'quiet_hours' => $data['quiet_hours'], 'daily_digest' => $data['daily_digest']])->save();
+        NotificationSettings::save($user, $request->validate(NotificationSettings::rules()));
 
         return back()->with('status', 'notifications-saved');
     }

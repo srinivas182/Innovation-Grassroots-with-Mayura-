@@ -14,16 +14,16 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 
 /**
- * Sends a notification: always in-app, plus the person's chosen channels.
+ * Sends a notification: always in-app, plus the person's chosen channels. Quiet hours are 21:00–07:00
+ * Johannesburg time (S17.2); urgent money alerts are still pushed then.
  * Urgent alerts always go by push (S17.1) and by WhatsApp when no phone took the push; safeguarding
- * alerts always go by WhatsApp too. During quiet hours external channels wait until morning, except
- * safeguarding alerts.
+ * alerts always go by WhatsApp too and are never held.
  */
 class Notifier
 {
-    public const QUIET_FROM = 22;
+    public const QUIET_FROM = 21;
 
-    public const QUIET_UNTIL = 6;
+    public const QUIET_UNTIL = 7;
 
     /** Channels a person can choose per category (S17.1 adds push). */
     public const CHANNELS = ['email', 'sms', 'whatsapp', 'push'];
@@ -48,7 +48,15 @@ class Notifier
         ]);
 
         if ($category !== Category::Safeguarding && $user->quiet_hours !== false && self::isQuietTime()) {
-            $notification->update(['pending_channels' => $channels]);
+            // S17.2 Urgent money alerts still come through by push; everything else waits until 07:00.
+            if ($urgent && $category === Category::Funding && in_array('push', $channels, true)) {
+                $pushed = $this->push($user, $notification);
+                $channels = array_values(array_diff($channels, $pushed > 0 ? ['push', 'whatsapp_fallback'] : ['push']));
+                if ($pushed === 0 && in_array('whatsapp_fallback', $channels, true)) {
+                    $channels = [...array_diff($channels, ['whatsapp_fallback']), 'whatsapp'];
+                }
+            }
+            $notification->update(['pending_channels' => $channels === [] ? null : array_values($channels)]);
         } else {
             $this->deliver($user, $notification, $channels);
         }
