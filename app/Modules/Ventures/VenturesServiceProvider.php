@@ -2,10 +2,13 @@
 
 namespace App\Modules\Ventures;
 
+use App\Modules\Platform\Legal\Events\LegalDocumentSigned;
 use App\Modules\Ventures\Console\SendLateReviewAlerts;
 use App\Modules\Ventures\Documents\StampWatermarker;
 use App\Modules\Ventures\Documents\Watermarker;
+use App\Modules\Ventures\IdeaBank\IdeaBank;
 use App\Support\Modules\ModuleServiceProvider;
+use Illuminate\Support\Facades\Event;
 
 /**
  * Ventures module (Team C): Ventures, companies, people, documents and data rooms.
@@ -25,6 +28,7 @@ class VenturesServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+        Event::listen(LegalDocumentSigned::class, [IdeaBank::class, 'onSigned']);
 
         if ($this->app->runningInConsole()) {
             $this->commands([SendLateReviewAlerts::class]);

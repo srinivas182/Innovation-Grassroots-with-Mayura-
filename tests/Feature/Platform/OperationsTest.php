@@ -104,7 +104,7 @@ class OperationsTest extends TestCase
 
         $this->actingAs($this->moderator)->put(route('platform.admin.modules.update'), ['jobs' => false])->assertForbidden();
         $switches = ['jobs' => false, 'cofounders' => true, 'challenges' => true, 'pilots' => true, 'providers' => true, 'events' => true,
-            'learning' => true, 'mentorship' => true, 'investing' => true, 'whatsapp_bot' => false];
+            'learning' => true, 'mentorship' => true, 'investing' => true, 'whatsapp_bot' => false, 'idea_bank' => true];
         $this->actingAs($this->admin)->put(route('platform.admin.modules.update'), $switches)->assertSessionHasNoErrors();
         $this->assertDatabaseHas('audit_events', ['action' => 'settings.modules_changed']);
 

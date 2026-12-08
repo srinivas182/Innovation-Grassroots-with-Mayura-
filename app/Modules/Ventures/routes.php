@@ -6,6 +6,9 @@ use App\Modules\Ventures\Http\Controllers\Admin\DueDiligenceController;
 use App\Modules\Ventures\Http\Controllers\CopilotController;
 use App\Modules\Ventures\Http\Controllers\DataRoomController;
 use App\Modules\Ventures\Http\Controllers\DocumentController;
+use App\Modules\Ventures\Http\Controllers\IdeaBankController;
+use App\Modules\Ventures\Http\Controllers\IdeaController;
+use App\Modules\Ventures\Http\Controllers\IdeaOfferController;
 use App\Modules\Ventures\Http\Controllers\MentorApprovalController;
 use App\Modules\Ventures\Http\Controllers\PitchController;
 use App\Modules\Ventures\Http\Controllers\ReviewController;
@@ -68,4 +71,26 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::delete('documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');
     // Signed, short-lived link; the policy is checked again on every download.
     Route::get('documents/{document}/download', [DocumentController::class, 'download'])->middleware(['signed', 'throttle:60,1'])->name('documents.download');
+});
+
+// S8-C Idea Bank: innovators register ideas; buyers unlock them with an NDA, make offers and negotiate.
+Route::get('idea-bank/verify', [IdeaController::class, 'verify'])->middleware('throttle:30,1,idea-verify')->name('idea-bank.verify');
+Route::middleware(['auth', 'account.ready'])->group(function () {
+    Route::get('ideas', [IdeaController::class, 'index'])->name('ideas.index');
+    Route::post('ideas', [IdeaController::class, 'store'])->middleware('throttle:20,60,ideas-store')->name('ideas.store');
+    Route::get('ideas/{idea}', [IdeaController::class, 'show'])->name('ideas.show');
+    Route::put('ideas/{idea}', [IdeaController::class, 'update'])->name('ideas.update');
+    Route::post('ideas/{idea}/register', [IdeaController::class, 'register'])->name('ideas.register');
+    Route::post('ideas/{idea}/withdraw', [IdeaController::class, 'withdraw'])->name('ideas.withdraw');
+    Route::get('ideas/{idea}/certificate', [IdeaController::class, 'certificate'])->name('ideas.certificate');
+
+    Route::get('idea-bank', [IdeaBankController::class, 'index'])->name('idea-bank.index');
+    Route::get('idea-bank/profile', [IdeaBankController::class, 'profile'])->name('idea-bank.profile');
+    Route::put('idea-bank/profile', [IdeaBankController::class, 'saveProfile'])->name('idea-bank.profile.update');
+    Route::get('idea-bank/deals', [IdeaBankController::class, 'deals'])->name('idea-bank.deals');
+    Route::get('idea-bank/{idea}', [IdeaBankController::class, 'show'])->name('idea-bank.show');
+    Route::post('idea-bank/{idea}/unlock', [IdeaBankController::class, 'unlock'])->middleware('throttle:20,60,idea-unlock')->name('idea-bank.unlock');
+    Route::post('idea-bank/{idea}/offers', [IdeaOfferController::class, 'store'])->middleware('throttle:20,60,idea-offer')->name('idea-bank.offer');
+    Route::get('idea-offers/{offer}', [IdeaOfferController::class, 'show'])->name('idea-offers.show');
+    Route::post('idea-offers/{offer}/respond', [IdeaOfferController::class, 'respond'])->middleware('throttle:60,60,idea-respond')->name('idea-offers.respond');
 });

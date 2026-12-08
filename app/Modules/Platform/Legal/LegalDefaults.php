@@ -17,6 +17,9 @@ final class LegalDefaults
         'shareholder_agreement' => ['Shareholder agreement', 'How shareholders make decisions and what happens when shares change hands.'],
         'ip_assignment' => ['Intellectual property assignment', 'Moves ideas, code and designs a founder created into the company.'],
         'commitment_letter' => ['Investment commitment letter', 'An investor\'s commitment to invest in a round, signed in the app.'],
+        // S8-C Idea Bank.
+        'idea_nda' => ['Idea Bank non-disclosure agreement', 'Signed by a buyer before they see the full idea.'],
+        'idea_agreement' => ['Idea sale or licence agreement', 'Concludes an Idea Bank deal between the innovator and the buyer.'],
     ];
 
     public const REVIEW_NOTICE = 'Have a lawyer review this before use.';
@@ -27,6 +30,9 @@ final class LegalDefaults
         '{{venture.cipc_number}}' => 'CIPC number', '{{founders}}' => 'Founders\' names', '{{investor.name}}' => 'Investor\'s name',
         '{{investor.email}}' => 'Investor\'s email', '{{amount}}' => 'Amount in rand', '{{mentor.name}}' => 'Mentor\'s name',
         '{{deal.type}}' => 'Deal type', '{{price_per_share}}' => 'Price per share', '{{shares}}' => 'Number of shares',
+        '{{idea.title}}' => 'Idea title', '{{idea.fingerprint}}' => 'Idea fingerprint (SHA-256)', '{{idea.registered}}' => 'When the idea was registered',
+        '{{innovator.name}}' => 'Innovator\'s name', '{{buyer.name}}' => 'Buyer\'s name', '{{buyer.organisation}}' => 'Buyer\'s organisation',
+        '{{price}}' => 'Agreed price in rand', '{{commission}}' => 'Platform commission in rand', '{{idea.deal}}' => 'Sale or licence',
     ];
 
     public static function body(string $key): string
@@ -109,6 +115,34 @@ Date: {{date}}
 3. No money is paid through Grassroots Enterprise. I will pay the company directly, or through a licensed escrow partner when that service is available, only once the round closes and the full agreements are signed.
 4. I have read the risks shown on the platform: early-stage investments can lose all their value and are hard to sell.
 5. This letter is not an offer to the public. South African law applies.
+TXT,
+            'idea_nda' => <<<'TXT'
+IDEA BANK NON-DISCLOSURE AGREEMENT
+
+Between {{innovator.name}} ("the innovator") and {{buyer.name}} of {{buyer.organisation}} ("the buyer"), on {{date}}.
+
+The idea: "{{idea.title}}", registered on Grassroots Enterprise on {{idea.registered}} with fingerprint {{idea.fingerprint}}.
+
+1. What is confidential. The full description of the idea and anything the innovator shares about it that is not already public.
+2. What the buyer may do. Use it only to decide whether to buy or license the idea, and share it only with advisers who must also keep it confidential.
+3. What the buyer may not do. Use, develop, file for or disclose the idea, or anything based on it, without a signed agreement with the innovator.
+4. Proof. The fingerprint and registration time show what the innovator registered and when.
+5. How long. Five years from today, or until the idea becomes public through no fault of the buyer.
+6. Law. South African law applies.
+TXT,
+            'idea_agreement' => <<<'TXT'
+IDEA {{idea.deal}} AGREEMENT
+
+Between {{innovator.name}} ("the innovator") and {{buyer.name}} of {{buyer.organisation}} ("the buyer"), on {{date}}.
+
+The idea: "{{idea.title}}", registered on {{idea.registered}} with fingerprint {{idea.fingerprint}}.
+
+1. The deal. The innovator agrees to the {{idea.deal}} of the idea to the buyer for R{{price}}, on the terms set out below.
+2. Payment. The buyer pays the price to the innovator within 30 days of both signatures. No money is paid through the platform.
+3. Commission. The buyer pays Grassroots Enterprise a commission of R{{commission}} (10% of the price), invoiced separately.
+4. Warranties. The innovator confirms the idea is their own work and has not been sold or exclusively licensed to anyone else.
+5. Confidentiality. The Idea Bank non-disclosure agreement continues to apply until the price is paid.
+6. Law. South African law applies.
 TXT,
             default => '',
         };

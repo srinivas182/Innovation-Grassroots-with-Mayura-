@@ -200,7 +200,7 @@ class DealsTest extends TestCase
     {
         $template = LegalTemplate::where('key', 'term_sheet')->firstOrFail();
         $this->actingAs($this->founder)->get('/admin/deals?tab=templates')->assertForbidden();
-        $this->actingAs($this->admin)->get('/admin/deals?tab=templates')->assertInertia(fn ($p) => $p->component('admin/deals')->has('templates', 6)->where('templates.2.reviewed', false));
+        $this->actingAs($this->admin)->get('/admin/deals?tab=templates')->assertInertia(fn ($p) => $p->component('admin/deals')->has('templates', 8)->where('templates.2.reviewed', false));
 
         $body = $template->current()->body."\n9. Added clause.";
         $this->actingAs($this->admin)->put(route('investing.admin.deals.template', $template), ['body' => $body])->assertSessionHasNoErrors();
