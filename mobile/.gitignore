@@ -11,3 +11,4 @@ android/
 *.mobileprovision
 *.orig.*
 .env*.local
+secrets/

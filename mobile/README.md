@@ -34,4 +34,4 @@ CI=1 npx expo export --platform android   # and --platform ios: proves both bund
 
 ## Builds
 
-`eas.json` has three profiles: `development` (internal, with the dev client), `preview` (internal APK and iOS ad-hoc for testers) and `production` (store builds, version numbers kept by EAS). Each sets `EXPO_PUBLIC_API_URL`; nothing secret is in the app. Store readiness: [docs/mobile/store-readiness.md](../docs/mobile/store-readiness.md).
+`eas.json` has three profiles: `development` (internal, with the dev client), `preview` (internal APK and iOS ad-hoc for testers) and `production` (store builds, version numbers kept by EAS). Each sets `EXPO_PUBLIC_API_URL`; nothing secret is in the app. Store readiness: [docs/mobile/store-readiness.md](../docs/mobile/store-readiness.md). Push, testing and submission: [docs/mobile/release.md](../docs/mobile/release.md).

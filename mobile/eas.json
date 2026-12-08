@@ -1,22 +1,60 @@
 {
-  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
   "build": {
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "env": { "EXPO_PUBLIC_API_URL": "https://staging.grassrootsenterprise.co.za" }
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://staging.grassrootsenterprise.co.za"
+      }
     },
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://staging.grassrootsenterprise.co.za" }
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://staging.grassrootsenterprise.co.za"
+      }
     },
     "production": {
       "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_API_URL": "https://grassrootsenterprise.co.za" }
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://grassrootsenterprise.co.za"
+      }
+    },
+    "testing": {
+      "extends": "production",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://staging.grassrootsenterprise.co.za"
+      }
     }
   },
   "submit": {
-    "production": {}
+    "testing": {
+      "ios": {
+        "ascAppId": "SET_AFTER_APP_STORE_CONNECT_APP_IS_CREATED",
+        "appleTeamId": "SET_FROM_THE_CLIENT_APPLE_ACCOUNT"
+      },
+      "android": {
+        "track": "internal",
+        "releaseStatus": "completed",
+        "serviceAccountKeyPath": "./secrets/play-service-account.json"
+      }
+    },
+    "production": {
+      "ios": {
+        "ascAppId": "SET_AFTER_APP_STORE_CONNECT_APP_IS_CREATED",
+        "appleTeamId": "SET_FROM_THE_CLIENT_APPLE_ACCOUNT"
+      },
+      "android": {
+        "track": "production",
+        "releaseStatus": "draft",
+        "serviceAccountKeyPath": "./secrets/play-service-account.json"
+      }
+    }
   }
 }

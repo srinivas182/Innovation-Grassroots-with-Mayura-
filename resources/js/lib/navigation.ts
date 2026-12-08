@@ -33,6 +33,7 @@ import {
     Settings2,
     ShieldAlert,
     ShieldCheck,
+    Smartphone,
     Target,
     ToggleRight,
     TrendingUp,
@@ -360,6 +361,12 @@ export const staffNavItems: NavItem[] = [
         url: '/admin/escrow',
         icon: Vault,
         roles: ['admin', 'moderator'],
+    },
+    {
+        title: 'App testing',
+        url: '/admin/app-testing',
+        icon: Smartphone,
+        roles: ['admin'],
     },
     {
         title: 'Milestones',
