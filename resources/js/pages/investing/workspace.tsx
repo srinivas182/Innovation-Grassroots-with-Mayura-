@@ -1,3 +1,4 @@
+import { InvestorCheckNotice, LargeCommitmentWarning } from '@/components/investing/investor-protection';
 import { MilestonePlan, type PlanView } from '@/components/investing/milestone-plan';
 import { useMoney } from '@/lib/money';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
@@ -29,7 +30,7 @@ interface Props {
         escrow?: { reference: string; status: string } | null;
     } | null;
     milestones?: PlanView | null;
-    commitments: { enabled: boolean; minimum: number; escrow: string; ficaNeeded?: boolean };
+    commitments: { enabled: boolean; minimum: number; escrow: string; ficaNeeded?: boolean; checkNeeded?: boolean; warnAbove?: number | null };
     options: { decisions: Record<string, string>; passReasons: Record<string, string> };
 }
 
@@ -53,7 +54,7 @@ export default function Workspace(props: Props) {
     const meeting = useForm({ agenda: '', times: ['', '', ''] });
     const note = useForm({ body: '' });
     const decision = useForm({ decision: '', reason: '', comment: '' });
-    const commit = useForm<{ amount: string; risks: boolean }>({ amount: '', risks: false });
+    const commit = useForm<{ amount: string; risks: boolean; large_ack: boolean }>({ amount: '', risks: false, large_ack: false });
 
     return (
         <AppLayout
@@ -187,6 +188,13 @@ export default function Workspace(props: Props) {
                                 I understand that early-stage investments can lose all their value and are hard to sell.
                             </label>
                             <InputError message={commit.errors.risks} />
+                            <LargeCommitmentWarning
+                                amount={Number(commit.data.amount)}
+                                warnAbove={props.commitments.warnAbove ?? null}
+                                checked={commit.data.large_ack}
+                                onChange={(v) => commit.setData('large_ack', v)}
+                                error={commit.errors.large_ack}
+                            />
                             <Button
                                 size="sm"
                                 disabled={commit.processing}
@@ -195,6 +203,9 @@ export default function Workspace(props: Props) {
                                 Prepare my commitment letter
                             </Button>
                         </div>
+                    )}
+                    {props.commitments.enabled && props.commitments.checkNeeded && !props.commitment?.active && (
+                        <InvestorCheckNotice back={`/investor/pitches/${venture.slug}/workspace`} />
                     )}
                     {props.commitments.ficaNeeded && (
                         <p className="text-sm">

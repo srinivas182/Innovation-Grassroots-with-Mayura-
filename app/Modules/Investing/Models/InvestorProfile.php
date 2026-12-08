@@ -45,6 +45,11 @@ use Illuminate\Support\Carbon;
  * @property string|null $tax_residence
  * @property string $currency
  * @property Carbon|null $exchange_control_ack_at
+ * @property string|null $investor_category sophisticated or everyday (S15.4)
+ * @property list<string>|null $category_reasons
+ * @property int|null $net_worth
+ * @property list<int>|null $readiness_answers
+ * @property Carbon|null $readiness_passed_at
  * @property-read User $user
  */
 class InvestorProfile extends Model
@@ -57,6 +62,7 @@ class InvestorProfile extends Model
         'ticket_min', 'ticket_max', 'impact_themes', 'plan', 'plan_period', 'payment_status', 'plan_chosen_at', 'completed_steps', 'onboarded_at',
         'portfolio_public', 'portfolio_amounts', 'portfolio_stakes', 'goal_investments', 'goal_amount', 'goal_sectors',
         'residency', 'country', 'tax_residence', 'currency', 'exchange_control_ack_at',
+        'investor_category', 'category_reasons', 'net_worth', 'readiness_answers', 'readiness_passed_at',
     ];
 
     protected function casts(): array
@@ -67,6 +73,7 @@ class InvestorProfile extends Model
             'plan_chosen_at' => 'datetime', 'onboarded_at' => 'datetime', 'portfolio_public' => 'boolean', 'portfolio_amounts' => 'boolean',
             'portfolio_stakes' => 'boolean', 'goal_sectors' => 'array', 'goal_investments' => 'integer', 'goal_amount' => 'integer',
             'exchange_control_ack_at' => 'datetime',
+            'category_reasons' => 'array', 'readiness_answers' => 'array', 'net_worth' => 'integer', 'readiness_passed_at' => 'datetime',
         ];
     }
 

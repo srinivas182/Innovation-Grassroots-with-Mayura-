@@ -12,6 +12,7 @@ use App\Modules\Investing\Http\Controllers\FicaController;
 use App\Modules\Investing\Http\Controllers\FounderInvestorsController;
 use App\Modules\Investing\Http\Controllers\FounderUpdatesController;
 use App\Modules\Investing\Http\Controllers\InvestmentController;
+use App\Modules\Investing\Http\Controllers\InvestorCheckController;
 use App\Modules\Investing\Http\Controllers\InvestorOnboardingController;
 use App\Modules\Investing\Http\Controllers\InvestorPortfolioController;
 use App\Modules\Investing\Http\Controllers\MilestoneController;
@@ -39,6 +40,9 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('investor/statements', [StatementController::class, 'index'])->name('statements');
     Route::get('investor/statements/{year}', [StatementController::class, 'download'])->whereNumber('year')->middleware('throttle:20,1,statements')->name('statements.download');
     // S12.3 Investor FICA.
+    // S15.4 The investor check before the first commitment.
+    Route::get('investor/check', [InvestorCheckController::class, 'show'])->name('check');
+    Route::post('investor/check', [InvestorCheckController::class, 'store'])->middleware('throttle:20,60,investor-check')->name('check.store');
     Route::get('investor/fica', [FicaController::class, 'show'])->name('fica');
     Route::post('investor/fica', [FicaController::class, 'store'])->middleware('throttle:5,60,fica')->name('fica.store');
     Route::get('admin/fica', [FicaController::class, 'admin'])->name('admin.fica');

@@ -65,7 +65,7 @@ class DealsTest extends TestCase
     {
         $user = User::factory()->create(['name' => $name, 'verified_at' => now(), 'mobile' => $mobile, 'mobile_verified_at' => now()]);
         $user->assignRole('investor');
-        InvestorProfile::create(['user_id' => $user->id, 'plan' => 'member', 'onboarded_at' => now()]);
+        InvestorProfile::create(['user_id' => $user->id, 'plan' => 'member', 'onboarded_at' => now(), 'investor_category' => 'everyday', 'readiness_passed_at' => now()]);
         PitchLinkAnswer::create(['user_id' => $user->id, 'venture_id' => $this->venture->id, 'linked' => false, 'answered_at' => now()]);
 
         return $user;

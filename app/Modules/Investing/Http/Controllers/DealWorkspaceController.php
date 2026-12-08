@@ -17,6 +17,7 @@ use App\Modules\Investing\Models\InvestorNote;
 use App\Modules\Investing\Models\InvestorQuestion;
 use App\Modules\Investing\Models\PitchLinkAnswer;
 use App\Modules\Investing\Partners\Partners;
+use App\Modules\Investing\Protection\InvestorProtection;
 use App\Modules\Investing\Support\DealSettings;
 use App\Modules\Investing\Support\InvestorAccess;
 use App\Modules\Investing\Support\PitchFeed;
@@ -70,7 +71,9 @@ class DealWorkspaceController extends Controller
                 'document' => $commitment->legal_document_id, 'active' => $commitment->isActive(),
                 'escrow' => ($e = EscrowPayment::where('commitment_id', $commitment->id)->first()) === null ? null : ['reference' => $e->reference, 'status' => EscrowPayment::STATUSES[$e->status]],
             ],
-            'commitments' => ['enabled' => $settings['commitments_enabled'], 'minimum' => $settings['minimum'], 'escrow' => Commitment::escrowNote(), 'ficaNeeded' => Partners::escrowActive() && ! FicaCheck::current($this->user($request))],
+            'commitments' => ['enabled' => $settings['commitments_enabled'], 'minimum' => $settings['minimum'], 'escrow' => Commitment::escrowNote(), 'ficaNeeded' => Partners::escrowActive() && ! FicaCheck::current($this->user($request)),
+                // S15.4 The investor check and the 5% warning limit.
+                'checkNeeded' => ! InvestorProtection::ready($this->user($request)), 'warnAbove' => InvestorProtection::limit($this->user($request))],
             'milestones' => Milestones::present(Milestones::published($venture)),
             'options' => ['decisions' => InvestorDecision::DECISIONS, 'passReasons' => InvestorDecision::PASS_REASONS],
         ]);
@@ -142,6 +145,10 @@ class DealWorkspaceController extends Controller
         if (($blocked = Milestones::blocksCommitments($venture)) !== null) {
             return back()->withErrors(['amount' => $blocked]);
         }
+        // S15.4 The investor check comes before the first commitment.
+        if (($blocked = InvestorProtection::blocks($user)) !== null) {
+            return back()->withErrors(['amount' => $blocked]);
+        }
         // S12.3 While money moves through escrow, investors need a current FICA check first.
         if (Partners::escrowActive() && ! FicaCheck::current($user)) {
             return back()->withErrors(['amount' => 'Complete FICA under "FICA for investing" before you commit.']);
@@ -149,8 +156,12 @@ class DealWorkspaceController extends Controller
         if (Commitment::where('venture_id', $venture->id)->where('user_id', $user->id)->whereIn('status', ['awaiting_signature', 'signed', 'countersigned'])->exists()) {
             return back()->withErrors(['amount' => 'You already have a commitment to this round. Withdraw it first to change the amount.']);
         }
-        $data = $request->validate(['amount' => ['required', 'integer', 'min:'.DealSettings::all()['minimum'], 'max:1000000000'], 'risks' => ['accepted']],
+        $data = $request->validate(['amount' => ['required', 'integer', 'min:'.DealSettings::all()['minimum'], 'max:1000000000'], 'risks' => ['accepted'], 'large_ack' => ['boolean']],
             ['risks.accepted' => 'Confirm that you understand the risks.']);
+        // S15.4 More than 5% of the investor's net worth: a warning they confirm, never a block.
+        if (($warning = InvestorProtection::warning($user, (int) $data['amount'])) !== null && ! $request->boolean('large_ack')) {
+            return back()->withErrors(['large_ack' => $warning]);
+        }
         $pitch = Pitch::where('venture_id', $venture->id)->first();
         $founders = ReviewNotifications::founders($venture);
         $countersigner = $founders->firstWhere('id', $venture->created_by) ?? $founders->first();

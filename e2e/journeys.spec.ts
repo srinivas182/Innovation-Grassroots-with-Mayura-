@@ -103,6 +103,7 @@ test.describe('Investor', () => {
         await visit(page, '/investor/clubs', /Investment clubs/);
         await visit(page, '/investor/residency', /Country and currency/);
         await visit(page, '/investor/fica', /FICA for investing/);
+        await visit(page, '/investor/check', /Before you invest/);
         await visit(page, '/investor/statements', /Statements/);
         await visit(page, '/investor/syndicates', /Syndicates/);
     });
