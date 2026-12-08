@@ -108,7 +108,7 @@ class OperationsController extends Controller
         return Inertia::render('admin/modules', [
             'modules' => collect(ModuleSwitches::MODULES)->map(fn (array $m, string $k): array => ['key' => $k, 'label' => $m['label'], 'on' => ModuleSwitches::enabled($k)])->values(),
             'audit' => $this->auditQuery($filters)->with('actor:id,name')->latest('id')->paginate(50)->withQueryString()->through(fn (AuditEvent $e): array => [
-                'id' => $e->id, 'action' => $e->action, 'actor' => $e->actor?->name ?? 'System', 'subject' => $e->subject_type === null ? null : class_basename($e->subject_type).' #'.$e->subject_id,
+                'id' => $e->id, 'action' => $e->action, 'actor' => $e->actor->name ?? 'System', 'subject' => $e->subject_type === null ? null : class_basename($e->subject_type).' #'.$e->subject_id,
                 'at' => $e->created_at->setTimezone((string) config('app.timezone'))->format('j M Y H:i'), 'ip' => $e->ip_address,
                 'changes' => json_encode(['before' => $e->before, 'after' => $e->after]) ?: '',
             ]),
@@ -147,7 +147,7 @@ class OperationsController extends Controller
             fputcsv($out, ['id', 'time', 'action', 'actor', 'subject', 'ip', 'before', 'after']);
             $query->chunk(500, function ($events) use ($out): void {
                 foreach ($events as $e) {
-                    fputcsv($out, [$e->id, $e->created_at->toIso8601String(), $e->action, $e->actor?->name ?? 'System',
+                    fputcsv($out, [$e->id, $e->created_at->toIso8601String(), $e->action, $e->actor->name ?? 'System',
                         $e->subject_type === null ? '' : class_basename($e->subject_type).' #'.$e->subject_id, $e->ip_address, json_encode($e->before), json_encode($e->after)]);
                 }
             });
