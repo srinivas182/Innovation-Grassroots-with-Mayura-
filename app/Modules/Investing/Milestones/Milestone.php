@@ -36,6 +36,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $released_at
  * @property Carbon|null $overdue_alerted_at
  * @property Carbon|null $at_risk_alerted_at
+ * @property Carbon|null $vote_opened_at
+ * @property Carbon|null $vote_closes_at
+ * @property string|null $vote_result extend or refund (S15.3)
  * @property-read MilestonePlan $plan
  */
 class Milestone extends Model
@@ -47,7 +50,7 @@ class Milestone extends Model
 
     protected $fillable = ['milestone_plan_id', 'position', 'title', 'evidence_required', 'percent', 'due_on', 'status', 'extended', 'evidence_text', 'evidence_document_id', 'evidence_summary',
         'submitted_at', 'submitted_by', 'mentor_id', 'mentor_recommends', 'mentor_note', 'recommended_at', 'decided_by', 'decided_at', 'decision_note', 'appeal_reason', 'appealed_at',
-        'appeal_decided_by', 'released_at', 'overdue_alerted_at', 'at_risk_alerted_at'];
+        'appeal_decided_by', 'released_at', 'overdue_alerted_at', 'at_risk_alerted_at', 'vote_opened_at', 'vote_closes_at', 'vote_result'];
 
     /** Waiting for staff to decide. */
     public const UNDER_REVIEW = ['submitted', 'recommended', 'appealed'];
@@ -55,7 +58,8 @@ class Milestone extends Model
     protected function casts(): array
     {
         return ['due_on' => 'date', 'extended' => 'boolean', 'position' => 'integer', 'evidence_summary' => 'array', 'mentor_recommends' => 'boolean', 'submitted_at' => 'datetime',
-            'recommended_at' => 'datetime', 'decided_at' => 'datetime', 'appealed_at' => 'datetime', 'released_at' => 'datetime', 'overdue_alerted_at' => 'datetime', 'at_risk_alerted_at' => 'datetime'];
+            'recommended_at' => 'datetime', 'decided_at' => 'datetime', 'appealed_at' => 'datetime', 'released_at' => 'datetime', 'overdue_alerted_at' => 'datetime', 'at_risk_alerted_at' => 'datetime',
+            'vote_opened_at' => 'datetime', 'vote_closes_at' => 'datetime'];
     }
 
     /** @return BelongsTo<MilestonePlan, $this> */

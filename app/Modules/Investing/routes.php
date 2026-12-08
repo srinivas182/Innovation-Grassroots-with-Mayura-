@@ -121,6 +121,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('milestones/{milestone}/recommend', [MilestoneReviewController::class, 'recommend'])->whereNumber('milestone')->name('milestones.recommend');
     Route::post('milestones/{milestone}/decide', [MilestoneReviewController::class, 'decide'])->whereNumber('milestone')->name('milestones.decide');
     Route::post('milestones/{milestone}/appeal', [MilestoneReviewController::class, 'appeal'])->whereNumber('milestone')->name('milestones.appeal');
+    Route::post('milestones/{milestone}/vote', [MilestoneReviewController::class, 'vote'])->whereNumber('milestone')->name('milestones.vote');
     Route::get('admin/milestones', [MilestoneReviewController::class, 'admin'])->name('admin.milestones');
     Route::post('investor-questions/{question}/answer', [FounderInvestorsController::class, 'answer'])->name('founder.answer');
     Route::post('investor-meetings/{meeting}/schedule', [FounderInvestorsController::class, 'schedule'])->name('founder.schedule');

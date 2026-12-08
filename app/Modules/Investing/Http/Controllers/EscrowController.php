@@ -8,8 +8,11 @@ use App\Modules\Investing\Escrow\Escrow;
 use App\Modules\Investing\Escrow\EscrowPayment;
 use App\Modules\Investing\Escrow\EscrowRelease;
 use App\Modules\Investing\Fica\FicaCheck;
+use App\Modules\Investing\Milestones\Milestone;
 use App\Modules\Investing\Milestones\MilestonePlan;
 use App\Modules\Investing\Milestones\Milestones;
+use App\Modules\Investing\Milestones\MilestoneVote;
+use App\Modules\Investing\Milestones\MilestoneVotes;
 use App\Modules\Investing\Partners\InvestmentPartner;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\Models\Venture;
@@ -48,6 +51,8 @@ class EscrowController extends Controller
             ],
             // S15.2 The investor's milestone tracker: each stage and what was released from this payment.
             'plan' => $payment->milestone_plan_id === null ? null : Milestones::present(MilestonePlan::with('milestones')->find($payment->milestone_plan_id)),
+            // S15.3 A vote on a missed milestone, with this investor's choice so far.
+            'vote' => $this->vote($payment),
             'parts' => $payment->releases->where('status', 'done')->mapWithKeys(fn (EscrowRelease $r): array => [(string) $r->milestone_id => $r->amount])->all(),
         ]);
     }
@@ -185,6 +190,18 @@ class EscrowController extends Controller
             ->download('grassroots-escrow-'.now()->toDateString().'.xlsx');
 
         return response($bytes, 200, $headers);
+    }
+
+    /** @return array{milestoneId: int, position: int, title: string, closes: string|null, ballot: int, choice: string|null}|null */
+    private function vote(EscrowPayment $payment): ?array
+    {
+        $m = $payment->milestone_plan_id === null ? null : Milestone::where('milestone_plan_id', $payment->milestone_plan_id)->where('status', 'voting')->first();
+        if ($m === null) {
+            return null;
+        }
+
+        return ['milestoneId' => $m->id, 'position' => $m->position, 'title' => $m->title, 'closes' => $m->vote_closes_at?->toFormattedDateString(), 'ballot' => MilestoneVotes::ballot($m),
+            'choice' => MilestoneVote::where(['milestone_id' => $m->id, 'user_id' => $payment->commitment->user_id, 'ballot' => MilestoneVotes::ballot($m)])->value('choice')];
     }
 
     private function own(Request $request, string $reference): EscrowPayment

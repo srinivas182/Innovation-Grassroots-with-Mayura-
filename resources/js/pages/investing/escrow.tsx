@@ -30,7 +30,26 @@ interface Payment {
 }
 
 /** S12.2 The investor's escrow payment: pay the licensed partner directly and follow the money. */
-export default function EscrowPayment({ payment, plan, parts }: { payment: Payment; plan: PlanView | null; parts: Record<string, number> }) {
+interface Vote {
+    milestoneId: number;
+    position: number;
+    title: string;
+    closes: string | null;
+    ballot: number;
+    choice: string | null;
+}
+
+export default function EscrowPayment({
+    payment,
+    plan,
+    parts,
+    vote,
+}: {
+    payment: Payment;
+    plan: PlanView | null;
+    parts: Record<string, number>;
+    vote: Vote | null;
+}) {
     const money = useMoney();
     const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const waiting = payment.status === 'awaiting_payment';
@@ -68,6 +87,38 @@ export default function EscrowPayment({ payment, plan, parts }: { payment: Payme
                     )}
                     {payment.refundedAt && <p>Refunded on {payment.refundedAt}.</p>}
                 </section>
+                {vote && (
+                    <section className="space-y-2 rounded-xl border border-amber-500 p-4 text-sm">
+                        <h2 className="font-semibold">
+                            Vote: milestone {vote.position} ({vote.title}) was missed
+                        </h2>
+                        <p>
+                            Extend the target date by 60 days, or refund the money still in escrow. Votes count by money in escrow; voting closes on{' '}
+                            {vote.closes}. If nobody votes or it is a tie, it is{' '}
+                            {vote.ballot === 1 ? 'extended (first time)' : 'refunded (second time)'}.
+                        </p>
+                        {vote.choice && <p>You voted to {vote.choice}. You can change your vote until it closes.</p>}
+                        <div className="flex gap-2">
+                            <Button
+                                variant={vote.choice === 'extend' ? 'default' : 'outline'}
+                                onClick={() =>
+                                    router.post(route('investing.milestones.vote', vote.milestoneId), { choice: 'extend' }, { preserveScroll: true })
+                                }
+                            >
+                                Extend by 60 days
+                            </Button>
+                            <Button
+                                variant={vote.choice === 'refund' ? 'default' : 'outline'}
+                                onClick={() =>
+                                    router.post(route('investing.milestones.vote', vote.milestoneId), { choice: 'refund' }, { preserveScroll: true })
+                                }
+                            >
+                                Refund the rest
+                            </Button>
+                        </div>
+                        <InputError message={errors.vote} />
+                    </section>
+                )}
                 {plan && (
                     <section className="space-y-2">
                         <h2 className="font-semibold">Milestones</h2>

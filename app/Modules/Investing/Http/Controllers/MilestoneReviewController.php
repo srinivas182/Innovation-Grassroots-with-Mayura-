@@ -8,6 +8,7 @@ use App\Modules\Investing\Escrow\EscrowPayment;
 use App\Modules\Investing\Milestones\Milestone;
 use App\Modules\Investing\Milestones\MilestoneReviews;
 use App\Modules\Investing\Milestones\Milestones;
+use App\Modules\Investing\Milestones\MilestoneVotes;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Document;
 use Illuminate\Http\RedirectResponse;
@@ -89,6 +90,15 @@ class MilestoneReviewController extends Controller
         $this->reviews->appeal($milestone, $this->user($request), $data['reason']);
 
         return back()->with('status', 'milestone-appealed');
+    }
+
+    /** S15.3 An investor's vote on a missed milestone. */
+    public function vote(Request $request, Milestone $milestone): RedirectResponse
+    {
+        $data = $request->validate(['choice' => ['required', 'in:extend,refund']]);
+        app(MilestoneVotes::class)->vote($milestone, $this->user($request), $data['choice']);
+
+        return back()->with('status', 'milestone-voted');
     }
 
     public function evidence(Request $request, Milestone $milestone): StreamedResponse
