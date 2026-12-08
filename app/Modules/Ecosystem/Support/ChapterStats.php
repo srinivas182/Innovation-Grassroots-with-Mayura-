@@ -32,7 +32,7 @@ final class ChapterStats
         foreach (ReferralCode::with('user:id,name')->where('organisation_id', $chapter->id)->get() as $code) {
             $referred = User::where('referred_by', $code->user_id)->where('referred_organisation_id', $chapter->id);
             $ids = (clone $referred)->pluck('id');
-            $signups = (clone $referred)->whereNotNull('mobile_verified_at')->count();
+            $signups = (clone $referred)->whereNotNull('mobile_verified_at')->whereNull('referral_flag')->count();
             $courses = Enrollment::whereIn('user_id', $ids)->whereNotNull('completed_at')->count();
             $events = EventRegistration::whereIn('user_id', $ids)->whereNotNull('attended_at')
                 ->whereIn('event_id', Event::where('organisation_id', $chapter->id)->select('id'))->count();

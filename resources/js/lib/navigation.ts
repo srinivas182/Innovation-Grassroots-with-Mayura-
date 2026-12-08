@@ -12,6 +12,7 @@ import {
     FileText,
     Flag,
     Gauge,
+    Gift,
     GraduationCap,
     HandCoins,
     Handshake,
@@ -26,6 +27,7 @@ import {
     PieChart,
     Rocket,
     Settings2,
+    ShieldAlert,
     ShieldCheck,
     Target,
     ToggleRight,
@@ -84,6 +86,11 @@ export const mainNavItems: NavItem[] = [
         module: 'idea_bank',
         url: '/idea-bank',
         icon: Lightbulb,
+    },
+    {
+        title: 'Invite people',
+        url: '/referrals',
+        icon: Gift,
     },
     {
         title: 'Organisation',
@@ -224,6 +231,11 @@ export const staffNavItems: NavItem[] = [
         title: 'Pages',
         url: '/admin/pages',
         icon: FileText,
+    },
+    {
+        title: 'Referral checks',
+        url: '/admin/referrals',
+        icon: ShieldAlert,
     },
     {
         title: 'Stories',

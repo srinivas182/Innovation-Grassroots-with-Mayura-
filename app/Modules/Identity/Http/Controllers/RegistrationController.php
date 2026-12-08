@@ -57,7 +57,7 @@ class RegistrationController extends Controller
         /** @var array{name: string, email: string, mobile: string, date_of_birth: string, password: string, roles: list<string>, preferred_channel?: string, invitation_code?: string|null} $data */
         $user = $register->handle($data);
         // S7-B1: a campus chapter referral link credits the ambassador and the chapter.
-        ChapterController::credit($user, $request->cookie(ReferralCode::COOKIE));
+        ChapterController::credit($user, $request->cookie(ReferralCode::COOKIE), $request->ip());
 
         event(new Registered($user));
         Auth::login($user);

@@ -8,6 +8,7 @@ use App\Modules\Ecosystem\Console\SendFundingDeadlineAlerts;
 use App\Modules\Ecosystem\Console\SendOpportunityAlerts;
 use App\Modules\Ecosystem\Console\SendSupplierExpiryReminders;
 use App\Modules\Ecosystem\Support\ImpactMetrics;
+use App\Modules\Ecosystem\Support\Referrals;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\VentureExit;
@@ -36,6 +37,13 @@ class EcosystemServiceProvider extends ModuleServiceProvider
         FundingRound::saved(fn (FundingRound $r) => $r->wasChanged('status') || $r->wasRecentlyCreated ? ImpactMetrics::refresh() : null);
         VentureExit::saved(fn (VentureExit $e) => $e->wasChanged('status') ? ImpactMetrics::refresh() : null);
         JobApplication::saved(fn (JobApplication $a) => $a->wasChanged(['hire_confirmed_by_venture_at', 'hire_confirmed_by_person_at']) ? ImpactMetrics::refresh() : null);
+
+        // S8-D1 A referred person verifying their mobile can complete the referrer's reward.
+        User::saved(function (User $u): void {
+            if ($u->referred_by !== null && $u->wasChanged('mobile_verified_at') && $u->mobile_verified_at !== null && $u->referrer !== null) {
+                Referrals::checkReward($u->referrer);
+            }
+        });
 
         if ($this->app->runningInConsole()) {
             $this->commands([SendFundingDeadlineAlerts::class, SendSupplierExpiryReminders::class, SendOpportunityAlerts::class, SendEventReminders::class]);

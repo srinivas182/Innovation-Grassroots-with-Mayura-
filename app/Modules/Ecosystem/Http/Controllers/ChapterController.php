@@ -8,6 +8,7 @@ use App\Modules\Ecosystem\Enums\OrganisationType;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Ecosystem\Support\ChapterStats;
+use App\Modules\Ecosystem\Support\Referrals;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
@@ -23,23 +24,22 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ChapterController extends Controller
 {
     /** A referral link: remember it for 30 days and go to sign-up. */
-    public function referral(string $code): RedirectResponse
+    public function referral(Request $request, string $code): RedirectResponse
     {
         $referral = ReferralCode::where('code', $code)->first();
         $response = redirect('/register');
+        // ★ Clicking your own link sets nothing.
+        if ($referral !== null && $request->user()?->id === $referral->user_id) {
+            return redirect('/referrals');
+        }
 
         return $referral === null ? $response : $response->withCookie(Cookie::make(ReferralCode::COOKIE, $referral->code, 60 * 24 * 30));
     }
 
-    /** Credits a new account to the ambassador and chapter whose link was used. */
-    public static function credit(User $user, ?string $code): void
+    /** Credits a new account to whoever's link was used (S8-D1 adds the fraud checks). */
+    public static function credit(User $user, ?string $code, ?string $ip = null): void
     {
-        $referral = $code === null ? null : ReferralCode::where('code', $code)->first();
-        if ($referral === null || $referral->user_id === $user->id) {
-            return;
-        }
-        $user->update(['referred_by' => $referral->user_id, 'referred_organisation_id' => $referral->organisation_id]);
-        $referral->organisation->members()->syncWithoutDetaching([$user->id => ['role' => 'member']]);
+        Referrals::credit($user, $code, $ip);
     }
 
     public function show(Request $request, Organisation $organisation): Response

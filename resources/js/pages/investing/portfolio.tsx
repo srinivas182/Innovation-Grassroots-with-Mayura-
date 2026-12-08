@@ -10,18 +10,21 @@ export default function Portfolio({
     showAmounts,
     showStakes,
     certificate,
+    alumni,
 }: {
     name: string;
     holdings: { venture: string; slug: string; amount: number | null; percent: number | null; closedOn: string; exit: string | null }[];
     showAmounts: boolean;
     showStakes: boolean;
     certificate: Academy['certificate'];
+    alumni: boolean;
 }) {
     return (
         <PublicLayout>
             <Head title={`${name} · portfolio`} />
             <div className="mx-auto max-w-3xl space-y-4 px-4 py-12">
                 <h1 className="text-2xl font-semibold">{name}</h1>
+                {alumni && <p className="text-sm font-medium text-emerald-800">Alumni founder: built a venture through to a confirmed exit</p>}
                 {certificate && <AcademyBadge academy={{ certificate, courseUrl: null }} />}
                 <p className="text-muted-foreground">Investments in rounds checked by the Grassroots Enterprise team.</p>
                 {holdings.length === 0 ? (

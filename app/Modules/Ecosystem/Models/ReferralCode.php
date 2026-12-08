@@ -11,10 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property int $id
  * @property int $user_id
- * @property int $organisation_id
+ * @property int|null $organisation_id
  * @property string $code
  * @property-read User $user
- * @property-read Organisation $organisation
+ * @property-read Organisation|null $organisation
  */
 class ReferralCode extends Model
 {

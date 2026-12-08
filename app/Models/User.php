@@ -9,6 +9,7 @@ use App\Modules\Identity\Models\Profile;
 use App\Modules\Mentorship\Models\Team;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -36,10 +37,14 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string|null $suspension_reason
  * @property Carbon|null $suspended_at
  * @property int|null $referred_by
+ * @property-read User|null $referrer
  * @property int|null $referred_organisation_id
  * @property int|null $assisted_by
  * @property int|null $assisted_organisation_id
  * @property Carbon|null $password_set_at
+ * @property string|null $referral_ip
+ * @property string|null $referral_flag
+ * @property Carbon|null $referral_reviewed_at
  * @property Carbon|null $created_at
  */
 class User extends Authenticatable
@@ -53,7 +58,7 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
-        'referred_by', 'referred_organisation_id', 'assisted_by', 'assisted_organisation_id', 'password_set_at',
+        'referred_by', 'referred_organisation_id', 'assisted_by', 'assisted_organisation_id', 'password_set_at', 'referral_ip', 'referral_flag', 'referral_reviewed_at',
         'name',
         'email',
         'password',
@@ -98,6 +103,7 @@ class User extends Authenticatable
             'verified_at' => 'datetime',
             'date_of_birth' => 'date',
             'password_set_at' => 'datetime',
+            'referral_reviewed_at' => 'datetime',
             'status' => AccountStatus::class,
             'two_step_enabled' => 'boolean',
             'low_data_mode' => 'boolean',
@@ -136,5 +142,15 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === AccountStatus::Active;
+    }
+
+    /**
+     * S8-D1 Whoever's referral link this person used.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'referred_by');
     }
 }
