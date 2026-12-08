@@ -11,6 +11,7 @@ import {
     ClipboardCheck,
     Compass,
     DoorOpen,
+    FileCheck,
     FileText,
     Flag,
     Gauge,
@@ -90,6 +91,12 @@ export const mainNavItems: NavItem[] = [
         module: 'investing',
         url: '/investor/residency',
         icon: Globe,
+        roles: ['investor'],
+    },
+    {
+        title: 'FICA for investing',
+        url: '/investor/fica',
+        icon: FileCheck,
         roles: ['investor'],
     },
     {
@@ -317,6 +324,12 @@ export const staffNavItems: NavItem[] = [
         url: '/admin/partners',
         icon: Landmark,
         roles: ['admin'],
+    },
+    {
+        title: 'FICA checks',
+        url: '/admin/fica',
+        icon: FileCheck,
+        roles: ['admin', 'moderator'],
     },
     {
         title: 'Escrow',

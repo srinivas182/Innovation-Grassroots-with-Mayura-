@@ -8,6 +8,7 @@ use App\Modules\Investing\Http\Controllers\DealWorkspaceController;
 use App\Modules\Investing\Http\Controllers\DiasporaController;
 use App\Modules\Investing\Http\Controllers\EscrowController;
 use App\Modules\Investing\Http\Controllers\ExitAdminController;
+use App\Modules\Investing\Http\Controllers\FicaController;
 use App\Modules\Investing\Http\Controllers\FounderInvestorsController;
 use App\Modules\Investing\Http\Controllers\FounderUpdatesController;
 use App\Modules\Investing\Http\Controllers\InvestmentController;
@@ -30,6 +31,12 @@ Route::post('webhooks/escrow/{partner}', [EscrowController::class, 'callback'])-
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('escrow/{reference}', [EscrowController::class, 'show'])->where('reference', 'GE-[A-Z0-9]{8}')->name('escrow.show');
     Route::post('escrow/{reference}/pay', [EscrowController::class, 'pay'])->where('reference', 'GE-[A-Z0-9]{8}')->middleware('throttle:10,1,escrow-pay')->name('escrow.pay');
+    // S12.3 Investor FICA.
+    Route::get('investor/fica', [FicaController::class, 'show'])->name('fica');
+    Route::post('investor/fica', [FicaController::class, 'store'])->middleware('throttle:5,60,fica')->name('fica.store');
+    Route::get('admin/fica', [FicaController::class, 'admin'])->name('admin.fica');
+    Route::get('admin/fica/{check}/proof', [FicaController::class, 'proof'])->name('admin.fica.proof');
+    Route::post('admin/fica/{check}', [FicaController::class, 'decide'])->name('admin.fica.decide');
     Route::get('admin/escrow', [EscrowController::class, 'admin'])->name('admin.escrow');
     Route::get('admin/escrow/export', [EscrowController::class, 'export'])->middleware('throttle:10,1,escrow-export')->name('admin.escrow.export');
     Route::post('admin/escrow/{payment}', [EscrowController::class, 'act'])->name('admin.escrow.act');

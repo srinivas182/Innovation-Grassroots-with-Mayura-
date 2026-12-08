@@ -18,6 +18,8 @@ Sprint 10 (S10.3, decision 4). One pack for the lawyer: what the platform does w
 | 10 | Investment clubs: pledges and votes only, no pooled money; syndicates off until Phase 2 | S9-C1 | Securities lawyer | Waiting |
 | 11 | Exchange-control guidance for non-residents | `/diaspora/exchange-control` | Authorised dealer | Waiting |
 | 12 | Angel Investor Academy text | Learning → Angel Investor Academy | Qualified financial adviser | Waiting |
+| 14 | Escrow (Phase 2): investors pay the licensed escrow partner directly; release only after staff verify the round; refunds through the partner | Admin → Investment partners, Admin → Escrow | Securities lawyer | Waiting (end-to-end review) |
+| 15 | Investor FICA: source of funds, proof of address and the FICA partner's result, renewed every 12 months | `/investor/fica`, Admin → FICA checks | Lawyer (FICA) | Waiting (end-to-end review) |
 | 13 | Privacy notice, terms and code of conduct pages | `/privacy`, `/terms`, `/code-of-conduct` | Lawyer | Waiting |
 
 ## 2. Regulatory steps for the operator (outside the code)
@@ -38,6 +40,8 @@ Removed automatically by `php artisan data:prune` (daily 03:15):
 | Messages received on the WhatsApp line | 12 months |
 | Days each person used the platform (engagement counts only) | 13 months |
 | AI drafts people discarded | 6 months |
+
+FICA records (source of funds, proof of address, the partner's result) are kept for at least five years after the investor's last transaction, as the Financial Intelligence Centre Act requires; they are not removed by `data:prune` or by an account deletion within that period.
 
 Kept for as long as the law or the record requires: the audit log (cannot be changed), consents with their versions, signed legal documents, invoices and payments (tax law), safeguarding cases, POPIA requests and their outcomes. An account deletion anonymises the person in these records.
 

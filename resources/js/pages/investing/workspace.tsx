@@ -27,7 +27,7 @@ interface Props {
         active: boolean;
         escrow?: { reference: string; status: string } | null;
     } | null;
-    commitments: { enabled: boolean; minimum: number; escrow: string };
+    commitments: { enabled: boolean; minimum: number; escrow: string; ficaNeeded?: boolean };
     options: { decisions: Record<string, string>; passReasons: Record<string, string> };
 }
 
@@ -193,6 +193,11 @@ export default function Workspace(props: Props) {
                                 Prepare my commitment letter
                             </Button>
                         </div>
+                    )}
+                    {props.commitments.ficaNeeded && (
+                        <p className="text-sm">
+                            Before you commit, complete <Link href="/investor/fica">FICA for investing</Link>.
+                        </p>
                     )}
                     <p className="text-muted-foreground text-xs">{props.commitments.escrow}</p>
                 </Section>

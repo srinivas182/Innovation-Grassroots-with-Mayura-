@@ -102,6 +102,7 @@ test.describe('Investor', () => {
         await expectNoSidewaysScroll(page);
         await visit(page, '/investor/clubs', /Investment clubs/);
         await visit(page, '/investor/residency', /Country and currency/);
+        await visit(page, '/investor/fica', /FICA for investing/);
     });
 });
 
@@ -127,6 +128,7 @@ test.describe('Staff', () => {
         await visit(page, '/admin/status', /System status/);
         await visit(page, '/admin/partners', /Investment partners/);
         await visit(page, '/admin/escrow', /Escrow/);
+        await visit(page, '/admin/fica', /FICA checks/);
     });
 });
 

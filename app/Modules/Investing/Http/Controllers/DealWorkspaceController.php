@@ -8,12 +8,14 @@ use App\Modules\Identity\Actions\SendOneTimeCode;
 use App\Modules\Identity\Models\OneTimeCode;
 use App\Modules\Investing\Escrow\Escrow;
 use App\Modules\Investing\Escrow\EscrowPayment;
+use App\Modules\Investing\Fica\FicaCheck;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\InvestorDecision;
 use App\Modules\Investing\Models\InvestorMeeting;
 use App\Modules\Investing\Models\InvestorNote;
 use App\Modules\Investing\Models\InvestorQuestion;
 use App\Modules\Investing\Models\PitchLinkAnswer;
+use App\Modules\Investing\Partners\Partners;
 use App\Modules\Investing\Support\DealSettings;
 use App\Modules\Investing\Support\InvestorAccess;
 use App\Modules\Investing\Support\PitchFeed;
@@ -67,7 +69,7 @@ class DealWorkspaceController extends Controller
                 'document' => $commitment->legal_document_id, 'active' => $commitment->isActive(),
                 'escrow' => ($e = EscrowPayment::where('commitment_id', $commitment->id)->first()) === null ? null : ['reference' => $e->reference, 'status' => EscrowPayment::STATUSES[$e->status]],
             ],
-            'commitments' => ['enabled' => $settings['commitments_enabled'], 'minimum' => $settings['minimum'], 'escrow' => Commitment::escrowNote()],
+            'commitments' => ['enabled' => $settings['commitments_enabled'], 'minimum' => $settings['minimum'], 'escrow' => Commitment::escrowNote(), 'ficaNeeded' => Partners::escrowActive() && ! FicaCheck::current($this->user($request))],
             'options' => ['decisions' => InvestorDecision::DECISIONS, 'passReasons' => InvestorDecision::PASS_REASONS],
         ]);
     }
@@ -133,6 +135,10 @@ class DealWorkspaceController extends Controller
         $profile = InvestorAccess::profile($user);
         if ($profile?->residency === 'non_resident' && $profile->exchange_control_ack_at === null) {
             return back()->withErrors(['amount' => 'Read the exchange-control guidance and confirm it under "Country and currency" first.']);
+        }
+        // S12.3 While money moves through escrow, investors need a current FICA check first.
+        if (Partners::escrowActive() && ! FicaCheck::current($user)) {
+            return back()->withErrors(['amount' => 'Complete FICA under "FICA for investing" before you commit.']);
         }
         if (Commitment::where('venture_id', $venture->id)->where('user_id', $user->id)->whereIn('status', ['awaiting_signature', 'signed', 'countersigned'])->exists()) {
             return back()->withErrors(['amount' => 'You already have a commitment to this round. Withdraw it first to change the amount.']);
