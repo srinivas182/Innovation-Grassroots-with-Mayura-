@@ -4,6 +4,7 @@ namespace App\Modules\Mentorship\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Ecosystem\Support\Referrals;
 use App\Modules\Ecosystem\Support\Seo;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Investing\Models\FundingRound;
@@ -41,6 +42,7 @@ class MentorPortfolioController extends Controller
                 'sectors' => $mentor->sectors ?? [], 'stages' => $mentor->stages ?? [], 'languages' => $mentor->languages ?? [], 'expertise' => $mentor->expertise ?? [],
                 'province' => $mentor->province !== null ? Province::tryFrom($mentor->province)?->label() : null,
                 'capacity' => $mentor->capacity, 'accepting' => MentorCapacity::hasRoom($mentor), 'days' => array_keys($mentor->availability ?? []),
+                'alumni' => Referrals::isAlumni($mentor->user),
             ],
             'outcomes' => [
                 'teamsMentored' => $teamIds->unique()->count(),

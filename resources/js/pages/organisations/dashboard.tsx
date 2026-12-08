@@ -143,6 +143,11 @@ export default function OrganisationDashboard({ organisation: o, licence, stats,
                                     <Link href={`/organisations/${o.slug}/chapter`}>Chapter and leaderboard</Link>
                                 </Button>
                             )}
+                            {['corporate', 'esd_programme', 'municipality'].includes(o.type) && (
+                                <Button asChild variant="outline">
+                                    <Link href={`/organisations/${o.slug}/esd`}>ESD and B-BBEE report</Link>
+                                </Button>
+                            )}
                             {o.type === 'community_hub' && (
                                 <Button asChild variant="outline">
                                     <Link href={`/organisations/${o.slug}/assist`}>Help someone sign up</Link>

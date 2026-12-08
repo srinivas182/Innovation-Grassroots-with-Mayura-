@@ -13,6 +13,7 @@ use App\Modules\Ecosystem\Http\Controllers\ChallengeAdminController;
 use App\Modules\Ecosystem\Http\Controllers\ChallengeController;
 use App\Modules\Ecosystem\Http\Controllers\ChapterController;
 use App\Modules\Ecosystem\Http\Controllers\CohortController;
+use App\Modules\Ecosystem\Http\Controllers\EsdController;
 use App\Modules\Ecosystem\Http\Controllers\EventController;
 use App\Modules\Ecosystem\Http\Controllers\FundingApplicationController;
 use App\Modules\Ecosystem\Http\Controllers\FundingHubController;
@@ -23,6 +24,7 @@ use App\Modules\Ecosystem\Http\Controllers\PageController;
 use App\Modules\Ecosystem\Http\Controllers\PilotController;
 use App\Modules\Ecosystem\Http\Controllers\ProviderController;
 use App\Modules\Ecosystem\Http\Controllers\PublicSiteController;
+use App\Modules\Ecosystem\Http\Controllers\ReferralController;
 use App\Modules\Ecosystem\Http\Controllers\StoryController;
 use App\Modules\Ecosystem\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
@@ -61,6 +63,12 @@ Route::middleware(['guest', 'signed', 'throttle:10,1'])->group(function () {
 });
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
+    // S8-D: referrals for everyone and ESD reports.
+    Route::get('referrals', [ReferralController::class, 'show'])->name('referrals.show');
+    Route::get('organisations/{organisation}/esd', [EsdController::class, 'index'])->name('esd.index');
+    Route::post('organisations/{organisation}/esd', [EsdController::class, 'store'])->name('esd.store');
+    Route::delete('organisations/{organisation}/esd/{contribution}', [EsdController::class, 'destroy'])->name('esd.destroy');
+    Route::get('organisations/{organisation}/esd.xlsx', [EsdController::class, 'export'])->middleware('throttle:20,1,esd-export')->name('esd.export');
     Route::get('organisations/{organisation}/chapter', [ChapterController::class, 'show'])->name('chapter.show');
     Route::post('organisations/{organisation}/ambassadors', [ChapterController::class, 'addAmbassador'])->name('chapter.ambassadors');
     Route::get('organisations/{organisation}/participation.csv', [ChapterController::class, 'export'])->name('chapter.export');
@@ -171,6 +179,8 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::post('goals/platform', [PlatformGoalController::class, 'store'])->name('platform-goals.store');
         Route::put('goals/platform/{goal}', [PlatformGoalController::class, 'update'])->name('platform-goals.update');
         Route::delete('goals/platform/{goal}', [PlatformGoalController::class, 'destroy'])->name('platform-goals.destroy');
+        Route::get('referrals', [ReferralController::class, 'admin'])->name('referrals.index');
+        Route::post('referrals/{person}/clear', [ReferralController::class, 'clear'])->name('referrals.clear');
         Route::get('stories', [StoryAdminController::class, 'index'])->name('stories.index');
         Route::get('stories/create', [StoryAdminController::class, 'create'])->name('stories.create');
         Route::post('stories', [StoryAdminController::class, 'store'])->name('stories.store');

@@ -20,6 +20,7 @@ interface Props {
         id: number;
         name: string;
         headline: string | null;
+        alumni: boolean;
         bio: string | null;
         sectors: string[];
         stages: string[];
@@ -113,6 +114,7 @@ export default function Portfolio({ mentor, outcomes, reported, isOwn, signedIn 
                     actions={
                         <div className="flex gap-2">
                             <VerifiedBadge />
+                            {mentor.alumni && <Badge variant="success">Alumni founder</Badge>}
                             <Badge variant={mentor.accepting ? 'success' : 'neutral'}>{mentor.accepting ? 'Accepting teams' : 'Full'}</Badge>
                         </div>
                     }

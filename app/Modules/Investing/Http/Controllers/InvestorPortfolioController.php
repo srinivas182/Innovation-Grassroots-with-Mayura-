@@ -4,6 +4,7 @@ namespace App\Modules\Investing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Ecosystem\Support\Referrals;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\InvestorProfile;
@@ -56,6 +57,7 @@ class InvestorPortfolioController extends Controller
             'showAmounts' => $profile->portfolio_amounts,
             'showStakes' => $profile->portfolio_stakes,
             'certificate' => AngelAcademy::certificate($investor),
+            'alumni' => Referrals::isAlumni($investor),
         ]);
     }
 
