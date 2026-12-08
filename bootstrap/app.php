@@ -14,6 +14,7 @@ use Sentry\Laravel\Integration;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -34,6 +35,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['payments/*/notify', 'webhooks/whatsapp', 'webhooks/sms', 'webhooks/escrow/*']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        // S16.1 The mobile API always answers in JSON.
+        $exceptions->shouldRenderJsonWhen(fn ($request): bool => $request->is('api/*') || $request->expectsJson());
         // S11.3 Errors go to Sentry once SENTRY_LARAVEL_DSN is set (see config/sentry.php for the scrubbing).
         if (class_exists(Integration::class)) {
             Integration::handles($exceptions);

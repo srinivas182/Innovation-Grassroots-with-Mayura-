@@ -19,9 +19,9 @@ final class ModuleSwitches
         'pilots' => ['label' => 'Pilots', 'routes' => ['ecosystem.pilots.']],
         'providers' => ['label' => 'Service providers', 'routes' => ['ecosystem.providers.', 'ecosystem.quotes.', 'ecosystem.provider.']],
         'events' => ['label' => 'Events and demo days', 'routes' => ['ecosystem.events.']],
-        'learning' => ['label' => 'Learning', 'routes' => ['learning.']],
-        'mentorship' => ['label' => 'Mentorship', 'routes' => ['mentorship.']],
-        'investing' => ['label' => 'Investing', 'routes' => ['investing.']],
+        'learning' => ['label' => 'Learning', 'routes' => ['learning.', 'api.learning.']],
+        'mentorship' => ['label' => 'Mentorship', 'routes' => ['mentorship.', 'api.mentorship.']],
+        'investing' => ['label' => 'Investing', 'routes' => ['investing.', 'api.investing.']],
         'whatsapp_bot' => ['label' => 'WhatsApp learning bot', 'routes' => []],
         'idea_bank' => ['label' => 'Idea Bank', 'routes' => ['ventures.ideas.', 'ventures.idea-bank.', 'ventures.idea-offers.']],
     ];

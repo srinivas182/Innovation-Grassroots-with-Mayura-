@@ -27,6 +27,11 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
+        title: 'Signed-in phones',
+        url: '/settings/devices',
+        icon: null,
+    },
+    {
         title: 'Notifications',
         url: '/settings/notifications',
         icon: null,
