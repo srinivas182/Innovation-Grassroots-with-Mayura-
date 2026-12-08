@@ -94,6 +94,12 @@ export const mainNavItems: NavItem[] = [
         roles: ['investor'],
     },
     {
+        title: 'Syndicates',
+        url: '/investor/syndicates',
+        icon: UsersRound,
+        roles: ['investor'],
+    },
+    {
         title: 'Statements',
         url: '/investor/statements',
         icon: FileText,
@@ -330,6 +336,12 @@ export const staffNavItems: NavItem[] = [
         url: '/admin/partners',
         icon: Landmark,
         roles: ['admin'],
+    },
+    {
+        title: 'Syndicates',
+        url: '/admin/syndicates',
+        icon: UsersRound,
+        roles: ['admin', 'moderator'],
     },
     {
         title: 'FICA checks',

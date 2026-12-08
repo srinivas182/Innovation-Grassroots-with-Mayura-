@@ -30,7 +30,6 @@ class SecurityCheck extends Command
         $check((bool) config('session.http_only'), 'Session cookies are HTTP only');
         $check(in_array(config('session.same_site'), ['lax', 'strict'], true), 'Session cookies are same-site');
         $check(! (bool) config('app.fake_messages_log'), 'FAKE_MESSAGES_LOG is off');
-        $check(! (bool) config('ventures.syndicates_enabled'), 'Syndicates stay off until Phase 2 (SYNDICATES_ENABLED=false)');
         $check((int) config('hashing.bcrypt.rounds', 12) >= 12, 'Password hashing uses at least 12 bcrypt rounds');
 
         foreach (['whatsapp', 'sms', 'payments', 'kyc', 'ai', 'esignature'] as $integration) {

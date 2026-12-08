@@ -17,6 +17,7 @@ use App\Modules\Investing\Http\Controllers\InvestorPortfolioController;
 use App\Modules\Investing\Http\Controllers\PartnerAdminController;
 use App\Modules\Investing\Http\Controllers\PitchFeedController;
 use App\Modules\Investing\Http\Controllers\StatementController;
+use App\Modules\Investing\Http\Controllers\SyndicateController;
 use Illuminate\Support\Facades\Route;
 
 // S6-C2 public investor portfolio, only when the investor makes it public.
@@ -79,7 +80,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('investor/portfolio', [InvestmentController::class, 'index'])->name('portfolio.index');
     Route::get('investor/portfolio/{venture}', [InvestmentController::class, 'show'])->name('investment.show');
     Route::put('investor/goals', [InvestmentController::class, 'goals'])->name('goals.update');
-    // S9-C1 investment clubs (no money moves) and syndicate set-up (off until Phase 2).
+    // S9-C1 investment clubs; their passed proposals become syndicates (S14.2).
     Route::get('investor/clubs', [ClubController::class, 'index'])->name('clubs.index');
     Route::post('investor/clubs', [ClubController::class, 'store'])->middleware('throttle:10,60,club-create')->name('clubs.store');
     Route::post('investor/clubs/join', [ClubController::class, 'join'])->middleware('throttle:10,10,club-join')->name('clubs.join');
@@ -88,8 +89,16 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('investor/clubs/{club}/proposals', [ClubController::class, 'propose'])->middleware('throttle:20,60,club-propose')->name('clubs.propose');
     Route::post('investor/clubs/{club}/leave', [ClubController::class, 'leave'])->name('clubs.leave');
     Route::post('investor/club-proposals/{proposal}/vote', [ClubController::class, 'vote'])->name('clubs.vote');
-    Route::get('investor/syndicates/new', [ClubController::class, 'syndicate'])->name('syndicates.create');
-    Route::post('investor/syndicates', [ClubController::class, 'storeSyndicate'])->name('syndicates.store');
+    // S14.1 Syndicates.
+    Route::get('investor/syndicates', [SyndicateController::class, 'index'])->name('syndicates.index');
+    Route::get('investor/syndicates/new', [SyndicateController::class, 'create'])->name('syndicates.create');
+    Route::post('investor/syndicates', [SyndicateController::class, 'store'])->middleware('throttle:10,60,syndicate-open')->name('syndicates.store');
+    Route::get('syndicates/{syndicate}', [SyndicateController::class, 'show'])->name('syndicates.show');
+    Route::post('syndicates/{syndicate}/back', [SyndicateController::class, 'back'])->middleware('throttle:10,1,syndicate-back')->name('syndicates.back');
+    Route::post('syndicates/{syndicate}/close', [SyndicateController::class, 'close'])->name('syndicates.close');
+    Route::post('syndicates/{syndicate}/cancel', [SyndicateController::class, 'cancel'])->name('syndicates.cancel');
+    Route::get('admin/syndicates', [SyndicateController::class, 'admin'])->name('admin.syndicates');
+    Route::put('admin/syndicates/{syndicate}', [SyndicateController::class, 'nominee'])->name('admin.syndicates.nominee');
     // S7-C founders: monthly updates, plan, cap table and exits.
     Route::get('ventures/{venture}/updates', [FounderUpdatesController::class, 'updates'])->name('updates.index');
     Route::post('ventures/{venture}/updates', [FounderUpdatesController::class, 'store'])->middleware('throttle:20,60')->name('updates.store');

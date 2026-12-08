@@ -3,27 +3,71 @@ import { Head, useForm } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 
-/** S9-C1 Syndicate set-up (IN-15). Only reachable when syndicates are switched on in Phase 2. */
-export default function SyndicateSetup({ ventures, pooledMoney }: { ventures: { id: number; name: string }[]; pooledMoney: string }) {
-    const form = useForm({ venture_id: '', target: '', minimum_ticket: '', carry_percent: '0', terms: '' });
+const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
+
+/** S14.1 A qualifying lead opens a syndicate for one listed venture. */
+export default function SyndicateSetup({
+    ventures,
+    maxCarry,
+    minimum,
+    nominee,
+    escrow,
+    prefill,
+}: {
+    ventures: { id: number; name: string }[];
+    maxCarry: number;
+    minimum: number;
+    nominee: string | null;
+    escrow: string | null;
+    prefill: { venture_id?: string; target?: string; name?: string; proposal?: string };
+}) {
+    const form = useForm({
+        name: prefill.name ?? '',
+        venture_id: prefill.venture_id ?? '',
+        target: prefill.target ?? '',
+        minimum_ticket: String(minimum),
+        carry_percent: '0',
+        closes_at: '',
+        terms: '',
+    });
+    const field = (key: 'name' | 'target' | 'minimum_ticket' | 'carry_percent' | 'closes_at', label: string, type = 'text') => (
+        <div className="grid gap-1.5">
+            <Label htmlFor={key}>{label}</Label>
+            <Input id={key} type={type} value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)} />
+            <InputError message={form.errors[key]} />
+        </div>
+    );
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Set up a syndicate', href: '/investor/syndicates/new' }]}>
-            <Head title="Set up a syndicate" />
-            <div className="mx-auto w-full max-w-2xl space-y-4 p-4 text-sm md:p-6">
-                <PageHeader eyebrow="Phase 2" title="Set up a syndicate" description={pooledMoney} />
-                <label className="block space-y-1">
-                    <span>Venture</span>
+        <AppLayout breadcrumbs={[{ title: 'Lead a syndicate', href: '/investor/syndicates/new' }]}>
+            <Head title="Lead a syndicate" />
+            <form
+                className="mx-auto w-full max-w-2xl space-y-4 p-4 text-sm md:p-6"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    form.post(route('investing.syndicates.store'));
+                }}
+            >
+                <PageHeader
+                    eyebrow="Investing"
+                    title="Lead a syndicate"
+                    description={`Backers pay ${escrow ?? 'the escrow partner'}; ${nominee ?? 'the nominee partner'} holds the shares for all of them in one account. Your carry is shown to everyone before they commit. No management fee.`}
+                />
+                {field('name', 'Syndicate name')}
+                <div className="grid gap-1.5">
+                    <Label htmlFor="venture">Venture</Label>
                     <select
-                        className="border-input bg-background h-11 w-full rounded-md border px-3"
+                        id="venture"
+                        className={selectClass}
                         value={form.data.venture_id}
                         onChange={(e) => form.setData('venture_id', e.target.value)}
                     >
-                        <option value="">Choose</option>
+                        <option value="">Choose a listed venture</option>
                         {ventures.map((v) => (
                             <option key={v.id} value={v.id}>
                                 {v.name}
@@ -31,28 +75,21 @@ export default function SyndicateSetup({ ventures, pooledMoney }: { ventures: { 
                         ))}
                     </select>
                     <InputError message={form.errors.venture_id} />
-                </label>
-                <div className="grid gap-3 sm:grid-cols-3">
-                    {(
-                        [
-                            ['target', 'Target (R)'],
-                            ['minimum_ticket', 'Minimum ticket (R)'],
-                            ['carry_percent', 'Carry (%)'],
-                        ] as const
-                    ).map(([k, label]) => (
-                        <label key={k} className="space-y-1">
-                            <span>{label}</span>
-                            <Input type="number" value={form.data[k]} onChange={(e) => form.setData(k, e.target.value)} />
-                            <InputError message={form.errors[k]} />
-                        </label>
-                    ))}
                 </div>
-                <label className="block space-y-1">
-                    <span>Terms</span>
-                    <Textarea rows={4} value={form.data.terms} onChange={(e) => form.setData('terms', e.target.value)} />
-                </label>
-                <Button onClick={() => form.post(route('investing.syndicates.store'))}>Save as a draft</Button>
-            </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    {field('target', 'Target (rand)', 'number')}
+                    {field('minimum_ticket', `Smallest backing (at least R${minimum})`, 'number')}
+                    {field('carry_percent', `Your carry (% of the profit, at most ${maxCarry}%)`, 'number')}
+                    {field('closes_at', 'Closes on', 'date')}
+                </div>
+                <div className="grid gap-1.5">
+                    <Label htmlFor="terms">Why you are backing this deal, and anything backers should know</Label>
+                    <Textarea id="terms" rows={5} value={form.data.terms} onChange={(e) => form.setData('terms', e.target.value)} />
+                </div>
+                <Button type="submit" disabled={form.processing}>
+                    Open to backers
+                </Button>
+            </form>
         </AppLayout>
     );
 }

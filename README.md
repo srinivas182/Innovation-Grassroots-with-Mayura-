@@ -56,7 +56,7 @@ End-to-end journeys: `npm run build && npm run e2e` (Playwright; it seeds a thro
 
 AI drafts use the fake driver until `INTEGRATION_AI_DRIVER=anthropic` and `ANTHROPIC_API_KEY` are set; video rooms use Jitsi unless a mentor saves their own link.
 
-WhatsApp: set `INTEGRATION_WHATSAPP_DRIVER=meta` and the `WHATSAPP_*` settings, point Meta's webhook at `/webhooks/whatsapp`, then create each template in Admin → Messaging in Meta's WhatsApp Manager and record its approval. Commitments stay off until an administrator records the securities lawyer's sign-off in Admin → Deals. Syndicates stay off (`SYNDICATES_ENABLED=false`) until Phase 2; clubs never move money.
+WhatsApp: set `INTEGRATION_WHATSAPP_DRIVER=meta` and the `WHATSAPP_*` settings, point Meta's webhook at `/webhooks/whatsapp`, then create each template in Admin → Messaging in Meta's WhatsApp Manager and record its approval. Commitments stay off until an administrator records the securities lawyer's sign-off in Admin → Deals. Syndicates open only while commitments, an escrow partner and a nominee partner are all active (Admin → Investment partners); the platform never moves money itself.
 
 Payments: switch each method on and enter its credentials in Admin → Billing → Payment methods, starting in sandbox mode. Test every gateway once with real sandbox credentials before going live. Install `qpdf` on the server so data-room PDFs saved in the newer PDF 1.5 format can be watermarked too (`WATERMARK_QPDF` sets its path).
 

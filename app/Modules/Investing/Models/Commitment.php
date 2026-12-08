@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property int|null $legal_document_id
  * @property int|null $round_id
+ * @property int|null $syndicate_id backing through a syndicate (S14)
  * @property Carbon|null $withdrawn_at
  * @property Carbon|null $created_at
  * @property-read User $user
@@ -47,7 +48,7 @@ class Commitment extends Model
                 .'The venture pays the escrow fee and a '.rtrim(rtrim(number_format(DealSettings::all()['success_fee_percent'], 2, '.', ''), '0'), '.').'% success fee from the money released; investors pay only the amount they commit.';
     }
 
-    protected $fillable = ['venture_id', 'user_id', 'amount', 'status', 'legal_document_id', 'round_id', 'withdrawn_at'];
+    protected $fillable = ['venture_id', 'user_id', 'amount', 'status', 'legal_document_id', 'round_id', 'withdrawn_at', 'syndicate_id'];
 
     protected function casts(): array
     {

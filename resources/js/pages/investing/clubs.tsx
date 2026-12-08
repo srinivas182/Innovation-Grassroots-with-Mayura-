@@ -75,9 +75,9 @@ export default function Clubs({ clubs, pooledMoney, syndicates }: Props) {
                 </div>
                 {syndicates && (
                     <p className="text-sm">
-                        Leading a deal?{' '}
-                        <Link className="underline" href="/investor/syndicates/new">
-                            Set up a syndicate
+                        Investing together on one deal?{' '}
+                        <Link className="underline" href="/investor/syndicates">
+                            See syndicates
                         </Link>
                     </p>
                 )}

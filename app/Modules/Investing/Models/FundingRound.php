@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $price_per_share
  * @property list<array{name: string, shares: int}> $holders_before
  * @property list<array{name: string, amount: int}>|null $other_investors
- * @property list<array{name: string, before: int, new: int, total: int, percent: float, investor_id: int|null, amount: int}> $cap_table
+ * @property list<array{name: string, before: int, new: int, total: int, percent: float, investor_id: int|null, amount: int, syndicate_id?: int}> $cap_table
  * @property int $total_raised
  * @property int|null $closed_by
  * @property Carbon $closed_at

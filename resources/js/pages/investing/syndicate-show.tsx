@@ -1,0 +1,191 @@
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
+import { ProgressBar } from '@/components/ui/progress-bar';
+import AppLayout from '@/layouts/app-layout';
+import { useMoney } from '@/lib/money';
+import { type SharedData } from '@/types';
+
+import { type SyndicateCard } from './syndicates';
+
+interface Props {
+    syndicate: SyndicateCard & {
+        terms: string | null;
+        nominee: string | null;
+        nomineeReference: string | null;
+        escrow: string | null;
+        cancelReason: string | null;
+        leadRecord: { verifiedInvestments: number; syndicatesLed: number; academy: boolean };
+    };
+    isLead: boolean;
+    ficaCurrent: boolean;
+    mine: { id: number; amount: number; status: string; active: boolean; document: number | null } | null;
+    backers: { name: string; amount: number; status: string }[];
+}
+
+/** S14.1 and S14.3 A syndicate: terms, carry, nominee and lead record before anyone commits; backing through escrow. */
+export default function SyndicateShow({ syndicate: s, isLead, ficaCurrent, mine, backers }: Props) {
+    const money = useMoney();
+    const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
+    const form = useForm<{ amount: string; risks: boolean }>({ amount: String(s.minimum), risks: false });
+    const [reason, setReason] = useState('');
+
+    return (
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Syndicates', href: '/investor/syndicates' },
+                { title: s.name, href: `/syndicates/${s.slug}` },
+            ]}
+        >
+            <Head title={s.name} />
+            <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
+                <PageHeader eyebrow={`Syndicate · ${s.statusLabel}`} title={s.name} description={`Investing in ${s.venture}, led by ${s.lead}.`} />
+                <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
+                    <ProgressBar
+                        value={s.target > 0 ? Math.min(100, Math.round((s.committed / s.target) * 100)) : 0}
+                        label={`${money(s.committed)} of ${money(s.target)} committed`}
+                    />
+                    <dl className="grid gap-2 sm:grid-cols-2">
+                        <div>
+                            <dt className="text-muted-foreground">Lead's carry</dt>
+                            <dd className="font-medium">{s.carry} of the profit, only from gains when sold. No management fee.</dd>
+                        </div>
+                        <div>
+                            <dt className="text-muted-foreground">Smallest backing</dt>
+                            <dd className="font-medium">{money(s.minimum)}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-muted-foreground">Money held by</dt>
+                            <dd className="font-medium">{s.escrow ?? 'the escrow partner'} until the round is verified</dd>
+                        </div>
+                        <div>
+                            <dt className="text-muted-foreground">Shares held by</dt>
+                            <dd className="font-medium">
+                                {s.nominee ?? 'the nominee partner'}
+                                {s.nomineeReference && <> · reference {s.nomineeReference}</>}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt className="text-muted-foreground">Lead's record</dt>
+                            <dd className="font-medium">
+                                {s.leadRecord.verifiedInvestments} verified investment{s.leadRecord.verifiedInvestments === 1 ? '' : 's'},{' '}
+                                {s.leadRecord.syndicatesLed} syndicate{s.leadRecord.syndicatesLed === 1 ? '' : 's'} invested
+                                {s.leadRecord.academy && ', Angel Investor Academy'}
+                            </dd>
+                        </div>
+                        {s.closesAt && (
+                            <div>
+                                <dt className="text-muted-foreground">Closes</dt>
+                                <dd className="font-medium">{s.closesAt}</dd>
+                            </div>
+                        )}
+                    </dl>
+                    {s.terms && <p className="whitespace-pre-line">{s.terms}</p>}
+                    <p>
+                        <Link className="underline" href={`/investor/pitches/${s.ventureSlug}`}>
+                            Read {s.venture}'s pitch
+                        </Link>
+                    </p>
+                    {s.cancelReason && <p className="text-destructive">Cancelled: {s.cancelReason}</p>}
+                </section>
+
+                {mine ? (
+                    <section className="rounded-xl border p-4 text-sm">
+                        You are backing {money(mine.amount)} · <Badge variant="info">{mine.status}</Badge>{' '}
+                        {mine.document && (
+                            <Link className="underline" href={`/documents/legal/${mine.document}`}>
+                                Agreement
+                            </Link>
+                        )}
+                    </section>
+                ) : (
+                    s.status === 'open' &&
+                    !isLead && (
+                        <form
+                            className="space-y-3 rounded-xl border p-4 text-sm"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                form.post(route('investing.syndicates.back', s.slug));
+                            }}
+                        >
+                            <h2 className="font-semibold">Back this syndicate</h2>
+                            {!ficaCurrent && (
+                                <p>
+                                    Complete <Link href="/investor/fica">FICA for investing</Link> first.
+                                </p>
+                            )}
+                            <Input
+                                aria-label="Amount in rand"
+                                type="number"
+                                value={form.data.amount}
+                                onChange={(e) => form.setData('amount', e.target.value)}
+                            />
+                            <InputError message={form.errors.amount ?? errors.amount} />
+                            <label className="flex min-h-11 items-start gap-2">
+                                <Checkbox
+                                    checked={form.data.risks}
+                                    onCheckedChange={(v) => form.setData('risks', v === true)}
+                                    aria-label="I understand the risks"
+                                />
+                                <span>I understand early-stage investments can lose all their value and are hard to sell.</span>
+                            </label>
+                            <InputError message={form.errors.risks} />
+                            <Button type="submit" disabled={form.processing || !ficaCurrent}>
+                                Prepare my agreement
+                            </Button>
+                        </form>
+                    )
+                )}
+
+                {isLead && (
+                    <section className="space-y-3 rounded-xl border p-4 text-sm">
+                        <h2 className="font-semibold">Your backers</h2>
+                        {backers.length === 0 && <p className="text-muted-foreground">No backers yet.</p>}
+                        <ul className="divide-y">
+                            {backers.map((b, i) => (
+                                <li key={i} className="flex justify-between py-2">
+                                    <span>{b.name}</span>
+                                    <span>
+                                        {money(b.amount)} · {b.status}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                        {s.status === 'open' && (
+                            <Button
+                                variant="outline"
+                                onClick={() => router.post(route('investing.syndicates.close', s.slug), {}, { preserveScroll: true })}
+                            >
+                                Close to new backers
+                            </Button>
+                        )}
+                        {['open', 'closed'].includes(s.status) && (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Input
+                                    className="max-w-80"
+                                    aria-label="Reason for cancelling"
+                                    placeholder="Reason (sent to backers)"
+                                    value={reason}
+                                    onChange={(e) => setReason(e.target.value)}
+                                />
+                                <Button
+                                    variant="destructive"
+                                    onClick={() => router.post(route('investing.syndicates.cancel', s.slug), { reason }, { preserveScroll: true })}
+                                >
+                                    Cancel the syndicate
+                                </Button>
+                            </div>
+                        )}
+                        <InputError message={errors.reason} />
+                    </section>
+                )}
+            </div>
+        </AppLayout>
+    );
+}

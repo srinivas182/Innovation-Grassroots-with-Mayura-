@@ -21,7 +21,7 @@ final class DealSettings
         return (bool) (SiteSettings::get('deals')['commitments_enabled'] ?? false);
     }
 
-    /** @return array{commitments_enabled: bool, legal_signoff_by: string|null, legal_signoff_on: string|null, minimum: int, success_fee_percent: float} */
+    /** @return array{commitments_enabled: bool, legal_signoff_by: string|null, legal_signoff_on: string|null, minimum: int, success_fee_percent: float, syndicate_max_carry: float, syndicate_minimum: int} */
     public static function all(): array
     {
         $stored = SiteSettings::get('deals');
@@ -33,6 +33,9 @@ final class DealSettings
             'minimum' => (int) ($stored['minimum'] ?? 1000),
             // S13.1 decision 1: 5% of money released to a venture, paid by the venture.
             'success_fee_percent' => (float) ($stored['success_fee_percent'] ?? 5),
+            // S14 decisions 1 and 3.
+            'syndicate_max_carry' => (float) ($stored['syndicate_max_carry'] ?? 20),
+            'syndicate_minimum' => (int) ($stored['syndicate_minimum'] ?? 5000),
         ];
     }
 }

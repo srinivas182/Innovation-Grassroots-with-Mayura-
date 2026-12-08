@@ -8,6 +8,7 @@ use App\Modules\Ecosystem\Support\SiteSettings;
 use App\Modules\Investing\Escrow\Escrow;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Support\DealSettings;
+use App\Modules\Investing\Support\Syndicates;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Legal\LegalDefaults;
 use App\Modules\Platform\Legal\Models\LegalTemplate;
@@ -64,9 +65,11 @@ class DealAdminController extends Controller
             'legal_signoff_on' => ['required_if:commitments_enabled,true', 'nullable', 'date', 'before_or_equal:today'],
             'minimum' => ['required', 'integer', 'min:100', 'max:10000000'],
             'success_fee_percent' => ['sometimes', 'numeric', 'min:0', 'max:20'],
+            'syndicate_max_carry' => ['sometimes', 'numeric', 'min:0', 'max:30'],
+            'syndicate_minimum' => ['sometimes', 'integer', 'min:500', 'max:10000000'],
         ], ['legal_signoff_by.required_if' => 'Name the lawyer or firm that confirmed commitments are within the Companies Act rules.']);
         $before = DealSettings::all();
-        $data += ['success_fee_percent' => $before['success_fee_percent']];
+        $data += ['success_fee_percent' => $before['success_fee_percent'], 'syndicate_max_carry' => $before['syndicate_max_carry'], 'syndicate_minimum' => $before['syndicate_minimum']];
         SiteSettings::set('deals', $data);
         app(RecordAuditEvent::class)->handle('deals.settings_updated', null, $before, $data);
 
@@ -112,6 +115,7 @@ class DealAdminController extends Controller
         if ($verified) {
             // S12.2 Money in escrow for this round is released to the venture only now.
             app(Escrow::class)->roundVerified($round);
+            Syndicates::roundVerified($round);
         }
         foreach (ReviewNotifications::founders($round->venture) as $founder) {
             app(Notifier::class)->send($founder, Category::Funding, $verified ? 'Your round is verified' : 'We have a question about your round close',
