@@ -16,6 +16,7 @@ use App\Modules\Investing\Http\Controllers\InvestorOnboardingController;
 use App\Modules\Investing\Http\Controllers\InvestorPortfolioController;
 use App\Modules\Investing\Http\Controllers\PartnerAdminController;
 use App\Modules\Investing\Http\Controllers\PitchFeedController;
+use App\Modules\Investing\Http\Controllers\StatementController;
 use Illuminate\Support\Facades\Route;
 
 // S6-C2 public investor portfolio, only when the investor makes it public.
@@ -31,6 +32,9 @@ Route::post('webhooks/escrow/{partner}', [EscrowController::class, 'callback'])-
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('escrow/{reference}', [EscrowController::class, 'show'])->where('reference', 'GE-[A-Z0-9]{8}')->name('escrow.show');
     Route::post('escrow/{reference}/pay', [EscrowController::class, 'pay'])->where('reference', 'GE-[A-Z0-9]{8}')->middleware('throttle:10,1,escrow-pay')->name('escrow.pay');
+    // S13.2 Statements by tax year.
+    Route::get('investor/statements', [StatementController::class, 'index'])->name('statements');
+    Route::get('investor/statements/{year}', [StatementController::class, 'download'])->whereNumber('year')->middleware('throttle:20,1,statements')->name('statements.download');
     // S12.3 Investor FICA.
     Route::get('investor/fica', [FicaController::class, 'show'])->name('fica');
     Route::post('investor/fica', [FicaController::class, 'store'])->middleware('throttle:5,60,fica')->name('fica.store');
