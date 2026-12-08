@@ -58,6 +58,8 @@ class HandleInertiaRequests extends Middleware
             },
             // S7-A2: switched-off modules are hidden from navigation.
             'modules' => fn () => ModuleSwitches::all(),
+            // S11.1 The "Report a problem" button shows only on staging.
+            'uat' => (bool) config('uat.enabled'),
             // S9-C2 investors who chose another currency see it beside the rand.
             'fx' => fn () => Fx::for($request->user()),
             'flash' => [

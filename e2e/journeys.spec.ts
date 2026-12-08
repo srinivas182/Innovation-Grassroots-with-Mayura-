@@ -120,6 +120,7 @@ test.describe('Staff', () => {
         await visit(page, '/admin/ai', /AI review/);
         await visit(page, '/admin/diaspora', /Diaspora and rates/);
         await visit(page, '/admin/funding-report', /Funding report/);
+        await visit(page, '/admin/uat', /Acceptance testing/);
     });
 });
 
