@@ -2,15 +2,17 @@ import { Head, Link } from '@inertiajs/react';
 
 import PublicLayout from '@/layouts/public-layout';
 
-/** S6-C2 An investor's public portfolio of verified rounds. */
+/** S6-C2 and S7-C2 An investor's public portfolio: ventures always, amounts and stakes only if they choose. */
 export default function Portfolio({
     name,
     holdings,
     showAmounts,
+    showStakes,
 }: {
     name: string;
-    holdings: { venture: string; slug: string; amount: number | null; closedOn: string; verifiedOn: string | null }[];
+    holdings: { venture: string; slug: string; amount: number | null; percent: number | null; closedOn: string; exit: string | null }[];
     showAmounts: boolean;
+    showStakes: boolean;
 }) {
     return (
         <PublicLayout>
@@ -25,7 +27,9 @@ export default function Portfolio({
                         {holdings.map((h) => (
                             <li key={`${h.slug}-${h.closedOn}`} className="flex flex-wrap items-center gap-3 p-3">
                                 <span className="flex-1 font-medium">{h.venture}</span>
+                                {h.exit && <span className="rounded bg-emerald-50 px-2 text-xs text-emerald-900">{h.exit}</span>}
                                 {showAmounts && h.amount !== null && <span>R{new Intl.NumberFormat('en-ZA').format(h.amount)}</span>}
+                                {showStakes && h.percent !== null && <span>{h.percent}%</span>}
                                 <span className="text-muted-foreground text-xs">Round closed {h.closedOn}</span>
                             </li>
                         ))}

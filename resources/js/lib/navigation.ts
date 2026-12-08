@@ -7,6 +7,7 @@ import {
     CalendarDays,
     ClipboardCheck,
     Compass,
+    DoorOpen,
     FileText,
     Flag,
     Gauge,
@@ -18,6 +19,7 @@ import {
     LayoutGrid,
     LifeBuoy,
     MessageSquareText,
+    PieChart,
     Rocket,
     Settings2,
     ShieldCheck,
@@ -64,6 +66,13 @@ export const mainNavItems: NavItem[] = [
         module: 'investing',
         url: '/investor',
         icon: TrendingUp,
+        roles: ['investor'],
+    },
+    {
+        title: 'My portfolio',
+        module: 'investing',
+        url: '/investor/portfolio',
+        icon: PieChart,
         roles: ['investor'],
     },
     {
@@ -215,6 +224,12 @@ export const staffNavItems: NavItem[] = [
         title: 'Deals',
         url: '/admin/deals',
         icon: HandCoins,
+        roles: ['admin', 'moderator'],
+    },
+    {
+        title: 'Exits',
+        url: '/admin/exits',
+        icon: DoorOpen,
         roles: ['admin', 'moderator'],
     },
     {

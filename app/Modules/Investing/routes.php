@@ -4,7 +4,10 @@
 
 use App\Modules\Investing\Http\Controllers\DealAdminController;
 use App\Modules\Investing\Http\Controllers\DealWorkspaceController;
+use App\Modules\Investing\Http\Controllers\ExitAdminController;
 use App\Modules\Investing\Http\Controllers\FounderInvestorsController;
+use App\Modules\Investing\Http\Controllers\FounderUpdatesController;
+use App\Modules\Investing\Http\Controllers\InvestmentController;
 use App\Modules\Investing\Http\Controllers\InvestorOnboardingController;
 use App\Modules\Investing\Http\Controllers\InvestorPortfolioController;
 use App\Modules\Investing\Http\Controllers\PitchFeedController;
@@ -37,6 +40,16 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('investor/commitments/{commitment}/withdraw', [DealWorkspaceController::class, 'withdraw'])->name('commitments.withdraw');
     Route::post('documents/sign-code', [DealWorkspaceController::class, 'sendCode'])->middleware('throttle:5,10')->name('sign-code');
     Route::put('investor/portfolio', [InvestorPortfolioController::class, 'update'])->name('portfolio.update');
+    // S7-C investor portfolio, one page per investment, goals.
+    Route::get('investor/portfolio', [InvestmentController::class, 'index'])->name('portfolio.index');
+    Route::get('investor/portfolio/{venture}', [InvestmentController::class, 'show'])->name('investment.show');
+    Route::put('investor/goals', [InvestmentController::class, 'goals'])->name('goals.update');
+    // S7-C founders: monthly updates, plan, cap table and exits.
+    Route::get('ventures/{venture}/updates', [FounderUpdatesController::class, 'updates'])->name('updates.index');
+    Route::post('ventures/{venture}/updates', [FounderUpdatesController::class, 'store'])->middleware('throttle:20,60')->name('updates.store');
+    Route::put('ventures/{venture}/plan', [FounderUpdatesController::class, 'plan'])->name('updates.plan');
+    Route::get('ventures/{venture}/cap-table', [FounderUpdatesController::class, 'capTable'])->name('cap-table');
+    Route::post('ventures/{venture}/exit', [FounderUpdatesController::class, 'recordExit'])->middleware('throttle:5,60')->name('exit.store');
 
     // Founders' side (FO-09 to FO-12).
     Route::get('ventures/{venture}/investors', [FounderInvestorsController::class, 'index'])->name('founder.index');
@@ -51,6 +64,8 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('admin/deals/templates/{template}/review', [DealAdminController::class, 'review'])->name('admin.deals.review');
     Route::post('admin/deals/rounds/{round}', [DealAdminController::class, 'verify'])->name('admin.deals.verify');
     Route::post('admin/deals/waive/{venture}', [DealAdminController::class, 'waive'])->name('admin.deals.waive');
+    Route::get('admin/exits', [ExitAdminController::class, 'index'])->name('admin.exits');
+    Route::post('admin/exits/{exit}', [ExitAdminController::class, 'decide'])->name('admin.exits.decide');
 
     Route::delete('investor/pitches/{venture}/summary', [PitchFeedController::class, 'dismissSummary'])->name('pitches.summary.dismiss');
 });

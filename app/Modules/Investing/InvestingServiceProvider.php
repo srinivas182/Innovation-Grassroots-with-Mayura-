@@ -2,6 +2,7 @@
 
 namespace App\Modules\Investing;
 
+use App\Modules\Investing\Console\SendUpdateReminders;
 use App\Modules\Investing\Listeners\UpdateCommitmentOnSigning;
 use App\Modules\Platform\Legal\Events\LegalDocumentSigned;
 use App\Support\Modules\ModuleServiceProvider;
@@ -21,5 +22,8 @@ class InvestingServiceProvider extends ModuleServiceProvider
     {
         parent::boot();
         Event::listen(LegalDocumentSigned::class, [UpdateCommitmentOnSigning::class, 'handle']);
+        if ($this->app->runningInConsole()) {
+            $this->commands([SendUpdateReminders::class]);
+        }
     }
 }
