@@ -13,6 +13,7 @@ use App\Modules\Investing\Models\ClubVote;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\Syndicate;
+use App\Modules\Investing\Models\VentureExit;
 use App\Modules\Investing\Partners\Partners;
 use App\Modules\Investing\Protection\InvestorProtection;
 use App\Modules\Platform\Actions\RecordAuditEvent;
@@ -56,7 +57,7 @@ class Syndicates
     }
 
     /**
-     * @param  array{name: string, venture_id: int, target: int, minimum_ticket: int, carry_percent: float|int|string, closes_at: string, terms?: string|null, club_proposal_id?: int|null}  $data
+     * @param  array{name: string, venture_id: int, target: int, minimum_ticket: int, carry_percent: float|int|string, closes_at: string, terms?: string|null, club_proposal_id?: int|null, lead_amount?: int, conflicts?: string}  $data
      */
     public static function open(User $lead, array $data): Syndicate
     {
@@ -69,7 +70,14 @@ class Syndicates
         $syndicate = Syndicate::create([
             ...$data, 'slug' => $slug, 'lead_id' => $lead->id, 'status' => 'open', 'opened_at' => now(), 'nominee_partner_id' => $nominee->id,
         ]);
-        app(RecordAuditEvent::class)->handle('syndicate.opened', $syndicate, [], ['target' => $syndicate->target, 'carry' => $syndicate->carry_percent]);
+        app(RecordAuditEvent::class)->handle('syndicate.opened', $syndicate, [], ['target' => $syndicate->target, 'carry' => $syndicate->carry_percent, 'lead_amount' => $syndicate->lead_amount]);
+        // S15.5 Investors who follow this lead hear about it first.
+        $followers = User::whereIn('id', DB::table('lead_follows')->where('lead_id', $lead->id)->pluck('user_id'))->get();
+        foreach ($followers as $follower) {
+            app(Notifier::class)->send($follower, Category::Funding, $lead->name.' opened a syndicate: '.$syndicate->name,
+                'Into '.$syndicate->venture->name.'. Smallest backing R'.number_format($syndicate->minimum_ticket, 0, '.', ' ').', carry '.$syndicate->carry().'.',
+                '/syndicates/'.$syndicate->slug, 'Open syndicate');
+        }
 
         return $syndicate;
     }
@@ -149,9 +157,17 @@ class Syndicates
         return $members->count();
     }
 
+    /** S15.5 The lead's own active backing: at least the smallest backing, like any backer. */
+    public static function leadStake(Syndicate $syndicate): int
+    {
+        return (int) $syndicate->backings()->where('user_id', $syndicate->lead_id)->whereIn('status', [...self::ACTIVE_BACKING, 'closed'])->sum('amount');
+    }
+
     public static function close(Syndicate $syndicate): void
     {
         abort_unless($syndicate->status === 'open', 422, 'This syndicate is not open.');
+        abort_if(self::leadStake($syndicate) < $syndicate->minimum_ticket, 422,
+            'Back your own syndicate with at least R'.number_format($syndicate->minimum_ticket, 0, '.', ' ').' before closing it: backers expect the lead to invest too.');
         $syndicate->update(['status' => 'closed', 'closed_at' => now()]);
         app(RecordAuditEvent::class)->handle('syndicate.closed', $syndicate);
         self::tellBackers($syndicate, $syndicate->name.' is closed to new backers', 'Your money stays in escrow until the round is verified.');
@@ -202,6 +218,39 @@ class Syndicates
         return [
             'shares' => (int) floor((int) $row['new'] * $share), 'percent' => round((float) $row['percent'] * $share, 2),
             'via' => $syndicate->label(), 'nomineeReference' => $syndicate->nominee_reference,
+        ];
+    }
+
+    /**
+     * S15.5 At a checked exit with a value: the syndicate's share of it, and each backer's proceeds.
+     * Carry is paid only on profit: on what a backer gets back above what they put in.
+     *
+     * @return array{value: int, percent: float, gross: int, capital: int, carry: int, net: int, backers: list<array{user_id: int, capital: int, gross: int, carry: int, net: int}>}|null
+     */
+    public static function exitProceeds(Syndicate $syndicate): ?array
+    {
+        $exit = VentureExit::where('venture_id', $syndicate->venture_id)->where('status', 'checked')->whereNotNull('value')->first();
+        $round = FundingRound::verified()->where('venture_id', $syndicate->venture_id)->latest('closed_at')->get()
+            ->first(fn (FundingRound $r): bool => collect($r->cap_table)->contains(fn (array $row): bool => ($row['syndicate_id'] ?? null) === $syndicate->id));
+        if ($exit === null || $round === null) {
+            return null;
+        }
+        $row = collect($round->cap_table)->first(fn (array $r): bool => ($r['syndicate_id'] ?? null) === $syndicate->id);
+        $percent = (float) ($row['percent'] ?? 0);
+        $gross = (int) floor((int) $exit->value * $percent / 100);
+        $line = max(1, (int) ($row['amount'] ?? 0));
+        $rate = (float) $syndicate->carry_percent / 100;
+        $backers = $syndicate->backings()->where('status', 'closed')->where('round_id', $round->id)->get()->map(function (Commitment $b) use ($gross, $line, $rate, $syndicate): array {
+            $mine = (int) floor($gross * $b->amount / $line);
+            // The lead pays no carry to themselves.
+            $carry = $b->user_id === $syndicate->lead_id ? 0 : (int) round(max(0, $mine - $b->amount) * $rate);
+
+            return ['user_id' => $b->user_id, 'capital' => $b->amount, 'gross' => $mine, 'carry' => $carry, 'net' => $mine - $carry];
+        })->values()->all();
+
+        return [
+            'value' => (int) $exit->value, 'percent' => $percent, 'gross' => $gross, 'capital' => (int) array_sum(array_column($backers, 'capital')),
+            'carry' => (int) array_sum(array_column($backers, 'carry')), 'net' => (int) array_sum(array_column($backers, 'net')), 'backers' => $backers,
         ];
     }
 

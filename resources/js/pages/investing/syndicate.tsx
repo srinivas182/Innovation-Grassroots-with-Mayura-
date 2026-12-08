@@ -35,8 +35,10 @@ export default function SyndicateSetup({
         closes_at: '',
         terms: '',
         club_proposal_id: prefill.club_proposal_id ?? '',
+        lead_amount: String(minimum),
+        conflicts: '',
     });
-    const field = (key: 'name' | 'target' | 'minimum_ticket' | 'carry_percent' | 'closes_at', label: string, type = 'text') => (
+    const field = (key: 'name' | 'target' | 'minimum_ticket' | 'carry_percent' | 'closes_at' | 'lead_amount', label: string, type = 'text') => (
         <div className="grid gap-1.5">
             <Label htmlFor={key}>{label}</Label>
             <Input id={key} type={type} value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)} />
@@ -85,6 +87,12 @@ export default function SyndicateSetup({
                     {field('minimum_ticket', `Smallest backing (at least R${minimum})`, 'number')}
                     {field('carry_percent', `Your carry (% of the profit, at most ${maxCarry}%)`, 'number')}
                     {field('closes_at', 'Closes on', 'date')}
+                    {field('lead_amount', 'What you will put in yourself (rand, at least the smallest backing)', 'number')}
+                </div>
+                <div className="grid gap-1.5">
+                    <Label htmlFor="conflicts">Conflicts of interest (shown to backers; write "None" if there are none)</Label>
+                    <Textarea id="conflicts" rows={3} value={form.data.conflicts} onChange={(e) => form.setData('conflicts', e.target.value)} />
+                    <InputError message={form.errors.conflicts} />
                 </div>
                 <div className="grid gap-1.5">
                     <Label htmlFor="terms">Why you are backing this deal, and anything backers should know</Label>

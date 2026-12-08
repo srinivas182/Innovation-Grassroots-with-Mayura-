@@ -58,9 +58,9 @@ class InvestorStatementTest extends TestCase
 
         $this->assertSame([2027], InvestorStatement::years($this->investor));
         $data = (new InvestorStatement($this->investor, new TaxYear(2027)))->data();
-        $this->assertSame([100000, 100000, 0, 100000], array_values($data['totals']));
+        $this->assertSame([100000, 100000, 0, 100000, 100000], array_values($data['totals']));
         $this->assertSame(['Paid into escrow (TradeSafe)', 'Released to the venture'], array_column($data['escrow'], 'what'));
-        $this->assertSame([['venture' => 'Lima Water', 'round' => '10 Jul 2026', 'shares' => 10000, 'price' => 'R10', 'baseCost' => 100000, 'percent' => 10.0]], $data['holdings']);
+        $this->assertSame([['venture' => 'Lima Water', 'round' => '10 Jul 2026', 'shares' => 10000, 'price' => 'R10', 'baseCost' => 100000, 'percent' => 10.0, 'estimate' => 100000]], $data['holdings']);
 
         $this->actingAs($this->investor)->get('/investor/statements')->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('investing/statements')->where('years.0.year', 2027)->where('years.0.complete', false)->where('current.paidIn', 100000));

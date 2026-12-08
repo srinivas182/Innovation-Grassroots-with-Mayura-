@@ -23,6 +23,8 @@ interface Props {
         nomineeReference?: string | null;
         closedOn: string;
         exit: string | null;
+        shares?: number | null;
+        estimate?: { value: number; price: number; roundOn: string } | null;
     }[];
     goals: { investments: number | null; amount: number | null; sectors: string[]; madeThisYear: number; investedThisYear: number; inFocus: number };
     settings: { public: boolean; amounts: boolean; stakes: boolean; url: string };
@@ -92,9 +94,27 @@ export default function MyPortfolio({ holdings, goals, settings, sectors, academ
                                         </span>
                                     )}
                                     <span className="text-muted-foreground text-xs">Closed {h.closedOn}</span>
+                                    {h.estimate ? (
+                                        <span className="w-full text-xs">
+                                            Estimated value {rand(h.estimate.value)}: your shares at the {h.estimate.roundOn} round price (R
+                                            {h.estimate.price}). An estimate, not a price you could sell at.
+                                        </span>
+                                    ) : (
+                                        !h.exit && (
+                                            <span className="text-muted-foreground w-full text-xs">
+                                                No verified round in the last 3 years, so no estimate.
+                                            </span>
+                                        )
+                                    )}
                                 </li>
                             ))}
                         </ul>
+                    )}
+                    {holdings.some((h) => h.estimate) && (
+                        <p className="text-muted-foreground text-xs">
+                            Estimated portfolio value {rand(holdings.reduce((t, h) => t + (h.estimate?.value ?? 0), 0))}. Estimates use each venture's
+                            latest verified round in the last 3 years. Unlisted shares are hard to sell and may be worth much less, or nothing.
+                        </p>
                     )}
                 </section>
                 <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">

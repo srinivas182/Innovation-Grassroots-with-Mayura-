@@ -31,6 +31,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $opened_at
  * @property Carbon|null $closed_at
  * @property string|null $cancel_reason
+ * @property int|null $lead_amount what the lead puts in themselves (S15.5)
+ * @property string|null $conflicts the lead's declared conflicts of interest
  * @property-read Venture $venture
  * @property-read User $lead
  * @property-read InvestmentPartner|null $nominee
@@ -40,7 +42,7 @@ class Syndicate extends Model
     public const STATUSES = ['draft' => 'Draft', 'open' => 'Open to backers', 'closed' => 'Closed to new backers', 'invested' => 'Invested', 'cancelled' => 'Cancelled'];
 
     protected $fillable = ['name', 'slug', 'venture_id', 'lead_id', 'target', 'minimum_ticket', 'carry_percent', 'terms', 'status', 'closes_at', 'club_proposal_id',
-        'nominee_partner_id', 'nominee_reference', 'opened_at', 'closed_at', 'cancel_reason'];
+        'nominee_partner_id', 'nominee_reference', 'opened_at', 'closed_at', 'cancel_reason', 'lead_amount', 'conflicts'];
 
     protected function casts(): array
     {

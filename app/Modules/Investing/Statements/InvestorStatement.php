@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Investing\Escrow\EscrowPayment;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
+use App\Modules\Investing\Portfolio\Valuation;
 use App\Modules\Investing\Support\Fx;
 use App\Modules\Investing\Support\Syndicates;
 use FPDF;
@@ -41,8 +42,8 @@ class InvestorStatement
      *   investor: string, email: string, year: string, currency: string|null,
      *   commitments: list<array{date: string, venture: string, amount: int, status: string}>,
      *   escrow: list<array{date: string, venture: string, reference: string, what: string, amount: int}>,
-     *   holdings: list<array{venture: string, round: string, shares: int, price: string, baseCost: int, percent: float}>,
-     *   totals: array{committed: int, paidIn: int, refunded: int, baseCost: int}
+     *   holdings: list<array{venture: string, round: string, shares: int, price: string, baseCost: int, percent: float, estimate: int|null}>,
+     *   totals: array{committed: int, paidIn: int, refunded: int, baseCost: int, estimate: int}
      * }
      */
     public function data(): array
@@ -73,7 +74,8 @@ class InvestorStatement
             foreach ($round->cap_table as $row) {
                 if (($row['investor_id'] ?? null) === $this->investor->id) {
                     $holdings[] = ['venture' => $round->venture->name, 'round' => $round->closed_at->format('j M Y'), 'shares' => (int) $row['new'],
-                        'price' => $price, 'baseCost' => (int) $row['amount'], 'percent' => round((float) $row['percent'], 2)];
+                        'price' => $price, 'baseCost' => (int) $row['amount'], 'percent' => round((float) $row['percent'], 2),
+                        'estimate' => Valuation::estimate($round->venture_id, (int) $row['new'], $to)['value'] ?? null];
                 }
             }
             // S14.3 Holdings through a syndicate: the backer's share of the nominee-held line.
@@ -81,7 +83,8 @@ class InvestorStatement
                 $through = Syndicates::lookThrough($backing, $round);
                 if ($through !== null) {
                     $holdings[] = ['venture' => $round->venture->name.' (via '.$through['via'].($through['nomineeReference'] !== null ? ', ref '.$through['nomineeReference'] : '').')',
-                        'round' => $round->closed_at->format('j M Y'), 'shares' => $through['shares'], 'price' => $price, 'baseCost' => $backing->amount, 'percent' => $through['percent']];
+                        'round' => $round->closed_at->format('j M Y'), 'shares' => $through['shares'], 'price' => $price, 'baseCost' => $backing->amount, 'percent' => $through['percent'],
+                        'estimate' => Valuation::estimate($round->venture_id, $through['shares'], $to)['value'] ?? null];
                 }
             }
         }
@@ -95,6 +98,7 @@ class InvestorStatement
                 'paidIn' => array_sum(array_map(fn (array $e): int => str_starts_with($e['what'], 'Paid into') ? $e['amount'] : 0, $escrow)),
                 'refunded' => array_sum(array_map(fn (array $e): int => $e['what'] === 'Refunded to you' ? $e['amount'] : 0, $escrow)),
                 'baseCost' => array_sum(array_column($holdings, 'baseCost')),
+                'estimate' => array_sum(array_map(fn (array $h): int => $h['estimate'] ?? 0, $holdings)),
             ],
         ];
     }
@@ -143,14 +147,15 @@ class InvestorStatement
             array_map(fn (array $c): array => [$c['date'], $c['venture'], $money($c['amount']), $c['status']], $d['commitments']), 'None this year.');
         $section('Escrow', ['Date', 'Venture', 'Reference', 'What happened', 'Amount'], [24, 40, 26, 44, 40],
             array_map(fn (array $e): array => [$e['date'], $e['venture'], $e['reference'], $e['what'], $money($e['amount'])], $d['escrow']), 'No escrow payments this year.');
-        $section('Holdings at '.$this->year->end()->format('j F Y'), ['Venture', 'Round closed', 'Shares', 'Price', 'Base cost', 'Stake'], [44, 26, 22, 24, 40, 18],
-            array_map(fn (array $h): array => [$h['venture'], $h['round'], number_format($h['shares'], 0, '.', ' '), $h['price'], $money($h['baseCost']), $h['percent'].'%'], $d['holdings']), 'No holdings from verified rounds yet.');
+        $section('Holdings at '.$this->year->end()->format('j F Y'), ['Venture', 'Round closed', 'Shares', 'Price', 'Base cost', 'Stake', 'Estimate*'], [40, 22, 20, 18, 30, 14, 30],
+            array_map(fn (array $h): array => [$h['venture'], $h['round'], number_format($h['shares'], 0, '.', ' '), $h['price'], $money($h['baseCost']), $h['percent'].'%',
+                $h['estimate'] === null ? 'no recent price' : $money($h['estimate'])], $d['holdings']), 'No holdings from verified rounds yet.');
         $pdf->Ln(4);
         $pdf->SetFont('Helvetica', 'B', 10);
-        $pdf->MultiCell(0, 5, $latin('Totals: committed '.$money($d['totals']['committed']).'; paid into escrow '.$money($d['totals']['paidIn']).'; refunded '.$money($d['totals']['refunded']).'; base cost of holdings '.$money($d['totals']['baseCost']).'.'));
+        $pdf->MultiCell(0, 5, $latin('Totals: committed '.$money($d['totals']['committed']).'; paid into escrow '.$money($d['totals']['paidIn']).'; refunded '.$money($d['totals']['refunded']).'; base cost of holdings '.$money($d['totals']['baseCost']).'; estimated value* '.$money($d['totals']['estimate']).'.'));
         $pdf->Ln(3);
         $pdf->SetFont('Helvetica', '', 8);
-        $pdf->MultiCell(0, 4, $latin('Base cost is what you paid for your shares, which you need for capital gains tax when you sell them. Investments in unlisted companies do not qualify for a tax deduction: the section 12J venture capital incentive closed to new investments on 30 June 2021, so no tax certificate is issued. Amounts in another currency use the exchange rate on the date of this statement and are for information only. This statement is not tax advice; speak to a registered tax practitioner. Grassroots Enterprise never holds investors\' money: escrow is held by the licensed partner named above.'));
+        $pdf->MultiCell(0, 4, $latin('* Estimate: your shares at the price of the venture\'s latest verified round in the three years before the statement date. It is not a market value: unlisted shares cannot easily be sold and may be worth much less, or nothing. '.'Base cost is what you paid for your shares, which you need for capital gains tax when you sell them. Investments in unlisted companies do not qualify for a tax deduction: the section 12J venture capital incentive closed to new investments on 30 June 2021, so no tax certificate is issued. Amounts in another currency use the exchange rate on the date of this statement and are for information only. This statement is not tax advice; speak to a registered tax practitioner. Grassroots Enterprise never holds investors\' money: escrow is held by the licensed partner named above.'));
 
         return $pdf->Output('S');
     }

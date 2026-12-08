@@ -28,7 +28,9 @@ class SyndicateTest extends TestCase
 
         $this->qualify($this->lead);
         $this->actingAs($this->lead)->get('/investor/syndicates/new')->assertInertia(fn (Assert $page) => $page->component('investing/syndicate')->where('maxCarry', 20)->where('nominee', 'GoGetta (Grovest)'));
-        $base = ['name' => 'Lima Angels', 'venture_id' => $this->venture->id, 'target' => 100000, 'minimum_ticket' => 5000, 'carry_percent' => 15, 'closes_at' => now()->addDays(30)->toDateString()];
+        $base = ['name' => 'Lima Angels', 'venture_id' => $this->venture->id, 'target' => 100000, 'minimum_ticket' => 5000, 'carry_percent' => 15, 'closes_at' => now()->addDays(30)->toDateString(), 'lead_amount' => 5000, 'conflicts' => 'None'];
+        // S15.5 The lead puts in at least the smallest backing and declares conflicts.
+        $this->actingAs($this->lead)->post(route('investing.syndicates.store'), ['lead_amount' => 1000, 'conflicts' => ''] + $base)->assertSessionHasErrors(['lead_amount', 'conflicts']);
         $this->actingAs($this->lead)->post(route('investing.syndicates.store'), ['carry_percent' => 25] + $base)->assertSessionHasErrors('carry_percent');
         $this->actingAs($this->lead)->post(route('investing.syndicates.store'), ['minimum_ticket' => 4000] + $base)->assertSessionHasErrors('minimum_ticket');
         $syndicate = $this->open();
@@ -60,14 +62,18 @@ class SyndicateTest extends TestCase
             ->where('syndicate.committed', 35000)->where('syndicate.inEscrow', 30000)->has('backers', 3)->where('syndicate.leadRecord.academy', true));
         $this->actingAs($thandi)->get('/syndicates/lima-angels')->assertInertia(fn (Assert $page) => $page->has('backers', 0)->where('mine.amount', 20000));
 
+        // S15.5 The lead must put in at least the smallest backing before closing.
+        $this->actingAs($this->lead)->post(route('investing.syndicates.close', $syndicate))->assertSessionHasErrors('syndicate');
+        $own = $this->backAndSign($syndicate, $this->lead, 5000);
+        $this->actingAs($this->admin)->post(route('investing.admin.escrow.act', EscrowPayment::where('commitment_id', $own->id)->sole()), ['action' => 'received', 'note' => 'ok']);
         $this->actingAs($this->lead)->post(route('investing.syndicates.close', $syndicate))->assertSessionHasNoErrors();
         $this->actingAs($this->investor('Too Late'))->post(route('investing.syndicates.back', $syndicate), ['amount' => 5000, 'risks' => true])->assertSessionHasErrors('amount');
 
         $this->actingAs($this->founder)->post(route('investing.founder.round', $this->venture), ['price_per_share' => 10, 'holders' => [['name' => 'Ayanda Zulu', 'shares' => 97000]]])->assertSessionHasNoErrors();
         $round = FundingRound::where('venture_id', $this->venture->id)->firstOrFail();
-        $this->assertSame(30000, $round->total_raised);
+        $this->assertSame(35000, $round->total_raised); // backers' R30 000 and the lead's own R5 000
         $line = collect($round->cap_table)->firstWhere('syndicate_id', $syndicate->id);
-        $this->assertSame(['Lima Angels syndicate (held by GoGetta (Grovest))', 3000, null, 30000], [$line['name'], $line['new'], $line['investor_id'], $line['amount']]);
+        $this->assertSame(['Lima Angels syndicate (held by GoGetta (Grovest))', 3500, null, 35000], [$line['name'], $line['new'], $line['investor_id'], $line['amount']]);
         $this->assertCount(2, $round->cap_table);
         $this->assertSame('withdrawn', $unpaid->fresh()?->status);
 

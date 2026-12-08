@@ -58,7 +58,7 @@ class SyndicateReportingTest extends TestCase
         $this->actingAs($thandi)->get('/investor/portfolio')->assertInertia(fn (Assert $page) => $page
             ->where('holdings.0.venture', 'Lima Water')->where('holdings.0.percent', 3)->where('holdings.0.via', 'Lima Angels syndicate (held by GoGetta (Grovest))')->where('holdings.0.nomineeReference', 'GG-NOM-7781'));
         $data = (new InvestorStatement($thandi, TaxYear::current()))->data();
-        $this->assertSame([['venture' => 'Lima Water (via Lima Angels syndicate (held by GoGetta (Grovest)), ref GG-NOM-7781)', 'round' => now()->format('j M Y'), 'shares' => 3000, 'price' => 'R10', 'baseCost' => 30000, 'percent' => 3.0]], $data['holdings']);
+        $this->assertSame([['venture' => 'Lima Water (via Lima Angels syndicate (held by GoGetta (Grovest)), ref GG-NOM-7781)', 'round' => now()->format('j M Y'), 'shares' => 3000, 'price' => 'R10', 'baseCost' => 30000, 'percent' => 3.0, 'estimate' => 30000]], $data['holdings']);
         $this->assertSame(1000, (new InvestorStatement($sipho, TaxYear::current()))->data()['holdings'][0]['shares']);
     }
 }
