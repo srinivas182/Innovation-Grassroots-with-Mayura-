@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $external_id
  * @property string|null $allocation_id
  * @property string|null $buyer_token
+ * @property array<string, string>|null $allocation_ids milestone id => TradeSafe allocation id (S15)
  * @property string|null $partner_state
  * @property string|null $note
  * @property Carbon|null $paid_at
@@ -51,11 +52,11 @@ class EscrowPayment extends Model
     /** Money is with the partner in these states. */
     public const HELD = ['funds_received', 'release_due', 'refund_due'];
 
-    protected $fillable = ['commitment_id', 'partner_id', 'reference', 'amount', 'fee', 'status', 'external_id', 'allocation_id', 'buyer_token', 'partner_state', 'note', 'paid_at', 'released_at', 'refunded_at', 'success_fee_percent', 'success_fee', 'success_fee_invoice_id', 'reconciled_at', 'mismatch'];
+    protected $fillable = ['commitment_id', 'partner_id', 'reference', 'amount', 'fee', 'status', 'external_id', 'allocation_id', 'buyer_token', 'partner_state', 'note', 'paid_at', 'released_at', 'refunded_at', 'success_fee_percent', 'success_fee', 'success_fee_invoice_id', 'reconciled_at', 'mismatch', 'allocation_ids'];
 
     protected function casts(): array
     {
-        return ['amount' => 'integer', 'fee' => 'integer', 'success_fee' => 'integer', 'paid_at' => 'datetime', 'released_at' => 'datetime', 'refunded_at' => 'datetime', 'reconciled_at' => 'datetime'];
+        return ['amount' => 'integer', 'fee' => 'integer', 'success_fee' => 'integer', 'paid_at' => 'datetime', 'released_at' => 'datetime', 'refunded_at' => 'datetime', 'reconciled_at' => 'datetime', 'allocation_ids' => 'array'];
     }
 
     /** What the venture receives: the amount less the partner's fee and the success fee (decision 2). */

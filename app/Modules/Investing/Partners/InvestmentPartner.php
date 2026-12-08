@@ -53,6 +53,7 @@ class InvestmentPartner extends Model
             'industry' => ['Industry value (default GENERAL_GOODS_SERVICES)', false, true],
             'fee_allocation' => ['Fee allocation value (default SELLER)', false, true],
             'workflow' => ['Workflow value (default STANDARD)', false, true],
+            'milestone_workflow' => ['Milestone workflow value (default MILESTONE)', false, true],
             'agent_fee_type' => ['Agent fee type (default PERCENT)', false, true],
             'agent_fee_allocation' => ['Who pays the agent fee (default SELLER)', false, true],
         ],

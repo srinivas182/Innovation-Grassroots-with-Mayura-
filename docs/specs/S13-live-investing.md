@@ -9,6 +9,17 @@
 
 Paying commitments into escrow was delivered in Sprint 12.
 
+
+## Market leaders (added in Sprint 15)
+
+| Leader | What they do | Where they fall short |
+|---|---|---|
+| Seedrs (Republic Europe) | Portfolio valued at the share price of the latest round within three years; secondary market | Valuations can lag reality; secondary market is UK only |
+| Wefunder | Platform fee on money raised; rolling closes | Fees taken before any milestone; no statements for South African tax |
+| AngelList | Platform carry on profits; tax documents for US investors | US tax forms only |
+
+*Gap found and added in S15.5:* holdings valued at the latest verified round. A secondary market is left for Phase 3 (needs a licensed exchange or the lawyer's view).
+
 ---
 
 ### S13.1 · Success fee

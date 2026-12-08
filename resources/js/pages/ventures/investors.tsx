@@ -1,3 +1,4 @@
+import { MilestonePlan, type PlanView } from '@/components/investing/milestone-plan';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -37,6 +38,8 @@ interface Props {
         joinUrl: string | null;
         conflict: boolean;
     }[];
+    milestones?: PlanView | null;
+    milestonesRequired?: boolean;
     fees?: { successFeePercent: number; escrowActive: boolean; released: number; partnerFees: number; successFees: number; net: number } | null;
     commitments: {
         id: number;
@@ -263,6 +266,23 @@ export default function Investors(props: Props) {
                             )}
                         </article>
                     ))}
+                </section>
+                <section className="space-y-2 text-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="flex-1 font-semibold">Milestone plan</h2>
+                        <Link className="underline" href={`/ventures/${props.venture.slug}/milestones`}>
+                            {props.milestones ? 'Open the plan' : 'Set up a plan'}
+                        </Link>
+                    </div>
+                    {props.milestones ? (
+                        <MilestonePlan plan={props.milestones} />
+                    ) : (
+                        <p className="text-muted-foreground">
+                            {props.milestonesRequired
+                                ? 'Your raise needs a published milestone plan before investors can commit.'
+                                : 'Optional: release the money in stages to build investor confidence.'}
+                        </p>
+                    )}
                 </section>
                 <section className="space-y-2 text-sm">
                     <h2 className="font-semibold">Commitments</h2>

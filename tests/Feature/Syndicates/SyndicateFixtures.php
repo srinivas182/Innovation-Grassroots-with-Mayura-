@@ -46,7 +46,8 @@ trait SyndicateFixtures
         $team->members()->attach($this->founder->id, ['role' => 'lead', 'joined_at' => now()]);
         $this->venture = Venture::create(['team_id' => $team->id, 'created_by' => $this->founder->id, 'kind' => 'market_ready', 'name' => 'Lima Water',
             'slug' => 'lima-water', 'legal_name' => 'Lima Water (Pty) Ltd', 'stage' => 'pilot', 'status' => 'live', 'listed_at' => now()]);
-        Pitch::create(['venture_id' => $this->venture->id, 'status' => 'listed', 'deal_type' => 'equity', 'amount' => 500000]);
+        // Below the milestone-plan threshold (S15), so syndicate tests need no plan.
+        Pitch::create(['venture_id' => $this->venture->id, 'status' => 'listed', 'deal_type' => 'equity', 'amount' => 400000]);
         $this->admin = User::factory()->create();
         $this->admin->assignRole('admin');
         $this->lead = $this->investor('Lerato Lead');

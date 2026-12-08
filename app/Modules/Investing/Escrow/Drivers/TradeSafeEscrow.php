@@ -3,6 +3,7 @@
 namespace App\Modules\Investing\Escrow\Drivers;
 
 use App\Modules\Investing\Escrow\EscrowPayment;
+use App\Modules\Investing\Milestones\Milestones;
 use App\Modules\Investing\Partners\InvestmentPartner;
 use App\Modules\Investing\Partners\TradeSafeClient;
 use RuntimeException;
@@ -62,25 +63,57 @@ class TradeSafeEscrow implements EscrowDriver
             'industry' => $this->setting('industry', self::INDUSTRY),
             'currency' => 'ZAR',
             'feeAllocation' => $this->setting('fee_allocation', self::FEE_ALLOCATION),
-            'workflow' => $this->setting('workflow', self::WORKFLOW),
+            // S15.1 A milestone plan uses TradeSafe's milestone workflow.
+            'workflow' => Milestones::published($venture) !== null ? $this->setting('milestone_workflow', 'MILESTONE') : $this->setting('workflow', self::WORKFLOW),
             'reference' => $payment->reference,
-            'allocations' => ['create' => [[
-                'title' => 'Investment of R'.number_format($payment->amount, 0, '.', ' '),
-                'description' => 'Shares in '.$venture->name.' under the signed commitment letter',
-                'value' => $payment->amount,
-                'daysToDeliver' => 60,
-                'daysToInspect' => 7,
-            ]]],
+            'allocations' => ['create' => $this->allocations($payment)],
             'parties' => ['create' => $this->parties($buyer, $seller, $payment)],
         ]]);
         $transaction = $data['transactionCreate'] ?? null;
         if (! is_array($transaction) || empty($transaction['id'])) {
             throw new RuntimeException('TradeSafe did not create the transaction.');
         }
+        $allocations = array_values(array_map(fn ($a): string => (string) ($a['id'] ?? ''), (array) ($transaction['allocations'] ?? [])));
+        // S15.1 One allocation per milestone, in the plan's order.
+        $byMilestone = null;
+        if (($plan = Milestones::published($venture)) !== null) {
+            $byMilestone = [];
+            foreach ($plan->milestones->values() as $i => $m) {
+                $byMilestone[(string) $m->id] = $allocations[$i] ?? '';
+            }
+        }
         $payment->update([
-            'external_id' => (string) $transaction['id'], 'allocation_id' => (string) ($transaction['allocations'][0]['id'] ?? ''),
+            'external_id' => (string) $transaction['id'], 'allocation_id' => $allocations[0] ?? '', 'allocation_ids' => $byMilestone,
             'buyer_token' => $buyer, 'partner_state' => (string) ($transaction['state'] ?? 'CREATED'),
         ]);
+    }
+
+    /**
+     * One allocation for the whole amount, or (S15.1) one per milestone of the published plan, so
+     * each can be released on its own. The last milestone takes any rounding difference.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function allocations(EscrowPayment $payment): array
+    {
+        $venture = $payment->commitment->venture;
+        $plan = Milestones::published($venture);
+        if ($plan === null) {
+            return [[
+                'title' => 'Investment of R'.number_format($payment->amount, 0, '.', ' '), 'description' => 'Shares in '.$venture->name.' under the signed commitment letter',
+                'value' => $payment->amount, 'daysToDeliver' => 60, 'daysToInspect' => 7,
+            ]];
+        }
+        $rows = [];
+        $left = $payment->amount;
+        foreach ($plan->milestones as $i => $m) {
+            $value = $i === $plan->milestones->count() - 1 ? $left : $m->shareOf($payment->amount);
+            $left -= $value;
+            $days = $m->due_on === null ? 60 : max(7, (int) now()->diffInDays($m->due_on) + 90);
+            $rows[] = ['title' => 'Milestone '.$m->position.': '.$m->title, 'description' => $m->evidence_required, 'value' => $value, 'daysToDeliver' => $days, 'daysToInspect' => 7];
+        }
+
+        return $rows;
     }
 
     /**

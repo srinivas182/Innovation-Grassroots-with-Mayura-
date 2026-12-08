@@ -14,6 +14,7 @@ use App\Modules\Investing\Http\Controllers\FounderUpdatesController;
 use App\Modules\Investing\Http\Controllers\InvestmentController;
 use App\Modules\Investing\Http\Controllers\InvestorOnboardingController;
 use App\Modules\Investing\Http\Controllers\InvestorPortfolioController;
+use App\Modules\Investing\Http\Controllers\MilestoneController;
 use App\Modules\Investing\Http\Controllers\PartnerAdminController;
 use App\Modules\Investing\Http\Controllers\PitchFeedController;
 use App\Modules\Investing\Http\Controllers\StatementController;
@@ -109,6 +110,9 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
 
     // Founders' side (FO-09 to FO-12).
     Route::get('ventures/{venture}/investors', [FounderInvestorsController::class, 'index'])->name('founder.index');
+    // S15.1 Milestone plan.
+    Route::get('ventures/{venture}/milestones', [MilestoneController::class, 'edit'])->name('milestones.edit');
+    Route::put('ventures/{venture}/milestones', [MilestoneController::class, 'save'])->name('milestones.save');
     Route::post('investor-questions/{question}/answer', [FounderInvestorsController::class, 'answer'])->name('founder.answer');
     Route::post('investor-meetings/{meeting}/schedule', [FounderInvestorsController::class, 'schedule'])->name('founder.schedule');
     Route::post('ventures/{venture}/round', [FounderInvestorsController::class, 'closeRound'])->name('founder.round');

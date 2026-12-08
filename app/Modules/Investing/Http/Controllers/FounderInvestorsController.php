@@ -5,6 +5,7 @@ namespace App\Modules\Investing\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Investing\Escrow\EscrowPayment;
+use App\Modules\Investing\Milestones\Milestones;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\InvestorDecision;
@@ -74,6 +75,9 @@ class FounderInvestorsController extends Controller
             'commitmentsEnabled' => DealSettings::commitmentsEnabled(),
             // S13.1 What the venture pays from money released: shown before any money moves.
             'fees' => $this->fees($venture),
+            // S15.1 The milestone plan, and whether this raise needs one.
+            'milestones' => Milestones::present(Milestones::current($venture)),
+            'milestonesRequired' => Milestones::required($venture),
             'round' => $round === null ? null : [
                 'status' => $round->status, 'totalRaised' => $round->total_raised, 'pricePerShare' => (float) $round->price_per_share,
                 'capTable' => $round->cap_table, 'closedOn' => $round->closed_at->toFormattedDateString(), 'verifiedOn' => $round->verified_at?->toFormattedDateString(),

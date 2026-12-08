@@ -1,3 +1,4 @@
+import { MilestonePlan, type PlanView } from '@/components/investing/milestone-plan';
 import { useMoney } from '@/lib/money';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
@@ -27,6 +28,7 @@ interface Props {
         active: boolean;
         escrow?: { reference: string; status: string } | null;
     } | null;
+    milestones?: PlanView | null;
     commitments: { enabled: boolean; minimum: number; escrow: string; ficaNeeded?: boolean };
     options: { decisions: Record<string, string>; passReasons: Record<string, string> };
 }
@@ -198,6 +200,12 @@ export default function Workspace(props: Props) {
                         <p className="text-sm">
                             Before you commit, complete <Link href="/investor/fica">FICA for investing</Link>.
                         </p>
+                    )}
+                    {props.milestones && (
+                        <div className="space-y-2">
+                            <h3 className="font-medium">How the money is released</h3>
+                            <MilestonePlan plan={props.milestones} />
+                        </div>
                     )}
                     <p className="text-muted-foreground text-xs">{props.commitments.escrow}</p>
                 </Section>
