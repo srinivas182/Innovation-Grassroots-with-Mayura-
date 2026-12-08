@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { Info } from 'lucide-react';
 
+import { GoalBars, type GoalRow } from '@/components/ops/goal-bars';
 import { formatCount, formatRand, type Impact } from '@/components/public/format';
 import { Label } from '@/components/ui/label';
 import { StatTile } from '@/components/ui/stat-tile';
@@ -14,12 +15,13 @@ interface Props {
     provinces: Option[];
     sectors: string[];
     updatedEvery: number;
+    goals: GoalRow[];
 }
 
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
 const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
-export default function ImpactDashboard({ impact, filters, provinces, sectors, updatedEvery }: Props) {
+export default function ImpactDashboard({ impact, filters, provinces, sectors, updatedEvery, goals }: Props) {
     const apply = (next: Partial<Props['filters']>) =>
         router.get('/impact', Object.fromEntries(Object.entries({ ...filters, ...next }).filter(([, v]) => v !== '')), {
             preserveScroll: true,
@@ -92,6 +94,14 @@ export default function ImpactDashboard({ impact, filters, provinces, sectors, u
                     {filtered && <p className="text-muted-foreground text-xs">Filters apply to venture and funding figures.</p>}
                 </section>
 
+                {goals.length > 0 && (
+                    <section aria-labelledby="goals-heading" className="space-y-4">
+                        <h2 id="goals-heading" className="text-xl font-semibold">
+                            Our goals
+                        </h2>
+                        <GoalBars goals={goals} />
+                    </section>
+                )}
                 <section aria-labelledby="people-heading" className="space-y-4">
                     <h2 id="people-heading" className="text-xl font-semibold">
                         People

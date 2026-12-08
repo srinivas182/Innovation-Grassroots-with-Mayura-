@@ -6,6 +6,7 @@ use App\Modules\Ecosystem\Http\Controllers\Admin\FundingProgrammeController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\MediaController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\OrganisationVerificationController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\PageController as AdminPageController;
+use App\Modules\Ecosystem\Http\Controllers\Admin\PlatformGoalController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\SettingsController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\StoryAdminController;
 use App\Modules\Ecosystem\Http\Controllers\ChallengeAdminController;
@@ -166,6 +167,10 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::put('pages/{page}', [AdminPageController::class, 'update'])->name('pages.update');
         Route::delete('pages/{page}', [AdminPageController::class, 'destroy'])->name('pages.destroy');
 
+        Route::get('goals/platform', [PlatformGoalController::class, 'index'])->name('platform-goals.index');
+        Route::post('goals/platform', [PlatformGoalController::class, 'store'])->name('platform-goals.store');
+        Route::put('goals/platform/{goal}', [PlatformGoalController::class, 'update'])->name('platform-goals.update');
+        Route::delete('goals/platform/{goal}', [PlatformGoalController::class, 'destroy'])->name('platform-goals.destroy');
         Route::get('stories', [StoryAdminController::class, 'index'])->name('stories.index');
         Route::get('stories/create', [StoryAdminController::class, 'create'])->name('stories.create');
         Route::post('stories', [StoryAdminController::class, 'store'])->name('stories.store');

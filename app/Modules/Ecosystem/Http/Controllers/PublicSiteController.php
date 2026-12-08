@@ -10,6 +10,7 @@ use App\Modules\Ecosystem\Models\Page;
 use App\Modules\Ecosystem\Models\Story;
 use App\Modules\Ecosystem\Support\Faqs;
 use App\Modules\Ecosystem\Support\ImpactMetrics;
+use App\Modules\Ecosystem\Support\PlatformGoals;
 use App\Modules\Ecosystem\Support\Seo;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
@@ -53,6 +54,8 @@ class PublicSiteController extends Controller
             'provinces' => Province::options(),
             'sectors' => ProfileWizardController::SECTORS,
             'updatedEvery' => ImpactMetrics::CACHE_SECONDS / 60,
+            // S8-A1 goals the administrators chose to show publicly.
+            'goals' => PlatformGoals::progress(publicOnly: true),
         ])->withViewData(['meta' => Seo::page(
             'Impact dashboard',
             'Live, verified totals from Grassroots Enterprise: mentors, teams, learners, projects funded and investment raised in South Africa.',
