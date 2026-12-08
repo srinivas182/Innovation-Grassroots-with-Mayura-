@@ -1,3 +1,4 @@
+import { type Briefing, DashboardBriefing } from '@/components/ai/dashboard-briefing';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
@@ -38,6 +39,7 @@ interface Programme {
     cohorts: { id: number; name: string; startsOn: string | null; participants: number }[];
 }
 interface Props {
+    briefing: Briefing | null;
     organisation: Organisation;
     licence: Licence & { key: string };
     stats: Record<'programmes' | 'cohorts' | 'participants' | 'joined' | 'teams' | 'mentored', number>;
@@ -86,7 +88,7 @@ function NewCohort({ programmeId }: { programmeId: number }) {
     );
 }
 
-export default function OrganisationDashboard({ organisation: o, licence, stats, programmes, admins, types, provinces, licences }: Props) {
+export default function OrganisationDashboard({ organisation: o, licence, stats, programmes, admins, types, provinces, licences, briefing }: Props) {
     const { errors, flash } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [editing, setEditing] = useState(false);
     const details = useForm<DetailsForm>({
@@ -162,6 +164,7 @@ export default function OrganisationDashboard({ organisation: o, licence, stats,
                         </div>
                     }
                 />
+                {briefing && <DashboardBriefing context="organisation" briefing={briefing} title="Programme briefing (AI)" />}
                 <div className="flex flex-wrap gap-2">
                     <Badge variant={o.verified ? 'success' : 'warning'}>{o.verified ? 'Verified' : 'Waiting for verification'}</Badge>
                     <Badge variant="info">

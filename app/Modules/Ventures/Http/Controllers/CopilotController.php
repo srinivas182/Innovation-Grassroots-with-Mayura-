@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Platform\Ai\AiAssistant;
 use App\Modules\Platform\Ai\AiInteraction;
+use App\Modules\Platform\Ai\AiPrompts;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Support\Forecast;
@@ -79,7 +80,7 @@ class CopilotController extends Controller
         }
 
         try {
-            $ai->draft('copilot.'.$kind, self::BASE_PROMPT.' '.$instruction, Str::limit($input, 20000), $user, $venture);
+            $ai->draft('copilot.'.$kind, AiPrompts::get('copilot').' '.$instruction, Str::limit($input, 20000), $user, $venture);
         } catch (RuntimeException $e) {
             return back()->withErrors(['kind' => $e->getMessage()]);
         }

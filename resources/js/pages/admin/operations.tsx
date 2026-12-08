@@ -1,3 +1,4 @@
+import { DashboardBriefing, type Briefing } from '@/components/ai/dashboard-briefing';
 import { Head, Link } from '@inertiajs/react';
 import { AlertTriangle, ShieldAlert } from 'lucide-react';
 
@@ -29,6 +30,7 @@ interface Item {
 }
 
 interface Props {
+    briefing: Briefing;
     figures: { people: number; newThisWeek: number; listedVentures: number; raised: number; revenueThisMonth: number; popiaOnTime: number | null };
     roles: Record<string, number>;
     pipeline: { ventures: Record<string, number>; reviews: Record<string, number> };
@@ -41,7 +43,7 @@ const hours = (h: number) => (Math.abs(h) >= 48 ? `${Math.round(Math.abs(h) / 24
 const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 /** S7-A1 Operations dashboard (PT-01). */
-export default function Operations({ figures, roles, pipeline, queues, attention }: Props) {
+export default function Operations({ figures, roles, pipeline, queues, attention, briefing }: Props) {
     return (
         <AppLayout breadcrumbs={[{ title: 'Operations', href: '/admin' }]}>
             <Head title="Operations" />
@@ -51,6 +53,7 @@ export default function Operations({ figures, roles, pipeline, queues, attention
                     title="Operations"
                     description="What needs doing, in order: safeguarding first, then anything past its target."
                 />
+                <DashboardBriefing context="staff" briefing={briefing} title="Today's order of work: AI briefing" />
                 <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
                     <StatTile label="People" value={String(figures.people)} hint={`${figures.newThisWeek} new this week`} />
                     <StatTile label="Listed ventures" value={String(figures.listedVentures)} />

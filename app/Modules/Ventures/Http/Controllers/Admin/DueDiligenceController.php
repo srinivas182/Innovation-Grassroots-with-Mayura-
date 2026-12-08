@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Ai\AiAssistant;
 use App\Modules\Platform\Ai\AiInteraction;
+use App\Modules\Platform\Ai\AiPrompts;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\Enums\VentureStatus;
@@ -118,7 +119,7 @@ class DueDiligenceController extends Controller
         foreach ($review->items as $item) {
             $input .= '- '.$item->label.': '.$item->status.($item->note ? ' ('.$item->note.')' : '')."\n";
         }
-        $ai->draft('review_thesis', self::THESIS_PROMPT, Str::limit($input, 20000), $staff, $review);
+        $ai->draft('review_thesis', AiPrompts::get('review_thesis'), Str::limit($input, 20000), $staff, $review);
 
         return back();
     }

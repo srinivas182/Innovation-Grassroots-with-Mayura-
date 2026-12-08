@@ -14,6 +14,8 @@ use App\Modules\Investing\Support\PitchFeed;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Ai\AiAssistant;
 use App\Modules\Platform\Ai\AiInteraction;
+use App\Modules\Platform\Ai\AiPrompts;
+use App\Modules\Platform\Ai\DashboardCopilot;
 use App\Modules\Platform\Models\ConflictDeclaration;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Enums\DealType;
@@ -75,6 +77,7 @@ TXT;
             'portfolioSettings' => ['public' => $profile->portfolio_public, 'amounts' => $profile->portfolio_amounts, 'url' => '/investors/'.$user->id],
             // S8-B1 the optional Angel Investor Academy.
             'academy' => ['certificate' => AngelAcademy::certificate($user), 'courseUrl' => AngelAcademy::courseUrl()],
+            'briefing' => DashboardCopilot::state($user, 'investor'),
             'recentRooms' => NdaAcceptance::with('venture:id,slug,name')->where('user_id', $user->id)->latest('accepted_at')->limit(5)->get()
                 ->map(fn (NdaAcceptance $n): array => ['slug' => $n->venture->slug, 'name' => $n->venture->name, 'acceptedOn' => $n->accepted_at->toFormattedDateString()])
                 ->unique('slug')->values(),
@@ -128,7 +131,7 @@ TXT;
         $member = InvestorAccess::canOpenDataRooms($user);
         $ndaDone = ! $venture->nda_required || NdaAcceptance::where('venture_id', $venture->id)->where('user_id', $user->id)->where('nda_hash', $venture->ndaHash())->exists();
         $summary = AiInteraction::where('user_id', $user->id)->where('purpose', 'data_room_summary')->where('subject_type', $venture->getMorphClass())
-            ->where('subject_id', $venture->id)->where('status', AiInteraction::DRAFT)->latest('id')->first();
+            ->where('subject_id', $venture->id)->whereIn('status', [AiInteraction::DRAFT, AiInteraction::APPROVED])->latest('id')->first();
 
         return Inertia::render('investing/pitch', [
             'slug' => $venture->slug,
@@ -142,7 +145,8 @@ TXT;
                 'documents' => $member && $ndaDone ? $venture->documents()->whereNotNull('folder_id')->count() : null,
             ],
             'workspace' => '/investor/pitches/'.$venture->slug.'/workspace',
-            'summary' => $summary === null ? null : ['id' => $summary->id, 'text' => $summary->output, 'at' => $summary->created_at?->format('j M Y H:i')],
+            'summary' => $summary === null ? null : ['id' => $summary->id, 'text' => $summary->final_output ?? $summary->output, 'at' => $summary->created_at?->format('j M Y H:i'),
+                'kept' => $summary->status === AiInteraction::APPROVED],
         ]);
     }
 
@@ -220,7 +224,7 @@ TXT;
         }
 
         $this->drafts($user, $venture)->each(fn (AiInteraction $i) => $ai->discard($i, $user));
-        $ai->draft('data_room_summary', self::SUMMARY_PROMPT, $this->summaryInput($venture), $user, $venture);
+        $ai->draft('data_room_summary', AiPrompts::get('data_room_summary'), $this->summaryInput($venture), $user, $venture);
         app(RecordAuditEvent::class)->handle('pitch.ai_summary', $venture);
 
         return back();

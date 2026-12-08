@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Platform\Ai\AiAssistant;
 use App\Modules\Platform\Ai\AiInteraction;
+use App\Modules\Platform\Ai\AiPrompts;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Enums\DealType;
 use App\Modules\Ventures\Models\Pitch;
@@ -45,8 +46,10 @@ class PitchController extends Controller
             'readyScore' => self::READY_SCORE,
             'mentorship' => MentorshipHistory::for($venture),
             'fees' => config('ventures.fees'),
-            'gaps' => AiInteraction::where('subject_type', $venture->getMorphClass())->where('subject_id', $venture->id)->where('purpose', 'readiness_gaps')
-                ->where('status', AiInteraction::DRAFT)->latest('id')->first()?->only(['id', 'output']),
+            // S9.2 the latest draft, or the version a founder edited and kept.
+            'gaps' => ($gaps = AiInteraction::where('subject_type', $venture->getMorphClass())->where('subject_id', $venture->id)->where('purpose', 'readiness_gaps')
+                ->whereIn('status', [AiInteraction::DRAFT, AiInteraction::APPROVED])->latest('id')->first()) === null ? null
+                : ['id' => $gaps->id, 'output' => $gaps->final_output ?? $gaps->output, 'kept' => $gaps->status === AiInteraction::APPROVED, 'mine' => $gaps->user_id === auth()->id()],
             'approval' => ['approved' => $pitch->mentor_approved_at?->toFormattedDateString(), 'requested' => $pitch->approval_requested_at?->toFormattedDateString()],
         ]);
     }
@@ -69,7 +72,7 @@ class PitchController extends Controller
         }
         AiInteraction::where('subject_type', $venture->getMorphClass())->where('subject_id', $venture->id)->where('purpose', 'readiness_gaps')
             ->where('status', AiInteraction::DRAFT)->get()->each(fn (AiInteraction $i) => $ai->discard($i, $user));
-        $ai->draft('readiness_gaps', self::GAPS_PROMPT, $input, $user, $venture);
+        $ai->draft('readiness_gaps', AiPrompts::get('readiness_gaps'), $input, $user, $venture);
 
         return back();
     }

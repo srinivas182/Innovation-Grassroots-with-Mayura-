@@ -18,6 +18,7 @@ use App\Modules\Mentorship\Support\MeetingSlots;
 use App\Modules\Mentorship\Support\Workspace;
 use App\Modules\Platform\Ai\AiAssistant;
 use App\Modules\Platform\Ai\AiInteraction;
+use App\Modules\Platform\Ai\AiPrompts;
 use App\Modules\Platform\Integrations\Contracts\VideoMeetings;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
@@ -169,7 +170,7 @@ class WorkspaceController extends Controller
         if (Str::length(trim($notes)) < 40) {
             return back()->withErrors(['notes' => 'Write at least a few lines of notes first, and save them.']);
         }
-        $ai->draft('session_summary', self::SUMMARY_PROMPT, $notes, $mentor, $meeting);
+        $ai->draft('session_summary', AiPrompts::get('session_summary'), $notes, $mentor, $meeting);
 
         return back();
     }
@@ -203,7 +204,7 @@ class WorkspaceController extends Controller
         $input = 'Team: '.$team->name.' (stage: '.($team->stage ?? 'not set').")\nGoal: ".$goal->title.' ('.$goal->metric.")\nTarget: ".$goal->target.', now: '.$goal->current
             .', due: '.($goal->due_on?->toDateString() ?? 'no date').', status: '.$goal->status()
             .($projection !== null ? ', projected at due date: '.$projection['projected'] : '');
-        $ai->draft('goal_suggestion', self::SUGGEST_PROMPT, $input, $mentor, $goal);
+        $ai->draft('goal_suggestion', AiPrompts::get('goal_suggestion'), $input, $mentor, $goal);
 
         return back();
     }

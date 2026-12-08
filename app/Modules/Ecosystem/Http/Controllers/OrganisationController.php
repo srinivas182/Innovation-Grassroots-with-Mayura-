@@ -15,6 +15,7 @@ use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Ai\DashboardCopilot;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use Illuminate\Http\RedirectResponse;
@@ -75,7 +76,11 @@ class OrganisationController extends Controller
         $teamIds = DB::table('cohort_teams')->whereIn('cohort_id', $cohortIds)->pluck('team_id');
         $licence = Licences::get($organisation->licence);
 
+        /** @var User $viewer */
+        $viewer = $request->user();
+
         return Inertia::render('organisations/dashboard', [
+            'briefing' => DashboardCopilot::allowed($viewer, 'organisation') ? DashboardCopilot::state($viewer, 'organisation') : null,
             'organisation' => $organisation->only(['slug', 'name', 'tagline', 'about', 'registration_number', 'province', 'website', 'contact_email', 'licence', 'licence_status']) + [
                 'type' => $organisation->type->value, 'typeLabel' => $organisation->type->label(), 'verified' => $organisation->verified_at !== null, 'logoUrl' => $organisation->logoUrl(),
             ],
