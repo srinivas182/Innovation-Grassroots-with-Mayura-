@@ -2,6 +2,20 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { expectNoSidewaysScroll, statePath } from './people';
 
+// S10.1 Any script, style or frame the security policy blocks fails the journey.
+const blocked: string[] = [];
+test.beforeEach(({ page }) => {
+    blocked.length = 0;
+    page.on('console', (message) => {
+        if (message.type() === 'error' && /Content Security Policy|Refused to (load|execute|frame|connect)/.test(message.text())) {
+            blocked.push(message.text());
+        }
+    });
+});
+test.afterEach(() => {
+    expect(blocked, 'blocked by the security policy').toEqual([]);
+});
+
 /** Visits a page, checks it loaded without errors and fits the screen. */
 async function visit(page: Page, url: string, title: RegExp) {
     const response = await page.goto(url);

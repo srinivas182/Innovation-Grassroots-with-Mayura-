@@ -40,7 +40,10 @@ class DocumentStorage
     public function store(UploadedFile $file, Model $owner, User $uploader, ?DataRoomFolder $folder = null): Document
     {
         $disk = self::disk();
-        $extension = strtolower($file->getClientOriginalExtension() ?: ($file->guessExtension() ?? 'bin'));
+        // S10.1 The stored name uses the type read from the file's content, never only the name the uploader chose.
+        $guessed = strtolower((string) $file->guessExtension());
+        $claimed = strtolower($file->getClientOriginalExtension());
+        $extension = in_array($guessed, self::ALLOWED_EXTENSIONS, true) ? $guessed : (in_array($claimed, self::ALLOWED_EXTENSIONS, true) ? $claimed : 'bin');
         $directory = Str::snake(class_basename($owner)).'/'.$owner->getKey();
         $path = $file->storeAs($directory, Str::uuid()->toString().'.'.$extension, ['disk' => $disk]);
 

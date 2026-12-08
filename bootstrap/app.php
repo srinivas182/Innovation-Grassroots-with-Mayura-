@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnforceModuleSwitches;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RecordActivityDay;
+use App\Http\Middleware\SecurityHeaders;
 use App\Modules\Identity\Http\Middleware\EnsureAccountReady;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
             EnforceModuleSwitches::class,
             RecordActivityDay::class,
+            SecurityHeaders::class,
         ]);
 
         $middleware->alias([
