@@ -72,6 +72,8 @@ jobs:
           path: vendor
           key: vendor-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Dependency audit (Composer)
+        run: composer audit --no-interaction
       - name: Style (Pint)
         run: vendor/bin/pint --test
       - name: Static analysis (Larastan)
@@ -89,6 +91,8 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci --no-audit --no-fund
+      - name: Dependency audit (npm, high and critical)
+        run: npm audit --audit-level=high
       - name: Lint (ESLint)
         run: npm run lint:check
       - name: Format (Prettier)
