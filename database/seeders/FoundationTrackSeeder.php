@@ -41,7 +41,7 @@ class FoundationTrackSeeder extends Seeder
      * @param  list<array{0: string, 1: string, 2: int}>  $lessons
      * @param  array{0: string, 1: string, 2: list<array{0: string, 1: list<string>, 2: int, 3: string}>}|null  $quiz
      */
-    private function course(array $attributes, array $lessons, ?array $quiz): void
+    protected function course(array $attributes, array $lessons, ?array $quiz): void
     {
         $course = Course::updateOrCreate(['slug' => $attributes['slug']], $attributes + [
             'level' => CourseLevel::Beginner, 'language' => 'English', 'published_at' => now(),

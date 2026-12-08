@@ -8,6 +8,7 @@ use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
 use App\Modules\Investing\Models\PitchLinkAnswer;
 use App\Modules\Investing\Models\WatchlistItem;
+use App\Modules\Investing\Support\AngelAcademy;
 use App\Modules\Investing\Support\InvestorAccess;
 use App\Modules\Investing\Support\PitchFeed;
 use App\Modules\Platform\Actions\RecordAuditEvent;
@@ -72,6 +73,8 @@ TXT;
             // S6-C2: verified rounds the investor took part in, and their privacy choices.
             'portfolio' => InvestorPortfolioController::holdings($user),
             'portfolioSettings' => ['public' => $profile->portfolio_public, 'amounts' => $profile->portfolio_amounts, 'url' => '/investors/'.$user->id],
+            // S8-B1 the optional Angel Investor Academy.
+            'academy' => ['certificate' => AngelAcademy::certificate($user), 'courseUrl' => AngelAcademy::courseUrl()],
             'recentRooms' => NdaAcceptance::with('venture:id,slug,name')->where('user_id', $user->id)->latest('accepted_at')->limit(5)->get()
                 ->map(fn (NdaAcceptance $n): array => ['slug' => $n->venture->slug, 'name' => $n->venture->name, 'acceptedOn' => $n->accepted_at->toFormattedDateString()])
                 ->unique('slug')->values(),

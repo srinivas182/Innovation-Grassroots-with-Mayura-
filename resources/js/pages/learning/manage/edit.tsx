@@ -203,6 +203,7 @@ export default function EditCourse({ course, lessons }: Props) {
                         >
                             <option value="foundation">Foundation</option>
                             <option value="elective">Elective</option>
+                            <option value="investor">Angel Investor Academy</option>
                         </select>
                         <select
                             aria-label="Level"

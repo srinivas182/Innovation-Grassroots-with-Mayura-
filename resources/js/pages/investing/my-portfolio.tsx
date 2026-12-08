@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
+import { AcademyBadge, type Academy } from '@/components/investing/academy-badge';
 import { rand } from '@/components/investing/update-list';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,12 +25,13 @@ interface Props {
     goals: { investments: number | null; amount: number | null; sectors: string[]; madeThisYear: number; investedThisYear: number; inFocus: number };
     settings: { public: boolean; amounts: boolean; stakes: boolean; url: string };
     sectors: string[];
+    academy: Academy;
 }
 
 const pct = (part: number, whole: number | null) => (whole ? Math.min(100, Math.round((part / whole) * 100)) : 0);
 
 /** S7-C2 The investor's portfolio, goals with progress, and public-page privacy. */
-export default function MyPortfolio({ holdings, goals, settings, sectors }: Props) {
+export default function MyPortfolio({ holdings, goals, settings, sectors, academy }: Props) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm<{ goal_investments: string; goal_amount: string; goal_sectors: string[] }>({
         goal_investments: goals.investments === null ? '' : String(goals.investments),
@@ -52,6 +54,7 @@ export default function MyPortfolio({ holdings, goals, settings, sectors }: Prop
                     title="My portfolio"
                     description="Investments in rounds our team has checked, your goals for the year, and what your public page shows."
                 />
+                <AcademyBadge academy={academy} />
                 <div className="grid gap-3 sm:grid-cols-3">
                     <StatTile
                         label="Investments this year"

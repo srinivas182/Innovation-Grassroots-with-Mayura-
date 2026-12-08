@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Lock } from 'lucide-react';
 
+import { AcademyBadge, type Academy } from '@/components/investing/academy-badge';
 import { PitchCard, type PitchCardData } from '@/components/investing/pitch-card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -19,6 +20,7 @@ interface Props {
     recentRooms: { slug: string; name: string; acceptedOn: string }[];
     portfolio: { venture: string; slug: string; amount: number; closedOn: string; verifiedOn: string | null }[];
     portfolioSettings: { public: boolean; amounts: boolean; url: string };
+    academy: Academy;
 }
 
 /** S6-C2 Verified investments, with privacy choices for the public portfolio page. */
@@ -108,6 +110,7 @@ export default function InvestorDashboard({
     recentRooms,
     portfolio,
     portfolioSettings,
+    academy,
 }: Props) {
     return (
         <AppLayout breadcrumbs={[{ title: 'Investing', href: '/investor' }]}>
@@ -125,6 +128,7 @@ export default function InvestorDashboard({
                         )
                     }
                 />
+                <AcademyBadge academy={academy} />
                 {!verified ? (
                     <div className="flex items-start gap-3 rounded-xl border bg-amber-50 p-4 text-sm text-amber-900">
                         <Lock className="mt-0.5 size-4 shrink-0" />
