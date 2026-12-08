@@ -72,7 +72,11 @@ class Updates
         return $streak;
     }
 
-    /** Investors with a closed commitment in a verified round. @return Collection<int, User> */
+    /**
+     * Investors with a closed commitment in a verified round.
+     *
+     * @return Collection<int, User>
+     */
     public static function investors(Venture $venture): Collection
     {
         $ids = Commitment::where('venture_id', $venture->id)->where('status', 'closed')
@@ -86,7 +90,11 @@ class Updates
         return self::investors($venture)->contains('id', $user->id);
     }
 
-    /** The investors and the team's mentor: everyone who watches the venture after funding. @return Collection<int, User> */
+    /**
+     * The investors and the team's mentor: everyone who watches the venture after funding.
+     *
+     * @return Collection<int, User>
+     */
     public static function watchers(Venture $venture): Collection
     {
         $people = self::investors($venture);
