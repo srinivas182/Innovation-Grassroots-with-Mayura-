@@ -38,7 +38,7 @@ class StatusController extends Controller
             'overall' => $status === 'down' ? 'outage' : ($open->whereIn('impact', ['major', 'outage'])->isNotEmpty() ? 'major' : ($open->isNotEmpty() || $status === 'degraded' ? 'minor' : 'ok')),
             'components' => collect(StatusIncident::COMPONENTS)->map(fn (string $label, string $key): array => [
                 'label' => $label,
-                'impact' => $key === 'website' && $status === 'down' ? 'outage' : ($open->where('component', $key)->sortByDesc(fn (StatusIncident $i): int => array_search($i->impact, array_keys(StatusIncident::IMPACTS), true))->first()?->impact ?? 'ok'),
+                'impact' => $key === 'website' && $status === 'down' ? 'outage' : ($open->where('component', $key)->sortByDesc(fn (StatusIncident $i): int => array_search($i->impact, array_keys(StatusIncident::IMPACTS), true))->value('impact') ?? 'ok'),
             ])->values(),
             'incidents' => StatusIncident::where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>=', now()->subDays(14)))
                 ->latest('started_at')->get()->map(fn (StatusIncident $i): array => $this->present($i)),

@@ -52,7 +52,7 @@ class Health
             'scheduler' => self::try(function (): string {
                 $beat = Cache::get(self::HEARTBEAT);
 
-                return is_int($beat) && $beat >= now()->subMinutes(5)->timestamp ? 'Ran '.now()->diffForHumans(now()->setTimestamp($beat), true).' ago' : throw new \RuntimeException('No run in the last 5 minutes');
+                return is_int($beat) && $beat >= now()->subMinutes(5)->timestamp ? 'Ran '.(now()->timestamp - $beat).' seconds ago' : throw new \RuntimeException('No run in the last 5 minutes');
             }),
             'backup' => self::try(function (): string {
                 $last = BackupRun::lastGood('backup');
