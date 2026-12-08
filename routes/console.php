@@ -59,4 +59,6 @@ Schedule::command('escrow:reconcile')->dailyAt('06:50')->timezone('Africa/Johann
 Schedule::command('milestones:watch')->dailyAt('08:40')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('rates:refresh')->dailyAt('06:40')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('ventures:update-reminders')->dailyAt('08:15')->timezone('Africa/Johannesburg')->withoutOverlapping();
+// S18.3 Only sends during the 14 days after go-live.
+Schedule::command('launch:daily-report')->dailyAt('07:30')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('popia:deadline-alerts')->dailyAt('07:45')->timezone('Africa/Johannesburg')->withoutOverlapping();
