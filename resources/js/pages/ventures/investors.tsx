@@ -37,7 +37,16 @@ interface Props {
         joinUrl: string | null;
         conflict: boolean;
     }[];
-    commitments: { id: number; investor: string; amount: number; status: string; statusLabel: string; document: number | null; conflict: boolean }[];
+    commitments: {
+        id: number;
+        investor: string;
+        amount: number;
+        status: string;
+        statusLabel: string;
+        document: number | null;
+        conflict: boolean;
+        escrow?: string | null;
+    }[];
     commitmentsEnabled: boolean;
     round: { status: string; totalRaised: number; pricePerShare: number; capTable: CapRow[]; closedOn: string; verifiedOn: string | null } | null;
     escrow: string;
@@ -267,6 +276,7 @@ export default function Investors(props: Props) {
                                     <Badge variant={c.status === 'countersigned' || c.status === 'closed' ? 'success' : 'info'}>
                                         {c.statusLabel}
                                     </Badge>
+                                    {c.escrow && <Badge variant="neutral">Escrow: {c.escrow}</Badge>}
                                     {c.document && (
                                         <Link className="underline" href={`/documents/legal/${c.document}`}>
                                             {c.status === 'signed' ? 'Countersign' : 'Letter'}

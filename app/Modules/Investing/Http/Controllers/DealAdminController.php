@@ -5,6 +5,7 @@ namespace App\Modules\Investing\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Ecosystem\Support\SiteSettings;
+use App\Modules\Investing\Escrow\Escrow;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Support\DealSettings;
 use App\Modules\Platform\Actions\RecordAuditEvent;
@@ -106,6 +107,10 @@ class DealAdminController extends Controller
         $round->update(['status' => $verified ? 'verified' : 'queried', 'verified_by' => $verified ? $this->user($request)->id : null,
             'verified_at' => $verified ? now() : null, 'verification_note' => $data['note'] ?? null]);
         app(RecordAuditEvent::class)->handle('round.'.($verified ? 'verified' : 'queried'), $round);
+        if ($verified) {
+            // S12.2 Money in escrow for this round is released to the venture only now.
+            app(Escrow::class)->roundVerified($round);
+        }
         foreach (ReviewNotifications::founders($round->venture) as $founder) {
             app(Notifier::class)->send($founder, Category::Funding, $verified ? 'Your round is verified' : 'We have a question about your round close',
                 $data['note'] ?? 'It now shows on your mentor\'s and investors\' portfolios.', '/ventures/'.$round->venture->slug.'/investors', 'Open', urgent: ! $verified);

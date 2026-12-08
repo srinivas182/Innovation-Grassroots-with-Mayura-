@@ -2,6 +2,7 @@
 
 namespace App\Modules\Investing\Listeners;
 
+use App\Modules\Investing\Escrow\Escrow;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Platform\Legal\Events\LegalDocumentSigned;
 use App\Modules\Platform\Notifications\Category;
@@ -23,6 +24,8 @@ class UpdateCommitmentOnSigning
             $commitment->update(['status' => 'countersigned']);
             app(Notifier::class)->send($commitment->user, Category::Funding, 'The founders of '.$venture->name.' countersigned your commitment',
                 'You can withdraw until the round closes.', '/documents/legal/'.$event->document->id, 'See the letter');
+            // S12.2 With an active escrow partner the investor now pays into escrow.
+            app(Escrow::class)->open($commitment);
 
             return;
         }

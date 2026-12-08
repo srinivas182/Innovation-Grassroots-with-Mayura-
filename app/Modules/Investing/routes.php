@@ -6,6 +6,7 @@ use App\Modules\Investing\Http\Controllers\ClubController;
 use App\Modules\Investing\Http\Controllers\DealAdminController;
 use App\Modules\Investing\Http\Controllers\DealWorkspaceController;
 use App\Modules\Investing\Http\Controllers\DiasporaController;
+use App\Modules\Investing\Http\Controllers\EscrowController;
 use App\Modules\Investing\Http\Controllers\ExitAdminController;
 use App\Modules\Investing\Http\Controllers\FounderInvestorsController;
 use App\Modules\Investing\Http\Controllers\FounderUpdatesController;
@@ -23,7 +24,17 @@ Route::get('investors/{investor}', [InvestorPortfolioController::class, 'show'])
 Route::get('diaspora', [DiasporaController::class, 'showcase'])->middleware('throttle:60,1,diaspora')->name('diaspora');
 Route::get('diaspora/exchange-control', [DiasporaController::class, 'guidance'])->middleware('throttle:60,1,diaspora')->name('diaspora.guidance');
 
+// S12.2 Escrow partner callbacks (no session or CSRF token; the state is read back from the partner's API).
+Route::post('webhooks/escrow/{partner}', [EscrowController::class, 'callback'])->where('partner', '[a-z0-9_]+')->middleware('throttle:120,1,escrow-callback')->name('escrow.callback');
+
 Route::middleware(['auth', 'account.ready'])->group(function () {
+    Route::get('escrow/{reference}', [EscrowController::class, 'show'])->where('reference', 'GE-[A-Z0-9]{8}')->name('escrow.show');
+    Route::post('escrow/{reference}/pay', [EscrowController::class, 'pay'])->where('reference', 'GE-[A-Z0-9]{8}')->middleware('throttle:10,1,escrow-pay')->name('escrow.pay');
+    Route::get('admin/escrow', [EscrowController::class, 'admin'])->name('admin.escrow');
+    Route::get('admin/escrow/export', [EscrowController::class, 'export'])->middleware('throttle:10,1,escrow-export')->name('admin.escrow.export');
+    Route::post('admin/escrow/{payment}', [EscrowController::class, 'act'])->name('admin.escrow.act');
+    Route::put('admin/escrow/ventures/{venture}', [EscrowController::class, 'ventureToken'])->name('admin.escrow.venture');
+
     Route::get('investor/residency', [DiasporaController::class, 'residency'])->name('residency');
     Route::put('investor/residency', [DiasporaController::class, 'saveResidency'])->name('residency.update');
     Route::get('admin/diaspora', [DiasporaController::class, 'admin'])->name('admin.diaspora');

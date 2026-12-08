@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Actions\SendOneTimeCode;
 use App\Modules\Identity\Models\OneTimeCode;
+use App\Modules\Investing\Escrow\Escrow;
+use App\Modules\Investing\Escrow\EscrowPayment;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\InvestorDecision;
 use App\Modules\Investing\Models\InvestorMeeting;
@@ -63,8 +65,9 @@ class DealWorkspaceController extends Controller
             'commitment' => $commitment === null ? null : [
                 'id' => $commitment->id, 'amount' => $commitment->amount, 'status' => $commitment->status, 'statusLabel' => Commitment::STATUSES[$commitment->status],
                 'document' => $commitment->legal_document_id, 'active' => $commitment->isActive(),
+                'escrow' => ($e = EscrowPayment::where('commitment_id', $commitment->id)->first()) === null ? null : ['reference' => $e->reference, 'status' => EscrowPayment::STATUSES[$e->status]],
             ],
-            'commitments' => ['enabled' => $settings['commitments_enabled'], 'minimum' => $settings['minimum'], 'escrow' => Commitment::ESCROW],
+            'commitments' => ['enabled' => $settings['commitments_enabled'], 'minimum' => $settings['minimum'], 'escrow' => Commitment::escrowNote()],
             'options' => ['decisions' => InvestorDecision::DECISIONS, 'passReasons' => InvestorDecision::PASS_REASONS],
         ]);
     }
@@ -160,6 +163,7 @@ class DealWorkspaceController extends Controller
         abort_unless($commitment->user_id === $this->user($request)->id && $commitment->isActive(), 403);
         $commitment->update(['status' => 'withdrawn', 'withdrawn_at' => now()]);
         $commitment->document?->update(['status' => 'void']);
+        app(Escrow::class)->withdrawn($commitment);
         app(RecordAuditEvent::class)->handle('commitment.withdrawn', $commitment->venture, [], ['amount' => $commitment->amount]);
         $this->tellFounders($commitment->venture, 'An investor withdrew a commitment', null);
 
