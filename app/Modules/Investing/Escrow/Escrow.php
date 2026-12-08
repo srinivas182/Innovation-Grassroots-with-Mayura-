@@ -150,8 +150,10 @@ class Escrow
         $amount = $last ? $payment->amount - (int) $taken->sum('amount') : $milestone->shareOf($payment->amount);
         $fee = $last ? $payment->success_fee - (int) $taken->sum('success_fee') : (int) round($payment->success_fee * (float) $milestone->percent / 100);
         $release = EscrowRelease::create(['escrow_payment_id' => $payment->id, 'milestone_id' => $milestone->id, 'amount' => max(0, $amount), 'success_fee' => max(0, $fee), 'kind' => 'release', 'status' => 'due']);
+        $allocations = $payment->allocation_ids ?? [];
+        $allocation = array_key_exists((string) $milestone->id, $allocations) ? $allocations[(string) $milestone->id] : null;
         try {
-            $done = $this->driver($payment->partner)->release($payment, $payment->allocation_ids[(string) $milestone->id] ?? null);
+            $done = $this->driver($payment->partner)->release($payment, $allocation);
         } catch (Throwable $e) {
             $release->update(['note' => 'Automatic release failed: '.Str::limit($e->getMessage(), 800)]);
             $done = false;

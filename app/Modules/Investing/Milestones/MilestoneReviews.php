@@ -45,7 +45,7 @@ class MilestoneReviews
 
         $document = $file === null ? null : app(DocumentStorage::class)->store($file, $milestone, $founder);
         $milestone->update([
-            'status' => 'submitted', 'evidence_text' => $text, 'evidence_document_id' => $document?->id ?? $milestone->evidence_document_id,
+            'status' => 'submitted', 'evidence_text' => $text, 'evidence_document_id' => $document !== null ? $document->id : $milestone->evidence_document_id,
             'evidence_summary' => self::summary($plan->venture, $previous->released_at ?? $plan->published_at ?? now()),
             'submitted_at' => now(), 'submitted_by' => $founder->id, 'mentor_id' => ReviewNotifications::mentorship($plan->venture)?->mentor_id,
             'mentor_recommends' => null, 'mentor_note' => null, 'recommended_at' => null, 'decided_by' => null, 'decided_at' => null, 'decision_note' => null,
