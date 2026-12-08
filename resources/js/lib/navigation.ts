@@ -94,6 +94,12 @@ export const mainNavItems: NavItem[] = [
         roles: ['investor'],
     },
     {
+        title: 'Statements',
+        url: '/investor/statements',
+        icon: FileText,
+        roles: ['investor'],
+    },
+    {
         title: 'FICA for investing',
         url: '/investor/fica',
         icon: FileCheck,
