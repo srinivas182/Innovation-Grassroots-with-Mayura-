@@ -12,23 +12,23 @@
 ## All teams
 
 ### S9.1 · End-to-end journeys
-- [ ] ★ Playwright journeys for every role (learner, founder, mentor, investor, organisation admin, staff, idea buyer) against seeded demo data
+- [x] ★ Playwright journeys for every role (learner, founder, mentor, investor, organisation admin, staff, idea buyer) against seeded demo data
 - **Done when:** every journey passes on a desktop and a phone screen size, in CI
 
 ### S9.2 · AI copilot extensions and polish
-- [ ] Copilot briefing on the mentor, investor, organisation and staff dashboards
-- [ ] ★ Prompt and output review: staff see and edit every AI instruction (versioned, marked reviewed) and review recent outputs with approval and edit rates
+- [x] Copilot briefing on the mentor, investor, organisation and staff dashboards
+- [x] ★ Prompt and output review: staff see and edit every AI instruction (versioned, marked reviewed) and review recent outputs with approval and edit rates
 - **Done when:** every AI output is labelled and editable before it is used
 
 ## Team C · Ventures & Investment
 
 ### S9-C1 · Investment clubs and syndicates
-- [ ] Clubs: members, pledges (contributions recorded, no money moves), proposals to back a listed venture, voting (decision 3)
-- [ ] Syndicate set-up behind a switch that stays off (Phase 2)
+- [x] Clubs: members, pledges (contributions recorded, no money moves), proposals to back a listed venture, voting (decision 3)
+- [x] Syndicate set-up behind a switch that stays off (Phase 2)
 - **Done when:** pooled money movement stays off until legal review
 
 ### S9-C2 · Diaspora investor track
-- [ ] Non-resident onboarding: country of residence, tax residence, currency
-- [ ] ★ Multi-currency display everywhere an investor sees an amount; daily rates with an administrator override
-- [ ] Exchange-control guidance page; diaspora showcases chosen by staff
+- [x] Non-resident onboarding: country of residence, tax residence, currency
+- [x] ★ Multi-currency display everywhere an investor sees an amount; daily rates with an administrator override
+- [x] Exchange-control guidance page; diaspora showcases chosen by staff
 - **Done when:** amounts show in the investor's currency and rand
