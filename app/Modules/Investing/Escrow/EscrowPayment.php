@@ -29,6 +29,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $paid_at
  * @property Carbon|null $released_at
  * @property Carbon|null $refunded_at
+ * @property Carbon|null $reconciled_at
+ * @property string|null $mismatch where the partner and the platform disagree (S13.3)
  * @property Carbon $created_at
  * @property-read Commitment $commitment
  * @property-read InvestmentPartner $partner
@@ -49,11 +51,11 @@ class EscrowPayment extends Model
     /** Money is with the partner in these states. */
     public const HELD = ['funds_received', 'release_due', 'refund_due'];
 
-    protected $fillable = ['commitment_id', 'partner_id', 'reference', 'amount', 'fee', 'status', 'external_id', 'allocation_id', 'buyer_token', 'partner_state', 'note', 'paid_at', 'released_at', 'refunded_at', 'success_fee_percent', 'success_fee', 'success_fee_invoice_id'];
+    protected $fillable = ['commitment_id', 'partner_id', 'reference', 'amount', 'fee', 'status', 'external_id', 'allocation_id', 'buyer_token', 'partner_state', 'note', 'paid_at', 'released_at', 'refunded_at', 'success_fee_percent', 'success_fee', 'success_fee_invoice_id', 'reconciled_at', 'mismatch'];
 
     protected function casts(): array
     {
-        return ['amount' => 'integer', 'fee' => 'integer', 'success_fee' => 'integer', 'paid_at' => 'datetime', 'released_at' => 'datetime', 'refunded_at' => 'datetime'];
+        return ['amount' => 'integer', 'fee' => 'integer', 'success_fee' => 'integer', 'paid_at' => 'datetime', 'released_at' => 'datetime', 'refunded_at' => 'datetime', 'reconciled_at' => 'datetime'];
     }
 
     /** What the venture receives: the amount less the partner's fee and the success fee (decision 2). */

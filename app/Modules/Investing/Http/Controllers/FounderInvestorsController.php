@@ -12,6 +12,7 @@ use App\Modules\Investing\Models\InvestorMeeting;
 use App\Modules\Investing\Models\InvestorQuestion;
 use App\Modules\Investing\Models\PitchLinkAnswer;
 use App\Modules\Investing\Partners\Partners;
+use App\Modules\Investing\Statements\VentureStatement;
 use App\Modules\Investing\Support\DealSettings;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Integrations\Contracts\VideoMeetings;
@@ -171,6 +172,17 @@ class FounderInvestorsController extends Controller
         }
 
         return back()->with('status', 'round-closed');
+    }
+
+    /** S13.3 The founders' funding statement as a PDF. */
+    public function statement(Venture $venture): \Illuminate\Http\Response
+    {
+        Gate::authorize('update', $venture);
+        app(RecordAuditEvent::class)->handle('venture.statement_downloaded', $venture);
+
+        return response((new VentureStatement($venture))->pdf(), 200, [
+            'Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.$venture->slug.'-funding-statement.pdf"',
+        ]);
     }
 
     /**

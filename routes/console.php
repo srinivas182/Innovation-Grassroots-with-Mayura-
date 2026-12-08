@@ -54,6 +54,7 @@ Schedule::command('data:prune')->dailyAt('03:15')->timezone('Africa/Johannesburg
 Schedule::command('clubs:close-votes')->hourly()->withoutOverlapping();
 Schedule::command('fica:reminders')->dailyAt('08:20')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('statements:annual')->yearlyOn(3, 1, '09:30')->timezone('Africa/Johannesburg')->withoutOverlapping();
+Schedule::command('escrow:reconcile')->dailyAt('06:50')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('rates:refresh')->dailyAt('06:40')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('ventures:update-reminders')->dailyAt('08:15')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('popia:deadline-alerts')->dailyAt('07:45')->timezone('Africa/Johannesburg')->withoutOverlapping();
