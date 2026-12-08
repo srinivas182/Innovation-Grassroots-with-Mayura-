@@ -30,7 +30,11 @@ class MilestoneVotes
 
     public function __construct(private readonly Escrow $escrow) {}
 
-    /** Payments still holding money under the plan, with what each still has in escrow. */
+    /**
+     * Payments still holding money under the plan, with what each still has in escrow.
+     *
+     * @return Collection<int, array{payment: EscrowPayment, user: User, held: int}>
+     */
     public static function stakes(MilestonePlan $plan): Collection
     {
         return EscrowPayment::with('releases', 'commitment.user')->where('milestone_plan_id', $plan->id)->whereIn('status', ['partly_released', 'release_due'])->get()
