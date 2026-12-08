@@ -44,6 +44,7 @@ test.describe('Public visitor', () => {
         await visit(page, '/funding-report', /Funding Report/);
         await visit(page, '/diaspora', /from abroad/);
         await visit(page, '/diaspora/exchange-control', /exchange-control/);
+        await visit(page, '/status', /System status/);
     });
 });
 
@@ -123,6 +124,7 @@ test.describe('Staff', () => {
         await visit(page, '/admin/funding-report', /Funding report/);
         await visit(page, '/admin/uat', /Acceptance testing/);
         await visit(page, '/admin/pilot', /Pilot cohort/);
+        await visit(page, '/admin/status', /System status/);
     });
 });
 

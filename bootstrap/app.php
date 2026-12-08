@@ -9,6 +9,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Sentry\Laravel\Integration;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -33,5 +34,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['payments/*/notify', 'webhooks/whatsapp', 'webhooks/sms']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // S11.3 Errors go to Sentry once SENTRY_LARAVEL_DSN is set (see config/sentry.php for the scrubbing).
+        if (class_exists(Integration::class)) {
+            Integration::handles($exceptions);
+        }
     })->create();

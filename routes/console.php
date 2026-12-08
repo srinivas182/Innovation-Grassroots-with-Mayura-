@@ -1,7 +1,9 @@
 <?php
 
+use App\Modules\Platform\Launch\Health;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -44,6 +46,10 @@ Schedule::command('events:reminders')->everyTenMinutes()->withoutOverlapping();
 // S7-A2: POPIA requests due within 3 days.
 Schedule::command('checkins:send')->dailyAt('09:15')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('pilot:weekly-report')->weeklyOn(1, '08:45')->timezone('Africa/Johannesburg')->withoutOverlapping();
+// S11.3 Heartbeat for the health check, nightly backup and its restore test.
+Schedule::call(fn () => Cache::forever(Health::HEARTBEAT, now()->timestamp))->everyMinute()->name('scheduler-heartbeat');
+Schedule::command('backup:run')->dailyAt('01:30')->timezone('Africa/Johannesburg')->withoutOverlapping();
+Schedule::command('backup:run --verify')->dailyAt('02:30')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('data:prune')->dailyAt('03:15')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('clubs:close-votes')->hourly()->withoutOverlapping();
 Schedule::command('rates:refresh')->dailyAt('06:40')->timezone('Africa/Johannesburg')->withoutOverlapping();
