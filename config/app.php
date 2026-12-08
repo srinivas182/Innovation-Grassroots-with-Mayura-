@@ -2,6 +2,9 @@
 
 return [
 
+    // S9.1 Write fake WhatsApp and SMS messages to storage/logs/fake-messages.log, for the end-to-end journeys. Never on production.
+    'fake_messages_log' => (bool) env('FAKE_MESSAGES_LOG', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Name

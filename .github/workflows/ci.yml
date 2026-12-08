@@ -39,6 +39,8 @@ jobs:
               - 'database/**'
               - 'routes/**'
               - 'tests/**'
+              - 'e2e/**'
+              - 'playwright.config.ts'
               - 'composer.*'
               - 'phpstan.neon'
               - 'phpunit.xml'
@@ -136,3 +138,43 @@ jobs:
           cache: 'npm'
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+
+  # S9.1 Every role's journey on a desktop and a phone screen, against seeded demo data.
+  e2e:
+    needs: [changes, php-quick, frontend-quick]
+    if: >-
+      always() && github.event.pull_request.draft == false
+      && (needs.changes.outputs.php == 'true' || needs.changes.outputs.frontend == 'true')
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - uses: actions/cache@v4
+        with:
+          path: vendor
+          key: vendor-${{ hashFiles('composer.lock') }}
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci --no-audit --no-fund
+      - name: Prepare environment (before the build, so page titles carry the app name)
+        run: cp .env.example .env && php artisan key:generate
+      - run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Journeys (desktop and phone)
+        run: npx playwright test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: test-results/
+          retention-days: 7

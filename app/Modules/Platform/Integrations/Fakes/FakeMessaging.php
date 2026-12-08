@@ -37,6 +37,10 @@ class FakeMessaging implements SmsGateway, WhatsAppGateway
     private function record(string $channel, string $to, string $body, ?string $template): MessageReceipt
     {
         $this->sent[] = ['channel' => $channel, 'to' => $to, 'body' => $body, 'template' => $template];
+        // S9.1 End-to-end journeys read one-time codes from this file. The fake driver never runs in production.
+        if ((bool) config('app.fake_messages_log') && ! app()->environment('production')) {
+            file_put_contents(storage_path('logs/fake-messages.log'), json_encode(['to' => $to, 'channel' => $channel, 'body' => $body])."\n", FILE_APPEND | LOCK_EX);
+        }
 
         return new MessageReceipt('msg_'.Str::lower(Str::random(12)), $channel, $to, 'sent');
     }

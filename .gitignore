@@ -23,3 +23,9 @@ Homestead.json
 Homestead.yaml
 npm-debug.log
 yarn-error.log
+
+# S9.1 end-to-end journeys
+/e2e/.auth/
+/test-results/
+/playwright-report/
+/database/e2e.sqlite
