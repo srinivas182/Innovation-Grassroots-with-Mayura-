@@ -69,7 +69,7 @@ export default function Milestones({
                 {locked && plan ? (
                     <>
                         <p className="rounded-lg border p-3">Investors have committed to this plan, so it can no longer change.</p>
-                        <MilestonePlan plan={plan} amount={raise ?? undefined} />
+                        <MilestonePlan plan={plan} amount={raise ?? undefined} links={plan.status === 'published'} />
                     </>
                 ) : (
                     <>

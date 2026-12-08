@@ -158,9 +158,9 @@ class TradeSafeEscrow implements EscrowDriver
         };
     }
 
-    public function release(EscrowPayment $payment): bool
+    public function release(EscrowPayment $payment, ?string $allocation = null): bool
     {
-        $id = (string) $payment->allocation_id;
+        $id = (string) ($allocation ?? $payment->allocation_id);
         if ($id === '') {
             throw new RuntimeException('This payment has no TradeSafe allocation.');
         }

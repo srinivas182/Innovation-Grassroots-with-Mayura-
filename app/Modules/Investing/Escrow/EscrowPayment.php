@@ -4,8 +4,10 @@ namespace App\Modules\Investing\Escrow;
 
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Partners\InvestmentPartner;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -32,9 +34,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $refunded_at
  * @property Carbon|null $reconciled_at
  * @property string|null $mismatch where the partner and the platform disagree (S13.3)
+ * @property int|null $milestone_plan_id the plan the investor committed under (S15.2)
  * @property Carbon $created_at
  * @property-read Commitment $commitment
  * @property-read InvestmentPartner $partner
+ * @property-read Collection<int, EscrowRelease> $releases
  */
 class EscrowPayment extends Model
 {
@@ -43,6 +47,7 @@ class EscrowPayment extends Model
         'awaiting_payment' => 'Waiting for payment',
         'funds_received' => 'In escrow',
         'release_due' => 'Release to the venture due',
+        'partly_released' => 'Partly released (milestones)',
         'released' => 'Released to the venture',
         'refund_due' => 'Refund due',
         'refunded' => 'Refunded',
@@ -50,9 +55,9 @@ class EscrowPayment extends Model
     ];
 
     /** Money is with the partner in these states. */
-    public const HELD = ['funds_received', 'release_due', 'refund_due'];
+    public const HELD = ['funds_received', 'release_due', 'partly_released', 'refund_due'];
 
-    protected $fillable = ['commitment_id', 'partner_id', 'reference', 'amount', 'fee', 'status', 'external_id', 'allocation_id', 'buyer_token', 'partner_state', 'note', 'paid_at', 'released_at', 'refunded_at', 'success_fee_percent', 'success_fee', 'success_fee_invoice_id', 'reconciled_at', 'mismatch', 'allocation_ids'];
+    protected $fillable = ['commitment_id', 'partner_id', 'reference', 'amount', 'fee', 'status', 'external_id', 'allocation_id', 'buyer_token', 'partner_state', 'note', 'paid_at', 'released_at', 'refunded_at', 'success_fee_percent', 'success_fee', 'success_fee_invoice_id', 'reconciled_at', 'mismatch', 'allocation_ids', 'milestone_plan_id'];
 
     protected function casts(): array
     {
@@ -75,5 +80,27 @@ class EscrowPayment extends Model
     public function partner(): BelongsTo
     {
         return $this->belongsTo(InvestmentPartner::class, 'partner_id');
+    }
+
+    /** @return HasMany<EscrowRelease, $this> */
+    public function releases(): HasMany
+    {
+        return $this->hasMany(EscrowRelease::class);
+    }
+
+    /** Rand paid out to the venture so far: the whole amount once released, or (S15.2) the parts released. */
+    public function releasedAmount(): int
+    {
+        if ($this->milestone_plan_id === null) {
+            return $this->status === 'released' ? $this->amount : 0;
+        }
+
+        return (int) $this->releases->where('kind', 'release')->where('status', 'done')->sum('amount');
+    }
+
+    /** The share of the partner's fee and the success fee that goes with what was released. */
+    public function releasedShare(int $of): int
+    {
+        return $this->amount === 0 ? 0 : (int) round($of * $this->releasedAmount() / $this->amount);
     }
 }

@@ -20,6 +20,9 @@ interface EscrowDriver
      */
     public function status(EscrowPayment $payment): ?string;
 
-    /** Tell the partner to release the money to the venture. False when staff must do it in the partner's portal. */
-    public function release(EscrowPayment $payment): bool;
+    /**
+     * Tell the partner to release the money to the venture: all of it, or (S15.2) one milestone's
+     * allocation. False when staff must do it in the partner's portal.
+     */
+    public function release(EscrowPayment $payment, ?string $allocation = null): bool;
 }

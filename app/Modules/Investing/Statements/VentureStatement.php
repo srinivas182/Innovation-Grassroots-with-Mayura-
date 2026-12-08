@@ -27,19 +27,33 @@ class VentureStatement
     {
         $rounds = FundingRound::where('venture_id', $this->venture->id)->orderBy('closed_at')->get()
             ->map(fn (FundingRound $r): array => ['closed' => $r->closed_at->format('j M Y'), 'status' => ucfirst($r->status), 'raised' => $r->total_raised])->values()->all();
-        $payments = EscrowPayment::with('commitment.user:id,name', 'partner:id,driver')->where('status', 'released')
-            ->whereHas('commitment', fn ($q) => $q->where('venture_id', $this->venture->id))->orderBy('released_at')->get();
-        $invoices = Invoice::whereIn('id', $payments->pluck('success_fee_invoice_id')->filter())->get()->keyBy('id');
-        $rows = $payments->map(function (EscrowPayment $p) use ($invoices): array {
-            $invoice = $p->success_fee_invoice_id === null ? null : $invoices->get($p->success_fee_invoice_id);
+        $payments = EscrowPayment::with('commitment.user:id,name', 'partner:id,driver', 'releases')->whereIn('status', ['released', 'partly_released', 'release_due', 'refund_due', 'refunded'])
+            ->whereHas('commitment', fn ($q) => $q->where('venture_id', $this->venture->id))->get();
+        // One line per payout: the whole payment, or (S15.2) each milestone's part of it.
+        $parts = collect();
+        foreach ($payments as $p) {
+            if ($p->milestone_plan_id === null) {
+                $p->status === 'released' && $parts->push(['p' => $p, 'date' => $p->released_at, 'amount' => $p->amount, 'fee' => $p->fee, 'success' => $p->success_fee, 'invoice' => $p->success_fee_invoice_id, 'label' => $p->reference]);
+
+                continue;
+            }
+            foreach ($p->releases->where('kind', 'release')->where('status', 'done') as $r) {
+                $parts->push(['p' => $p, 'date' => $r->done_at, 'amount' => $r->amount, 'fee' => $p->amount === 0 ? 0 : (int) round($p->fee * $r->amount / $p->amount),
+                    'success' => $r->success_fee, 'invoice' => $r->success_fee_invoice_id, 'label' => $p->reference.' (milestone '.$r->milestone?->position.')']);
+            }
+        }
+        $parts = $parts->sortBy(fn (array $x): int => $x['date']?->getTimestamp() ?? 0)->values();
+        $invoices = Invoice::whereIn('id', $parts->pluck('invoice')->filter())->get()->keyBy('id');
+        $rows = $parts->map(function (array $x) use ($invoices): array {
+            $invoice = $x['invoice'] === null ? null : $invoices->get($x['invoice']);
             $invoiced = $invoice !== null;
 
             return [
-                'date' => $p->released_at?->format('j M Y') ?? '', 'reference' => $p->reference, 'investor' => $p->commitment->user->name,
-                'amount' => $p->amount, 'partnerFee' => $p->fee, 'successFee' => $p->success_fee,
-                'how' => $p->success_fee === 0 ? 'None' : ($invoiced ? 'Invoice '.$invoice->number : 'Deducted at payout'),
+                'date' => $x['date']?->format('j M Y') ?? '', 'reference' => $x['label'], 'investor' => $x['p']->commitment->user->name,
+                'amount' => $x['amount'], 'partnerFee' => $x['fee'], 'successFee' => $x['success'],
+                'how' => $x['success'] === 0 ? 'None' : ($invoiced ? 'Invoice '.$invoice->number : 'Deducted at payout'),
                 // An invoiced success fee is paid separately, so the payout itself is only less the partner's fee.
-                'net' => $invoiced ? $p->amount - $p->fee : $p->net(),
+                'net' => max(0, $x['amount'] - $x['fee'] - ($invoiced ? 0 : $x['success'])),
             ];
         })->values()->all();
 
@@ -49,7 +63,7 @@ class VentureStatement
             'totals' => [
                 'released' => array_sum(array_column($rows, 'amount')), 'partnerFees' => array_sum(array_column($rows, 'partnerFee')),
                 'successFees' => array_sum(array_column($rows, 'successFee')),
-                'invoiced' => (int) $payments->filter(fn (EscrowPayment $p): bool => $p->success_fee_invoice_id !== null)->sum('success_fee'),
+                'invoiced' => (int) $parts->filter(fn (array $x): bool => $x['invoice'] !== null)->sum('success'),
                 'net' => array_sum(array_column($rows, 'net')),
             ],
         ];

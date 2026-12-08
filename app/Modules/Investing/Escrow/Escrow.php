@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Modules\Investing\Escrow\Drivers\EscrowDriver;
 use App\Modules\Investing\Escrow\Drivers\ManualEscrow;
 use App\Modules\Investing\Escrow\Drivers\TradeSafeEscrow;
+use App\Modules\Investing\Milestones\Milestone;
+use App\Modules\Investing\Milestones\Milestones;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Partners\InvestmentPartner;
@@ -48,6 +50,8 @@ class Escrow
             'amount' => $commitment->amount, 'fee' => $partner->feeOn($commitment->amount),
             // S13.1 The success fee is fixed when the payment is set up, at the rate founders were shown.
             'success_fee_percent' => DealSettings::all()['success_fee_percent'], 'success_fee' => DealSettings::successFee($commitment->amount),
+            // S15.2 The money is released in stages under the plan the investor committed to.
+            'milestone_plan_id' => Milestones::published($commitment->venture)?->id,
         ]);
         $this->setUp($payment);
 
@@ -82,7 +86,7 @@ class Escrow
         $status = $this->driver($payment->partner)->status($payment);
         if ($status === 'funds_received' && $payment->status === 'awaiting_payment') {
             $this->received($payment);
-        } elseif ($status === 'released' && in_array($payment->status, ['funds_received', 'release_due'], true)) {
+        } elseif ($status === 'released' && $payment->milestone_plan_id === null && in_array($payment->status, ['funds_received', 'release_due'], true)) {
             $this->released($payment);
         }
     }
@@ -104,6 +108,13 @@ class Escrow
     {
         $payments = EscrowPayment::with('partner', 'commitment')->whereIn('commitment_id', $round->commitments()->pluck('id'))->where('status', 'funds_received')->get();
         foreach ($payments as $payment) {
+            // S15.2 Under a milestone plan only milestone 1's share is released now.
+            if ($payment->milestone_plan_id !== null) {
+                $first = Milestone::where('milestone_plan_id', $payment->milestone_plan_id)->orderBy('position')->first();
+                $first === null ? null : $this->releaseMilestone($payment, $first);
+
+                continue;
+            }
             try {
                 $done = $this->driver($payment->partner)->release($payment);
             } catch (Throwable $e) {
@@ -113,10 +124,112 @@ class Escrow
             }
             $done ? $this->released($payment) : $payment->update(['status' => 'release_due']);
         }
+        $planIds = $payments->pluck('milestone_plan_id')->filter()->unique();
+        foreach ($planIds as $planId) {
+            $first = Milestone::where('milestone_plan_id', $planId)->orderBy('position')->first();
+            if ($first !== null && $first->status === 'pending') {
+                $first->update(['status' => 'approved', 'decided_at' => now(), 'decision_note' => 'The round was verified.']);
+                $this->milestoneSettled($first);
+            }
+        }
     }
 
-    public function released(EscrowPayment $payment, ?User $staff = null): void
+    /**
+     * S15.2 Releases one milestone's share of a payment: the partner's allocation for it (TradeSafe),
+     * or a release due that staff make in the partner's portal and record here. The last milestone
+     * takes whatever is left, so rounding never strands money.
+     */
+    public function releaseMilestone(EscrowPayment $payment, Milestone $milestone): ?EscrowRelease
     {
+        if (EscrowRelease::where(['escrow_payment_id' => $payment->id, 'milestone_id' => $milestone->id, 'kind' => 'release'])->exists()) {
+            return null;
+        }
+        $milestones = Milestone::where('milestone_plan_id', $milestone->milestone_plan_id)->orderBy('position')->get();
+        $last = $milestones->last()?->id === $milestone->id;
+        $taken = EscrowRelease::where('escrow_payment_id', $payment->id)->get();
+        $amount = $last ? $payment->amount - (int) $taken->sum('amount') : $milestone->shareOf($payment->amount);
+        $fee = $last ? $payment->success_fee - (int) $taken->sum('success_fee') : (int) round($payment->success_fee * (float) $milestone->percent / 100);
+        $release = EscrowRelease::create(['escrow_payment_id' => $payment->id, 'milestone_id' => $milestone->id, 'amount' => max(0, $amount), 'success_fee' => max(0, $fee), 'kind' => 'release', 'status' => 'due']);
+        try {
+            $done = $this->driver($payment->partner)->release($payment, $payment->allocation_ids[(string) $milestone->id] ?? null);
+        } catch (Throwable $e) {
+            $release->update(['note' => 'Automatic release failed: '.Str::limit($e->getMessage(), 800)]);
+            $done = false;
+        }
+        $done ? $this->releaseDone($release) : $payment->update(['status' => 'release_due']);
+        app(RecordAuditEvent::class)->handle('escrow.milestone_release', $payment, [], ['milestone' => $milestone->position, 'amount' => $release->amount, 'done' => $done]);
+
+        return $release;
+    }
+
+    /** S15.2 The partner paid out one part: invoice its success fee and move the payment and the milestone on. */
+    public function releaseDone(EscrowRelease $release, ?User $staff = null, ?string $note = null): void
+    {
+        abort_unless($release->status === 'due', 422, 'This part has already been recorded.');
+        $release->update(['status' => 'done', 'done_at' => now(), 'recorded_by' => $staff?->id, 'note' => $note ?? $release->note]);
+        $payment = $release->payment()->with('partner', 'commitment.venture', 'commitment.user', 'releases')->firstOrFail();
+        if ($release->kind === 'release' && $release->success_fee > 0 && $payment->partner->driver !== 'tradesafe') {
+            $invoice = $this->invoiceSuccessFee($payment, $release->success_fee, $release->amount);
+            $release->update(['success_fee_invoice_id' => $invoice]);
+        }
+        $this->settlePayment($payment);
+        app(RecordAuditEvent::class)->handle('escrow.part_'.$release->kind, $payment, [], ['amount' => $release->amount, 'by' => $staff === null ? 'partner' : 'staff']);
+        if ($release->kind === 'release') {
+            app(Notifier::class)->send($payment->commitment->user, Category::Funding,
+                'R'.number_format($release->amount, 0, '.', ' ').' of your investment was released to '.$payment->commitment->venture->name,
+                ($release->milestone?->position === 1 ? 'The round is verified. ' : 'Milestone '.$release->milestone?->position.' was approved. ').'The rest stays in escrow until the next milestone.',
+                '/escrow/'.$payment->reference, 'See the milestones');
+            $release->milestone === null ? null : $this->milestoneSettled($release->milestone);
+        }
+    }
+
+    /** The payment's status from its parts: release or refund due, partly released, or finished. */
+    public function settlePayment(EscrowPayment $payment): void
+    {
+        $parts = $payment->releases()->get();
+        $released = (int) $parts->where('kind', 'release')->where('status', 'done')->sum('amount');
+        $refunded = (int) $parts->where('kind', 'refund')->where('status', 'done')->sum('amount');
+        $status = match (true) {
+            $parts->where('kind', 'refund')->where('status', 'due')->isNotEmpty() => 'refund_due',
+            $parts->where('kind', 'release')->where('status', 'due')->isNotEmpty() => 'release_due',
+            $released + $refunded >= $payment->amount => $refunded > 0 && $released === 0 ? 'refunded' : 'released',
+            default => $released > 0 ? 'partly_released' : 'funds_received',
+        };
+        $payment->update(['status' => $status, 'released_at' => $status === 'released' ? now() : $payment->released_at,
+            'refunded_at' => $refunded > 0 && $status !== 'refund_due' ? ($payment->refunded_at ?? now()) : $payment->refunded_at]);
+    }
+
+    /** A milestone is released once every payment under its plan has had its share paid out. */
+    private function milestoneSettled(Milestone $milestone): void
+    {
+        $milestone->refresh();
+        if ($milestone->status !== 'approved') {
+            return;
+        }
+        $payments = EscrowPayment::where('milestone_plan_id', $milestone->milestone_plan_id)->whereIn('status', ['partly_released', 'release_due', 'released', 'funds_received'])->pluck('id');
+        $parts = EscrowRelease::where('milestone_id', $milestone->id)->where('kind', 'release')->whereIn('escrow_payment_id', $payments)->get();
+        if ($parts->isEmpty() || $parts->count() < $payments->count() || $parts->contains('status', 'due')) {
+            return;
+        }
+        $milestone->update(['status' => 'released', 'released_at' => now()]);
+        app(RecordAuditEvent::class)->handle('milestones.released', $milestone, [], ['amount' => (int) $parts->sum('amount')]);
+        $venture = $milestone->plan->venture;
+        foreach (ReviewNotifications::founders($venture) as $founder) {
+            app(Notifier::class)->send($founder, Category::Funding, 'R'.number_format((int) $parts->sum('amount'), 0, '.', ' ').' released for milestone '.$milestone->position,
+                $milestone->title, '/ventures/'.$venture->slug.'/milestones', 'Open the milestones');
+        }
+    }
+
+    public function released(EscrowPayment $payment, ?User $staff = null, ?string $note = null): void
+    {
+        // S15.2 Staff record the parts due under a milestone plan.
+        if ($payment->milestone_plan_id !== null) {
+            $due = $payment->releases()->where('kind', 'release')->where('status', 'due')->get();
+            abort_if($due->isEmpty(), 422, 'Nothing is due for release on this payment: its next milestone has not been approved.');
+            $due->each(fn (EscrowRelease $r) => $this->releaseDone($r, $staff, $note));
+
+            return;
+        }
         abort_unless(in_array($payment->status, ['funds_received', 'release_due'], true), 422, 'This payment cannot be released.');
         $payment->update(['status' => 'released', 'released_at' => now()]);
         $this->chargeSuccessFee($payment);
@@ -133,11 +246,17 @@ class Escrow
         if ($payment->success_fee <= 0 || $payment->partner->driver === 'tradesafe' || $payment->success_fee_invoice_id !== null) {
             return;
         }
+        $payment->update(['success_fee_invoice_id' => $this->invoiceSuccessFee($payment, $payment->success_fee, $payment->amount)]);
+    }
+
+    /** Invoices the venture for the success fee on an amount released to it; returns the invoice id. */
+    private function invoiceSuccessFee(EscrowPayment $payment, int $fee, int $on): int
+    {
         $venture = $payment->commitment->venture;
         $founder = User::find($venture->created_by) ?? throw new \RuntimeException('The venture has no founder to invoice.');
-        $invoice = app(Billing::class)->oneOff($founder, 'success', 'Success fee '.rtrim(rtrim((string) $payment->success_fee_percent, '0'), '.').'% on R'.number_format($payment->amount, 0, '.', ' ').' raised by '.$venture->name.' ('.$payment->reference.')',
-            $payment->success_fee * 100, ['name' => $venture->legal_name ?? $venture->name, 'registration' => $venture->cipc_number]);
-        $payment->update(['success_fee_invoice_id' => $invoice->id]);
+
+        return app(Billing::class)->oneOff($founder, 'success', 'Success fee '.rtrim(rtrim((string) $payment->success_fee_percent, '0'), '.').'% on R'.number_format($on, 0, '.', ' ').' released to '.$venture->name.' ('.$payment->reference.')',
+            $fee * 100, ['name' => $venture->legal_name ?? $venture->name, 'registration' => $venture->cipc_number])->id;
     }
 
     /** The investor withdrew: cancel an unpaid payment, or mark the money for refund. */

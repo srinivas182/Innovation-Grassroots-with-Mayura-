@@ -15,7 +15,7 @@ use Throwable;
  */
 class Reconciliation
 {
-    public const OPEN = ['awaiting_payment', 'funds_received', 'release_due', 'refund_due'];
+    public const OPEN = ['awaiting_payment', 'funds_received', 'release_due', 'partly_released', 'refund_due'];
 
     public function __construct(private readonly Escrow $escrow) {}
 
@@ -40,7 +40,7 @@ class Reconciliation
             $counts['checked']++;
             $before = $payment->status;
             // Normal progress the partner reports is applied.
-            if (($partnerSays === 'funds_received' && $before === 'awaiting_payment') || ($partnerSays === 'released' && in_array($before, ['funds_received', 'release_due'], true))) {
+            if (($partnerSays === 'funds_received' && $before === 'awaiting_payment') || ($partnerSays === 'released' && $payment->milestone_plan_id === null && in_array($before, ['funds_received', 'release_due'], true))) {
                 $this->escrow->sync($payment);
                 $payment->refresh();
             }
@@ -66,6 +66,8 @@ class Reconciliation
         $expected = match ($ours) {
             'awaiting_payment' => ['awaiting_payment'],
             'funds_received', 'release_due', 'refund_due' => ['funds_received'],
+            // S15.2 Between milestones the partner still holds the rest; after the last part it may report released.
+            'partly_released' => ['funds_received', 'released'],
             'released' => ['released'],
             'refunded', 'cancelled' => [null, 'awaiting_payment'],
             default => [$partnerSays],

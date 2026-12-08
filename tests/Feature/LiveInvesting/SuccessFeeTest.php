@@ -82,7 +82,7 @@ class SuccessFeeTest extends TestCase
         $this->assertSame(['success', 1000000, 130435, $this->founder->id], [$invoice->kind, $invoice->total_cents, $invoice->vat_cents, $invoice->user_id]);
         $this->assertStringStartsWith('GE-', (string) $invoice->number);
         $this->assertSame('Lima Water (Pty) Ltd', $invoice->buyer['name']);
-        $this->assertStringContainsString('Success fee 5% on R200 000 raised by Lima Water', $invoice->description);
+        $this->assertStringContainsString('Success fee 5% on R200 000 released to Lima Water', $invoice->description);
         $this->assertDatabaseHas('user_notifications', ['user_id' => $this->founder->id, 'title' => 'New invoice: '.$invoice->description]);
 
         $this->actingAs($this->founder)->get('/ventures/lima-water/investors')->assertInertia(fn (Assert $page) => $page

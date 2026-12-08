@@ -15,6 +15,7 @@ use App\Modules\Investing\Http\Controllers\InvestmentController;
 use App\Modules\Investing\Http\Controllers\InvestorOnboardingController;
 use App\Modules\Investing\Http\Controllers\InvestorPortfolioController;
 use App\Modules\Investing\Http\Controllers\MilestoneController;
+use App\Modules\Investing\Http\Controllers\MilestoneReviewController;
 use App\Modules\Investing\Http\Controllers\PartnerAdminController;
 use App\Modules\Investing\Http\Controllers\PitchFeedController;
 use App\Modules\Investing\Http\Controllers\StatementController;
@@ -113,6 +114,14 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     // S15.1 Milestone plan.
     Route::get('ventures/{venture}/milestones', [MilestoneController::class, 'edit'])->name('milestones.edit');
     Route::put('ventures/{venture}/milestones', [MilestoneController::class, 'save'])->name('milestones.save');
+    // S15.2 Evidence, mentor recommendation, staff decision and one appeal.
+    Route::get('milestones/{milestone}', [MilestoneReviewController::class, 'show'])->whereNumber('milestone')->name('milestones.show');
+    Route::get('milestones/{milestone}/evidence', [MilestoneReviewController::class, 'evidence'])->whereNumber('milestone')->name('milestones.evidence');
+    Route::post('milestones/{milestone}/evidence', [MilestoneReviewController::class, 'submit'])->whereNumber('milestone')->middleware('throttle:10,60,milestone-evidence')->name('milestones.submit');
+    Route::post('milestones/{milestone}/recommend', [MilestoneReviewController::class, 'recommend'])->whereNumber('milestone')->name('milestones.recommend');
+    Route::post('milestones/{milestone}/decide', [MilestoneReviewController::class, 'decide'])->whereNumber('milestone')->name('milestones.decide');
+    Route::post('milestones/{milestone}/appeal', [MilestoneReviewController::class, 'appeal'])->whereNumber('milestone')->name('milestones.appeal');
+    Route::get('admin/milestones', [MilestoneReviewController::class, 'admin'])->name('admin.milestones');
     Route::post('investor-questions/{question}/answer', [FounderInvestorsController::class, 'answer'])->name('founder.answer');
     Route::post('investor-meetings/{meeting}/schedule', [FounderInvestorsController::class, 'schedule'])->name('founder.schedule');
     Route::post('ventures/{venture}/round', [FounderInvestorsController::class, 'closeRound'])->name('founder.round');
