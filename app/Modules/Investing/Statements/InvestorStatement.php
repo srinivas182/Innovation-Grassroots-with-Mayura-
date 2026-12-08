@@ -79,7 +79,7 @@ class InvestorStatement
         return [
             'investor' => $this->investor->name, 'email' => $this->investor->email, 'year' => $this->year->label(),
             'currency' => Fx::for($this->investor)['currency'] ?? null,
-            'commitments' => $commitments, 'escrow' => array_values($escrow), 'holdings' => $holdings,
+            'commitments' => $commitments, 'escrow' => $escrow, 'holdings' => $holdings,
             'totals' => [
                 'committed' => array_sum(array_column($commitments, 'amount')),
                 'paidIn' => array_sum(array_map(fn (array $e): int => str_starts_with($e['what'], 'Paid into') ? $e['amount'] : 0, $escrow)),
