@@ -55,7 +55,8 @@ class Notifier
         foreach ($channels as $channel) {
             match ($channel) {
                 // ★ S6-A2: email opt-outs are respected, except safeguarding alerts.
-                'email' => $notification->category !== Category::Safeguarding && MessageOptOut::isOptedOut('email', $user->email) ? null
+                // Accounts made at a hub without an email address have none to send to (S7-B2).
+                'email' => str_ends_with($user->email, '.invalid') || ($notification->category !== Category::Safeguarding && MessageOptOut::isOptedOut('email', $user->email)) ? null
                     : Mail::raw($text."\n\n".$link."\n\nStop these emails: ".URL::signedRoute('platform.unsubscribe.email', ['user' => $user->id]), fn ($m) => $m->to($user->email)->subject($notification->title)),
                 'sms' => $user->mobile_verified_at !== null && $user->mobile ? app(SmsGateway::class)->send($user->mobile, $text.' '.$link) : null,
                 'whatsapp' => $user->mobile_verified_at !== null && $user->mobile ? app(WhatsAppGateway::class)->sendTemplate($user->mobile, 'notification', ['title' => $notification->title, 'link' => $link]) : null,

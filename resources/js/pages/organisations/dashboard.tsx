@@ -138,6 +138,16 @@ export default function OrganisationDashboard({ organisation: o, licence, stats,
                             <Button asChild variant="outline">
                                 <Link href={`/organisations/${o.slug}/pilots`}>Pilots</Link>
                             </Button>
+                            {o.type === 'campus_chapter' && (
+                                <Button asChild variant="outline">
+                                    <Link href={`/organisations/${o.slug}/chapter`}>Chapter and leaderboard</Link>
+                                </Button>
+                            )}
+                            {o.type === 'community_hub' && (
+                                <Button asChild variant="outline">
+                                    <Link href={`/organisations/${o.slug}/assist`}>Help someone sign up</Link>
+                                </Button>
+                            )}
                             <Button asChild variant="outline">
                                 <Link href={`/organisations/${o.slug}/suppliers`}>Find suppliers</Link>
                             </Button>

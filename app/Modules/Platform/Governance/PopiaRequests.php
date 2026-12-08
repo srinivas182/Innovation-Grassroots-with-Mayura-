@@ -23,7 +23,7 @@ class PopiaRequests
     ];
 
     /** Columns never included in an export. */
-    public const HIDDEN = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'path', 'disk', 'provider_reference'];
+    public const HIDDEN = ['password', 'password_set_at', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'path', 'disk', 'provider_reference'];
 
     /** Builds a JSON copy of the person's data on the private disk and returns its path. */
     public function export(User $user): string

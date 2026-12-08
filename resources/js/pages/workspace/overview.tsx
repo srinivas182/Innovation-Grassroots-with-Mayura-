@@ -21,7 +21,7 @@ export interface MeetingRow {
     hasLog: boolean | null;
 }
 interface Props extends WorkspaceFrame {
-    readiness: { venture: string; score: number } | null;
+    readiness: { venture: string; slug: string; score: number } | null;
     nextMeeting: MeetingRow | null;
     engagement: { sessions: number; answered: number; updates: number; waiting: number };
     latestSummary: { text: string; date: string | null } | null;
@@ -91,6 +91,11 @@ export default function Overview(props: Props) {
             </section>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <StatTile label="Readiness" value={readiness ? `${readiness.score}` : '–'} hint={readiness ? readiness.venture : 'No venture yet'} />
+                {readiness && (
+                    <Link className="text-sm underline" href={`/ventures/${readiness.slug}/advisor`}>
+                        Advisor agreement (optional)
+                    </Link>
+                )}
                 <StatTile label="Sessions (30 days)" value={String(engagement.sessions)} />
                 <StatTile
                     label="Questions answered"

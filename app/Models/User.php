@@ -35,6 +35,12 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $last_digest_at
  * @property string|null $suspension_reason
  * @property Carbon|null $suspended_at
+ * @property int|null $referred_by
+ * @property int|null $referred_organisation_id
+ * @property int|null $assisted_by
+ * @property int|null $assisted_organisation_id
+ * @property Carbon|null $password_set_at
+ * @property Carbon|null $created_at
  */
 class User extends Authenticatable
 {
@@ -47,6 +53,7 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
+        'referred_by', 'referred_organisation_id', 'assisted_by', 'assisted_organisation_id', 'password_set_at',
         'name',
         'email',
         'password',
@@ -90,6 +97,7 @@ class User extends Authenticatable
             'mobile_verified_at' => 'datetime',
             'verified_at' => 'datetime',
             'date_of_birth' => 'date',
+            'password_set_at' => 'datetime',
             'status' => AccountStatus::class,
             'two_step_enabled' => 'boolean',
             'low_data_mode' => 'boolean',

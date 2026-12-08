@@ -9,10 +9,12 @@ use App\Modules\Ecosystem\Http\Controllers\Admin\PageController as AdminPageCont
 use App\Modules\Ecosystem\Http\Controllers\Admin\SettingsController;
 use App\Modules\Ecosystem\Http\Controllers\ChallengeAdminController;
 use App\Modules\Ecosystem\Http\Controllers\ChallengeController;
+use App\Modules\Ecosystem\Http\Controllers\ChapterController;
 use App\Modules\Ecosystem\Http\Controllers\CohortController;
 use App\Modules\Ecosystem\Http\Controllers\EventController;
 use App\Modules\Ecosystem\Http\Controllers\FundingApplicationController;
 use App\Modules\Ecosystem\Http\Controllers\FundingHubController;
+use App\Modules\Ecosystem\Http\Controllers\HubController;
 use App\Modules\Ecosystem\Http\Controllers\OrganisationController;
 use App\Modules\Ecosystem\Http\Controllers\PageController;
 use App\Modules\Ecosystem\Http\Controllers\PilotController;
@@ -36,7 +38,21 @@ Route::get('o/{organisation}', [OrganisationController::class, 'show'])->middlew
 
 Route::get('p/{slug}', [PageController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('pages.show');
 
+// S7-B: chapter referral links, and the password link sent after an assisted sign-up at a hub.
+Route::get('r/{code}', [ChapterController::class, 'referral'])->where('code', '[a-z0-9]+')->middleware('throttle:60,1')->name('referral');
+Route::middleware(['guest', 'signed', 'throttle:10,1'])->group(function () {
+    Route::get('welcome/{user}', [HubController::class, 'welcome'])->name('welcome');
+    Route::post('welcome/{user}', [HubController::class, 'setPassword'])->name('welcome.store');
+});
+
 Route::middleware(['auth', 'account.ready'])->group(function () {
+    Route::get('organisations/{organisation}/chapter', [ChapterController::class, 'show'])->name('chapter.show');
+    Route::post('organisations/{organisation}/ambassadors', [ChapterController::class, 'addAmbassador'])->name('chapter.ambassadors');
+    Route::get('organisations/{organisation}/participation.csv', [ChapterController::class, 'export'])->name('chapter.export');
+    Route::get('organisations/{organisation}/assist', [HubController::class, 'show'])->name('hub.show');
+    Route::post('organisations/{organisation}/assist', [HubController::class, 'store'])->middleware('throttle:30,60')->name('hub.store');
+    Route::post('organisations/{organisation}/assist/{person}/resend', [HubController::class, 'resend'])->middleware('throttle:10,60')->name('hub.resend');
+
     Route::get('funding', [FundingHubController::class, 'index'])->name('funding');
     Route::post('funding/{programme}/track', [FundingApplicationController::class, 'store'])->name('funding.track');
     Route::patch('funding/applications/{application}', [FundingApplicationController::class, 'update'])->name('funding.applications.update');

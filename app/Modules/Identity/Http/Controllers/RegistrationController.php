@@ -4,6 +4,8 @@ namespace App\Modules\Identity\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Ecosystem\Http\Controllers\ChapterController;
+use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Identity\Actions\RegisterUser;
 use App\Modules\Identity\Actions\SendOneTimeCode;
 use App\Modules\Identity\Enums\Role;
@@ -54,6 +56,8 @@ class RegistrationController extends Controller
 
         /** @var array{name: string, email: string, mobile: string, date_of_birth: string, password: string, roles: list<string>, preferred_channel?: string, invitation_code?: string|null} $data */
         $user = $register->handle($data);
+        // S7-B1: a campus chapter referral link credits the ambassador and the chapter.
+        ChapterController::credit($user, $request->cookie(ReferralCode::COOKIE));
 
         event(new Registered($user));
         Auth::login($user);

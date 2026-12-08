@@ -28,10 +28,10 @@ class LegalSigning
      * @param  array<string, string>  $values  placeholder => value, e.g. ['{{amount}}' => 'R50 000']
      * @param  list<array{user_id: int, role: string}>  $parties
      */
-    public function make(string $templateKey, array $values, array $parties, ?Model $subject = null, ?int $ventureId = null): LegalDocument
+    public function make(string $templateKey, array $values, array $parties, ?Model $subject = null, ?int $ventureId = null, ?string $appendix = null): LegalDocument
     {
         $version = LegalTemplate::currentFor($templateKey);
-        $body = strtr($version->body, $values + ['{{date}}' => now()->format('j F Y')]);
+        $body = strtr($version->body, $values + ['{{date}}' => now()->format('j F Y')]).($appendix === null ? '' : "\n\n".$appendix);
         if (! $version->isReviewed()) {
             $body = '['.LegalDefaults::REVIEW_NOTICE."]\n\n".$body;
         }
