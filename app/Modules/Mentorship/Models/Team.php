@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -27,7 +28,7 @@ use Illuminate\Support\Str;
  * @property list<string>|null $languages
  * @property int|null $organisation_id
  * @property int $created_by
- * @property \Illuminate\Support\Carbon|null $mentor_investment_shared_at
+ * @property Carbon|null $mentor_investment_shared_at
  */
 class Team extends Model
 {
