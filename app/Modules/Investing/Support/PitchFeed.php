@@ -9,6 +9,7 @@ use App\Modules\Ventures\Enums\VentureStatus;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Models\VentureReview;
+use App\Modules\Ventures\Support\VenturePassport;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -84,6 +85,8 @@ final class PitchFeed
             'dealType' => $pitch?->deal_type?->label(), 'amount' => $pitch?->amount, 'showcase' => $pitch?->diaspora_showcase_at !== null,
             'grade' => $review?->risk_grade, 'listedOn' => $venture->listed_at?->toFormattedDateString(),
             'mentorApproved' => $pitch?->mentor_approved_at !== null,
+            // S19.1 one line from the venture passport.
+            'passport' => VenturePassport::line($venture),
             'watching' => in_array($venture->id, $watching, true),
             'match' => $profile === null ? null : self::match($venture, $pitch, $profile),
         ];

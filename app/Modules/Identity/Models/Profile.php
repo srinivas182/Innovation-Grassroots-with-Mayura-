@@ -28,7 +28,7 @@ class Profile extends Model
 {
     protected $fillable = [
         'user_id', 'headline', 'bio', 'province', 'languages', 'interests', 'skills', 'expertise', 'sectors',
-        'organisation_type', 'organisation_name', 'privacy', 'completed_steps', 'completed_at',
+        'organisation_type', 'organisation_name', 'innovator_type', 'institution', 'study_year', 'privacy', 'completed_steps', 'completed_at',
     ];
 
     protected function casts(): array
