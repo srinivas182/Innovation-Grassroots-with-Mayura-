@@ -58,7 +58,11 @@ final class MentorOffers
         ];
     }
 
-    /** The card shown on the profile, in the directory, on the application form and in comparisons. @return array<string, mixed>|null */
+    /**
+     * The card shown on the profile, in the directory, on the application form and in comparisons.
+     *
+     * @return array<string, mixed>|null
+     */
     public static function card(int $mentorId): ?array
     {
         $offer = self::forMentor($mentorId);

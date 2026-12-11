@@ -56,12 +56,16 @@ class MentorOffer extends Model
         return $this->ask !== 'none';
     }
 
-    /** The terms a team accepts when it applies, kept with the application. @return array<string, mixed> */
+    /**
+     * The terms a team accepts when it applies, kept with the application.
+     *
+     * @return array<string, mixed>
+     */
     public function terms(): array
     {
         return [
             'kind' => $this->kind, 'hoursPerMonth' => $this->hours_per_month, 'cashMin' => $this->cash_min, 'cashMax' => $this->cash_max,
-            'services' => array_values(array_map(fn (string $s): string => self::SERVICES[$s] ?? $s, $this->services ?? [])),
+            'services' => array_map(fn (string $s): string => self::SERVICES[$s] ?? $s, $this->services ?? []),
             'ask' => $this->ask, 'askLabel' => self::ASKS[$this->ask] ?? $this->ask,
             'equityPercent' => $this->equity_percent !== null ? (float) $this->equity_percent : null,
             'revenueSharePercent' => $this->revenue_share_percent !== null ? (float) $this->revenue_share_percent : null,
