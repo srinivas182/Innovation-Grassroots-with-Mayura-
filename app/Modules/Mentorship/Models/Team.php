@@ -27,6 +27,7 @@ use Illuminate\Support\Str;
  * @property list<string>|null $languages
  * @property int|null $organisation_id
  * @property int $created_by
+ * @property \Illuminate\Support\Carbon|null $mentor_investment_shared_at
  */
 class Team extends Model
 {

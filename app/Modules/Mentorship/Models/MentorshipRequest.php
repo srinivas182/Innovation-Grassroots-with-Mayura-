@@ -27,6 +27,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon $submitted_at
  * @property Carbon $expires_at
  * @property Carbon|null $responded_at
+ * @property array<string, mixed>|null $offer_terms
+ * @property bool $guardian_required
+ * @property \Illuminate\Support\Carbon|null $guardian_approved_at
  * @property-read Team $team
  * @property-read User $mentor
  * @property-read Venture|null $venture
