@@ -21,6 +21,8 @@ use Illuminate\Support\Carbon;
  * @property string $body
  * @property string $sector
  * @property string $deal
+ * @property string $readiness
+ * @property int $interviews
  * @property int|null $asking_price
  * @property string|null $fingerprint
  * @property Carbon|null $registered_at
@@ -30,15 +32,18 @@ use Illuminate\Support\Carbon;
  */
 class Idea extends Model
 {
-    public const DEALS = ['sale' => 'Sale', 'licence' => 'Licence', 'either' => 'Sale or licence'];
+    public const DEALS = ['sale' => 'Sale', 'licence' => 'Licence', 'either' => 'Sale or licence', 'royalty' => 'Royalty on sales', 'team' => 'Find me a team'];
+
+    /** S19.4 How far the idea has gone; a further level earns a higher guidance price. */
+    public const READINESS = ['idea' => 'Idea only', 'validated' => 'Validated with customer interviews', 'prototype' => 'Prototype built'];
 
     public const STATUSES = ['draft' => 'Draft', 'listed' => 'Listed', 'sold' => 'Sold', 'withdrawn' => 'Withdrawn'];
 
-    protected $fillable = ['owner_id', 'slug', 'title', 'teaser', 'body', 'sector', 'deal', 'asking_price', 'fingerprint', 'registered_at', 'status'];
+    protected $fillable = ['owner_id', 'slug', 'title', 'teaser', 'body', 'sector', 'deal', 'asking_price', 'fingerprint', 'registered_at', 'status', 'readiness', 'interviews'];
 
     protected function casts(): array
     {
-        return ['registered_at' => 'datetime', 'asking_price' => 'integer'];
+        return ['registered_at' => 'datetime', 'asking_price' => 'integer', 'interviews' => 'integer'];
     }
 
     public function getRouteKeyName(): string

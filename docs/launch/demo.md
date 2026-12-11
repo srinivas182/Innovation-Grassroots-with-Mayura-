@@ -47,6 +47,12 @@ Investing is switched on with partners in sandbox mode. The legal sign-off on Ad
 4. **Mentor** (3 min): the mentoring workspace, approving goals, the AI briefing (labelled, editable).
 5. **Investor** (7 min): the deal feed, Kasi Solar's pitch and data room, commit R20 000 (confirm the risks), sign the commitment letter with the code from the demo inbox; switch to the founder to countersign; back as the investor, see the escrow payment instructions; then the portfolio and the investor statement. Optional: open a syndicate on Kasi Solar.
 6. **Staff** (3 min): Admin → Escrow (mark the payment received), FICA, Partners with the licence, contract and test checks, Launch with both stages.
+6b. **Prospect features (Sprint 19)** (5 min):
+    - Sign-up: one "Student / Innovator" choice with university or community.
+    - Investor → Lima Water: the venture passport (timeline, mentor hours, verified prototype, R47 000 put in by the mentor).
+    - Mentor → My offer: a builder mentor's terms (8% only on going to market, 24 months vesting) and the track record; Mentors → compare up to three.
+    - Organisation (partner@) → Our mentors: load, sessions, rating, alerts; mentor code BIGBANK1.
+    - Ideas: the open challenge first, an idea looking for a team (Ideas looking for a team), readiness and guidance price, escrow on idea deals.
 7. **Close** (1 min): the phone app (show the store-testing link or screenshots), the daily launch report, and the staged go-live.
 
 If something goes wrong mid-demo, `demo-reset` puts everything back in under a minute.

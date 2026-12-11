@@ -6,13 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Ventures\IdeaBank\IdeaBank;
 use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\IdeaOffer;
+use App\Modules\Ventures\Models\IdeaTeamInterest;
 use App\Modules\Ventures\Models\IdeaUnlock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,6 +35,10 @@ class IdeaController extends Controller
             ])->values(),
             'sectors' => ProfileWizardController::SECTORS,
             'deals' => Idea::DEALS,
+            // S19.4 the Idea Bank opens with live challenges, the honest protection notice and the success-only fee.
+            'challenges' => IdeaBank::openChallenges(),
+            'protection' => IdeaBank::PROTECTION_NOTICE,
+            'commissionPercent' => IdeaBank::commissionPercent(),
         ]);
     }
 
@@ -61,6 +68,15 @@ class IdeaController extends Controller
             'sectors' => ProfileWizardController::SECTORS,
             'deals' => Idea::DEALS,
             'verifyUrl' => $idea->fingerprint === null ? null : route('ventures.idea-bank.verify', ['fingerprint' => $idea->fingerprint]),
+            // S19.4 readiness with a guidance price, people who want to build it, the protection notice and the fee.
+            'readiness' => ['level' => $idea->readiness, 'interviews' => $idea->interviews, 'levels' => Idea::READINESS,
+                'guidance' => collect(Idea::READINESS)->map(fn (string $label, string $key): array => IdeaBank::guidance($key))],
+            'interests' => IdeaTeamInterest::with('user:id,name,email')->where('idea_id', $idea->id)->latest()->get()->map(fn (IdeaTeamInterest $i): array => [
+                'id' => $i->id, 'name' => $i->user->name, 'role' => IdeaTeamInterest::ROLES[$i->role] ?? $i->role, 'message' => $i->message, 'status' => $i->status,
+                'email' => $i->status === 'accepted' ? $i->user->email : null,
+            ])->values(),
+            'protection' => IdeaBank::PROTECTION_NOTICE,
+            'commissionPercent' => IdeaBank::commissionPercent(),
         ]);
     }
 
@@ -82,6 +98,22 @@ class IdeaController extends Controller
         app(RecordAuditEvent::class)->handle('idea.registered', $idea, [], ['fingerprint' => $idea->fingerprint]);
 
         return back()->with('status', 'idea-registered');
+    }
+
+    /** S19.4 Readiness can grow after registration: it is not part of the registered text. */
+    public function readiness(Request $request, Idea $idea): RedirectResponse
+    {
+        $this->owner($request, $idea);
+        $data = $request->validate([
+            'readiness' => ['required', Rule::in(array_keys(Idea::READINESS))],
+            'interviews' => ['required', 'integer', 'min:0', 'max:100000'],
+        ]);
+        if ($data['readiness'] !== 'idea' && $data['interviews'] < 5) {
+            throw ValidationException::withMessages(['interviews' => 'Talk to at least five possible customers before you call the idea validated.']);
+        }
+        $idea->update($data);
+
+        return back()->with('status', 'idea-saved');
     }
 
     public function withdraw(Request $request, Idea $idea): RedirectResponse

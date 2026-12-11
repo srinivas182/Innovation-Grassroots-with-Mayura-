@@ -146,6 +146,13 @@ export const mainNavItems: NavItem[] = [
         icon: Lightbulb,
     },
     {
+        title: 'Ideas looking for a team',
+        module: 'idea_bank',
+        url: '/idea-teams',
+        icon: Users,
+        roles: ['student', 'founder', 'mentor'],
+    },
+    {
         title: 'Invite people',
         url: '/referrals',
         icon: Gift,
@@ -374,6 +381,12 @@ export const staffNavItems: NavItem[] = [
         title: 'Mentor investment',
         url: '/admin/mentor-investments',
         icon: HandCoins,
+        roles: ['admin', 'moderator'],
+    },
+    {
+        title: 'Idea deals',
+        url: '/admin/idea-deals',
+        icon: Lightbulb,
         roles: ['admin', 'moderator'],
     },
     {

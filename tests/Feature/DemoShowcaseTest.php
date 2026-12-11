@@ -5,7 +5,10 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Partners\Partners;
+use App\Modules\Mentorship\Support\MentorOffers;
+use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\Venture;
+use App\Modules\Ventures\Support\VenturePassport;
 use Database\Seeders\DemoShowcaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -21,6 +24,13 @@ class DemoShowcaseTest extends TestCase
         $this->seed(DemoShowcaseSeeder::class);
         $this->assertSame(2, Venture::count());
         $this->assertSame('escrow_com', Partners::active('escrow')?->key);
+        // S19 the prospect's features have demo data.
+        $lima = Venture::where('slug', 'demo-lima-water')->firstOrFail();
+        $this->assertStringStartsWith('Prototype level 4 of 5 (verified) · tested with 40 people · mentored by Sipho Mentor', VenturePassport::line($lima));
+        $mentorId = User::where('email', 'mentor@demo.grassroots.test')->value('id');
+        $this->assertSame(8.0, (float) MentorOffers::forMentor((int) $mentorId)?->equity_percent);
+        $this->assertSame(47000, MentorOffers::trackRecord((int) $mentorId)['invested']);
+        $this->assertTrue(Idea::where('deal', 'team')->where('status', 'listed')->exists());
 
         $investor = User::where('email', 'investor@demo.grassroots.test')->firstOrFail();
         $kasi = Venture::where('slug', 'demo-kasi-solar')->firstOrFail();

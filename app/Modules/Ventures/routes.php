@@ -3,12 +3,14 @@
 // Ventures module routes (Team C). Loaded with the "web" middleware and the "ventures." name prefix.
 
 use App\Modules\Ventures\Http\Controllers\Admin\DueDiligenceController;
+use App\Modules\Ventures\Http\Controllers\Admin\IdeaDealsController;
 use App\Modules\Ventures\Http\Controllers\CopilotController;
 use App\Modules\Ventures\Http\Controllers\DataRoomController;
 use App\Modules\Ventures\Http\Controllers\DocumentController;
 use App\Modules\Ventures\Http\Controllers\IdeaBankController;
 use App\Modules\Ventures\Http\Controllers\IdeaController;
 use App\Modules\Ventures\Http\Controllers\IdeaOfferController;
+use App\Modules\Ventures\Http\Controllers\IdeaTeamController;
 use App\Modules\Ventures\Http\Controllers\MentorApprovalController;
 use App\Modules\Ventures\Http\Controllers\PitchController;
 use App\Modules\Ventures\Http\Controllers\PrototypeController;
@@ -90,6 +92,14 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('ideas/{idea}/withdraw', [IdeaController::class, 'withdraw'])->name('ideas.withdraw');
     Route::get('ideas/{idea}/certificate', [IdeaController::class, 'certificate'])->name('ideas.certificate');
 
+    // S19.4 readiness, "find me a team" and escrow for idea deals.
+    Route::put('ideas/{idea}/readiness', [IdeaController::class, 'readiness'])->name('ideas.readiness');
+    Route::get('idea-teams', [IdeaTeamController::class, 'index'])->name('idea-teams.index');
+    Route::post('idea-teams/{idea}', [IdeaTeamController::class, 'interest'])->middleware('throttle:20,60')->name('idea-teams.interest');
+    Route::post('idea-team-interests/{interest}', [IdeaTeamController::class, 'respond'])->name('idea-teams.respond');
+    Route::get('admin/idea-deals', [IdeaDealsController::class, 'index'])->name('admin.idea-deals');
+    Route::post('admin/idea-deals/settings', [IdeaDealsController::class, 'settings'])->name('admin.idea-deals.settings');
+    Route::post('admin/idea-deals/{offer}', [IdeaDealsController::class, 'act'])->name('admin.idea-deals.act');
     Route::get('idea-bank', [IdeaBankController::class, 'index'])->name('idea-bank.index');
     Route::get('idea-bank/profile', [IdeaBankController::class, 'profile'])->name('idea-bank.profile');
     Route::put('idea-bank/profile', [IdeaBankController::class, 'saveProfile'])->name('idea-bank.profile.update');

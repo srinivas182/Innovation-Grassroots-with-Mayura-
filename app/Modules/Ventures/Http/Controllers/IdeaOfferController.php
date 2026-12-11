@@ -4,6 +4,7 @@ namespace App\Modules\Ventures\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Investing\Partners\Partners;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Legal\LegalSigning;
 use App\Modules\Platform\Notifications\Category;
@@ -26,9 +27,13 @@ class IdeaOfferController extends Controller
     {
         $user = $this->user($request);
         abort_unless(IdeaBank::isBuyer($user) && $idea->status === 'listed' && IdeaBank::canSeeFull($user, $idea) && $idea->owner_id !== $user->id, 403);
+        abort_if($idea->deal === 'team', 403, 'This innovator is looking for a team, not a buyer.');
         $data = $request->validate([
             'deal' => ['required', Rule::in($idea->deal === 'either' ? ['sale', 'licence'] : [$idea->deal])],
-            'amount' => ['required', 'integer', 'min:1000', 'max:1000000000'],
+            // S19.4 a royalty deal may have no upfront payment.
+            'amount' => ['required', 'integer', $idea->deal === 'royalty' ? 'min:0' : 'min:1000', 'max:1000000000'],
+            'royalty_percent' => [Rule::requiredIf($idea->deal === 'royalty'), 'nullable', 'numeric', 'between:0.5,30'],
+            'royalty_years' => [Rule::requiredIf($idea->deal === 'royalty'), 'nullable', 'integer', 'between:1,20'],
             'terms' => ['nullable', 'string', 'max:3000'],
             // ★ Decision 1: the buyer confirms they have seen the commission before making the offer.
             'commission_seen' => ['accepted'],
@@ -37,7 +42,8 @@ class IdeaOfferController extends Controller
             throw ValidationException::withMessages(['amount' => 'You already have an offer on this idea. Continue that negotiation.']);
         }
         $offer = IdeaOffer::create(['idea_id' => $idea->id, 'buyer_id' => $user->id, 'deal' => $data['deal'], 'amount' => $data['amount'], 'terms' => $data['terms'] ?? null,
-            'status' => 'open', 'waiting_on' => $idea->owner_id]);
+            'status' => 'open', 'waiting_on' => $idea->owner_id,
+            'royalty_percent' => $data['deal'] === 'royalty' ? $data['royalty_percent'] : null, 'royalty_years' => $data['deal'] === 'royalty' ? $data['royalty_years'] : null]);
         IdeaOfferMessage::create(['idea_offer_id' => $offer->id, 'user_id' => $user->id, 'kind' => 'offer', 'amount' => $offer->amount, 'body' => $offer->terms, 'created_at' => now()]);
         app(RecordAuditEvent::class)->handle('idea.offer_made', $offer, [], ['amount' => $offer->amount]);
         $notifier->send($idea->owner, Category::Ventures, 'New offer for "'.$idea->title.'": R'.number_format($offer->amount, 0, '.', ' '),
@@ -56,10 +62,16 @@ class IdeaOfferController extends Controller
             'offer' => [
                 'id' => $offer->id, 'idea' => ['slug' => $idea->slug, 'title' => $idea->title], 'deal' => $offer->deal, 'amount' => $offer->amount,
                 // ★ Shown on every screen of the negotiation, before anyone signs.
-                'commission' => IdeaBank::commission($offer->amount), 'commissionPercent' => IdeaBank::COMMISSION_PERCENT,
+                'commission' => IdeaBank::commission($offer->amount), 'commissionPercent' => IdeaBank::commissionPercent(),
                 'terms' => $offer->terms, 'status' => $offer->status, 'statusLabel' => IdeaOffer::STATUSES[$offer->status] ?? $offer->status,
                 'document' => $offer->legal_document_id, 'concludedOn' => $offer->concluded_at?->toFormattedDateString(),
+                // S19.4 royalty terms and payment through escrow.
+                'royaltyPercent' => $offer->royalty_percent !== null ? (float) $offer->royalty_percent : null, 'royaltyYears' => $offer->royalty_years,
+                'escrow' => $offer->escrow_reference === null ? null : ['reference' => $offer->escrow_reference, 'toPay' => $offer->amount + (int) $offer->commission_amount,
+                    'received' => $offer->funds_received_at?->toFormattedDateString(), 'released' => $offer->released_at?->toFormattedDateString(),
+                    'instructions' => Partners::active('escrow')?->payment_instructions],
             ],
+            'protection' => IdeaBank::PROTECTION_NOTICE,
             'role' => $offer->buyer_id === $user->id ? 'buyer' : 'innovator',
             'yourTurn' => $offer->waiting_on === $user->id,
             'buyer' => $offer->buyer->name,
@@ -102,7 +114,7 @@ class IdeaOfferController extends Controller
         if ($action === 'accept') {
             $document = $signing->make('idea_agreement', IdeaBank::legalValues($offer->idea, $offer->buyer, $offer),
                 [['user_id' => $offer->idea->owner_id, 'role' => 'innovator'], ['user_id' => $offer->buyer_id, 'role' => 'buyer']], $offer,
-                appendix: $offer->terms === null ? null : "Further terms agreed:\n".$offer->terms);
+                appendix: self::appendix($offer));
             $offer->update(['legal_document_id' => $document->id]);
         }
         app(RecordAuditEvent::class)->handle('idea.offer_'.$action, $offer, [], ['amount' => $offer->amount]);
@@ -117,6 +129,25 @@ class IdeaOfferController extends Controller
         $notifier->send($other, Category::Ventures, $titles[$action], $data['body'] ?? null, '/idea-offers/'.$offer->id, 'Open the negotiation', urgent: $action === 'accept');
 
         return back()->with('status', 'offer-'.$action);
+    }
+
+    /** Royalty terms, escrow and any further terms the two sides agreed (S19.4). */
+    private static function appendix(IdeaOffer $offer): ?string
+    {
+        $lines = [];
+        if ($offer->deal === 'royalty') {
+            $lines[] = 'Royalty: the buyer pays the innovator '.(float) $offer->royalty_percent.'% of the revenue from products or services based on the idea, '
+                .'paid quarterly for '.$offer->royalty_years.' years, with a statement of that revenue each quarter.';
+        }
+        if ($offer->amount > 0) {
+            $lines[] = 'Payment: the buyer pays the price and the platform commission into the escrow account with the reference shown in the app. '
+                .'The idea is transferred, and the innovator paid, only once the funds are received.';
+        }
+        if ($offer->terms !== null) {
+            $lines[] = "Further terms agreed:\n".$offer->terms;
+        }
+
+        return $lines === [] ? null : implode("\n\n", $lines);
     }
 
     private function party(User $user, IdeaOffer $offer): void
