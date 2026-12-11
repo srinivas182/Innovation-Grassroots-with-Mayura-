@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string $licence_status
  * @property int|null $created_by
  * @property Carbon|null $verified_at
+ * @property string|null $mentor_code
  * @property Carbon|null $created_at
  */
 class Organisation extends Model
