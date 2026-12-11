@@ -7,6 +7,7 @@ use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\Pilot;
 use App\Modules\Investing\Models\VentureUpdate;
 use App\Modules\Mentorship\Models\JobApplication;
+use App\Modules\Mentorship\Support\OrganisationMentorStats;
 use App\Modules\Ventures\Models\Venture;
 use App\Support\Excel\XlsxWriter;
 use Illuminate\Support\Carbon;
@@ -56,6 +57,8 @@ class EsdReport
                 'pilotsCompleted' => Pilot::where('organisation_id', $organisation->id)->whereBetween('completed_at', [$from, $to])->count(),
                 'supplierReady' => SupplierReadiness::ready(Venture::query()->whereIn('ventures.id', $ventureIds))->count(),
             ],
+            // S19.3 mentoring by the organisation's own mentor community in the period.
+            'mentoring' => OrganisationMentorStats::forEsd($organisation, $from, $to),
             'rows' => $rows->map(fn (EsdContribution $c): array => [
                 'id' => $c->id, 'date' => $c->contributed_on->toDateString(), 'beneficiary' => $c->beneficiary, 'cipc' => $c->cipc_number,
                 'level' => $c->bbbee_level, 'blackOwnership' => $c->black_ownership === null ? null : (float) $c->black_ownership,
@@ -75,6 +78,8 @@ class EsdReport
         $totals = $report['totals'];
         /** @var array<string, int> $outcomes */
         $outcomes = $report['outcomes'];
+        /** @var array{mentors: int, teams: int, hours: float, prototypes: int} $mentoring */
+        $mentoring = $report['mentoring'] ?? ['mentors' => 0, 'teams' => 0, 'hours' => 0.0, 'prototypes' => 0];
 
         return (new XlsxWriter)
             ->sheet('ESD contributions', [
@@ -95,6 +100,8 @@ class EsdReport
                 ['Beneficiary ventures on the platform', $outcomes['linkedVentures']], ['Jobs at those ventures (latest monthly update)', $outcomes['jobsAtBeneficiaries']],
                 ['Hires confirmed by both sides', $outcomes['hiresConfirmed']], ['Pilots started with you', $outcomes['pilotsStarted']],
                 ['Pilots completed with you', $outcomes['pilotsCompleted']], ['Beneficiaries supplier-ready', $outcomes['supplierReady']],
+                ['Mentors in your community', $mentoring['mentors']], ['Teams they mentored', $mentoring['teams']],
+                ['Mentoring hours in the period', $mentoring['hours']], ['Their teams reaching a working prototype in the period', $mentoring['prototypes']],
             ]);
     }
 }

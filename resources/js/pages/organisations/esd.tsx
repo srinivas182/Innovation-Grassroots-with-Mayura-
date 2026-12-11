@@ -42,6 +42,7 @@ interface Props {
             pilotsCompleted: number;
             supplierReady: number;
         };
+        mentoring?: { mentors: number; teams: number; hours: number; prototypes: number };
         rows: Row[];
     };
     elements: Record<string, string>;
@@ -157,6 +158,12 @@ export default function Esd({ organisation, year, endMonth, report, elements, ca
                             {report.outcomes.pilotsStarted} pilots started and {report.outcomes.pilotsCompleted} completed with you;{' '}
                             {report.outcomes.hiresConfirmed} hires confirmed; {report.outcomes.supplierReady} beneficiaries supplier-ready.
                         </p>
+                        {report.mentoring && report.mentoring.mentors > 0 && (
+                            <p>
+                                Your {report.mentoring.mentors} mentors gave {report.mentoring.hours} hours to {report.mentoring.teams} teams;{' '}
+                                {report.mentoring.prototypes} reached a working prototype in the period.
+                            </p>
+                        )}
                     </section>
                 </div>
                 <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto rounded-xl border">

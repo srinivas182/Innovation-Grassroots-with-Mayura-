@@ -1,5 +1,6 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { CalendarClock, Sparkles, Video } from 'lucide-react';
+import { useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -63,12 +64,45 @@ function Suggestion({ slug, goalId, draft }: { slug: string; goalId: number; dra
     );
 }
 
+/** S19.3 Team members rate their mentoring once a month; mentors and their organisation see only the average. */
+function RateMentoring({ slug, mentor }: { slug: string; mentor: string }) {
+    const [score, setScore] = useState(0);
+    const [sent, setSent] = useState(false);
+    if (sent) {
+        return <p className="text-muted-foreground text-sm">Thank you for rating your mentoring.</p>;
+    }
+    return (
+        <section className="bg-card flex flex-wrap items-center gap-2 rounded-xl border p-4 text-sm" aria-label="Rate your mentoring">
+            <span>How is mentoring with {mentor} going?</span>
+            {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                    key={n}
+                    type="button"
+                    aria-label={`${n} out of 5`}
+                    className={`size-8 rounded-full border ${n <= score ? 'bg-amber-400 text-white' : ''}`}
+                    onClick={() => setScore(n)}
+                >
+                    {n}
+                </button>
+            ))}
+            <Button
+                size="sm"
+                disabled={score === 0}
+                onClick={() => router.post(route('mentorship.rating', slug), { score }, { preserveScroll: true, onSuccess: () => setSent(true) })}
+            >
+                Send
+            </Button>
+        </section>
+    );
+}
+
 export default function Overview(props: Props) {
     const { readiness, nextMeeting, engagement, latestSummary, goals, actions } = props;
     const base = `/teams/${props.team.slug}/workspace`;
 
     return (
         <WorkspaceShell frame={props} title="Overview">
+            {props.role === 'member' && <RateMentoring slug={props.team.slug} mentor={props.mentor.name} />}
             <section className="bg-card flex flex-wrap items-center gap-3 rounded-xl border p-4">
                 <CalendarClock className="text-emerald size-6" />
                 <div className="flex-1">

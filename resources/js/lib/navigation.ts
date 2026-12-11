@@ -81,6 +81,13 @@ export const mainNavItems: NavItem[] = [
         roles: ['mentor'],
     },
     {
+        title: 'My organisations',
+        module: 'mentorship',
+        url: '/mentor/organisations',
+        icon: Building2,
+        roles: ['mentor'],
+    },
+    {
         title: 'Investing',
         module: 'investing',
         url: '/investor',

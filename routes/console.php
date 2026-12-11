@@ -59,6 +59,8 @@ Schedule::command('escrow:reconcile')->dailyAt('06:50')->timezone('Africa/Johann
 Schedule::command('milestones:watch')->dailyAt('08:40')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('rates:refresh')->dailyAt('06:40')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('ventures:update-reminders')->dailyAt('08:15')->timezone('Africa/Johannesburg')->withoutOverlapping();
+// S19.3 Mondays: organisations hear about mentors over capacity or gone quiet.
+Schedule::command('organisations:mentor-alerts')->weeklyOn(1, '08:10')->timezone('Africa/Johannesburg')->withoutOverlapping();
 // S19.2 Accepted mentor offers become advisor agreements once a venture goes to market.
 Schedule::command('mentor-offers:convert')->dailyAt('06:15')->timezone('Africa/Johannesburg')->withoutOverlapping();
 // S18.3 Only sends during the 14 days after go-live.

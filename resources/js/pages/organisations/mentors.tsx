@@ -1,0 +1,187 @@
+import { Head, router, useForm } from '@inertiajs/react';
+import { AlertTriangle } from 'lucide-react';
+import { FormEventHandler } from 'react';
+
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { PageHeader } from '@/components/ui/page-header';
+import AppLayout from '@/layouts/app-layout';
+
+interface Row {
+    membershipId: number;
+    name: string;
+    email: string;
+    status: 'invited' | 'active';
+    joined: string | null;
+    activeTeams?: number;
+    capacity?: number;
+    sessions30?: number;
+    hours?: number;
+    lastSession?: string | null;
+    replyHours?: number | null;
+    rating?: number | null;
+    ratings?: number;
+    prototypes?: number;
+    pilots?: number;
+    funded?: number;
+    alerts?: string[];
+}
+
+interface Props {
+    organisation: { slug: string; name: string; code: string | null };
+    mentors: Row[];
+    quietDays: number;
+}
+
+/** S19.3 The organisation's own mentor community: load, activity, ratings and what their teams achieved. */
+export default function OrganisationMentors({ organisation, mentors, quietDays }: Props) {
+    const invite = useForm({ email: '' });
+    const send: FormEventHandler = (e) => {
+        e.preventDefault();
+        invite.post(route('mentorship.organisation.mentors.invite', organisation.slug), { preserveScroll: true, onSuccess: () => invite.reset() });
+    };
+    const active = mentors.filter((m) => m.status === 'active');
+    const flagged = active.filter((m) => (m.alerts ?? []).length > 0);
+
+    return (
+        <AppLayout
+            breadcrumbs={[
+                { title: organisation.name, href: `/organisations/${organisation.slug}` },
+                { title: 'Mentors', href: '#' },
+            ]}
+        >
+            <Head title={`Mentors · ${organisation.name}`} />
+            <div className="space-y-6 p-4 md:p-6">
+                <PageHeader
+                    title="Your mentors"
+                    description={`How each mentor in your community is doing. Alerts show mentors over capacity or without a session in ${quietDays} days; you also get them by notification every Monday.`}
+                />
+                <div className="grid gap-4 md:grid-cols-2">
+                    <form onSubmit={send} className="bg-card space-y-2 rounded-xl border p-4">
+                        <Label htmlFor="invite-email">Invite a mentor by email</Label>
+                        <div className="flex gap-2">
+                            <Input
+                                id="invite-email"
+                                type="email"
+                                value={invite.data.email}
+                                onChange={(e) => invite.setData('email', e.target.value)}
+                            />
+                            <Button type="submit" disabled={invite.processing}>
+                                Invite
+                            </Button>
+                        </div>
+                        <InputError message={invite.errors.email} />
+                    </form>
+                    <div className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+                        <p className="font-medium">Mentor code</p>
+                        {organisation.code ? (
+                            <p>
+                                Mentors enter <span className="bg-surface rounded px-2 py-1 font-mono text-base">{organisation.code}</span> under
+                                Mentor → Organisations to join.
+                            </p>
+                        ) : (
+                            <p className="text-muted-foreground">Create a code to share at events and in your newsletter.</p>
+                        )}
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                                router.post(route('mentorship.organisation.mentors.code', organisation.slug), {}, { preserveScroll: true })
+                            }
+                        >
+                            {organisation.code ? 'Make a new code' : 'Create a code'}
+                        </Button>
+                    </div>
+                </div>
+                {flagged.length > 0 && (
+                    <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                        {flagged.length} {flagged.length === 1 ? 'mentor needs' : 'mentors need'} attention.
+                    </div>
+                )}
+                <div tabIndex={0} role="region" aria-label="Mentors" className="overflow-x-auto rounded-xl border">
+                    <table className="w-full min-w-[900px] text-sm">
+                        <thead className="bg-surface text-left text-xs">
+                            <tr>
+                                <th className="p-2">Mentor</th>
+                                <th className="p-2">Teams / capacity</th>
+                                <th className="p-2">Sessions (30 days)</th>
+                                <th className="p-2">Hours in total</th>
+                                <th className="p-2">Replies within</th>
+                                <th className="p-2">Team rating</th>
+                                <th className="p-2">Prototypes · pilots · funded</th>
+                                <th className="p-2" />
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y">
+                            {mentors.length === 0 && (
+                                <tr>
+                                    <td colSpan={8} className="text-muted-foreground p-4">
+                                        No mentors yet. Invite one or share your code.
+                                    </td>
+                                </tr>
+                            )}
+                            {mentors.map((m) => (
+                                <tr key={m.membershipId} className={(m.alerts ?? []).length > 0 ? 'bg-amber-50/60' : undefined}>
+                                    <td className="p-2">
+                                        <p className="font-medium">{m.name}</p>
+                                        {m.status === 'invited' ? (
+                                            <Badge variant="neutral">Invited</Badge>
+                                        ) : (
+                                            (m.alerts ?? []).map((a) => (
+                                                <span key={a} className="block text-xs text-amber-800">
+                                                    {a}
+                                                </span>
+                                            ))
+                                        )}
+                                    </td>
+                                    {m.status === 'active' ? (
+                                        <>
+                                            <td className="p-2">
+                                                {m.activeTeams} / {m.capacity}
+                                            </td>
+                                            <td className="p-2">
+                                                {m.sessions30}
+                                                {m.lastSession && <span className="text-muted-foreground block text-xs">last {m.lastSession}</span>}
+                                            </td>
+                                            <td className="p-2">{m.hours}</td>
+                                            <td className="p-2">{m.replyHours === null ? '–' : `${m.replyHours} hours`}</td>
+                                            <td className="p-2">{m.rating === null ? '–' : `${m.rating} / 5 (${m.ratings})`}</td>
+                                            <td className="p-2">
+                                                {m.prototypes} · {m.pilots} · {m.funded}
+                                            </td>
+                                        </>
+                                    ) : (
+                                        <td colSpan={6} className="text-muted-foreground p-2">
+                                            Waiting for them to accept.
+                                        </td>
+                                    )}
+                                    <td className="p-2 text-right">
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() =>
+                                                router.delete(route('mentorship.organisation.mentors.remove', [organisation.slug, m.membershipId]), {
+                                                    preserveScroll: true,
+                                                })
+                                            }
+                                        >
+                                            Remove
+                                        </Button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p className="text-muted-foreground text-xs">
+                    Prototypes count teams with a working prototype (level 3 or more). Ratings are from the mentors&apos; teams, once a month, shown
+                    as an average.
+                </p>
+            </div>
+        </AppLayout>
+    );
+}

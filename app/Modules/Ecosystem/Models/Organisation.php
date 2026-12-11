@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string $licence_status
  * @property int|null $created_by
  * @property Carbon|null $verified_at
+ * @property string|null $mentor_code
  * @property Carbon|null $created_at
  */
 class Organisation extends Model
@@ -41,7 +42,7 @@ class Organisation extends Model
 
     protected $fillable = [
         'name', 'slug', 'tagline', 'about', 'logo_path', 'type', 'registration_number', 'province', 'website',
-        'contact_email', 'licence', 'licence_status', 'created_by', 'verified_at',
+        'contact_email', 'licence', 'licence_status', 'created_by', 'verified_at', 'mentor_code',
     ];
 
     protected function casts(): array
