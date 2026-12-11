@@ -8,6 +8,7 @@ use App\Modules\Mentorship\Http\Controllers\AdvisorController;
 use App\Modules\Mentorship\Http\Controllers\MentorApplicationController;
 use App\Modules\Mentorship\Http\Controllers\MentorDirectoryController;
 use App\Modules\Mentorship\Http\Controllers\MentorInboxController;
+use App\Modules\Mentorship\Http\Controllers\MentorOfferController;
 use App\Modules\Mentorship\Http\Controllers\MentorPortfolioController;
 use App\Modules\Mentorship\Http\Controllers\MentorProfileController;
 use App\Modules\Mentorship\Http\Controllers\MentorshipRequestController;
@@ -100,6 +101,18 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('mentor/apply', [MentorApplicationController::class, 'create'])->name('apply');
     Route::post('mentor/apply', [MentorApplicationController::class, 'store'])->middleware('throttle:5,1')->name('apply.store');
     Route::get('mentor/status', [MentorApplicationController::class, 'status'])->name('status');
+    // S19.2 Mentor Offer cards, the investment ledger and the fair-terms rules.
+    Route::get('mentor/offer', [MentorOfferController::class, 'edit'])->name('offer');
+    Route::put('mentor/offer', [MentorOfferController::class, 'save'])->name('offer.save');
+    Route::get('mentors/compare', [MentorOfferController::class, 'compare'])->name('compare');
+    Route::get('teams/{team}/mentor-investment', [MentorOfferController::class, 'ledger'])->name('ledger');
+    Route::post('teams/{team}/mentor-investment', [MentorOfferController::class, 'record'])->middleware('throttle:30,1')->name('ledger.record');
+    Route::delete('teams/{team}/mentor-investment/{investment}', [MentorOfferController::class, 'forget'])->name('ledger.forget');
+    Route::post('teams/{team}/mentor-investment/share', [MentorOfferController::class, 'share'])->name('ledger.share');
+    Route::get('admin/mentor-investments', [MentorOfferController::class, 'admin'])->name('admin.investments');
+    Route::post('admin/mentor-investments/{investment}', [MentorOfferController::class, 'verify'])->name('admin.investments.verify');
+    Route::get('admin/mentor-investments/{investment}/receipt', [MentorOfferController::class, 'receipt'])->name('admin.investments.receipt');
+    Route::put('admin/mentor-terms', [MentorOfferController::class, 'saveRules'])->name('admin.terms');
     Route::get('mentor/profile', [MentorProfileController::class, 'edit'])->name('profile');
     Route::put('mentor/profile', [MentorProfileController::class, 'update'])->name('profile.update');
 

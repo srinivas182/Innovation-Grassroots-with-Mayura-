@@ -1,8 +1,10 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { CalendarDays, MapPin, Users } from 'lucide-react';
+import { useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
@@ -22,6 +24,7 @@ interface Mentor {
     days: string[];
     accepting: boolean;
     match: { score: number; reasons: string[] } | null;
+    offer: { kind: string; summary: string } | null;
 }
 interface Props {
     mentors: Mentor[];
@@ -37,6 +40,9 @@ const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUppe
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
 
 export default function MentorDirectory({ mentors, filters, team, myTeams, sectors, languages, provinces }: Props) {
+    // S19.2 pick up to three mentors to compare their offers side by side.
+    const [picked, setPicked] = useState<number[]>([]);
+    const pick = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= 3 ? p : [...p, id]));
     const apply = (next: Partial<Props['filters']>) =>
         router.get('/mentors', Object.fromEntries(Object.entries({ ...filters, ...next }).filter(([, v]) => v !== '')), {
             preserveState: true,
@@ -89,52 +95,76 @@ export default function MentorDirectory({ mentors, filters, team, myTeams, secto
                 {mentors.length === 0 ? (
                     <EmptyState icon={Users} title="No mentors match yet" description="New mentors join as they finish vetting. Try fewer filters." />
                 ) : (
-                    <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                        {mentors.map((m) => (
-                            <li key={m.id} className="bg-card flex flex-col gap-3 rounded-xl border p-4">
-                                <div className="flex items-start justify-between gap-2">
-                                    <div>
-                                        <h2 className="font-semibold">{m.name}</h2>
-                                        {m.headline && <p className="text-muted-foreground text-sm">{m.headline}</p>}
+                    <>
+                        {picked.length > 0 && (
+                            <div className="bg-primary/5 flex flex-wrap items-center gap-3 rounded-xl border p-3 text-sm">
+                                <span>{picked.length} of 3 chosen to compare</span>
+                                <Button asChild size="sm">
+                                    <Link href={route('mentorship.compare', { mentors: picked })}>Compare offers</Link>
+                                </Button>
+                            </div>
+                        )}
+                        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                            {mentors.map((m) => (
+                                <li key={m.id} className="bg-card flex flex-col gap-3 rounded-xl border p-4">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div>
+                                            <h2 className="font-semibold">{m.name}</h2>
+                                            {m.headline && <p className="text-muted-foreground text-sm">{m.headline}</p>}
+                                        </div>
+                                        <div className="flex flex-col items-end gap-1">
+                                            <Badge variant={m.accepting ? 'success' : 'neutral'}>{m.accepting ? 'Accepting' : 'Full'}</Badge>
+                                            {m.match && <Badge variant="info">Match {m.match.score}</Badge>}
+                                        </div>
                                     </div>
-                                    <div className="flex flex-col items-end gap-1">
-                                        <Badge variant={m.accepting ? 'success' : 'neutral'}>{m.accepting ? 'Accepting' : 'Full'}</Badge>
-                                        {m.match && <Badge variant="info">Match {m.match.score}</Badge>}
+                                    {m.match && m.match.reasons.length > 0 && <p className="text-primary text-xs">{m.match.reasons.join(' · ')}</p>}
+                                    {m.offer && (
+                                        <p className="bg-surface rounded-md p-2 text-xs">
+                                            <span className="font-medium">{m.offer.kind === 'builder' ? 'Builder · ' : 'Adviser · '}</span>
+                                            {m.offer.summary}
+                                        </p>
+                                    )}
+                                    {m.bio && <p className="line-clamp-3 text-sm">{m.bio}</p>}
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {m.sectors.map((s) => (
+                                            <Badge key={s} variant="neutral">
+                                                {pretty(s)}
+                                            </Badge>
+                                        ))}
                                     </div>
-                                </div>
-                                {m.match && m.match.reasons.length > 0 && <p className="text-primary text-xs">{m.match.reasons.join(' · ')}</p>}
-                                {m.bio && <p className="line-clamp-3 text-sm">{m.bio}</p>}
-                                <div className="flex flex-wrap gap-1.5">
-                                    {m.sectors.map((s) => (
-                                        <Badge key={s} variant="neutral">
-                                            {pretty(s)}
-                                        </Badge>
-                                    ))}
-                                </div>
-                                <div className="text-muted-foreground mt-auto flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                                    {m.province && (
+                                    <div className="text-muted-foreground mt-auto flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                                        {m.province && (
+                                            <span className="inline-flex items-center gap-1">
+                                                <MapPin className="size-3.5" aria-hidden /> {m.province}
+                                            </span>
+                                        )}
+                                        <span>{m.languages.join(', ')}</span>
                                         <span className="inline-flex items-center gap-1">
-                                            <MapPin className="size-3.5" aria-hidden /> {m.province}
+                                            <CalendarDays className="size-3.5" aria-hidden /> {m.days.length} days a week
                                         </span>
-                                    )}
-                                    <span>{m.languages.join(', ')}</span>
-                                    <span className="inline-flex items-center gap-1">
-                                        <CalendarDays className="size-3.5" aria-hidden /> {m.days.length} days a week
-                                    </span>
-                                </div>
-                                <div className="flex gap-2">
-                                    <Button asChild size="sm" variant="outline">
-                                        <Link href={`/mentors/${m.id}`}>Portfolio</Link>
-                                    </Button>
-                                    {team && (
-                                        <Button asChild size="sm">
-                                            <Link href={`/teams/${team.slug}/apply/${m.id}`}>Apply</Link>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Button asChild size="sm" variant="outline">
+                                            <Link href={`/mentors/${m.id}`}>Portfolio</Link>
                                         </Button>
-                                    )}
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
+                                        <label className="inline-flex items-center gap-1.5 text-xs">
+                                            <Checkbox
+                                                checked={picked.includes(m.id)}
+                                                onCheckedChange={() => pick(m.id)}
+                                                aria-label={`Compare ${m.name}`}
+                                            />
+                                            Compare
+                                        </label>
+                                        {team && (
+                                            <Button asChild size="sm">
+                                                <Link href={`/teams/${team.slug}/apply/${m.id}`}>Apply</Link>
+                                            </Button>
+                                        )}
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    </>
                 )}
             </div>
         </AppLayout>

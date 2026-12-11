@@ -15,6 +15,7 @@ use App\Modules\Identity\Http\Controllers\Settings\PrivacySettingsController;
 use App\Modules\Identity\Http\Controllers\Settings\RoleSettingsController;
 use App\Modules\Identity\Http\Controllers\Settings\SecuritySettingsController;
 use App\Modules\Identity\Http\Controllers\TwoStepChallengeController;
+use App\Modules\Mentorship\Http\Controllers\GuardianOfferController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -80,4 +81,5 @@ Route::middleware('throttle:30,1')->prefix('guardian/{token}')->name('guardian.'
     Route::post('verify', [GuardianController::class, 'verify'])->name('verify');
     Route::post('consent', [GuardianController::class, 'consent'])->name('consent');
     Route::post('withdraw', [GuardianController::class, 'withdraw'])->name('withdraw');
+    Route::post('offers/{mentorshipRequest}', [GuardianOfferController::class, 'decide'])->name('offers.decide');
 });

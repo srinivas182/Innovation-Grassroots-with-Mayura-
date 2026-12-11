@@ -1,0 +1,178 @@
+import { Head, router, useForm } from '@inertiajs/react';
+import { Trash2 } from 'lucide-react';
+import { FormEventHandler } from 'react';
+
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { PageHeader } from '@/components/ui/page-header';
+import AppLayout from '@/layouts/app-layout';
+import { useMoney } from '@/lib/money';
+
+interface Entry {
+    id: number;
+    category: string;
+    amount: number;
+    spentOn: string;
+    description: string;
+    hasReceipt: boolean;
+    verified: boolean;
+    mentor: string;
+    mine: boolean;
+}
+
+interface Props {
+    team: { slug: string; name: string; shared: boolean };
+    isMentor: boolean;
+    isLead: boolean;
+    entries: Entry[];
+    total: number;
+    verified: number;
+    categories: Record<string, string>;
+}
+
+/** S19.2 What the team's mentors put in. The team sees every entry; the lead decides whether investors see the total. */
+export default function Ledger({ team, isMentor, isLead, entries, total, verified, categories }: Props) {
+    const zar = useMoney();
+    const form = useForm<{ category: string; amount: string; spent_on: string; description: string; receipt: File | null }>({
+        category: 'prototype',
+        amount: '',
+        spent_on: '',
+        description: '',
+        receipt: null,
+    });
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        form.post(route('mentorship.ledger.record', team.slug), { preserveScroll: true, forceFormData: true, onSuccess: () => form.reset() });
+    };
+
+    return (
+        <AppLayout
+            breadcrumbs={[
+                { title: team.name, href: `/teams/${team.slug}` },
+                { title: 'Mentor investment', href: '#' },
+            ]}
+        >
+            <Head title={`Mentor investment · ${team.name}`} />
+            <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
+                <PageHeader
+                    title="Mentor investment"
+                    description={`Money and paid work the mentors put into ${team.name}. Self-declared; entries with a receipt our team has checked are marked.`}
+                />
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="bg-card rounded-xl border p-4">
+                        <p className="text-muted-foreground text-xs">Total put in</p>
+                        <p className="font-display text-2xl font-semibold">{zar(total)}</p>
+                    </div>
+                    <div className="bg-card rounded-xl border p-4">
+                        <p className="text-muted-foreground text-xs">Checked against receipts</p>
+                        <p className="font-display text-2xl font-semibold">{zar(verified)}</p>
+                    </div>
+                </div>
+                {isLead && (
+                    <label className="bg-card flex items-start gap-3 rounded-xl border p-4 text-sm">
+                        <Checkbox
+                            checked={team.shared}
+                            onCheckedChange={(v) =>
+                                router.post(route('mentorship.ledger.share', team.slug), { share: v === true }, { preserveScroll: true })
+                            }
+                            aria-label="Show investors the total"
+                        />
+                        <span>
+                            Show investors the total on our venture passport. It shows that capital is already in the venture. You can change this any
+                            time.
+                        </span>
+                    </label>
+                )}
+                <ul className="divide-y rounded-xl border">
+                    {entries.length === 0 && <li className="text-muted-foreground p-4 text-sm">Nothing recorded yet.</li>}
+                    {entries.map((e) => (
+                        <li key={e.id} className="flex items-start gap-3 p-3 text-sm">
+                            <div className="min-w-0 flex-1">
+                                <p className="font-medium">
+                                    {zar(e.amount)} · {e.category}{' '}
+                                    <Badge variant={e.verified ? 'success' : 'neutral'}>
+                                        {e.verified ? 'Receipt checked' : e.hasReceipt ? 'Receipt added' : 'Self-declared'}
+                                    </Badge>
+                                </p>
+                                <p>{e.description}</p>
+                                <p className="text-muted-foreground text-xs">
+                                    {e.mentor} · {e.spentOn}
+                                </p>
+                            </div>
+                            {e.mine && !e.verified && (
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    aria-label="Remove this entry"
+                                    onClick={() => router.delete(route('mentorship.ledger.forget', [team.slug, e.id]), { preserveScroll: true })}
+                                >
+                                    <Trash2 />
+                                </Button>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+                {isMentor && (
+                    <form onSubmit={submit} className="bg-card grid gap-3 rounded-xl border p-4 sm:grid-cols-2">
+                        <h2 className="font-semibold sm:col-span-2">Record what you put in</h2>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="cat">What for</Label>
+                            <select
+                                id="cat"
+                                className="border-input bg-background h-10 rounded-md border px-3 text-sm"
+                                value={form.data.category}
+                                onChange={(e) => form.setData('category', e.target.value)}
+                            >
+                                {Object.entries(categories).map(([k, v]) => (
+                                    <option key={k} value={k}>
+                                        {v}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="amount">Amount (R)</Label>
+                            <Input
+                                id="amount"
+                                type="number"
+                                min={1}
+                                value={form.data.amount}
+                                onChange={(e) => form.setData('amount', e.target.value)}
+                            />
+                            <InputError message={form.errors.amount} />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="spent">Date</Label>
+                            <Input id="spent" type="date" value={form.data.spent_on} onChange={(e) => form.setData('spent_on', e.target.value)} />
+                            <InputError message={form.errors.spent_on} />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="receipt">Receipt (PDF or photo, optional)</Label>
+                            <Input
+                                id="receipt"
+                                type="file"
+                                accept=".pdf,.jpg,.jpeg,.png"
+                                onChange={(e) => form.setData('receipt', e.target.files?.[0] ?? null)}
+                            />
+                            <InputError message={form.errors.receipt} />
+                        </div>
+                        <div className="grid gap-1.5 sm:col-span-2">
+                            <Label htmlFor="desc">Description</Label>
+                            <Input id="desc" value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />
+                            <InputError message={form.errors.description} />
+                        </div>
+                        <div className="sm:col-span-2">
+                            <Button type="submit" disabled={form.processing}>
+                                Add
+                            </Button>
+                        </div>
+                    </form>
+                )}
+            </div>
+        </AppLayout>
+    );
+}

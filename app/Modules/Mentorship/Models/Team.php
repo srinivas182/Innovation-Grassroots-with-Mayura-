@@ -34,11 +34,11 @@ class Team extends Model
 
     public const MAX_MEMBERS = 8;
 
-    protected $fillable = ['name', 'slug', 'invite_code', 'description', 'sector', 'province', 'stage', 'languages', 'organisation_id', 'created_by'];
+    protected $fillable = ['name', 'slug', 'invite_code', 'description', 'sector', 'province', 'stage', 'languages', 'organisation_id', 'created_by', 'mentor_investment_shared_at'];
 
     protected function casts(): array
     {
-        return ['languages' => 'array'];
+        return ['languages' => 'array', 'mentor_investment_shared_at' => 'datetime'];
     }
 
     public function getRouteKeyName(): string

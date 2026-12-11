@@ -10,6 +10,7 @@ use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Support\MatchScore;
 use App\Modules\Mentorship\Support\MentorCapacity;
+use App\Modules\Mentorship\Support\MentorOffers;
 use App\Modules\Mentorship\Support\MentorVetting;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -45,6 +46,8 @@ class MentorDirectoryController extends Controller
             'capacity' => $m->capacity, 'days' => array_keys($m->availability ?? []),
             'accepting' => MentorCapacity::hasRoom($m),
             'match' => $team !== null ? MatchScore::for($team, $m) : null,
+            // S19.2 the published offer, in one line.
+            'offer' => ($offer = MentorOffers::forMentor($m->user_id)) === null ? null : ['kind' => $offer->kind, 'summary' => $offer->summary()],
         ]);
         if ($team !== null) {
             $cards = $cards->sortByDesc(fn (array $c): int => $c['match']['score'] ?? 0);

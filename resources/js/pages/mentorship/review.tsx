@@ -20,6 +20,8 @@ interface Props {
         answer: string | null;
         submittedAt: string;
         expiresAt: string;
+        terms: string | null;
+        waitingForGuardian: boolean;
     };
     team: {
         name: string;
@@ -83,6 +85,16 @@ export default function Review({ request, team, venture, hasRoom, reasons }: Pro
                     <p className="text-sm whitespace-pre-line">{request.pitch}</p>
                     {request.videoUrl && <VideoPlayer url={request.videoUrl} title={`${team.name} video`} />}
                 </section>
+                {request.terms && (
+                    <p className="bg-card rounded-xl border p-3 text-sm">
+                        <span className="font-medium">Terms the team accepted:</span> {request.terms}
+                        {request.waitingForGuardian && (
+                            <span className="mt-1 block text-amber-800">
+                                The applicant is under 18. You can accept once their guardian approves these terms.
+                            </span>
+                        )}
+                    </p>
+                )}
                 {request.question && (
                     <p className="rounded-lg bg-amber-50 p-3 text-sm">
                         You asked: {request.question}

@@ -10,6 +10,7 @@ use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Support\MatchScore;
 use App\Modules\Mentorship\Support\MentorCapacity;
+use App\Modules\Mentorship\Support\MentorOffers;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
@@ -38,6 +39,9 @@ class MentorshipRequestController extends Controller
             'ventures' => $team->ventures()->get(['id', 'name']),
             'suggestedPitch' => trim(collect([$venture?->pitch?->problem, $venture?->pitch?->solution, $venture?->pitch?->traction])->filter()->implode("\n\n")),
             'maxOpen' => MentorshipRequest::MAX_OPEN,
+            // S19.2 the mentor's published terms, accepted with the application.
+            'offer' => MentorOffers::card($mentor->user_id),
+            'needsGuardian' => MentorOffers::isMinor($user) && (MentorOffers::forMentor($mentor->user_id)?->asksForSomething() ?? false),
         ]);
     }
 
@@ -56,13 +60,22 @@ class MentorshipRequestController extends Controller
             'pitch' => ['required', 'string', 'min:80', 'max:3000'],
             'video_url' => ['nullable', 'url:https', 'max:300', 'regex:/^https:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com)\//'],
             'venture_id' => ['nullable', Rule::exists('ventures', 'id')->where('team_id', $team->id)],
-        ], ['pitch.min' => 'Tell the mentor a bit more (at least 80 characters).', 'video_url.regex' => 'Use a YouTube or Vimeo link.']);
+            'accept_terms' => (MentorOffers::forMentor($mentor->user_id)?->asksForSomething() ?? false) ? ['accepted'] : ['nullable'],
+        ], ['pitch.min' => 'Tell the mentor a bit more (at least 80 characters).', 'video_url.regex' => 'Use a YouTube or Vimeo link.',
+            'accept_terms.required' => 'Read the mentor\'s terms and tick the box to accept them.', 'accept_terms.accepted' => 'Read the mentor\'s terms and tick the box to accept them.']);
+        unset($data['accept_terms']);
 
+        $offer = MentorOffers::forMentor($mentor->user_id);
+        $guardian = $offer !== null && $offer->asksForSomething() && MentorOffers::isMinor($user);
         $match = MatchScore::for($team, $mentor);
         $req = MentorshipRequest::create($data + [
             'team_id' => $team->id, 'mentor_id' => $mentor->user_id, 'submitted_by' => $user->id, 'status' => 'open',
             'match_score' => $match['score'], 'submitted_at' => now(), 'expires_at' => now()->addDays(MentorshipRequest::REPLY_DAYS),
+            'offer_terms' => $offer?->terms(), 'guardian_required' => $guardian,
         ]);
+        if ($guardian) {
+            GuardianOfferController::ask($user, $req);
+        }
 
         app(Notifier::class)->send($mentor->user, Category::Applications, $team->name.' applied for mentoring', 'Please reply within '.MentorshipRequest::REPLY_DAYS.' days.', '/mentor/inbox/'.$req->id, 'Review', urgent: true);
 

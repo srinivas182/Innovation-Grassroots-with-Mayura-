@@ -3,14 +3,18 @@
 namespace App\Modules\Mentorship;
 
 use App\Models\User;
+use App\Modules\Mentorship\Console\ConvertMentorOffers;
 use App\Modules\Mentorship\Console\LapseMentorshipRequests;
 use App\Modules\Mentorship\Console\NudgeAtRiskGoals;
 use App\Modules\Mentorship\Console\SendSessionReminders;
 use App\Modules\Mentorship\Console\SendWeeklyCheckIns;
 use App\Modules\Mentorship\Http\Controllers\AdvisorController;
+use App\Modules\Mentorship\Models\MentorInvestment;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Platform\Legal\Events\LegalDocumentSigned;
 use App\Modules\Platform\Messaging\MessagingRules;
+use App\Modules\Ventures\Models\Venture;
+use App\Modules\Ventures\Support\VenturePassport;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -32,6 +36,24 @@ class MentorshipServiceProvider extends ModuleServiceProvider
         // S7-B2: a signed advisor agreement starts, and advisory shares become a declared conflict.
         Event::listen(LegalDocumentSigned::class, [AdvisorController::class, 'onSigned']);
 
+        // S19.2 what mentors put in, on the venture passport, when the team agreed to show it.
+        VenturePassport::extend('mentor_investment', function (Venture $venture): array {
+            $team = $venture->team;
+            if ($team === null || $team->mentor_investment_shared_at === null) {
+                return [];
+            }
+            $entries = MentorInvestment::where('team_id', $team->id);
+            $total = (int) (clone $entries)->sum('amount');
+            if ($total === 0) {
+                return [];
+            }
+            $verified = (int) (clone $entries)->whereNotNull('verified_at')->sum('amount');
+            $zar = fn (int $n): string => 'R'.number_format($n, 0, '.', ' ');
+
+            return ['backers' => [['kind' => 'Mentor investment', 'name' => $zar($total).' put in by mentors',
+                'detail' => $verified > 0 ? $zar($verified).' checked against receipts' : 'Self-declared']]];
+        });
+
         // A mentor and the members of teams they mentor may message each other (including under-18s).
         MessagingRules::addContactResolver(function (User $user): array {
             $asMentor = Mentorship::where('mentor_id', $user->id)->where('status', 'active')->pluck('team_id');
@@ -43,7 +65,7 @@ class MentorshipServiceProvider extends ModuleServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([LapseMentorshipRequests::class, SendSessionReminders::class, NudgeAtRiskGoals::class, SendWeeklyCheckIns::class]);
+            $this->commands([ConvertMentorOffers::class, LapseMentorshipRequests::class, SendSessionReminders::class, NudgeAtRiskGoals::class, SendWeeklyCheckIns::class]);
         }
     }
 }

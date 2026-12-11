@@ -79,6 +79,9 @@ class MentorInboxController extends Controller
                 'videoUrl' => $mentorshipRequest->video_url, 'match' => $mentorshipRequest->match_score,
                 'question' => $mentorshipRequest->question, 'answer' => $mentorshipRequest->answer,
                 'submittedAt' => $mentorshipRequest->submitted_at->toFormattedDateString(), 'expiresAt' => $mentorshipRequest->expires_at->toFormattedDateString(),
+                // S19.2 the terms the team accepted, and whether a guardian still has to approve them.
+                'terms' => $mentorshipRequest->offer_terms['summary'] ?? null,
+                'waitingForGuardian' => $mentorshipRequest->guardian_required && $mentorshipRequest->guardian_approved_at === null,
             ],
             'team' => $mentorshipRequest->team->only(['name', 'description', 'sector', 'province', 'stage', 'languages']) + ['members' => $mentorshipRequest->team->members->pluck('name')],
             'venture' => $venture === null ? null : [
@@ -113,6 +116,9 @@ class MentorInboxController extends Controller
             }
             if ($team->activeMentorship() !== null) {
                 return back()->withErrors(['decision' => 'This team already has a mentor.']);
+            }
+            if ($mentorshipRequest->guardian_required && $mentorshipRequest->guardian_approved_at === null) {
+                return back()->withErrors(['decision' => 'The applicant is under 18 and your terms ask for shares or revenue: wait for their guardian to approve.']);
             }
 
             DB::transaction(function () use ($mentorshipRequest, $team, $mentor, $notifier): void {

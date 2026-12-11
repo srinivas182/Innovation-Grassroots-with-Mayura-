@@ -125,6 +125,11 @@ export default function TeamPage({
                                     <Link href={`/teams/${team.slug}/workspace`}>Open workspace</Link>
                                 </Button>
                             )}
+                            {hasWorkspace && (
+                                <Button asChild variant="outline">
+                                    <Link href={`/teams/${team.slug}/mentor-investment`}>Mentor investment</Link>
+                                </Button>
+                            )}
                             {team.isLead && (
                                 <Button variant="outline" onClick={() => setEditing(!editing)}>
                                     {editing ? 'Close' : 'Edit team'}

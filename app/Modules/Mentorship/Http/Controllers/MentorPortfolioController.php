@@ -13,6 +13,7 @@ use App\Modules\Mentorship\Models\MentorOutcome;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Support\MentorCapacity;
+use App\Modules\Mentorship\Support\MentorOffers;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Ventures\Enums\VentureStatus;
 use App\Modules\Ventures\Models\Pitch;
@@ -57,6 +58,8 @@ class MentorPortfolioController extends Controller
             ],
             'reported' => MentorOutcome::where('mentor_id', $mentor->user_id)->orderByDesc('year')->latest('id')->get()
                 ->map(fn (MentorOutcome $o): array => $o->only(['id', 'title', 'description', 'year', 'link'])),
+            // S19.2 what they put in and ask in return, with the platform-calculated track record.
+            'offer' => MentorOffers::card($mentor->user_id),
             'isOwn' => $viewer !== null && $viewer->getKey() === $mentor->user_id,
             'signedIn' => $viewer !== null,
         ])->withViewData(['meta' => Seo::page($mentor->user->name.', mentor', $mentor->headline ?? 'Vetted mentor on Grassroots Enterprise', [[

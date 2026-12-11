@@ -50,12 +50,13 @@ class MentorshipRequest extends Model
 
     protected $fillable = [
         'team_id', 'mentor_id', 'venture_id', 'submitted_by', 'status', 'pitch', 'video_url', 'match_score', 'question', 'answer',
-        'decline_reason', 'decline_note', 'submitted_at', 'expires_at', 'responded_at',
+        'decline_reason', 'decline_note', 'submitted_at', 'expires_at', 'responded_at', 'offer_terms', 'guardian_required', 'guardian_approved_at',
     ];
 
     protected function casts(): array
     {
-        return ['submitted_at' => 'datetime', 'expires_at' => 'datetime', 'responded_at' => 'datetime'];
+        return ['submitted_at' => 'datetime', 'expires_at' => 'datetime', 'responded_at' => 'datetime', 'offer_terms' => 'array',
+            'guardian_required' => 'boolean', 'guardian_approved_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Team, $this> */
