@@ -45,11 +45,11 @@ final class VenturePassport
         };
 
         if ($team !== null) {
-            $add($team->created_at, 'Team formed', $team->members->count().' '.str('member')->plural($team->members->count()));
+            $add($team->getAttribute('created_at'), 'Team formed', $team->members->count().' '.str('member')->plural($team->members->count()));
             $memberIds = $team->members->pluck('id');
             $certificates = Certificate::whereIn('user_id', $memberIds)->orderBy('issued_at')->get();
             if ($certificates->isNotEmpty()) {
-                $add($certificates->last()?->issued_at, 'Courses completed', $certificates->count().' '.str('certificate')->plural($certificates->count()).' across the team');
+                $add($certificates->last()->issued_at, 'Courses completed', $certificates->count().' '.str('certificate')->plural($certificates->count()).' across the team');
             }
             if ($team->organisation !== null) {
                 $backers[] = ['kind' => 'Support organisation', 'name' => $team->organisation->name, 'detail' => null];
