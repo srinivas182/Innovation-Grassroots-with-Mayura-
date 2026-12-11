@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 
+import { type OpenChallenge, OpenChallenges } from '@/components/ideas/idea-bank-extras';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
@@ -15,6 +16,7 @@ interface Card {
     registeredOn: string | null;
     match: boolean;
     unlock: 'unlocked' | 'nda' | null;
+    readiness?: string;
 }
 
 interface Props {
@@ -26,13 +28,14 @@ interface Props {
     sectors: string[];
     deals: Record<string, string>;
     hasProfile: boolean;
+    challenges?: OpenChallenge[];
 }
 
 const selectClass = 'border-input bg-background h-11 rounded-md border px-3 text-sm';
 const rand = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
 
 /** S8-C2 Browse the Idea Bank (IB-03). Ideas matching the buyer's interests come first. */
-export default function IdeaBankIndex({ buyer, plan, unlocksLeft, ideas, filters, sectors, deals, hasProfile }: Props) {
+export default function IdeaBankIndex({ buyer, plan, unlocksLeft, ideas, filters, sectors, deals, hasProfile, challenges = [] }: Props) {
     const apply = (next: Partial<Props['filters']>) =>
         router.get('/idea-bank', Object.fromEntries(Object.entries({ ...filters, ...next }).filter(([, v]) => v !== '')), {
             preserveScroll: true,
@@ -58,6 +61,7 @@ export default function IdeaBankIndex({ buyer, plan, unlocksLeft, ideas, filters
                         </div>
                     }
                 />
+                <OpenChallenges challenges={challenges} />
                 {!buyer ? (
                     <section className="bg-card space-y-2 rounded-xl border p-4 text-sm">
                         <h2 className="font-semibold">Become an idea buyer</h2>
@@ -108,6 +112,7 @@ export default function IdeaBankIndex({ buyer, plan, unlocksLeft, ideas, filters
                                     <p className="text-muted-foreground">{i.teaser}</p>
                                     <p className="text-xs">
                                         {i.sector} · {i.deal}
+                                        {i.readiness && ` · ${i.readiness}`}
                                         {i.askingPrice !== null && ` · asking ${rand(i.askingPrice)}`} · registered {i.registeredOn}
                                     </p>
                                 </li>

@@ -22,6 +22,14 @@ use Illuminate\Support\Carbon;
  * @property int|null $waiting_on
  * @property int|null $legal_document_id
  * @property Carbon|null $concluded_at
+ * @property string|null $royalty_percent
+ * @property int|null $royalty_years
+ * @property string|null $commission_percent
+ * @property int|null $commission_amount
+ * @property string|null $escrow_reference
+ * @property Carbon|null $funds_received_at
+ * @property Carbon|null $released_at
+ * @property string|null $escrow_note
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Idea $idea
@@ -31,15 +39,17 @@ use Illuminate\Support\Carbon;
 class IdeaOffer extends Model
 {
     public const STATUSES = [
-        'open' => 'Waiting for a reply', 'accepted' => 'Agreed: waiting for signatures', 'concluded' => 'Deal concluded',
-        'declined' => 'Declined', 'withdrawn' => 'Withdrawn',
+        'open' => 'Waiting for a reply', 'accepted' => 'Agreed: waiting for signatures', 'concluded' => 'Signed: waiting for payment into escrow',
+        'transferred' => 'Paid and transferred', 'declined' => 'Declined', 'withdrawn' => 'Withdrawn',
     ];
 
-    protected $fillable = ['idea_id', 'buyer_id', 'deal', 'amount', 'terms', 'status', 'waiting_on', 'legal_document_id', 'concluded_at'];
+    protected $fillable = ['idea_id', 'buyer_id', 'deal', 'amount', 'terms', 'status', 'waiting_on', 'legal_document_id', 'concluded_at',
+        'royalty_percent', 'royalty_years', 'commission_percent', 'commission_amount', 'escrow_reference', 'funds_received_at', 'released_at', 'escrow_note'];
 
     protected function casts(): array
     {
-        return ['amount' => 'integer', 'concluded_at' => 'datetime'];
+        return ['amount' => 'integer', 'concluded_at' => 'datetime', 'commission_amount' => 'integer', 'royalty_years' => 'integer',
+            'funds_received_at' => 'datetime', 'released_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Idea, $this> */

@@ -153,8 +153,19 @@ class IdeaBankTest extends TestCase
         $this->assertSame('accepted', $offer->fresh()?->status);
         $this->sign($this->buyer, $contract);
         $this->assertSame('concluded', $offer->fresh()?->status);
-        $this->assertSame('sold', $idea->fresh()?->status);
-        $this->assertSame(1, UserNotification::where('user_id', $this->buyer->id)->where('title', 'like', 'Deal concluded%')->count());
+        // S19.4 the buyer now pays into escrow; the idea is transferred only when the funds arrive.
+        $this->assertSame('listed', $idea->fresh()?->status);
+        $this->assertSame('GE-IDEA-'.str_pad((string) $offer->id, 6, '0', STR_PAD_LEFT), $offer->fresh()?->escrow_reference);
+        $this->assertSame(1, UserNotification::where('user_id', $this->buyer->id)->where('title', 'like', 'Signed: pay%into escrow%')->count());
+        $staff = User::factory()->create();
+        $staff->assignRole('moderator');
+        $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'released', 'note' => 'x'])->assertStatus(409);
+        $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'received'])->assertSessionHasErrors('note');
+        $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'received', 'note' => 'Escrow ref 4471'])->assertSessionHasNoErrors();
+        $this->assertSame(['transferred', 'sold'], [$offer->fresh()?->status, $idea->fresh()?->status]);
+        $this->assertSame(1, UserNotification::where('user_id', $this->buyer->id)->where('title', 'like', 'Deal complete%')->count());
+        $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'released', 'note' => 'Paid out'])->assertSessionHasNoErrors();
+        $this->assertNotNull($offer->fresh()?->released_at);
         $this->actingAs($this->buyer)->get('/idea-bank')->assertInertia(fn ($p) => $p->has('ideas', 0));
     }
 }

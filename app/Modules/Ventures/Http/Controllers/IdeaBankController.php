@@ -32,7 +32,7 @@ class IdeaBankController extends Controller
         $interests = is_array($interests) ? $interests : [];
         $unlocked = IdeaUnlock::where('buyer_id', $user->id)->pluck('signed_at', 'idea_id');
 
-        $ideas = ! $buyer ? collect() : Idea::where('status', 'listed')->where('owner_id', '!=', $user->id)
+        $ideas = ! $buyer ? collect() : Idea::where('status', 'listed')->where('owner_id', '!=', $user->id)->where('deal', '!=', 'team')
             ->when($filters['sector'] ?? null, fn ($q, $s) => $q->where('sector', $s))
             ->when($filters['deal'] ?? null, fn ($q, $d) => $q->whereIn('deal', [$d, 'either']))
             ->latest('registered_at')->limit(100)->get()
@@ -47,6 +47,8 @@ class IdeaBankController extends Controller
             'sectors' => ProfileWizardController::SECTORS,
             'deals' => Idea::DEALS,
             'hasProfile' => $interests !== [],
+            // S19.4 challenges first: organisations' real problems are what buyers most want solved.
+            'challenges' => IdeaBank::openChallenges(),
         ]);
     }
 
@@ -64,13 +66,16 @@ class IdeaBankController extends Controller
                 'registeredOn' => $idea->registered_at?->toFormattedDateString(), 'fingerprint' => $idea->fingerprint,
                 // ★ The full idea is only sent to the browser once the NDA is signed.
                 'body' => $full ? $idea->body : null,
+                // S19.4 self-declared readiness, with the guidance price for that level.
+                'readiness' => Idea::READINESS[$idea->readiness] ?? $idea->readiness, 'interviews' => $idea->interviews, 'guidance' => IdeaBank::guidance($idea->readiness),
             ],
+            'protection' => IdeaBank::PROTECTION_NOTICE,
             'isOwner' => $idea->owner_id === $user->id,
             'unlock' => $unlock === null ? null : ['signed' => $unlock->signed_at !== null, 'document' => $unlock->legal_document_id],
             'unlocksLeft' => IdeaBank::unlocksLeft($user),
             'offers' => IdeaOffer::where('idea_id', $idea->id)->where('buyer_id', $user->id)->latest('id')->get(['id', 'amount', 'status'])
                 ->map(fn (IdeaOffer $o): array => ['id' => $o->id, 'amount' => $o->amount, 'status' => IdeaOffer::STATUSES[$o->status] ?? $o->status])->values(),
-            'commissionPercent' => IdeaBank::COMMISSION_PERCENT,
+            'commissionPercent' => IdeaBank::commissionPercent(),
         ]);
     }
 
@@ -140,6 +145,7 @@ class IdeaBankController extends Controller
         return [
             'slug' => $i->slug, 'title' => $i->title, 'teaser' => $i->teaser, 'sector' => Str::headline($i->sector), 'deal' => Idea::DEALS[$i->deal] ?? $i->deal,
             'askingPrice' => $i->asking_price, 'registeredOn' => $i->registered_at?->toFormattedDateString(), 'match' => in_array($i->sector, $interests, true), 'unlock' => $unlock,
+            'readiness' => Idea::READINESS[$i->readiness] ?? $i->readiness,
         ];
     }
 

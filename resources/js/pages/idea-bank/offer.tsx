@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { ProtectionNotice } from '@/components/ideas/idea-bank-extras';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,7 +22,11 @@ interface Props {
         statusLabel: string;
         document: number | null;
         concludedOn: string | null;
+        royaltyPercent?: number | null;
+        royaltyYears?: number | null;
+        escrow?: { reference: string; toPay: number; received: string | null; released: string | null; instructions: string | null } | null;
     };
+    protection?: string;
     role: 'buyer' | 'innovator';
     yourTurn: boolean;
     buyer: string;
@@ -40,7 +45,7 @@ const LABELS: Record<string, string> = {
 };
 
 /** S8-C Negotiation (IB-08) and deal (IB-09). The commission is shown on every step, before anyone signs. */
-export default function IdeaOffer({ offer, role, yourTurn, buyer, messages }: Props) {
+export default function IdeaOffer({ offer, role, yourTurn, buyer, messages, protection }: Props) {
     const [amount, setAmount] = useState(String(offer.amount));
     const [body, setBody] = useState('');
     const respond = (action: string) =>
@@ -60,7 +65,7 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, messages }: Pr
             <Head title={`Offer: ${offer.idea.title}`} />
             <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
                 <PageHeader
-                    eyebrow={offer.deal === 'licence' ? 'Licence' : 'Sale'}
+                    eyebrow={offer.deal === 'licence' ? 'Licence' : offer.deal === 'royalty' ? 'Licence with royalty' : 'Sale'}
                     title={offer.idea.title}
                     description={role === 'buyer' ? 'You are buying.' : `${buyer} is buying.`}
                 />
@@ -75,7 +80,7 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, messages }: Pr
                     </div>
                     <div>
                         <p className="text-muted-foreground text-xs">Status</p>
-                        <Badge variant={offer.status === 'concluded' ? 'success' : yourTurn ? 'warning' : 'neutral'}>
+                        <Badge variant={['concluded', 'transferred'].includes(offer.status) ? 'success' : yourTurn ? 'warning' : 'neutral'}>
                             {yourTurn ? 'Your turn' : offer.statusLabel}
                         </Badge>
                     </div>
@@ -88,11 +93,39 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, messages }: Pr
                         </Link>
                     </p>
                 )}
-                {offer.status === 'concluded' && (
-                    <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
-                        Deal concluded on {offer.concludedOn}. Pay directly within 30 days; the commission is invoiced to the buyer.
+                {offer.royaltyPercent && (
+                    <p className="text-sm">
+                        Royalty: {offer.royaltyPercent}% of revenue from the idea for {offer.royaltyYears} years, paid quarterly with a statement.
                     </p>
                 )}
+                {offer.status === 'concluded' && offer.escrow && (
+                    <div className="space-y-1 rounded-xl bg-sky-50 p-3 text-sm text-sky-900">
+                        <p className="font-medium">Signed on {offer.concludedOn}. Waiting for payment into escrow.</p>
+                        {role === 'buyer' ? (
+                            <p>
+                                Pay {rand(offer.escrow.toPay)} (the price and the commission) with the reference{' '}
+                                <strong>{offer.escrow.reference}</strong>.
+                                {offer.escrow.instructions && (
+                                    <span className="block">{offer.escrow.instructions.replace('{reference}', offer.escrow.reference)}</span>
+                                )}
+                                The idea is transferred to you when the funds arrive.
+                            </p>
+                        ) : (
+                            <p>The buyer pays into escrow. You are paid {rand(offer.amount)} once the funds arrive.</p>
+                        )}
+                    </div>
+                )}
+                {offer.status === 'transferred' && (
+                    <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
+                        Complete. {offer.escrow?.received && `Funds received ${offer.escrow.received}. `}
+                        {offer.escrow?.released
+                            ? `Paid to the innovator ${offer.escrow.released}.`
+                            : offer.amount > 0
+                              ? 'Payout to the innovator is being processed.'
+                              : ''}
+                    </p>
+                )}
+                {protection && <ProtectionNotice text={protection} />}
                 <ol className="space-y-2 text-sm">
                     {messages.map((m) => (
                         <li key={m.id} className="rounded-xl border p-3">

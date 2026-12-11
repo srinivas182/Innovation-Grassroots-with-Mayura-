@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
+import { ProtectionNotice } from '@/components/ideas/idea-bank-extras';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -21,7 +22,11 @@ interface Props {
         registeredOn: string | null;
         fingerprint: string | null;
         body: string | null;
+        readiness?: string;
+        interviews?: number;
+        guidance?: [number, number];
     };
+    protection?: string;
     isOwner: boolean;
     unlock: { signed: boolean; document: number | null } | null;
     unlocksLeft: number;
@@ -32,13 +37,15 @@ interface Props {
 const rand = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
 
 /** S8-C2 Teaser (IB-04), unlock with NDA (IB-05), full idea (IB-06) and making an offer (IB-07). */
-export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offers, commissionPercent }: Props) {
+export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offers, commissionPercent, protection }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
-    const form = useForm<{ deal: string; amount: string; terms: string; commission_seen: boolean }>({
+    const form = useForm<{ deal: string; amount: string; terms: string; commission_seen: boolean; royalty_percent: string; royalty_years: string }>({
         deal: idea.deal === 'either' ? 'sale' : idea.deal,
-        amount: idea.askingPrice === null ? '' : String(idea.askingPrice),
+        amount: idea.askingPrice === null ? (idea.deal === 'royalty' ? '0' : '') : String(idea.askingPrice),
         terms: '',
         commission_seen: false,
+        royalty_percent: '',
+        royalty_years: '',
     });
     const amount = Number(form.data.amount) || 0;
     const commission = Math.round((amount * commissionPercent) / 100);
@@ -59,6 +66,14 @@ export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offer
                     {idea.askingPrice !== null && ` · asking ${rand(idea.askingPrice)}`} · fingerprint{' '}
                     <span className="font-mono break-all">{idea.fingerprint}</span>
                 </p>
+                {idea.readiness && (
+                    <p className="text-sm">
+                        <strong>{idea.readiness}</strong>
+                        {idea.interviews ? ` · ${idea.interviews} customer interviews` : ''} (declared by the innovator)
+                        {idea.guidance && ` · guidance price ${rand(idea.guidance[0])} to ${rand(idea.guidance[1])}`}
+                    </p>
+                )}
+                {protection && <ProtectionNotice text={protection} />}
                 {idea.body !== null ? (
                     <section className="bg-card space-y-2 rounded-xl border p-4 text-sm">
                         <h2 className="font-semibold">The full idea</h2>
@@ -108,10 +123,33 @@ export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offer
                                 </label>
                             )}
                             <label className="space-y-1">
-                                <span>Your offer (R)</span>
-                                <Input type="number" min={1000} value={form.data.amount} onChange={(e) => form.setData('amount', e.target.value)} />
+                                <span>{idea.deal === 'royalty' ? 'Upfront payment (R, may be 0)' : 'Your offer (R)'}</span>
+                                <Input type="number" min={0} value={form.data.amount} onChange={(e) => form.setData('amount', e.target.value)} />
                                 <InputError message={form.errors.amount} />
                             </label>
+                            {idea.deal === 'royalty' && (
+                                <>
+                                    <label className="space-y-1">
+                                        <span>Royalty (% of revenue)</span>
+                                        <Input
+                                            type="number"
+                                            step="0.5"
+                                            value={form.data.royalty_percent}
+                                            onChange={(e) => form.setData('royalty_percent', e.target.value)}
+                                        />
+                                        <InputError message={form.errors.royalty_percent} />
+                                    </label>
+                                    <label className="space-y-1">
+                                        <span>For how many years</span>
+                                        <Input
+                                            type="number"
+                                            value={form.data.royalty_years}
+                                            onChange={(e) => form.setData('royalty_years', e.target.value)}
+                                        />
+                                        <InputError message={form.errors.royalty_years} />
+                                    </label>
+                                </>
+                            )}
                         </div>
                         <label className="block space-y-1">
                             <span>Terms (optional)</span>
@@ -119,8 +157,8 @@ export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offer
                         </label>
                         <div className="rounded-lg bg-sky-50 p-3 text-sky-900">
                             Platform commission: {commissionPercent}% of the agreed price, paid by you. On this offer that is{' '}
-                            <strong>{rand(commission)}</strong>, on top of {rand(amount)} to the innovator. Payment is made directly; no money passes
-                            through the platform.
+                            <strong>{rand(commission)}</strong>, on top of {rand(amount)} to the innovator. Once both sign, you pay both into escrow;
+                            the idea is transferred, and the innovator paid, when the funds arrive.
                         </div>
                         <label className="flex items-start gap-2">
                             <Checkbox
