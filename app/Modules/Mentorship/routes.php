@@ -12,6 +12,7 @@ use App\Modules\Mentorship\Http\Controllers\MentorOfferController;
 use App\Modules\Mentorship\Http\Controllers\MentorPortfolioController;
 use App\Modules\Mentorship\Http\Controllers\MentorProfileController;
 use App\Modules\Mentorship\Http\Controllers\MentorshipRequestController;
+use App\Modules\Mentorship\Http\Controllers\OrganisationMentorController;
 use App\Modules\Mentorship\Http\Controllers\Talent\CofounderController;
 use App\Modules\Mentorship\Http\Controllers\Talent\JobController;
 use App\Modules\Mentorship\Http\Controllers\TeamController;
@@ -101,6 +102,16 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('mentor/apply', [MentorApplicationController::class, 'create'])->name('apply');
     Route::post('mentor/apply', [MentorApplicationController::class, 'store'])->middleware('throttle:5,1')->name('apply.store');
     Route::get('mentor/status', [MentorApplicationController::class, 'status'])->name('status');
+    // S19.3 organisation mentor communities and team ratings of their mentoring.
+    Route::get('organisations/{organisation}/mentors', [OrganisationMentorController::class, 'index'])->name('organisation.mentors');
+    Route::post('organisations/{organisation}/mentors', [OrganisationMentorController::class, 'invite'])->middleware('throttle:30,60')->name('organisation.mentors.invite');
+    Route::post('organisations/{organisation}/mentors/code', [OrganisationMentorController::class, 'code'])->name('organisation.mentors.code');
+    Route::delete('organisations/{organisation}/mentors/{membership}', [OrganisationMentorController::class, 'remove'])->name('organisation.mentors.remove');
+    Route::get('mentor/organisations', [OrganisationMentorController::class, 'mine'])->name('organisations');
+    Route::post('mentor/organisations/join', [OrganisationMentorController::class, 'join'])->middleware('throttle:10,1')->name('organisations.join');
+    Route::post('mentor/organisations/{membership}', [OrganisationMentorController::class, 'respond'])->name('organisations.respond');
+    Route::post('teams/{team}/mentor-rating', [OrganisationMentorController::class, 'rate'])->middleware('throttle:10,1')->name('rating');
+
     // S19.2 Mentor Offer cards, the investment ledger and the fair-terms rules.
     Route::get('mentor/offer', [MentorOfferController::class, 'edit'])->name('offer');
     Route::put('mentor/offer', [MentorOfferController::class, 'save'])->name('offer.save');

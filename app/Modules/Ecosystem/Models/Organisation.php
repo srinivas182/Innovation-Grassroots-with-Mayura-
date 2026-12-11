@@ -41,7 +41,7 @@ class Organisation extends Model
 
     protected $fillable = [
         'name', 'slug', 'tagline', 'about', 'logo_path', 'type', 'registration_number', 'province', 'website',
-        'contact_email', 'licence', 'licence_status', 'created_by', 'verified_at',
+        'contact_email', 'licence', 'licence_status', 'created_by', 'verified_at', 'mentor_code',
     ];
 
     protected function casts(): array

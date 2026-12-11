@@ -88,6 +88,7 @@ test.describe('Mentor', () => {
         await expect(page.getByText('Lima Water first: chase the pump parts supplier.')).toBeVisible();
         await expect(page.getByText(/edited and kept by a person/)).toBeVisible();
         await visit(page, '/mentor/offer', /My offer/);
+        await visit(page, '/mentor/organisations', /My organisations/);
     });
 });
 
@@ -116,6 +117,7 @@ test.describe('Organisation admin', () => {
         await visit(page, '/organisations/demo-big-bank', /Big Bank/);
         await visit(page, '/organisations/demo-big-bank/esd', /ESD and B-BBEE/);
         await expect(page.getByText('Enterprise and Supplier Development')).toBeVisible();
+        await visit(page, '/organisations/demo-big-bank/mentors', /Mentors/);
     });
 });
 

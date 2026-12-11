@@ -22,6 +22,7 @@ interface Props {
         name: string;
         headline: string | null;
         alumni: boolean;
+        homeOrganisation?: string | null;
         bio: string | null;
         sectors: string[];
         stages: string[];
@@ -158,6 +159,7 @@ export default function Portfolio({ mentor, outcomes, reported, isOwn, signedIn,
                         <CalendarDays className="size-4" aria-hidden /> Available {mentor.days.length} days a week
                     </span>
                 </p>
+                {mentor.homeOrganisation && <p className="text-sm">Mentors with {mentor.homeOrganisation}</p>}
                 {offer && <OfferCard offer={offer} />}
                 {isOwn && !offer && (
                     <p className="bg-card rounded-xl border p-4 text-sm">

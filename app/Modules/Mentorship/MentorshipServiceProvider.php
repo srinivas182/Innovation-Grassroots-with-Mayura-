@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Mentorship\Console\ConvertMentorOffers;
 use App\Modules\Mentorship\Console\LapseMentorshipRequests;
 use App\Modules\Mentorship\Console\NudgeAtRiskGoals;
+use App\Modules\Mentorship\Console\SendOrganisationMentorAlerts;
 use App\Modules\Mentorship\Console\SendSessionReminders;
 use App\Modules\Mentorship\Console\SendWeeklyCheckIns;
 use App\Modules\Mentorship\Http\Controllers\AdvisorController;
@@ -65,7 +66,7 @@ class MentorshipServiceProvider extends ModuleServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ConvertMentorOffers::class, LapseMentorshipRequests::class, SendSessionReminders::class, NudgeAtRiskGoals::class, SendWeeklyCheckIns::class]);
+            $this->commands([ConvertMentorOffers::class, SendOrganisationMentorAlerts::class, LapseMentorshipRequests::class, SendSessionReminders::class, NudgeAtRiskGoals::class, SendWeeklyCheckIns::class]);
         }
     }
 }
