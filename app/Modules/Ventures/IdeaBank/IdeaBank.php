@@ -55,7 +55,7 @@ class IdeaBank
     {
         return Challenge::with('organisation:id,name')->whereNotNull('published_at')->whereNull('winners_announced_at')
             ->where('opens_at', '<=', now())->where('closes_at', '>=', now())->orderBy('closes_at')->limit(6)->get()
-            ->map(fn (Challenge $c): array => ['slug' => $c->slug, 'title' => $c->title, 'organisation' => $c->organisation?->name,
+            ->map(fn (Challenge $c): array => ['slug' => $c->slug, 'title' => $c->title, 'organisation' => $c->organisation->name,
                 'prize' => $c->prize_description, 'closes' => $c->closes_at->toFormattedDateString()])->values()->all();
     }
 
