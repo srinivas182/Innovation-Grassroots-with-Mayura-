@@ -11,6 +11,7 @@ use App\Modules\Ventures\Http\Controllers\IdeaController;
 use App\Modules\Ventures\Http\Controllers\IdeaOfferController;
 use App\Modules\Ventures\Http\Controllers\MentorApprovalController;
 use App\Modules\Ventures\Http\Controllers\PitchController;
+use App\Modules\Ventures\Http\Controllers\PrototypeController;
 use App\Modules\Ventures\Http\Controllers\ReviewController;
 use App\Modules\Ventures\Http\Controllers\VentureController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,11 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::patch('ventures/{venture}/pitch/deal', [PitchController::class, 'updateDeal'])->name('pitch.deal');
     Route::post('ventures/{venture}/pitch/deck', [PitchController::class, 'uploadDeck'])->middleware('throttle:10,1')->name('pitch.deck');
     Route::patch('ventures/{venture}/pitch/videos', [PitchController::class, 'updateVideos'])->name('pitch.videos');
+    // S19.1 prototype evidence for the venture passport.
+    Route::post('ventures/{venture}/prototype', [PrototypeController::class, 'store'])->middleware('throttle:20,1')->name('prototype.store');
+    Route::delete('ventures/{venture}/prototype/{evidence}', [PrototypeController::class, 'destroy'])->name('prototype.destroy');
+    Route::get('admin/prototypes', [PrototypeController::class, 'index'])->name('admin.prototypes');
+    Route::post('admin/prototypes/{evidence}', [PrototypeController::class, 'verify'])->name('admin.prototypes.verify');
     Route::post('ventures/{venture}/pitch/ready', [PitchController::class, 'markReady'])->name('pitch.ready');
     Route::post('ventures/{venture}/pitch/gaps', [PitchController::class, 'explainGaps'])->middleware('throttle:10,1')->name('pitch.gaps');
     Route::delete('ventures/{venture}/pitch/gaps/{interaction}', [PitchController::class, 'dismissGaps'])->name('pitch.gaps.dismiss');

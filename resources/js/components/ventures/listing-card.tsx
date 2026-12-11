@@ -32,6 +32,89 @@ export interface Listing {
     pilots?: PilotResult[];
     supplierReady?: boolean;
     recordings?: { title: string; url: string; date: string }[];
+    passport?: Passport;
+}
+
+export interface PrototypeStep {
+    id: number;
+    level: number;
+    label: string;
+    usersTested: number;
+    summary: string;
+    mediaUrl: string | null;
+    verified: boolean;
+    verifiedOn: string | null;
+    note: string | null;
+    date: string;
+}
+
+export interface Passport {
+    timeline: { date: string; title: string; detail: string | null; verified: boolean }[];
+    backers: { kind: string; name: string; detail: string | null }[];
+    prototype: PrototypeStep[];
+    summary: string;
+}
+
+/** S19.1 How the venture was built, on one page: the timeline, who backed it and the prototype evidence. */
+export function VenturePassport({ passport }: { passport: Passport }) {
+    return (
+        <section className="bg-card space-y-4 rounded-xl border p-4" aria-labelledby="passport-heading">
+            <div>
+                <h2 id="passport-heading" className="font-display text-lg font-semibold">
+                    Venture passport
+                </h2>
+                <p className="text-muted-foreground text-sm">{passport.summary}</p>
+            </div>
+            {passport.backers.length > 0 && (
+                <ul className="grid gap-2 sm:grid-cols-2">
+                    {passport.backers.map((b, i) => (
+                        <li key={i} className="bg-surface rounded-lg p-3 text-sm">
+                            <span className="text-muted-foreground block text-xs">{b.kind}</span>
+                            <span className="font-medium">{b.name}</span>
+                            {b.detail && <span className="text-muted-foreground block text-xs">{b.detail}</span>}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {passport.timeline.length > 0 && (
+                <ol className="relative space-y-3 border-l pl-4">
+                    {passport.timeline.map((e, i) => (
+                        <li key={i} className="text-sm">
+                            <span className="bg-primary absolute -left-[5px] mt-1.5 size-2.5 rounded-full" aria-hidden />
+                            <span className="text-muted-foreground block text-xs">{e.date}</span>
+                            <span className="font-medium">{e.title}</span>
+                            {!e.verified && <span className="text-muted-foreground ml-1 text-xs">(self-reported)</span>}
+                            {e.detail && <span className="text-muted-foreground block">{e.detail}</span>}
+                        </li>
+                    ))}
+                </ol>
+            )}
+            {passport.prototype.length > 0 && (
+                <div className="space-y-2">
+                    <h3 className="text-sm font-semibold">Prototype evidence</h3>
+                    {passport.prototype.map((p) => (
+                        <div key={p.id} className="rounded-lg border p-3 text-sm">
+                            <p className="font-medium">
+                                Level {p.level} of 5: {p.label}
+                                {p.verified ? (
+                                    <span className="ml-2 text-xs text-emerald-700">Verified {p.verifiedOn}</span>
+                                ) : (
+                                    <span className="text-muted-foreground ml-2 text-xs">Self-reported</span>
+                                )}
+                            </p>
+                            {p.usersTested > 0 && <p className="text-muted-foreground text-xs">Tested with {p.usersTested} people</p>}
+                            <p className="mt-1 whitespace-pre-line">{p.summary}</p>
+                            {p.mediaUrl && (
+                                <a href={p.mediaUrl} target="_blank" rel="noopener noreferrer" className="text-primary text-xs underline">
+                                    See the photo or video
+                                </a>
+                            )}
+                        </div>
+                    ))}
+                </div>
+            )}
+        </section>
+    );
 }
 
 export interface PilotResult {
@@ -121,6 +204,7 @@ export function ListingCard({ listing: l }: { listing: Listing }) {
                     </p>
                 </div>
             </div>
+            {l.passport && <VenturePassport passport={l.passport} />}
             {l.deal && (
                 <section className="bg-surface space-y-2 rounded-xl border p-4">
                     <h2 className="font-semibold">The deal</h2>

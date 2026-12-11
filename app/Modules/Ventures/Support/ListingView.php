@@ -41,6 +41,8 @@ final class ListingView
             'pilots' => Pilot::with('organisation:id,name')->where('venture_id', $venture->id)->where('status', 'completed')->latest('completed_at')->get()
                 ->map(fn (Pilot $p): array => PilotController::result($p))->values(),
             'supplierReady' => SupplierReadiness::isReady($venture),
+            // S19.1 how it was built: timeline, backers and prototype evidence.
+            'passport' => VenturePassport::for($venture),
             // S6-D2: demo-day recordings (links only).
             'recordings' => Event::published()->whereNotNull('recording_url')->whereHas('ventures', fn ($q) => $q->where('ventures.id', $venture->id))
                 ->latest('starts_at')->get()->map(fn (Event $e): array => ['title' => $e->title, 'url' => (string) $e->recording_url, 'date' => $e->starts_at->toFormattedDateString()])->values(),

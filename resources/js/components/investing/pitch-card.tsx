@@ -18,6 +18,7 @@ export interface PitchCardData {
     grade: string | null;
     listedOn: string | null;
     mentorApproved: boolean;
+    passport?: string;
     watching: boolean;
     match: { met: number; of: number } | null;
 }
@@ -53,6 +54,7 @@ export function PitchCard({ pitch }: { pitch: PitchCardData }) {
                 {pitch.showcase && <Badge variant="success">Diaspora showcase</Badge>}
                 {pitch.grade && <Badge variant="outline">Risk grade {pitch.grade}</Badge>}
             </div>
+            {pitch.passport && <p className="text-muted-foreground border-l-2 pl-2 text-xs">{pitch.passport}</p>}
             <dl className="grid grid-cols-2 gap-2 text-sm">
                 <div>
                     <dt className="text-muted-foreground text-xs">Raising</dt>

@@ -22,12 +22,22 @@ use Inertia\Response;
 
 class RegistrationController extends Controller
 {
+    /** S19.1 The sign-up choice that stands for the student and founder roles together. */
+    public const INNOVATOR = 'innovator';
+
+    public const INNOVATOR_TYPES = ['university' => 'University or college student', 'community' => 'Community innovator (I have an idea)'];
+
     public function create(): Response
     {
-        $roles = array_values(array_filter(Role::cases(), fn (Role $r): bool => $r->isSelfService()));
+        // S19.1 Students and innovators are one choice (it gives both roles); the rest are listed as before.
+        $roles = array_values(array_filter(Role::cases(), fn (Role $r): bool => $r->isSelfService() && ! in_array($r, [Role::Student, Role::Founder], true)));
 
         return Inertia::render('identity/register', [
-            'roles' => array_map(fn (Role $r): array => ['value' => $r->value, 'label' => $r->label()], $roles),
+            'roles' => [
+                ['value' => self::INNOVATOR, 'label' => 'Student / Innovator', 'hint' => 'University students and anyone with an idea: learn, find a mentor, build a prototype and raise.'],
+                ...array_map(fn (Role $r): array => ['value' => $r->value, 'label' => $r->label(), 'hint' => null], $roles),
+            ],
+            'innovatorTypes' => self::INNOVATOR_TYPES,
         ]);
     }
 
@@ -44,7 +54,10 @@ class RegistrationController extends Controller
             'date_of_birth' => ['required', 'date', 'before:-10 years', 'after:-100 years'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'roles' => ['required', 'array', 'min:1'],
-            'roles.*' => ['string', Rule::in($selfService)],
+            'roles.*' => ['string', Rule::in([...$selfService, self::INNOVATOR])],
+            'innovator_type' => [Rule::requiredIf(fn (): bool => in_array(self::INNOVATOR, (array) $request->input('roles'), true)), 'nullable', Rule::in(array_keys(self::INNOVATOR_TYPES))],
+            'institution' => ['required_if:innovator_type,university', 'nullable', 'string', 'max:160'],
+            'study_year' => ['nullable', 'integer', 'between:1,8'],
             'preferred_channel' => ['nullable', Rule::in(['whatsapp', 'sms'])],
             'invitation_code' => ['nullable', 'string', 'max:40'],
             'accept_terms' => ['accepted'],
@@ -52,10 +65,23 @@ class RegistrationController extends Controller
             'mobile.regex' => 'Enter a South African mobile number, for example 082 123 4567.',
             'date_of_birth.before' => 'You must be at least 10 years old to join.',
             'roles.required' => 'Choose at least one way you want to use the platform.',
+            'innovator_type.required' => 'Tell us whether you are a university student or a community innovator.',
+            'institution.required_if' => 'Which university or college?',
         ]);
+
+        $innovator = [];
+        if (in_array(self::INNOVATOR, $data['roles'], true)) {
+            $data['roles'] = array_values(array_unique([Role::Student->value, Role::Founder->value, ...array_diff($data['roles'], [self::INNOVATOR])]));
+            $innovator = ['innovator_type' => $data['innovator_type'], 'institution' => $data['innovator_type'] === 'university' ? $data['institution'] : null,
+                'study_year' => $data['innovator_type'] === 'university' ? ($data['study_year'] ?? null) : null];
+        }
+        unset($data['innovator_type'], $data['institution'], $data['study_year']);
 
         /** @var array{name: string, email: string, mobile: string, date_of_birth: string, password: string, roles: list<string>, preferred_channel?: string, invitation_code?: string|null} $data */
         $user = $register->handle($data);
+        if ($innovator !== []) {
+            $user->profile?->update($innovator);
+        }
         // S7-B1: a campus chapter referral link credits the ambassador and the chapter.
         ChapterController::credit($user, $request->cookie(ReferralCode::COOKIE), $request->ip());
 

@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Textarea } from '@/components/ui/textarea';
 import { rand } from '@/components/ventures/format';
+import { type PrototypeStep } from '@/components/ventures/listing-card';
 import { VentureTabs } from '@/components/ventures/venture-tabs';
 import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
@@ -44,6 +45,99 @@ interface Props {
     fees: { listing_fee: number; success_fee_percent: number; investor_fee_percent: number };
     gaps: { id: number; output: string; kept: boolean; mine: boolean } | null;
     approval: { approved: string | null; requested: string | null };
+    prototype: PrototypeStep[];
+    prototypeLevels: Record<string, string>;
+}
+
+/** S19.1 Prototype steps for the venture passport; self-reported until our team checks them. */
+function PrototypeSection({ venture, prototype, prototypeLevels }: Pick<Props, 'venture' | 'prototype' | 'prototypeLevels'>) {
+    const form = useForm({ level: '3', users_tested: '', summary: '', media_url: '' });
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        form.post(route('ventures.prototype.store', venture.slug), { preserveScroll: true, onSuccess: () => form.reset() });
+    };
+    return (
+        <div className="space-y-4">
+            <p className="text-muted-foreground text-sm">
+                Investors see each step on your venture passport. Add a step each time the prototype moves forward. Our team checks it (for example on
+                a video call) and marks it verified.
+            </p>
+            {prototype.length > 0 && (
+                <ul className="space-y-2">
+                    {prototype.map((p) => (
+                        <li key={p.id} className="flex items-start gap-2 rounded-lg border p-3 text-sm">
+                            <div className="min-w-0 flex-1">
+                                <p className="font-medium">
+                                    Level {p.level}: {p.label}{' '}
+                                    <Badge variant={p.verified ? 'success' : 'neutral'}>{p.verified ? 'Verified' : 'Self-reported'}</Badge>
+                                </p>
+                                {p.usersTested > 0 && <p className="text-muted-foreground text-xs">Tested with {p.usersTested} people</p>}
+                                <p className="mt-1">{p.summary}</p>
+                            </div>
+                            {!p.verified && (
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    aria-label="Remove this step"
+                                    onClick={() => router.delete(route('ventures.prototype.destroy', [venture.slug, p.id]), { preserveScroll: true })}
+                                >
+                                    <Trash2 />
+                                </Button>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-1.5">
+                    <Label htmlFor="proto-level">How far is it?</Label>
+                    <select
+                        id="proto-level"
+                        className="border-input bg-background h-10 rounded-md border px-3 text-sm"
+                        value={form.data.level}
+                        onChange={(e) => form.setData('level', e.target.value)}
+                    >
+                        {Object.entries(prototypeLevels).map(([value, label]) => (
+                            <option key={value} value={value}>
+                                {value}. {label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+                <div className="grid gap-1.5">
+                    <Label htmlFor="proto-users">People who tested it</Label>
+                    <Input
+                        id="proto-users"
+                        type="number"
+                        min={0}
+                        value={form.data.users_tested}
+                        onChange={(e) => form.setData('users_tested', e.target.value)}
+                    />
+                </div>
+                <div className="grid gap-1.5 sm:col-span-2">
+                    <Label htmlFor="proto-summary">What you built and what you learnt</Label>
+                    <Textarea id="proto-summary" rows={3} value={form.data.summary} onChange={(e) => form.setData('summary', e.target.value)} />
+                    <InputError message={form.errors.summary} />
+                </div>
+                <div className="grid gap-1.5 sm:col-span-2">
+                    <Label htmlFor="proto-media">Photo or video link (optional)</Label>
+                    <Input
+                        id="proto-media"
+                        type="url"
+                        placeholder="https://"
+                        value={form.data.media_url}
+                        onChange={(e) => form.setData('media_url', e.target.value)}
+                    />
+                    <InputError message={form.errors.media_url} />
+                </div>
+                <div className="sm:col-span-2">
+                    <Button type="submit" disabled={form.processing}>
+                        <Plus /> Add this step
+                    </Button>
+                </div>
+            </form>
+        </div>
+    );
 }
 
 const HINTS: Record<string, string> = {
@@ -381,6 +475,10 @@ export default function PitchBuilder(props: Props) {
                         <section className="bg-card rounded-xl border p-4 md:p-6">
                             <h2 className="mb-4 text-lg font-semibold">Deck and videos</h2>
                             <MediaSection venture={venture} pitch={pitch} />
+                        </section>
+                        <section className="bg-card rounded-xl border p-4 md:p-6">
+                            <h2 className="mb-4 text-lg font-semibold">Prototype</h2>
+                            <PrototypeSection venture={venture} prototype={props.prototype} prototypeLevels={props.prototypeLevels} />
                         </section>
                     </div>
                     <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">

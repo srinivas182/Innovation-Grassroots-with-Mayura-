@@ -10,6 +10,7 @@ use App\Modules\Platform\Ai\AiPrompts;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Enums\DealType;
 use App\Modules\Ventures\Models\Pitch;
+use App\Modules\Ventures\Models\PrototypeEvidence;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Support\MentorshipHistory;
 use App\Modules\Ventures\Support\ReadinessScore;
@@ -50,6 +51,8 @@ class PitchController extends Controller
             'gaps' => ($gaps = AiInteraction::where('subject_type', $venture->getMorphClass())->where('subject_id', $venture->id)->where('purpose', 'readiness_gaps')
                 ->whereIn('status', [AiInteraction::DRAFT, AiInteraction::APPROVED])->latest('id')->first()) === null ? null
                 : ['id' => $gaps->id, 'output' => $gaps->final_output ?? $gaps->output, 'kept' => $gaps->status === AiInteraction::APPROVED, 'mine' => $gaps->user_id === auth()->id()],
+            'prototype' => PrototypeEvidence::where('venture_id', $venture->id)->orderBy('level')->get()->map(fn (PrototypeEvidence $p): array => $p->toCard())->values(),
+            'prototypeLevels' => PrototypeEvidence::LEVELS,
             'approval' => ['approved' => $pitch->mentor_approved_at?->toFormattedDateString(), 'requested' => $pitch->approval_requested_at?->toFormattedDateString()],
         ]);
     }

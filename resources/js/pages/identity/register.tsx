@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
 import { cn } from '@/lib/utils';
 
-type Option = { value: string; label: string };
+type Option = { value: string; label: string; hint: string | null };
 
 type RegisterForm = {
     name: string;
@@ -21,6 +21,9 @@ type RegisterForm = {
     password: string;
     password_confirmation: string;
     roles: string[];
+    innovator_type: string;
+    institution: string;
+    study_year: string;
     preferred_channel: 'whatsapp' | 'sms';
     invitation_code: string;
     accept_terms: boolean;
@@ -37,7 +40,7 @@ function ageFrom(dob: string): number | null {
     return age;
 }
 
-export default function Register({ roles }: { roles: Option[] }) {
+export default function Register({ roles, innovatorTypes }: { roles: Option[]; innovatorTypes: Record<string, string> }) {
     const invitation = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('invite') ?? '') : '';
     const { data, setData, post, processing, errors, reset } = useForm<RegisterForm>({
         name: '',
@@ -47,6 +50,9 @@ export default function Register({ roles }: { roles: Option[] }) {
         password: '',
         password_confirmation: '',
         roles: [],
+        innovator_type: '',
+        institution: '',
+        study_year: '',
         preferred_channel: 'whatsapp',
         invitation_code: invitation,
         accept_terms: false,
@@ -81,13 +87,65 @@ export default function Register({ roles }: { roles: Option[] }) {
                                     )}
                                 >
                                     <Checkbox checked={checked} onCheckedChange={() => toggleRole(role.value)} aria-label={role.label} />
-                                    <span>{role.label}</span>
+                                    <span>
+                                        {role.label}
+                                        {role.hint && <span className="text-muted-foreground block text-xs">{role.hint}</span>}
+                                    </span>
                                 </label>
                             );
                         })}
                     </div>
                     <InputError message={errors.roles} />
                 </fieldset>
+
+                {data.roles.includes('innovator') && (
+                    <fieldset className="grid gap-3 rounded-lg border p-3">
+                        <legend className="px-1 text-sm font-medium">Which describes you?</legend>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            {Object.entries(innovatorTypes).map(([value, label]) => (
+                                <label
+                                    key={value}
+                                    className={cn(
+                                        'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm',
+                                        data.innovator_type === value ? 'border-primary bg-primary/5' : 'hover:bg-muted',
+                                    )}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="innovator_type"
+                                        value={value}
+                                        checked={data.innovator_type === value}
+                                        onChange={() => setData('innovator_type', value)}
+                                        className="accent-primary size-4"
+                                    />
+                                    {label}
+                                </label>
+                            ))}
+                        </div>
+                        <InputError message={errors.innovator_type} />
+                        {data.innovator_type === 'university' && (
+                            <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="institution">University or college</Label>
+                                    <Input id="institution" value={data.institution} onChange={(e) => setData('institution', e.target.value)} />
+                                    <InputError message={errors.institution} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="study_year">Year of study</Label>
+                                    <Input
+                                        id="study_year"
+                                        type="number"
+                                        min={1}
+                                        max={8}
+                                        value={data.study_year}
+                                        onChange={(e) => setData('study_year', e.target.value)}
+                                    />
+                                    <InputError message={errors.study_year} />
+                                </div>
+                            </div>
+                        )}
+                    </fieldset>
+                )}
 
                 <div className="grid gap-2">
                     <Label htmlFor="name">Full name</Label>
