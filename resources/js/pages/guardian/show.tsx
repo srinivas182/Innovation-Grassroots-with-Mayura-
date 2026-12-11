@@ -24,9 +24,20 @@ interface Props {
         courses: { title: string; completed: boolean }[];
         certificates: { course: string; code: string }[];
     } | null;
+    approvals?: { id: number; mentor: string; team: string; terms: { summary: string } | null }[];
 }
 
-export default function GuardianPage({ token, guardianName, learnerFirstName, status, maskedMobile, verified, consentedAt, learner }: Props) {
+export default function GuardianPage({
+    token,
+    guardianName,
+    learnerFirstName,
+    status,
+    maskedMobile,
+    verified,
+    consentedAt,
+    learner,
+    approvals = [],
+}: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const code = useForm({ code: '' });
     const [agree, setAgree] = useState(false);
@@ -98,6 +109,51 @@ export default function GuardianPage({ token, guardianName, learnerFirstName, st
                         <div className="flex items-center gap-2 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800" role="status">
                             <Badge variant="success">Consent given</Badge> on {consentedAt}. {learner?.name}&apos;s account is active.
                         </div>
+                        {approvals.length > 0 && (
+                            <section className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4" aria-labelledby="approvals-h">
+                                <h2 id="approvals-h" className="font-semibold">
+                                    Mentoring terms waiting for you
+                                </h2>
+                                {approvals.map((a) => (
+                                    <div key={a.id} className="space-y-2 text-sm">
+                                        <p>
+                                            {learnerFirstName}&apos;s team <strong>{a.team}</strong> wants mentoring from <strong>{a.mentor}</strong>.{' '}
+                                            {a.terms?.summary}
+                                        </p>
+                                        <p className="text-muted-foreground text-xs">
+                                            Shares are only issued if the venture goes to market, through an agreement signed by both sides.
+                                        </p>
+                                        <div className="flex gap-2">
+                                            <Button
+                                                size="sm"
+                                                onClick={() =>
+                                                    router.post(
+                                                        `/guardian/${token}/offers/${a.id}`,
+                                                        { decision: 'approve' },
+                                                        { preserveScroll: true },
+                                                    )
+                                                }
+                                            >
+                                                Approve
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    router.post(
+                                                        `/guardian/${token}/offers/${a.id}`,
+                                                        { decision: 'decline' },
+                                                        { preserveScroll: true },
+                                                    )
+                                                }
+                                            >
+                                                Decline
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </section>
+                        )}
                         <section className="space-y-3" aria-labelledby="progress-h">
                             <h2 id="progress-h" className="font-semibold">
                                 Learning progress

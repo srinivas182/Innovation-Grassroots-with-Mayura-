@@ -74,6 +74,13 @@ export const mainNavItems: NavItem[] = [
         roles: ['mentor'],
     },
     {
+        title: 'My offer',
+        module: 'mentorship',
+        url: '/mentor/offer',
+        icon: HandCoins,
+        roles: ['mentor'],
+    },
+    {
         title: 'Investing',
         module: 'investing',
         url: '/investor',
@@ -354,6 +361,12 @@ export const staffNavItems: NavItem[] = [
         title: 'FICA checks',
         url: '/admin/fica',
         icon: FileCheck,
+        roles: ['admin', 'moderator'],
+    },
+    {
+        title: 'Mentor investment',
+        url: '/admin/mentor-investments',
+        icon: HandCoins,
         roles: ['admin', 'moderator'],
     },
     {

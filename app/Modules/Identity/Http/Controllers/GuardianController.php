@@ -8,6 +8,7 @@ use App\Modules\Identity\Models\GuardianConsent;
 use App\Modules\Identity\Support\MobileNumber;
 use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Enrollment;
+use App\Modules\Mentorship\Http\Controllers\GuardianOfferController;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Integrations\Contracts\SmsGateway;
 use App\Modules\Platform\Messaging\GuardedMessaging;
@@ -30,7 +31,7 @@ class GuardianController extends Controller
     public function show(Request $request, string $token): Response
     {
         $consent = $this->find($token);
-        $verified = $this->verifiedInSession($request, $consent);
+        $verified = self::verifiedInSession($request, $consent);
         $minor = $consent->minor;
 
         return Inertia::render('guardian/show', [
@@ -41,6 +42,8 @@ class GuardianController extends Controller
             'maskedMobile' => MobileNumber::mask($consent->guardian_mobile),
             'verified' => $verified,
             'consentedAt' => $consent->consented_at?->toFormattedDateString(),
+            // S19.2 mentoring terms that ask for shares or revenue wait for the guardian.
+            'approvals' => $verified && $consent->status === GuardianConsent::CONSENTED ? GuardianOfferController::pending($minor->id) : [],
             // PG-03: only shown once the guardian has confirmed their mobile in this visit.
             'learner' => $verified && $consent->status === GuardianConsent::CONSENTED ? [
                 'name' => $minor->name,
@@ -96,7 +99,7 @@ class GuardianController extends Controller
     public function consent(Request $request, string $token): RedirectResponse
     {
         $consent = $this->find($token);
-        abort_unless($this->verifiedInSession($request, $consent), 403);
+        abort_unless(self::verifiedInSession($request, $consent), 403);
         abort_if($consent->status === GuardianConsent::DECLINED, 410);
 
         $request->validate(['agree' => ['accepted']], ['agree.accepted' => 'Please tick the box to agree.']);
@@ -111,7 +114,7 @@ class GuardianController extends Controller
     public function withdraw(Request $request, string $token): RedirectResponse
     {
         $consent = $this->find($token);
-        abort_unless($this->verifiedInSession($request, $consent), 403);
+        abort_unless(self::verifiedInSession($request, $consent), 403);
         abort_unless($consent->status === GuardianConsent::CONSENTED, 409);
 
         $consent->update(['status' => GuardianConsent::WITHDRAWN, 'withdrawn_at' => now()]);
@@ -135,8 +138,9 @@ class GuardianController extends Controller
         return 'guardian_verified.'.$consent->id;
     }
 
-    private function verifiedInSession(Request $request, GuardianConsent $consent): bool
+    /** Whether the guardian confirmed their mobile with a code in this visit. Also used for offer approvals (S19.2). */
+    public static function verifiedInSession(Request $request, GuardianConsent $consent): bool
     {
-        return (int) $request->session()->get($this->sessionKey($consent), 0) > now()->timestamp;
+        return (int) $request->session()->get('guardian_verified.'.$consent->id, 0) > now()->timestamp;
     }
 }

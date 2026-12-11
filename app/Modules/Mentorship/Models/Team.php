@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -27,6 +28,7 @@ use Illuminate\Support\Str;
  * @property list<string>|null $languages
  * @property int|null $organisation_id
  * @property int $created_by
+ * @property Carbon|null $mentor_investment_shared_at
  */
 class Team extends Model
 {
@@ -34,11 +36,11 @@ class Team extends Model
 
     public const MAX_MEMBERS = 8;
 
-    protected $fillable = ['name', 'slug', 'invite_code', 'description', 'sector', 'province', 'stage', 'languages', 'organisation_id', 'created_by'];
+    protected $fillable = ['name', 'slug', 'invite_code', 'description', 'sector', 'province', 'stage', 'languages', 'organisation_id', 'created_by', 'mentor_investment_shared_at'];
 
     protected function casts(): array
     {
-        return ['languages' => 'array'];
+        return ['languages' => 'array', 'mentor_investment_shared_at' => 'datetime'];
     }
 
     public function getRouteKeyName(): string

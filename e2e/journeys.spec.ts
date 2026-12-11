@@ -87,6 +87,7 @@ test.describe('Mentor', () => {
         await page.getByRole('button', { name: 'Keep my version' }).click();
         await expect(page.getByText('Lima Water first: chase the pump parts supplier.')).toBeVisible();
         await expect(page.getByText(/edited and kept by a person/)).toBeVisible();
+        await visit(page, '/mentor/offer', /My offer/);
     });
 });
 
@@ -136,6 +137,7 @@ test.describe('Staff', () => {
         await visit(page, '/admin/launch', /Launch/);
         await visit(page, '/admin/demo-inbox', /Demo inbox/);
         await visit(page, '/admin/prototypes', /Prototypes/);
+        await visit(page, '/admin/mentor-investments', /Mentor investment/);
         await visit(page, '/admin/fica', /FICA checks/);
         await visit(page, '/admin/syndicates', /Syndicates/);
     });

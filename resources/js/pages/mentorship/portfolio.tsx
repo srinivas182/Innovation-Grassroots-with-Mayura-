@@ -3,6 +3,7 @@ import { CalendarDays, ExternalLink, MapPin, Trash2 } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 import InputError from '@/components/input-error';
+import { type Offer, OfferCard } from '@/components/mentorship/offer-card';
 import { ReportButton } from '@/components/operations/report-button';
 import { pretty } from '@/components/teams/team-fields';
 import { Badge } from '@/components/ui/badge';
@@ -43,6 +44,7 @@ interface Props {
     };
     reported: { id: number; title: string; description: string | null; year: number | null; link: string | null }[];
     isOwn: boolean;
+    offer: Offer | null;
     signedIn: boolean;
 }
 
@@ -102,7 +104,7 @@ function AddOutcome() {
     );
 }
 
-export default function Portfolio({ mentor, outcomes, reported, isOwn, signedIn }: Props) {
+export default function Portfolio({ mentor, outcomes, reported, isOwn, signedIn, offer }: Props) {
     return (
         <Shell signedIn={signedIn} mentor={mentor}>
             <Head title={mentor.name} />
@@ -156,6 +158,16 @@ export default function Portfolio({ mentor, outcomes, reported, isOwn, signedIn 
                         <CalendarDays className="size-4" aria-hidden /> Available {mentor.days.length} days a week
                     </span>
                 </p>
+                {offer && <OfferCard offer={offer} />}
+                {isOwn && !offer && (
+                    <p className="bg-card rounded-xl border p-4 text-sm">
+                        Teams can compare mentors before they apply.{' '}
+                        <Link href="/mentor/offer" className="text-primary underline">
+                            Publish your offer
+                        </Link>
+                        .
+                    </p>
+                )}
                 {(reported.length > 0 || isOwn) && (
                     <section className="space-y-2">
                         <h2 className="font-semibold">Results reported by the mentor</h2>

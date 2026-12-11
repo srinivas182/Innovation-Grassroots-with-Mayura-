@@ -21,14 +21,14 @@ final class VenturePassport
     /**
      * Extra lines and backers other parts of the platform add (S19.2 mentor investment).
      *
-     * @var list<callable(Venture): array{timeline?: list<array{date: string, at: int, title: string, detail: string|null, verified: bool}>, backers?: list<array{kind: string, name: string, detail: string|null}>}>
+     * @var array<string, callable(Venture): array{timeline?: list<array{date: string, at: int, title: string, detail: string|null, verified: bool}>, backers?: list<array{kind: string, name: string, detail: string|null}>}>
      */
     private static array $contributors = [];
 
     /** @param  callable(Venture): array{timeline?: list<array{date: string, at: int, title: string, detail: string|null, verified: bool}>, backers?: list<array{kind: string, name: string, detail: string|null}>}  $contributor */
-    public static function extend(callable $contributor): void
+    public static function extend(string $key, callable $contributor): void
     {
-        self::$contributors[] = $contributor;
+        self::$contributors[$key] = $contributor;
     }
 
     /** @return array{timeline: list<array{date: string, title: string, detail: string|null, verified: bool}>, backers: list<array{kind: string, name: string, detail: string|null}>, prototype: list<array<string, mixed>>, summary: string} */

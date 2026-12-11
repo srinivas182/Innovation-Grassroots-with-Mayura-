@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Mentorship\Models\AdvisorAgreement;
 use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Support\MentorOffers;
 use App\Modules\Platform\Legal\Events\LegalDocumentSigned;
 use App\Modules\Platform\Legal\LegalSigning;
 use App\Modules\Platform\Models\ConflictDeclaration;
@@ -48,9 +49,22 @@ class AdvisorController extends Controller
         abort_if(AdvisorAgreement::where('venture_id', $venture->id)->where('mentor_id', $user->id)->whereIn('status', ['awaiting_signatures', 'signed'])->exists(), 422,
             'You already have an advisor agreement with this venture.');
         $data = $request->validate([
-            'equity_percent' => ['required', 'numeric', 'min:0', 'max:5'], 'hours_per_month' => ['required', 'integer', 'between:1,40'],
-            'term_months' => ['required', 'integer', 'between:3,36'],
+            'equity_percent' => ['required', 'numeric', 'min:0', 'max:'.MentorOffers::rules()['equity_cap']], 'hours_per_month' => ['required', 'integer', 'between:1,40'],
+            'term_months' => ['required', 'integer', 'between:3,60'],
         ], [], ['equity_percent' => 'advisory shares']);
+        $agreement = self::createAgreement($user, $venture, $data, $legal);
+
+        return to_route('platform.legal.show', $agreement->legal_document_id);
+    }
+
+    /**
+     * Creates the agreement and its document for both to sign, and tells the founder. Also used when a
+     * mentor's accepted offer turns into shares because the venture went to market (S19.2).
+     *
+     * @param  array{equity_percent: float|int|string, hours_per_month: int, term_months: int}  $data
+     */
+    public static function createAgreement(User $user, Venture $venture, array $data, LegalSigning $legal, ?string $reason = null): AdvisorAgreement
+    {
         $founder = User::findOrFail($venture->created_by);
 
         $agreement = DB::transaction(function () use ($user, $venture, $data, $legal, $founder): AdvisorAgreement {
@@ -68,9 +82,9 @@ class AdvisorController extends Controller
 
             return $agreement;
         });
-        app(Notifier::class)->send($founder, Category::Mentoring, $user->name.' proposed an advisor agreement', 'Read and sign it.', '/documents/legal/'.$agreement->legal_document_id, 'Open the agreement');
+        app(Notifier::class)->send($founder, Category::Mentoring, $user->name.' proposed an advisor agreement', $reason ?? 'Read and sign it.', '/documents/legal/'.$agreement->legal_document_id, 'Open the agreement');
 
-        return to_route('platform.legal.show', $agreement->legal_document_id);
+        return $agreement;
     }
 
     /** When both have signed: the agreement starts, and advisory shares become a declared conflict. */

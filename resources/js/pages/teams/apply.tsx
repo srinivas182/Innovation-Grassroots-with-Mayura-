@@ -2,8 +2,10 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
+import { type Offer, OfferCard } from '@/components/mentorship/offer-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
@@ -18,11 +20,13 @@ interface Props {
     ventures: { id: number; name: string }[];
     suggestedPitch: string;
     maxOpen: number;
+    offer: Offer | null;
+    needsGuardian: boolean;
 }
 
-export default function Apply({ team, mentor, match, blockers, ventures, suggestedPitch, maxOpen }: Props) {
+export default function Apply({ team, mentor, match, blockers, ventures, suggestedPitch, maxOpen, offer, needsGuardian }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
-    const form = useForm({ pitch: suggestedPitch, video_url: '', venture_id: ventures[0]?.id ?? '' });
+    const form = useForm({ pitch: suggestedPitch, video_url: '', venture_id: ventures[0]?.id ?? '', accept_terms: false as boolean });
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         form.post(route('mentorship.requests.store', [team.slug, mentor.id]));
@@ -99,6 +103,29 @@ export default function Apply({ team, mentor, match, blockers, ventures, suggest
                                         </option>
                                     ))}
                                 </select>
+                            </div>
+                        )}
+                        {offer && <OfferCard offer={offer} title={`${mentor.name}'s terms`} />}
+                        {offer && offer.ask !== 'none' && (
+                            <div className="space-y-1">
+                                <label className="flex items-start gap-2 text-sm">
+                                    <Checkbox
+                                        checked={form.data.accept_terms}
+                                        onCheckedChange={(v) => form.setData('accept_terms', v === true)}
+                                        aria-label="I accept these terms"
+                                    />
+                                    <span>
+                                        I have read these terms and accept them for our team. Nothing is issued until the venture goes to market and
+                                        both sides sign an advisor agreement.
+                                    </span>
+                                </label>
+                                <InputError message={(form.errors as Record<string, string>).accept_terms} />
+                                {needsGuardian && (
+                                    <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900">
+                                        Because you are under 18, we will ask your parent or guardian to approve these terms before the mentor can
+                                        accept.
+                                    </p>
+                                )}
                             </div>
                         )}
                         <p className="text-muted-foreground text-xs">

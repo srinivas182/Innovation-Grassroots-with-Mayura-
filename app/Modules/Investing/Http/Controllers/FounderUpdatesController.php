@@ -9,6 +9,7 @@ use App\Modules\Investing\Models\VentureExit;
 use App\Modules\Investing\Models\VenturePlan;
 use App\Modules\Investing\Models\VentureUpdate;
 use App\Modules\Investing\PostInvestment\Updates;
+use App\Modules\Mentorship\Models\AdvisorAgreement;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
@@ -142,6 +143,9 @@ class FounderUpdatesController extends Controller
                 'id' => $e->id, 'kind' => VentureExit::KINDS[$e->kind] ?? $e->kind, 'on' => $e->exit_on->toFormattedDateString(), 'value' => $e->value, 'status' => $e->status, 'note' => $e->check_note,
             ])->values(),
             'kinds' => VentureExit::KINDS,
+            // S19.2 advisory shares agreed with mentors (signed agreements only).
+            'advisors' => AdvisorAgreement::with('mentor:id,name')->where('venture_id', $venture->id)->where('status', 'signed')->where('equity_percent', '>', 0)->get()
+                ->map(fn (AdvisorAgreement $a): array => ['mentor' => $a->mentor->name, 'percent' => (float) $a->equity_percent, 'months' => $a->term_months])->values(),
             'funded' => Updates::fundedOn($venture) !== null,
         ]);
     }

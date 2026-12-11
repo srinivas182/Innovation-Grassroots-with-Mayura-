@@ -24,12 +24,13 @@ interface Props {
     exits: { id: number; kind: string; on: string; value: number | null; status: string; note: string | null }[];
     kinds: Record<string, string>;
     funded: boolean;
+    advisors?: { mentor: string; percent: number; months: number }[];
 }
 
 const num = (n: number) => new Intl.NumberFormat('en-ZA').format(n);
 
 /** S7-C1 and S7-C2 Founders: the cap table from each closed round, and recording an exit (FO-14). */
-export default function CapTable({ venture, rounds, exits, kinds, funded }: Props) {
+export default function CapTable({ venture, rounds, exits, kinds, funded, advisors = [] }: Props) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({ kind: 'acquisition', exit_on: '', value: '', details: '' });
     const open = exits.some((e) => e.status !== 'rejected');
@@ -80,6 +81,19 @@ export default function CapTable({ venture, rounds, exits, kinds, funded }: Prop
                         </div>
                     </section>
                 ))}
+                {advisors.length > 0 && (
+                    <section className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+                        <h2 className="font-semibold">Advisory shares agreed with mentors</h2>
+                        <ul className="space-y-1">
+                            {advisors.map((a, i) => (
+                                <li key={i}>
+                                    {a.mentor}: {a.percent}% vesting over {a.months} months (signed advisor agreement)
+                                </li>
+                            ))}
+                        </ul>
+                        <p className="text-muted-foreground text-xs">Add these holders to the next round's cap table as their shares vest.</p>
+                    </section>
+                )}
                 {exits.length > 0 && (
                     <section className="space-y-2 text-sm">
                         <h2 className="font-semibold">Exit</h2>

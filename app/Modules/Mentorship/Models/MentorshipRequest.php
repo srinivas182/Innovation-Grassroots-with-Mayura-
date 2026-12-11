@@ -27,6 +27,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon $submitted_at
  * @property Carbon $expires_at
  * @property Carbon|null $responded_at
+ * @property array<string, mixed>|null $offer_terms
+ * @property bool $guardian_required
+ * @property Carbon|null $guardian_approved_at
  * @property-read Team $team
  * @property-read User $mentor
  * @property-read Venture|null $venture
@@ -50,12 +53,13 @@ class MentorshipRequest extends Model
 
     protected $fillable = [
         'team_id', 'mentor_id', 'venture_id', 'submitted_by', 'status', 'pitch', 'video_url', 'match_score', 'question', 'answer',
-        'decline_reason', 'decline_note', 'submitted_at', 'expires_at', 'responded_at',
+        'decline_reason', 'decline_note', 'submitted_at', 'expires_at', 'responded_at', 'offer_terms', 'guardian_required', 'guardian_approved_at',
     ];
 
     protected function casts(): array
     {
-        return ['submitted_at' => 'datetime', 'expires_at' => 'datetime', 'responded_at' => 'datetime'];
+        return ['submitted_at' => 'datetime', 'expires_at' => 'datetime', 'responded_at' => 'datetime', 'offer_terms' => 'array',
+            'guardian_required' => 'boolean', 'guardian_approved_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Team, $this> */
