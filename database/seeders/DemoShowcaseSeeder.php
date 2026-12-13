@@ -6,13 +6,19 @@ use App\Models\User;
 use App\Modules\Ecosystem\Models\Challenge;
 use App\Modules\Ecosystem\Models\Event;
 use App\Modules\Ecosystem\Models\Organisation;
+use App\Modules\Ecosystem\Models\ProviderProfile;
+use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Ecosystem\Support\SiteSettings;
+use App\Modules\Identity\Models\GuardianConsent;
+use App\Modules\Identity\Support\Consents;
 use App\Modules\Investing\Fica\FicaCheck;
 use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Investing\Partners\InvestmentPartner;
 use App\Modules\Investing\Partners\Partners;
 use App\Modules\Learning\Actions\IssueCertificate;
 use App\Modules\Learning\Models\Course;
+use App\Modules\Learning\Models\Enrollment;
+use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorInvestment;
 use App\Modules\Mentorship\Models\MentorOffer;
 use App\Modules\Mentorship\Models\MentorProfile;
@@ -27,6 +33,7 @@ use App\Modules\Ventures\Models\PrototypeEvidence;
 use App\Modules\Ventures\Models\Venture;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * Staging only: everything a prospect demo needs on top of DemoSeeder, with Phase 2 switched on so
@@ -88,6 +95,7 @@ class DemoShowcaseSeeder extends Seeder
         ]);
 
         $this->sprintNineteen($people, $venture);
+        $this->everyRole($people);
     }
 
     /**
@@ -144,5 +152,85 @@ class DemoShowcaseSeeder extends Seeder
             'title' => 'Cash-free payments for spaza shops', 'summary' => 'Help township shops take card and QR payments without high fees.',
             'brief' => 'Big Bank will pilot the best solution in 50 shops.', 'sector' => 'retail', 'prize_description' => 'A paid pilot in 50 shops and R50 000',
             'prize_value' => 50000, 'criteria' => [], 'pathways' => [], 'opens_at' => now()->subWeek(), 'closes_at' => now()->addMonth(), 'published_at' => now()->subWeek()]);
+    }
+
+    /** The five roles DemoSeeder does not cover, so every one of the 12 roles can be shown. Same password. */
+    public const MORE_PEOPLE = [
+        'corporate_admin' => ['Kagiso Corporate', 'corporate@demo.grassroots.test', '+27820000008'],
+        'service_provider' => ['Naledi Provider', 'provider@demo.grassroots.test', '+27820000009'],
+        'moderator' => ['Mpho Moderator', 'moderator@demo.grassroots.test', '+27820000010'],
+        'guardian' => ['Nomsa Guardian', 'guardian@demo.grassroots.test', '+27820000011'],
+        'campus_ambassador' => ['Kamo Ambassador', 'ambassador@demo.grassroots.test', '+27820000012'],
+    ];
+
+    /** A fixed link for the demo guardian's page (staging only; real links are random and stored hashed). */
+    public const GUARDIAN_TOKEN = 'demoguardianlinkdemoguardianlinkdemoguardian1234';
+
+    /** @param  Collection<string, User>  $people */
+    private function everyRole(Collection $people): void
+    {
+        $more = [];
+        foreach (self::MORE_PEOPLE as $role => [$name, $email, $mobile]) {
+            $user = User::where('email', $email)->first() ?? User::forceCreate([
+                'name' => $name, 'email' => $email, 'email_verified_at' => now(), 'password' => Hash::make(DemoSeeder::PASSWORD), 'mobile' => $mobile,
+                'mobile_verified_at' => now(), 'date_of_birth' => now()->subYears(35)->toDateString(), 'status' => 'active', 'preferred_channel' => 'sms',
+                'terms_accepted_at' => now(), 'verified_at' => in_array($role, ['corporate_admin', 'moderator'], true) ? now() : null,
+            ]);
+            $user->syncRoles([$role]);
+            $more[$role] = $user;
+        }
+
+        // A fully vetted demo mentor (listed in the directory, so offers can be compared) and learners on courses,
+        // so the public figures and dashboards are not empty in a demo.
+        $mentor = $people['mentor'];
+        Consents::set($mentor, Consents::conductPurpose('mentor'), true);
+        MentorApplication::firstOrCreate(['user_id' => $mentor->id], ['status' => MentorApplication::APPROVED, 'motivation' => 'Help rural teams turn water ideas into businesses.',
+            'experience' => 'Twenty years building water businesses.', 'years_experience' => 20, 'expertise' => ['engineering', 'operations'], 'sectors' => ['agriculture'],
+            'background_check_consent_at' => now()->subMonths(6), 'background_check' => 'passed', 'submitted_at' => now()->subMonths(6)]);
+        MentorProfile::where('user_id', $mentor->id)->update(['stages' => ['prototype', 'pilot'], 'province' => 'limpopo']);
+        foreach (Course::where('slug', 'mentor-onboarding')->get() as $course) {
+            app(IssueCertificate::class)->handle($mentor, $course);
+        }
+        $foundation = Course::where('track', 'foundation')->orderBy('id')->get();
+        foreach ([$people['student'], $people['founder'], $more['campus_ambassador'] ?? null] as $learner) {
+            if ($learner === null) {
+                continue;
+            }
+            foreach ($foundation as $i => $course) {
+                Enrollment::firstOrCreate(['user_id' => $learner->id, 'course_id' => $course->id], ['completed_at' => $i === 0 ? now()->subWeeks(3) : null]);
+            }
+        }
+        if ($foundation->isNotEmpty()) {
+            app(IssueCertificate::class)->handle($people['founder'], $foundation->first());
+        }
+
+        // Corporate / municipality: an enterprise office sponsoring pilots, with its own admin.
+        $city = Organisation::firstOrCreate(['slug' => 'demo-city-enterprise'], ['name' => 'Demo City Enterprise Office', 'type' => 'municipality',
+            'created_by' => $more['corporate_admin']->id, 'verified_at' => now(), 'province' => 'gauteng']);
+        $city->members()->syncWithoutDetaching([$more['corporate_admin']->id => ['role' => 'admin']]);
+
+        // Service provider: a verified listing founders can ask for quotes.
+        ProviderProfile::firstOrCreate(['user_id' => $more['service_provider']->id], ['business_name' => 'Naledi Legal and Accounting', 'slug' => 'demo-naledi-legal',
+            'summary' => 'CIPC registration, tax and contracts for township start-ups, with a first consultation free.',
+            'services' => ['Company registration', 'Bookkeeping', 'Contracts'], 'specialisms' => ['cipc', 'sars', 'legal'], 'provinces' => ['gauteng'], 'remote' => true,
+            'price_guide' => 'From R950 for a company registration', 'perk' => 'First consultation free for Grassroots founders',
+            'professional_body' => 'SAIPA', 'membership_number' => 'DEMO-12345', 'submitted_at' => now()->subMonth(), 'verified_at' => now()->subWeeks(3),
+            'verified_by' => $people['admin']->id]);
+
+        // Parent / guardian: a 16-year-old learner whose guardian has consented. The demo guardian page uses a fixed link.
+        $minor = User::where('email', 'teen@demo.grassroots.test')->first() ?? User::forceCreate([
+            'name' => 'Zinhle Teen', 'email' => 'teen@demo.grassroots.test', 'email_verified_at' => now(), 'password' => Hash::make(DemoSeeder::PASSWORD),
+            'mobile' => '+27820000013', 'mobile_verified_at' => now(), 'date_of_birth' => now()->subYears(16)->toDateString(), 'status' => 'active',
+            'preferred_channel' => 'sms', 'terms_accepted_at' => now()]);
+        $minor->syncRoles(['student']);
+        GuardianConsent::firstOrCreate(['minor_id' => $minor->id], ['guardian_name' => $more['guardian']->name, 'guardian_mobile' => $more['guardian']->mobile,
+            'relationship' => 'mother', 'token_hash' => hash('sha256', self::GUARDIAN_TOKEN), 'status' => GuardianConsent::CONSENTED,
+            'invited_at' => now()->subMonth(), 'consented_at' => now()->subMonth()]);
+
+        // Campus ambassador: a university chapter with a referral link and a leaderboard.
+        $chapter = Organisation::firstOrCreate(['slug' => 'demo-uj-chapter'], ['name' => 'Demo University Campus Chapter', 'type' => 'campus_chapter',
+            'created_by' => $people['organisation_admin']->id, 'verified_at' => now(), 'province' => 'gauteng']);
+        $chapter->members()->syncWithoutDetaching([$people['organisation_admin']->id => ['role' => 'admin'], $more['campus_ambassador']->id => ['role' => 'ambassador']]);
+        ReferralCode::firstOrCreate(['user_id' => $more['campus_ambassador']->id, 'organisation_id' => $chapter->id], ['code' => 'demoamb1']);
     }
 }
