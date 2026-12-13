@@ -67,6 +67,8 @@ Payments: switch each method on and enter its credentials in Admin â†’ Billing â
 
 - **Sprint 19 (prospect feedback) complete:** one "Student / Innovator" sign-up; the venture passport for investors (prototype evidence verified by staff, mentor hours, backers); Mentor Offer cards with fair-terms caps, a platform-calculated track record, comparison, guardian approval for under-18s and a mentor investment ledger; support organisations' mentor communities with performance, alerts and ratings; Idea Bank 2.0 with royalty and "find me a team" deals, readiness guidance prices, success-only commission and escrow. Spec: [docs/specs/S19-prospect-feedback.md](docs/specs/S19-prospect-feedback.md).
 
+Testing on a shared Docker server (the simulator droplet), through a Cloudflare Tunnel: [docs/launch/docker-test.md](docs/launch/docker-test.md).
+
 Staging and prospect demos: [docs/launch/demo.md](docs/launch/demo.md) (`ENVIRONMENT=staging` set-up, `deploy.sh demo-reset`, demo people and a 25-minute script).
 
 Deploying: on the RSA VPS, `scripts/deploy/deploy.sh deploy <tag>` builds the release beside the live one and switches over only when it is healthy; `deploy.sh rollback` puts the previous release back ([docs/launch/vps.md](docs/launch/vps.md)).

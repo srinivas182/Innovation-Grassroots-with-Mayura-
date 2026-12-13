@@ -1,0 +1,83 @@
+# Grassroots Enterprise test stack for a shared server (the simulator droplet). Run with scripts/deploy/docker.sh.
+# No ports are published: visitors arrive through a Cloudflare Tunnel (the cloudflared service), so this stack
+# never touches ports 80/443 or anything another project on the server uses. Everything is named grassroots-*.
+name: grassroots
+
+x-app: &app
+  image: grassroots:${GRASSROOTS_TAG:-latest}
+  pull_policy: never # built on the server by scripts/deploy/docker.sh
+  env_file: docker/.env.test
+  environment:
+    DB_HOST: mysql
+    REDIS_HOST: redis
+  volumes:
+    - storage:/app/storage/app
+    - logs:/app/storage/logs
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+  mem_limit: 512m
+
+services:
+  app:
+    <<: *app
+
+  worker:
+    <<: *app
+    command: ['php', 'artisan', 'queue:work', '--sleep=3', '--tries=3', '--max-time=3600', '--memory=200']
+    healthcheck: { disable: true }
+    mem_limit: 300m
+
+  scheduler:
+    <<: *app
+    command: ['php', 'artisan', 'schedule:work']
+    healthcheck: { disable: true }
+    mem_limit: 200m
+
+  mysql:
+    image: mysql:8.4
+    command: ['--innodb-buffer-pool-size=256M', '--max-connections=50', '--performance-schema=OFF']
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-grassroots}
+      MYSQL_USER: ${DB_USERNAME:-grassroots}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in docker/.env.test}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in docker/.env.test}
+    volumes: [mysql:/var/lib/mysql]
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 5s
+      retries: 30
+    restart: unless-stopped
+    mem_limit: 700m
+
+  redis:
+    image: redis:7
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory', '128mb', '--maxmemory-policy', 'allkeys-lru', '--requirepass', '${REDIS_PASSWORD:?set REDIS_PASSWORD in docker/.env.test}']
+    volumes: [redis:/data]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep PONG']
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+    mem_limit: 160m
+
+  # The way in from the internet: Cloudflare -> tunnel -> app:8080. Create the tunnel in Cloudflare Zero Trust.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: ['tunnel', '--no-autoupdate', 'run']
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in docker/.env.test}
+    depends_on: [app]
+    restart: unless-stopped
+    mem_limit: 100m
+
+volumes:
+  mysql:
+  redis:
+  storage:
+  logs:

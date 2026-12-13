@@ -28,6 +28,7 @@ jobs:
       frontend: ${{ steps.filter.outputs.frontend }}
       mobile: ${{ steps.filter.outputs.mobile }}
       deploy: ${{ steps.filter.outputs.deploy }}
+      docker: ${{ steps.filter.outputs.docker }}
     steps:
       - uses: actions/checkout@v4
       - id: filter
@@ -60,10 +61,55 @@ jobs:
               - 'mobile/**'
               - '.prettierrc'
               - '.github/workflows/**'
+            docker:
+              - 'Dockerfile'
+              - '.dockerignore'
+              - 'docker/**'
+              - 'compose.test.yml'
+              - 'scripts/deploy/docker.sh'
+              - 'scripts/deploy/config/env.test.example'
+              - 'composer.lock'
+              - 'package-lock.json'
+              - '.github/workflows/**'
             deploy:
               - 'scripts/deploy/**'
               - 'tests/deploy/**'
               - '.github/workflows/**'
+
+  # The Docker test stack: build the image, start app + MySQL + Redis, migrate, seed the demo and check /health.
+  docker-stack:
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t grassroots:ci --build-arg APP_VERSION=ci .
+      - name: Start the stack (without the tunnel)
+        run: |
+          sed -E 's/[[:space:]]+#.*$//' scripts/deploy/config/env.test.example > docker/.env.test
+          set_env() { sed -i "s|^$1=.*|$1=$2|" docker/.env.test; }
+          set_env APP_KEY "base64:$(head -c 32 /dev/urandom | base64)"
+          for k in DB_PASSWORD MYSQL_ROOT_PASSWORD REDIS_PASSWORD HEALTH_TOKEN BACKUP_PASSWORD CLOUDFLARE_TUNNEL_TOKEN; do set_env "$k" "ci$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')"; done
+          export GRASSROOTS_TAG=ci
+          docker compose -f compose.test.yml --env-file docker/.env.test up -d app worker scheduler mysql redis
+          for i in $(seq 1 60); do docker compose -f compose.test.yml --env-file docker/.env.test exec -T app curl -fsS http://127.0.0.1:8080/up >/dev/null 2>&1 && break; sleep 3; done
+      - name: Migrate, seed the demo and check health and pages
+        run: |
+          export GRASSROOTS_TAG=ci
+          dc() { docker compose -f compose.test.yml --env-file docker/.env.test "$@"; }
+          dc exec -T app php artisan migrate --force
+          dc exec -T app php artisan optimize
+          dc exec -T app php artisan db:seed --force
+          dc exec -T app php artisan db:seed --class=DemoShowcaseSeeder --force
+          dc exec -T app curl -fsS http://127.0.0.1:8080/health
+          dc exec -T app curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/login | grep -q 200
+          dc exec -T app curl -fsSI http://127.0.0.1:8080/ | grep -i 'x-robots-tag: noindex'
+          dc exec -T app curl -fsS http://127.0.0.1:8080/robots.txt | grep -q 'Disallow: /$'
+      - name: Logs on failure
+        if: failure()
+        run: GRASSROOTS_TAG=ci docker compose -f compose.test.yml --env-file docker/.env.test logs --tail=200
 
   # S18.4 The VPS scripts: shellcheck, then a rehearsal of deploy, automatic rollback and manual rollback.
   deploy-scripts:

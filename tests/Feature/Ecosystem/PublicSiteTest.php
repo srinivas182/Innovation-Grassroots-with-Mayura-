@@ -91,7 +91,12 @@ class PublicSiteTest extends TestCase
 
     public function test_robots_in_production_allows_public_pages_and_lists_the_sitemap(): void
     {
-        $this->app['env'] = 'production';
+        // Indexing follows SEARCH_INDEXING (on by default in production; off on the test domain until go-live).
+        config(['app.search_indexing' => false]);
+        $this->assertSame("User-agent: *\nDisallow: /\n", $this->get('/robots.txt')->getContent());
+        $this->get('/')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        config(['app.search_indexing' => true]);
+        $this->assertFalse($this->get('/')->headers->has('X-Robots-Tag'));
 
         $body = $this->get('/robots.txt')->getContent();
         $this->assertStringContainsString('Allow: /', $body);
