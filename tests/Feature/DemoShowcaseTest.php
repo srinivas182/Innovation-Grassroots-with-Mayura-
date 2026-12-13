@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Partners\Partners;
 use App\Modules\Mentorship\Support\MentorOffers;
@@ -31,6 +32,14 @@ class DemoShowcaseTest extends TestCase
         $this->assertSame(8.0, (float) MentorOffers::forMentor((int) $mentorId)?->equity_percent);
         $this->assertSame(47000, MentorOffers::trackRecord((int) $mentorId)['invested']);
         $this->assertTrue(Idea::where('deal', 'team')->where('status', 'listed')->exists());
+        // Every one of the 12 roles has a demo person, and the extra roles' pages open.
+        foreach (Role::cases() as $role) {
+            $this->assertTrue(User::role($role->value)->exists(), "No demo person for {$role->value}");
+        }
+        $this->get('/guardian/'.DemoShowcaseSeeder::GUARDIAN_TOKEN)->assertOk();
+        $this->actingAs(User::where('email', 'ambassador@demo.grassroots.test')->firstOrFail())->get('/organisations/demo-uj-chapter/chapter')->assertOk();
+        $this->actingAs(User::where('email', 'corporate@demo.grassroots.test')->firstOrFail())->get('/organisations/demo-city-enterprise')->assertOk();
+        auth()->logout();
 
         $investor = User::where('email', 'investor@demo.grassroots.test')->firstOrFail();
         $kasi = Venture::where('slug', 'demo-kasi-solar')->firstOrFail();

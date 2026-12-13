@@ -9,6 +9,7 @@ use App\Modules\Investing\Models\VentureExit;
 use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Mentorship\Models\JobApplication;
+use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Ventures\Enums\VentureStatus;
 use App\Modules\Ventures\Models\Venture;
@@ -40,8 +41,8 @@ class ImpactMetrics
             'certificates' => Certificate::count(),
             // Mentors listed in the directory: every vetting step passed and onboarding finished.
             'vettedMentors' => MentorVetting::listed()->count(),
-            // Mentor-team relationships arrive with S3-B2.
-            'teamsGuided' => 0,
+            // Teams with an active mentor right now.
+            'teamsGuided' => Mentorship::where('status', 'active')->distinct()->count('team_id'),
             // Venture-based figures follow the province and sector filters.
             'venturesRegistered' => $this->ventures($province, $sector)->where('status', '!=', VentureStatus::Draft->value)->count(),
             // Funding, jobs and exits are reported from S4 onwards (raises and progress updates).

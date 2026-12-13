@@ -36,6 +36,13 @@ All use the password `Demo-Journey-2027!`. Sign in with the email; any one-time 
 | Organisation | partner@demo.grassroots.test | Big Bank Enterprise Development, hosting the Gauteng demo day |
 | Staff | staff@demo.grassroots.test | Every back-office screen and the demo inbox |
 | Idea buyer | buyer@demo.grassroots.test | Browses the Idea Bank |
+| Corporate / municipality | corporate@demo.grassroots.test | Demo City Enterprise Office |
+| Service provider | provider@demo.grassroots.test | Naledi Legal and Accounting, a verified listing |
+| Moderator | moderator@demo.grassroots.test | Staff screens without platform settings |
+| Parent / guardian | guardian@demo.grassroots.test | Guardian of Zinhle Teen (16, teen@demo.grassroots.test); guardian page: `/guardian/demoguardianlinkdemoguardianlinkdemoguardian1234` |
+| Campus ambassador | ambassador@demo.grassroots.test | Demo University Campus Chapter, referral link and leaderboard |
+
+All 12 roles have a demo person.
 
 Investing is switched on with partners in sandbox mode. The legal sign-off on Admin → Deals reads "DEMO ONLY: not a real legal sign-off".
 
