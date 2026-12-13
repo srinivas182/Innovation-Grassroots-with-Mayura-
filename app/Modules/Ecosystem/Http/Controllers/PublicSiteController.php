@@ -65,7 +65,7 @@ class PublicSiteController extends Controller
 
     public function robots(): HttpResponse
     {
-        $lines = app()->environment('production')
+        $lines = config('app.search_indexing')
             ? ['User-agent: *', 'Disallow: /dashboard', 'Disallow: /settings', 'Disallow: /learn', 'Disallow: /ventures', 'Disallow: /documents', 'Disallow: /admin', 'Disallow: /guardian', 'Disallow: /funding', 'Disallow: /organisations', 'Disallow: /cohorts', 'Disallow: /join', 'Disallow: /judging', 'Allow: /', '', 'Sitemap: '.url('/sitemap.xml')]
             : ['User-agent: *', 'Disallow: /'];
 

@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Grassroots Enterprise on Docker, for a shared server (for example the simulator droplet). Run it from the
+# repository folder on the server. Everything it starts is named grassroots-*; it never touches other projects.
+#
+#   scripts/deploy/docker.sh install      first time: settings and secrets, build, start, migrate, demo data, check
+#   scripts/deploy/docker.sh update       pull main, build, migrate, restart, check; goes back by itself if unhealthy
+#   scripts/deploy/docker.sh rollback     start the previous image again
+#   scripts/deploy/docker.sh demo-reset   wipe the database and load the demo people and data (not on production)
+#   scripts/deploy/docker.sh status | logs [service] | artisan <command...>
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+ENV_FILE=docker/.env.test
+STATE=.deploy
+COMPOSE=(docker compose -f compose.test.yml --env-file "$ENV_FILE")
+mkdir -p "$STATE"
+
+say() { printf '\033[1;34m>\033[0m %s\n' "$*"; }
+ok() { printf '\033[1;32mOK\033[0m %s\n' "$*"; }
+fail() { printf '\033[1;31mERROR %s\033[0m\n' "$*" >&2; exit 1; }
+
+# Settings are plain KEY=value lines; trailing "  # notes" from the template are removed on install.
+getenv() { grep -m1 "^$1=" "$ENV_FILE" | cut -d= -f2- || true; }
+setenv() {
+  local value; value=$(printf '%s' "$2" | sed 's/[#&|\\]/\\&/g')
+  if grep -q "^$1=" "$ENV_FILE"; then sed -i "s|^$1=.*|$1=$value|" "$ENV_FILE"; else echo "$1=$2" >> "$ENV_FILE"; fi
+}
+secret() { head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "${1:-32}"; }
+
+current() { cat "$STATE/current" 2>/dev/null || true; }
+previous() { cat "$STATE/previous" 2>/dev/null || true; }
+run() { GRASSROOTS_TAG="$1" "${COMPOSE[@]}" "${@:2}"; }
+artisan() { run "$(current)" exec -T app php artisan "$@"; }
+
+healthy() {
+  for _ in $(seq 1 40); do
+    if run "$1" exec -T app curl -fsS http://127.0.0.1:8080/health >/dev/null 2>&1; then return 0; fi
+    sleep 3
+  done
+  return 1
+}
+
+build() {
+  say "Building image $1 (several minutes the first time)"
+  docker build -t "grassroots:$1" --build-arg "APP_VERSION=$1" . >/dev/null
+  ok "Built grassroots:$1"
+}
+
+start() {
+  run "$1" up -d --remove-orphans >/dev/null
+  run "$1" exec -T app php artisan migrate --force
+  run "$1" exec -T app php artisan optimize >/dev/null
+  run "$1" restart worker scheduler >/dev/null
+}
+
+cmd_install() {
+  command -v docker >/dev/null || fail "Docker is not installed"
+  [ -f "$ENV_FILE" ] && fail "Already installed. Use: scripts/deploy/docker.sh update"
+  sed -E 's/[[:space:]]+#.*$//' scripts/deploy/config/env.test.example > "$ENV_FILE"
+  chmod 600 "$ENV_FILE"
+  setenv APP_KEY "base64:$(head -c 32 /dev/urandom | base64)"
+  for key in DB_PASSWORD MYSQL_ROOT_PASSWORD REDIS_PASSWORD HEALTH_TOKEN BACKUP_PASSWORD; do setenv "$key" "$(secret 40)"; done
+  if [ -z "$(getenv CLOUDFLARE_TUNNEL_TOKEN)" ]; then
+    read -r -p "Cloudflare tunnel token: " token
+    [ -n "$token" ] || fail "The tunnel token is needed (Cloudflare Zero Trust -> Networks -> Tunnels)"
+    setenv CLOUDFLARE_TUNNEL_TOKEN "$token"
+  fi
+  local tag; tag=$(git rev-parse --short HEAD)
+  build "$tag"
+  echo "$tag" > "$STATE/current"
+  start "$tag"
+  healthy "$tag" || fail "The app did not become healthy: scripts/deploy/docker.sh logs app"
+  cmd_demo_reset
+  ok "Installed. Open $(getenv APP_URL) (the secrets are in $ENV_FILE: keep a copy in the password manager)"
+}
+
+cmd_update() {
+  [ -f "$ENV_FILE" ] || fail "Not installed yet: scripts/deploy/docker.sh install"
+  git pull --ff-only -q
+  local tag before; tag=$(git rev-parse --short HEAD); before=$(current)
+  [ "$tag" = "$before" ] && { ok "Already on $tag"; return; }
+  build "$tag"
+  start "$tag"
+  if ! healthy "$tag"; then
+    say "Release $tag is not healthy; going back to $before"
+    run "$before" up -d >/dev/null
+    fail "Rolled back to $before. See: scripts/deploy/docker.sh logs app"
+  fi
+  echo "$before" > "$STATE/previous"
+  echo "$tag" > "$STATE/current"
+  ok "Live: $tag (previous: $before)"
+}
+
+cmd_rollback() {
+  local to; to=$(previous)
+  [ -n "$to" ] || fail "No previous release"
+  run "$to" up -d >/dev/null
+  healthy "$to" || fail "Still unhealthy on $to"
+  previous > "$STATE/current.tmp"; current > "$STATE/previous"; mv "$STATE/current.tmp" "$STATE/current"
+  ok "Back on $to"
+}
+
+cmd_demo_reset() {
+  [ "$(getenv APP_ENV)" = production ] && fail "demo-reset never runs on production"
+  say "Wiping the database and loading the demo"
+  artisan migrate:fresh --force --seed
+  artisan db:seed --class=DemoShowcaseSeeder --force
+  run "$(current)" exec -T app sh -c ': > storage/logs/fake-messages.log' || true
+  ok "Demo ready (people and password: docs/launch/demo.md)"
+}
+
+case "${1:-}" in
+  install) cmd_install ;;
+  update) cmd_update ;;
+  rollback) cmd_rollback ;;
+  demo-reset) cmd_demo_reset ;;
+  status) run "$(current)" ps; echo "Release: $(current)  Previous: $(previous)" ;;
+  logs) shift; run "$(current)" logs --tail=200 -f "$@" ;;
+  artisan) shift; artisan "$@" ;;
+  *) sed -n '2,10p' "$0"; exit 2 ;;
+esac

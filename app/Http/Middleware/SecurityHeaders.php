@@ -44,6 +44,9 @@ class SecurityHeaders
                 "object-src 'none'",
             ]);
         }
+        if (! config('app.search_indexing')) {
+            $headers['X-Robots-Tag'] = 'noindex, nofollow';
+        }
         if ($request->isSecure()) {
             $headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
         }

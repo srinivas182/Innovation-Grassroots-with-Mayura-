@@ -31,6 +31,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'account.ready' => EnsureAccountReady::class,
         ]);
 
+        // Behind Cloudflare: trust the proxy that passes the visitor's address on (comma-separated ranges, or *).
+        // Docker sets TRUSTED_PROXIES as a real environment variable, so it is read here even with cached config.
+        $proxies = (string) env('TRUSTED_PROXIES', '');
+        if ($proxies !== '') {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+
         // Payment gateways post notifications without a CSRF token; each one is verified by its driver.
         $middleware->validateCsrfTokens(except: ['payments/*/notify', 'webhooks/whatsapp', 'webhooks/sms', 'webhooks/escrow/*']);
     })

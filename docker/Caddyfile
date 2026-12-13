@@ -1,0 +1,24 @@
+# Grassroots Enterprise behind a proxy: plain HTTP on :8080. HTTPS ends at Cloudflare; the tunnel
+# (cloudflared) reaches this container over the private Docker network.
+{
+	frankenphp
+	auto_https off
+	admin off
+	servers {
+		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
+	}
+}
+
+:8080 {
+	root * /app/public
+	encode zstd gzip
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+	@hashed path /build/assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	php_server
+}
