@@ -3,6 +3,7 @@
 namespace Tests\Feature\Ecosystem;
 
 use App\Models\User;
+use App\Modules\Ecosystem\Models\Story;
 use App\Modules\Ecosystem\Support\ImpactMetrics;
 use App\Modules\Ventures\Models\Venture;
 use Database\Seeders\RolesSeeder;
@@ -18,6 +19,16 @@ class PublicSiteTest extends TestCase
     {
         parent::setUp();
         $this->seed(RolesSeeder::class);
+    }
+
+    public function test_landing_page_shows_only_published_stories(): void
+    {
+        $this->get('/')->assertInertia(fn ($page) => $page->has('stories', 0));
+
+        Story::create(['kind' => 'story', 'slug' => 'live-one', 'title' => 'Live story', 'summary' => 'S', 'body' => 'B', 'published_at' => now()]);
+        Story::create(['kind' => 'story', 'slug' => 'draft-one', 'title' => 'Draft story', 'summary' => 'S', 'body' => 'B']);
+
+        $this->get('/')->assertInertia(fn ($page) => $page->has('stories', 1)->where('stories.0.slug', 'live-one'));
     }
 
     public function test_landing_page_renders_with_live_figures_and_faqs(): void

@@ -1,14 +1,14 @@
 import AppLogoIcon from '@/components/app-logo-icon';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { type ReactNode } from 'react';
+import { Menu, X } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 
 const NAV = [
     { label: 'How it works', href: '/#how-it-works' },
-    { label: 'Students', href: '/#roles' },
-    { label: 'Mentors', href: '/#whats-new' },
-    { label: 'Idea Bank', href: '/#whats-new' },
-    { label: 'Investors', href: '/#investors' },
+    { label: 'Who it is for', href: '/#roles' },
+    { label: 'Features', href: '/#whats-new' },
+    { label: 'Pricing', href: '/#pricing' },
     { label: 'Challenges', href: '/challenges' },
     { label: 'Impact', href: '/impact' },
 ];
@@ -16,6 +16,7 @@ const NAV = [
 /** Layout for public pages (landing, portfolios, impact): header, content, footer. */
 export default function PublicLayout({ children }: { children: ReactNode }) {
     const { auth } = usePage<SharedData>().props;
+    const [open, setOpen] = useState(false);
 
     return (
         <div className="bg-background min-h-screen">
@@ -31,7 +32,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                         <span className="bg-primary flex size-8 items-center justify-center rounded-lg">
                             <AppLogoIcon className="size-5 text-white" />
                         </span>
-                        <span className="truncate text-sm sm:text-base">Grassroots Enterprise</span>
+                        <span className="font-display truncate text-base tracking-tight sm:text-lg">Grassroots Enterprise</span>
                     </Link>
                     <ul className="hidden items-center gap-1 lg:flex">
                         {NAV.map((n) => (
@@ -55,7 +56,10 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                             </Link>
                         ) : (
                             <>
-                                <Link href="/login" className="hover:text-primary inline-flex min-h-11 items-center px-3 text-sm font-semibold">
+                                <Link
+                                    href="/login"
+                                    className="hover:text-primary hidden min-h-11 items-center px-3 text-sm font-semibold sm:inline-flex"
+                                >
                                     Log in
                                 </Link>
                                 <Link
@@ -67,7 +71,39 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                             </>
                         )}
                     </div>
+                    <button
+                        type="button"
+                        className="hover:bg-muted inline-flex size-11 items-center justify-center rounded-lg lg:hidden"
+                        aria-expanded={open}
+                        aria-controls="mobile-nav"
+                        aria-label={open ? 'Close menu' : 'Open menu'}
+                        onClick={() => setOpen((v) => !v)}
+                    >
+                        {open ? <X className="size-5" /> : <Menu className="size-5" />}
+                    </button>
                 </nav>
+                {open && (
+                    <ul id="mobile-nav" className="bg-background border-t px-4 py-2 lg:hidden">
+                        {NAV.map((n) => (
+                            <li key={n.label}>
+                                <a
+                                    href={n.href}
+                                    onClick={() => setOpen(false)}
+                                    className="flex min-h-12 items-center border-b text-base font-medium last:border-0"
+                                >
+                                    {n.label}
+                                </a>
+                            </li>
+                        ))}
+                        {!auth.user && (
+                            <li>
+                                <Link href="/login" className="text-primary flex min-h-12 items-center text-base font-semibold">
+                                    Log in
+                                </Link>
+                            </li>
+                        )}
+                    </ul>
+                )}
             </header>
             <main id="main">{children}</main>
             <footer className="bg-navy text-white/70">
