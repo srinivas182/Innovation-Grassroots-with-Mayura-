@@ -44,7 +44,11 @@ class ChaptersHubsAdvisorsTest extends TestCase
         $this->actingAs($admin)->post(route('ecosystem.chapter.ambassadors', $chapter), ['email' => 'nobody@example.co.za'])->assertSessionHasErrors('email');
         $this->actingAs($admin)->post(route('ecosystem.chapter.ambassadors', $chapter), ['email' => 'naledi@example.co.za'])->assertSessionHasNoErrors();
         $code = ReferralCode::firstOrFail();
+        $this->assertTrue($ambassador->fresh()?->hasRole('campus_ambassador'));
         $this->actingAs($ambassador)->get('/organisations/wits-enactus/chapter')->assertInertia(fn ($p) => $p->where('myLink', url('/r/'.$code->code))->where('isAdmin', false));
+        // Their Organisations list sends them to the chapter page, not the admin dashboard they cannot open.
+        $this->actingAs($ambassador)->get('/organisations')->assertInertia(fn ($p) => $p->where('organisations.0.href', '/organisations/wits-enactus/chapter'));
+        $this->actingAs($admin)->get('/organisations')->assertInertia(fn ($p) => $p->where('organisations.0.href', '/organisations/wits-enactus'));
         auth()->logout();
 
         // Sign up through the link.

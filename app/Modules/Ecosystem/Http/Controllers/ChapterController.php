@@ -9,6 +9,7 @@ use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Ecosystem\Support\ChapterStats;
 use App\Modules\Ecosystem\Support\Referrals;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
@@ -67,6 +68,8 @@ class ChapterController extends Controller
         $data = $request->validate(['email' => ['required', 'email', 'exists:users,email']], ['email.exists' => 'Ask them to join the platform first, then add them.']);
         $person = User::where('email', $data['email'])->firstOrFail();
         $organisation->members()->syncWithoutDetaching([$person->id => ['role' => 'ambassador']]);
+        // The role gives the ambassador the Organisation menu item that leads to this chapter.
+        $person->assignRole(Role::CampusAmbassador->value);
         $code = ReferralCode::firstOrCreate(['user_id' => $person->id, 'organisation_id' => $organisation->id], ['code' => Str::lower(Str::random(8))]);
         app(RecordAuditEvent::class)->handle('chapter.ambassador_added', $organisation, [], ['user' => $person->id]);
         app(Notifier::class)->send($person, Category::Account, 'You are an ambassador for '.$organisation->name,

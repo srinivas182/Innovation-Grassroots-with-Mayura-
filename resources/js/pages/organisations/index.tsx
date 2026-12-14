@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 
-type OrgRow = { slug: string; name: string; type: string; verified: boolean; role: string | null };
+type OrgRow = { slug: string; name: string; type: string; verified: boolean; role: string | null; href: string };
 type RegisterForm = {
     name: string;
     type: string;
@@ -68,7 +68,7 @@ export default function Organisations({
                         {organisations.map((o) => (
                             <li key={o.slug} className="flex flex-wrap items-center gap-2 p-4 text-sm">
                                 <Building2 className="text-muted-foreground size-4" />
-                                <Link href={`/organisations/${o.slug}`} className="flex-1 font-medium hover:underline">
+                                <Link href={o.href} className="flex-1 font-medium hover:underline">
                                     {o.name}
                                 </Link>
                                 <span className="text-muted-foreground">{o.type}</span>
