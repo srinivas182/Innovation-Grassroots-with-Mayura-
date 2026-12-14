@@ -97,7 +97,9 @@ export default function ChallengePage({ challenge: c, winners, mine, teams, canM
                             {c.prize_description}
                             {c.prize_value ? ` (${zar(c.prize_value)})` : ''}
                         </p>
-                        <p className="text-muted-foreground">Winners can also get: {c.pathways.join(', ').toLowerCase()}.</p>
+                        {c.pathways.length > 0 && (
+                            <p className="text-muted-foreground">Winners can also get: {c.pathways.join(', ').toLowerCase()}.</p>
+                        )}
                     </div>
                 </section>
                 <section className="space-y-2">
