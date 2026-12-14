@@ -4,6 +4,7 @@ namespace App\Modules\Identity\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Identity\Support\SocialProviders;
 use App\Modules\Identity\Support\TwoStep;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +29,13 @@ class SecuritySettingsController extends Controller
                 'required' => TwoStep::isRequiredFor($user),
             ],
             'sessions' => $this->sessions($request, $user),
+            // S20 Google and Facebook accounts the person can link for one-click sign-in.
+            'social' => array_map(fn (string $p): array => [
+                'provider' => $p,
+                'label' => SocialProviders::ALL[$p],
+                'linkedEmail' => $user->socialAccounts->firstWhere('provider', $p)?->email,
+                'linked' => $user->socialAccounts->contains('provider', $p),
+            ], SocialProviders::enabled()),
         ]);
     }
 

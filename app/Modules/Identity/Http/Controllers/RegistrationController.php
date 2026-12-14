@@ -11,6 +11,7 @@ use App\Modules\Identity\Actions\SendOneTimeCode;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\OneTimeCode;
 use App\Modules\Identity\Support\MobileNumber;
+use App\Modules\Identity\Support\SocialProviders;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,8 +28,11 @@ class RegistrationController extends Controller
 
     public const INNOVATOR_TYPES = ['university' => 'University or college student', 'community' => 'Community innovator (I have an idea)'];
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
+        /** @var array{provider: string, name: string, email: string}|null $social */
+        $social = $request->session()->get(SocialAuthController::PENDING);
+
         // S19.1 Students and innovators are one choice (it gives both roles); the rest are listed as before.
         $roles = array_values(array_filter(Role::cases(), fn (Role $r): bool => $r->isSelfService() && ! in_array($r, [Role::Student, Role::Founder], true)));
 
@@ -38,6 +42,10 @@ class RegistrationController extends Controller
                 ...array_map(fn (Role $r): array => ['value' => $r->value, 'label' => $r->label(), 'hint' => null], $roles),
             ],
             'innovatorTypes' => self::INNOVATOR_TYPES,
+            // S20 Started with Google or Facebook: name and email are filled in.
+            'social' => $social === null ? null : ['provider' => SocialProviders::ALL[$social['provider']] ?? $social['provider'],
+                'name' => $social['name'], 'email' => $social['email']],
+            'status' => $request->session()->get('status'),
         ]);
     }
 
@@ -84,6 +92,8 @@ class RegistrationController extends Controller
         }
         // S7-B1: a campus chapter referral link credits the ambassador and the chapter.
         ChapterController::credit($user, $request->cookie(ReferralCode::COOKIE), $request->ip());
+
+        SocialAuthController::linkPending($request, $user);
 
         event(new Registered($user));
         Auth::login($user);

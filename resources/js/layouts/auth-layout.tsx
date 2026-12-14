@@ -1,9 +1,6 @@
-import AuthLayoutTemplate from '@/layouts/auth/auth-simple-layout';
+import AuthBrandLayout, { type AuthBrandLayoutProps } from '@/layouts/auth/auth-brand-layout';
 
-export default function AuthLayout({ children, title, description, ...props }: { children: React.ReactNode; title: string; description: string }) {
-    return (
-        <AuthLayoutTemplate title={title} description={description} {...props}>
-            {children}
-        </AuthLayoutTemplate>
-    );
+/** S20 Every sign-in, sign-up, password and code screen uses the branded split layout. */
+export default function AuthLayout(props: AuthBrandLayoutProps) {
+    return <AuthBrandLayout {...props} />;
 }

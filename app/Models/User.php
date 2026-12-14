@@ -6,11 +6,14 @@ namespace App\Models;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Identity\Enums\AccountStatus;
 use App\Modules\Identity\Models\Profile;
+use App\Modules\Identity\Models\SocialAccount;
 use App\Modules\Mentorship\Models\Team;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -38,6 +41,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $suspended_at
  * @property int|null $referred_by
  * @property-read User|null $referrer
+ * @property-read Collection<int, SocialAccount> $socialAccounts
  * @property int|null $referred_organisation_id
  * @property int|null $assisted_by
  * @property int|null $assisted_organisation_id
@@ -119,6 +123,16 @@ class User extends Authenticatable
     public function profile(): HasOne
     {
         return $this->hasOne(Profile::class);
+    }
+
+    /**
+     * S20 Google and Facebook accounts linked for sign-in.
+     *
+     * @return HasMany<SocialAccount, $this>
+     */
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
     }
 
     /** @return BelongsToMany<Team, $this> */

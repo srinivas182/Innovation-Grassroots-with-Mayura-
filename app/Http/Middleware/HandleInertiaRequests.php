@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Modules\Identity\Support\CodeGenerator;
+use App\Modules\Identity\Support\SocialProviders;
 use App\Modules\Investing\Support\Fx;
 use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Platform\Operations\ModuleSwitches;
@@ -63,6 +64,8 @@ class HandleInertiaRequests extends Middleware
             'uat' => (bool) config('uat.enabled'),
             // Test servers only: the fixed one-time code, shown in a banner. Always null in production.
             'testCode' => CodeGenerator::fixedTestCode(),
+            // S20 Google and Facebook buttons show only for providers with keys set.
+            'socialProviders' => SocialProviders::enabled(),
             // S9-C2 investors who chose another currency see it beside the rand.
             'fx' => fn () => Fx::for($request->user()),
             'flash' => [

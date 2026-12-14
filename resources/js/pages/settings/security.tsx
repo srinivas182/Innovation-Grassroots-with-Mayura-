@@ -7,8 +7,8 @@ import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { type SharedData } from '@/types';
@@ -21,7 +21,22 @@ interface SessionRow {
     current: boolean;
 }
 
-export default function Security({ twoStep, sessions }: { twoStep: { enabled: boolean; required: boolean }; sessions: SessionRow[] }) {
+interface SocialRow {
+    provider: 'google' | 'facebook';
+    label: string;
+    linked: boolean;
+    linkedEmail: string | null;
+}
+
+export default function Security({
+    twoStep,
+    sessions,
+    social = [],
+}: {
+    twoStep: { enabled: boolean; required: boolean };
+    sessions: SessionRow[];
+    social?: SocialRow[];
+}) {
     const { errors, flash } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const form = useForm({ password: '' });
 
@@ -52,6 +67,39 @@ export default function Security({ twoStep, sessions }: { twoStep: { enabled: bo
                         <InputError message={errors.enabled} />
                     </section>
 
+                    {social.length > 0 && (
+                        <section className="space-y-4">
+                            <HeadingSmall title="Connected accounts" description="Log in with one click. Your password keeps working too." />
+                            {flash?.status === 'social-linked' && <p className="text-sm font-medium text-emerald-700">Connected.</p>}
+                            <InputError message={errors.social} />
+                            <ul className="divide-y rounded-lg border">
+                                {social.map((s) => (
+                                    <li key={s.provider} className="flex flex-wrap items-center gap-3 p-4 text-sm">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="font-medium">{s.label}</p>
+                                            <p className="text-muted-foreground truncate">
+                                                {s.linked ? (s.linkedEmail ?? 'Connected') : 'Not connected'}
+                                            </p>
+                                        </div>
+                                        {s.linked ? (
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => router.delete(route('identity.social.unlink', s.provider), { preserveScroll: true })}
+                                            >
+                                                Disconnect
+                                            </Button>
+                                        ) : (
+                                            <Button asChild size="sm">
+                                                <a href={route('identity.social.redirect', s.provider)}>Connect {s.label}</a>
+                                            </Button>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    )}
+
                     <section className="space-y-4">
                         <HeadingSmall title="Signed-in devices" description="Where your account is signed in right now." />
                         {sessions.length === 0 ? (
@@ -75,9 +123,8 @@ export default function Security({ twoStep, sessions }: { twoStep: { enabled: bo
                         <form onSubmit={endOthers} className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
                             <div className="grid gap-2">
                                 <Label htmlFor="password">Confirm with your password</Label>
-                                <Input
+                                <PasswordInput
                                     id="password"
-                                    type="password"
                                     autoComplete="current-password"
                                     value={form.data.password}
                                     onChange={(e) => form.setData('password', e.target.value)}
