@@ -82,7 +82,9 @@ class MentorVettingTest extends TestCase
     {
         $student = User::factory()->create();
         $student->assignRole('student');
-        $this->actingAs($student)->get(route('mentorship.apply'))->assertForbidden();
+        // Without the mentor role the form sends people to Settings, Roles to add it; posting is still refused.
+        $this->actingAs($student)->get(route('mentorship.apply'))->assertRedirect(route('identity.settings.roles'));
+        $this->actingAs($student)->post(route('mentorship.apply.store'), $this->application())->assertForbidden();
 
         $mentor = $this->mentor();
         $this->actingAs($mentor)->post(route('mentorship.apply.store'), $this->application())->assertSessionHasErrors('conduct');

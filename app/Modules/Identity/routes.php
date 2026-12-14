@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('settings/roles', [RoleSettingsController::class, 'edit'])->name('settings.roles');
         Route::patch('settings/roles', [RoleSettingsController::class, 'update'])->name('settings.roles.update');
+        Route::post('settings/roles', [RoleSettingsController::class, 'add'])->middleware('throttle:10,1')->name('settings.roles.add');
 
         Route::get('settings/security', [SecuritySettingsController::class, 'edit'])->name('settings.security');
         Route::patch('settings/security/two-step', [SecuritySettingsController::class, 'updateTwoStep'])->name('settings.two-step');

@@ -25,7 +25,11 @@ class MentorApplicationController extends Controller
 {
     public function create(Request $request): Response|RedirectResponse
     {
-        $user = $this->mentor($request);
+        /** @var User $user */
+        $user = $request->user();
+        if (! $user->hasRole(Role::Mentor->value)) {
+            return to_route('identity.settings.roles')->with('status', 'add-mentor-role');
+        }
 
         if (MentorApplication::where('user_id', $user->id)->exists()) {
             return to_route('mentorship.status');
@@ -122,7 +126,7 @@ class MentorApplicationController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($user->hasRole(Role::Mentor->value), 403, 'Add the Mentor role in settings to apply.');
+        abort_unless($user->hasRole(Role::Mentor->value), 403, 'Add the Mentor role in Settings, Roles to apply.');
 
         return $user;
     }
