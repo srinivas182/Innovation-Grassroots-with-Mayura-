@@ -1,6 +1,7 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,8 @@ interface Report {
 
 function Row({ r }: { r: Report }) {
     const [note, setNote] = useState('');
+    const [sent, setSent] = useState(false);
+    const errors = usePage().props.errors as Record<string, string | undefined>;
     return (
         <article className="bg-card space-y-2 rounded-xl border p-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
@@ -39,15 +42,19 @@ function Row({ r }: { r: Report }) {
                 <Input
                     className="max-w-80"
                     placeholder="Reason (sent to the owner when removing)"
+                    aria-label="Reason (sent to the owner when removing)"
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                 />
                 <Button
                     size="sm"
                     variant="destructive"
-                    onClick={() =>
-                        router.post(route('platform.admin.moderation.decide', r.id), { decision: 'remove', note }, { preserveScroll: true })
-                    }
+                    disabled={!note.trim()}
+                    title={note.trim() ? undefined : 'Write the reason first; the owner is told.'}
+                    onClick={() => {
+                        setSent(true);
+                        router.post(route('platform.admin.moderation.decide', r.id), { decision: 'remove', note }, { preserveScroll: true });
+                    }}
                 >
                     Remove
                 </Button>
@@ -61,6 +68,7 @@ function Row({ r }: { r: Report }) {
                     Keep it
                 </Button>
             </div>
+            {sent && <InputError message={errors.note} />}
         </article>
     );
 }
