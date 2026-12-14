@@ -1,6 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle, MessageCircle, Smartphone } from 'lucide-react';
-import { FormEventHandler } from 'react';
+import { FormEventHandler, useRef } from 'react';
 
 import { FormStatus } from '@/components/auth/form-status';
 import { ResendCode } from '@/components/auth/resend-code';
@@ -21,7 +21,20 @@ export default function VerifyMobile({ maskedMobile, channel, status }: Props) {
     const resend = useForm<{ channel: 'whatsapp' | 'sms'; code?: string }>({ channel });
     const Icon = channel === 'sms' ? Smartphone : MessageCircle;
 
-    const verify = () => form.post(route('identity.mobile.verify'), { onError: () => form.reset('code') });
+    // One submission at a time: the code can submit itself on the last digit and the button can be pressed too.
+    const busy = useRef(false);
+    // The code is passed in when the boxes submit themselves, because the form state may not have caught up yet.
+    const verify = (code?: string) => {
+        if (busy.current) return;
+        busy.current = true;
+        form.transform((data) => ({ ...data, code: code ?? data.code }));
+        form.post(route('identity.mobile.verify'), {
+            onError: () => form.reset('code'),
+            onFinish: () => {
+                busy.current = false;
+            },
+        });
+    };
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         verify();
@@ -52,7 +65,7 @@ export default function VerifyMobile({ maskedMobile, channel, status }: Props) {
                 <CodeInput
                     value={form.data.code}
                     onChange={(v) => form.setData('code', v)}
-                    onComplete={() => window.setTimeout(verify, 50)}
+                    onComplete={(code) => verify(code)}
                     disabled={form.processing}
                     invalid={Boolean(form.errors.code)}
                 />
