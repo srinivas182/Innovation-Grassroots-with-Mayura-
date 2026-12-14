@@ -247,7 +247,7 @@ function HeroProduct() {
             <div className="bg-navy absolute -top-5 -right-4 hidden items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-white shadow-xl ring-1 ring-white/15 sm:flex">
                 <BadgeCheck className="text-amber size-4" /> Mentor approved: ready to pitch
             </div>
-            <p className="mt-3 text-right text-[11px] text-white/50">Sample data</p>
+            <p className="mt-3 text-right text-[11px] text-white/65">Sample data</p>
         </div>
     );
 }
@@ -503,7 +503,7 @@ function Tile({ className, children, tone = 'light' }: { className?: string; chi
                 'relative overflow-hidden rounded-3xl p-6 md:p-7',
                 tone === 'light' && 'bg-card border',
                 tone === 'dark' && 'bg-navy text-white',
-                tone === 'green' && 'bg-primary text-white',
+                tone === 'green' && 'bg-[#0a5c4c] text-white',
                 className,
             )}
         >
@@ -517,7 +517,7 @@ function TileHead({ icon: Icon, title, text, inverted }: { icon: LucideIcon; tit
         <>
             <Icon className={cn('size-6', inverted ? 'text-amber' : 'text-primary')} aria-hidden />
             <h3 className="font-display mt-4 text-lg font-semibold">{title}</h3>
-            <p className={cn('mt-1.5 text-sm', inverted ? 'text-white/75' : 'text-muted-foreground')}>{text}</p>
+            <p className={cn('mt-1.5 text-sm', inverted ? 'text-white/90' : 'text-muted-foreground')}>{text}</p>
         </>
     );
 }
@@ -689,12 +689,12 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                                         />
                                         <div className="flex flex-1 flex-wrap items-baseline justify-between gap-x-4">
                                             <span className="text-white/90">{t}</span>
-                                            <span className="text-xs text-white/50">{d}</span>
+                                            <span className="text-xs text-white/65">{d}</span>
                                         </div>
                                     </li>
                                 ))}
                             </ol>
-                            <p className="mt-6 text-xs text-white/45">Sample data</p>
+                            <p className="mt-6 text-xs text-white/65">Sample data</p>
                         </Tile>
                         <Tile className="md:col-span-2">
                             <TileHead
