@@ -43,7 +43,7 @@ final class FounderHome
         $previous = $updates->count() > 1 ? $updates[$updates->count() - 2] : null;
         $commitments = Commitment::where('venture_id', $venture->id)->where('status', '!=', 'withdrawn')->get();
         $round = FundingRound::where('venture_id', $venture->id)->latest('id')->first();
-        $target = (int) ($pitch?->amount ?? 0);
+        $target = (int) ($pitch->amount ?? 0);
         $raised = (int) $commitments->sum('amount');
         $decisions = InvestorDecision::latestFor($venture->id);
         $unanswered = InvestorQuestion::where('venture_id', $venture->id)->whereNull('answered_at')->count();
@@ -73,10 +73,10 @@ final class FounderHome
                     $previous ? (($d = (int) $latest->customers - (int) $previous->customers) >= 0 ? '+' : '').$d.' since last update' : null,
                     ['trend' => $updates->take(-8)->pluck('customers')->map(fn ($v): float => (float) $v)->values()->all()]),
                 Home::kpi('Jobs created', $latest ? (string) (int) $latest->jobs : '–', 'brief', 'amber', $latest ? 'From your monthly update' : null),
-                Home::kpi('Cash in the bank', $latest && $latest->cash !== null ? Home::rand($latest->cash) : '–', 'clock', 'violet',
+                Home::kpi('Cash in the bank', $latest ? Home::rand($latest->cash) : '–', 'clock', 'violet',
                     $target > 0 ? 'Raising '.Home::rand($target).' to grow' : null),
             ],
-            'rows' => array_values(array_filter([
+            'rows' => [
                 ['panels' => [['type' => 'journey', 'title' => 'Your journey', 'subtitle' => 'From idea to funded. You are on step '.(($now === false ? 6 : $now) + 1).' of 7.',
                     'link' => ['label' => 'What each step needs', 'href' => '/learn'], 'steps' => $journey]]],
                 ['widths' => [1.1, 1], 'panels' => [
@@ -100,7 +100,7 @@ final class FounderHome
                     ['type' => 'list', 'title' => 'Your support team', 'link' => ['label' => 'Find a mentor', 'href' => '/mentors'], 'items' => self::support($user, $venture, $mentorship),
                         'empty' => 'No mentor yet. Mentors choose the teams they guide: apply to one who fits.'],
                 ]],
-            ])),
+            ],
             'attention' => self::attention($venture, $unanswered, $meetings, $updateDue, $base),
         ];
     }
@@ -112,7 +112,7 @@ final class FounderHome
      */
     public static function primary(Collection $ventures): ?Venture
     {
-        return $ventures->sortByDesc(fn (Venture $v): int => (self::RANK[$v->stage->value] ?? 0) * 10 + ($v->listed_at !== null ? 1 : 0))->first();
+        return $ventures->sortByDesc(fn (Venture $v): int => self::RANK[$v->stage->value] * 10 + ($v->listed_at !== null ? 1 : 0))->first();
     }
 
     /** @return Collection<int, Venture> */
@@ -128,7 +128,7 @@ final class FounderHome
     {
         $members = $venture->team_id ? Team::find($venture->team_id)?->members()->count() ?? 0 : 0;
         $proto = PrototypeEvidence::where('venture_id', $venture->id)->orderByDesc('level')->first();
-        $rank = self::RANK[$venture->stage->value] ?? 1;
+        $rank = self::RANK[$venture->stage->value];
         $pilot = Pilot::where('venture_id', $venture->id)->whereIn('status', ['running', 'completed'])->first();
         $done = [
             ['Idea', 'Registered '.$venture->created_at?->format('M j'), true],
@@ -191,7 +191,7 @@ final class FounderHome
         $items = [];
         if ($mentorship !== null) {
             $meeting = Meeting::where('team_id', $venture->team_id)->where('starts_at', '>', now())->orderBy('starts_at')->first();
-            $items[] = Home::item('star', 'green', $mentorship->mentor->name.' · mentor', $meeting ? 'Next session '.$meeting->starts_at->copy()->setTimezone('Africa/Johannesburg')->format('D j M, H:i') : 'Since '.$mentorship->started_at?->format('M Y'),
+            $items[] = Home::item('star', 'green', $mentorship->mentor->name.' · mentor', $meeting ? 'Next session '.$meeting->starts_at->copy()->setTimezone('Africa/Johannesburg')->format('D j M, H:i') : 'Since '.$mentorship->started_at->format('M Y'),
                 null, '/mentors/'.$mentorship->mentor_id);
         }
         foreach (QuoteRequest::with('provider:id,business_name,slug')->where('user_id', $user->id)->latest('id')->limit(2)->get() as $q) {
@@ -253,7 +253,7 @@ final class FounderHome
                 'actions' => [Home::action($team ? 'Register venture' : 'Create team', $team ? '/ventures/create' : '/teams', true)]],
             'kpis' => [
                 Home::kpi('Ventures', '0', 'rocket', 'green', 'Register your first'),
-                Home::kpi('Team', $team ? (string) $team->members()->count() : '0', 'users', 'blue', $team?->name ?? 'Work alone or with up to 7 others'),
+                Home::kpi('Team', $team ? (string) $team->members()->count() : '0', 'users', 'blue', $team->name ?? 'Work alone or with up to 7 others'),
                 Home::kpi('Mentor', '–', 'star', 'violet', 'Mentors choose the teams they guide'),
                 Home::kpi('Smallest raise', 'R1 000', 'coin', 'amber', 'Per investor, through escrow'),
             ],

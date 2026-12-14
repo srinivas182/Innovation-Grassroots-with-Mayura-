@@ -36,7 +36,7 @@ final class AmbassadorHome
             'hero' => [
                 'greeting' => Home::greeting($user), 'title' => $chapter->name, 'initials' => Home::initials($chapter->name), 'tone' => Home::tone($chapter->name),
                 'subtitle' => 'Share your link: every verified sign-up, finished course and chapter event earns points.',
-                'badges' => array_values(array_merge(['Rank '.($me === false ? '–' : $me + 1).' of '.count($board)], $mine['badges'])),
+                'badges' => array_merge(['Rank '.($me === false ? '–' : $me + 1).' of '.count($board)], $mine['badges']),
                 'actions' => [Home::action('Chapter and leaderboard', $base, true), Home::action('Invite people', '/referrals')],
                 'copy' => $link,
             ],

@@ -116,7 +116,11 @@ final class InvestorHome
         ];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $c
+     * @param  array<int, string>  $heldSlugs
+     * @return array<string, mixed>
+     */
     private static function card(array $c, array $heldSlugs): array
     {
         $raised = (int) Commitment::where('venture_id', $c['id'])->whereNotIn('status', ['withdrawn'])->sum('amount');

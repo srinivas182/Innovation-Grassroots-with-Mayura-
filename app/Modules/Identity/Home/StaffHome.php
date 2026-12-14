@@ -4,6 +4,7 @@ namespace App\Modules\Identity\Home;
 
 use App\Models\User;
 use App\Modules\Platform\Operations\OperationsOverview;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /** S21.3 Administrator and moderator home: the queue in order (safeguarding first), platform figures and growth. */
@@ -24,7 +25,9 @@ final class StaffHome
             return $running += $v;
         }, $growth['values']);
         $tones = ['green', 'blue', 'violet', 'amber', 'teal', 'rose'];
-        $roles = collect($o['roles'])->except(['admin', 'moderator'])->take(6);
+        /** @var Collection<string, int> $roleCounts */
+        $roleCounts = $o['roles'];
+        $roles = $roleCounts->except(['admin', 'moderator'])->take(6);
 
         return [
             'hero' => [

@@ -33,7 +33,7 @@ final class ProviderHome
             'hero' => [
                 'greeting' => Home::greeting($user), 'title' => $profile->business_name, 'initials' => Home::initials($profile->business_name), 'tone' => Home::tone($profile->business_name),
                 'subtitle' => $waiting->isNotEmpty() ? $waiting->count().' '.($waiting->count() === 1 ? 'founder is' : 'founders are').' waiting for a quote.' : 'Founders find you in the provider directory.',
-                'badges' => array_values(array_filter(['Credentials checked', $rating !== null ? '★ '.$rating.' from '.$reviews->count().' reviews' : null])),
+                'badges' => $rating !== null ? ['Credentials checked', '★ '.$rating.' from '.$reviews->count().' reviews'] : ['Credentials checked'],
                 'actions' => [Home::action('Leads and listing', '/provider', true), Home::action('Public listing', '/providers/'.$profile->slug)],
             ],
             'next' => $waiting->isNotEmpty()

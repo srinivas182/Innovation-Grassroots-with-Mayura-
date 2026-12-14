@@ -73,7 +73,10 @@ final class Home
         return $part.', '.strtok($user->name, ' ');
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
     public static function kpi(string $label, string $value, string $icon, string $tone, ?string $sub = null, array $extra = []): array
     {
         return ['label' => $label, 'value' => $value, 'icon' => $icon, 'tone' => $tone, 'sub' => $sub] + $extra;

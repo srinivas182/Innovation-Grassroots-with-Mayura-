@@ -37,8 +37,8 @@ final class MentorHome
         $requests = MentorshipRequest::with('team:id,name,sector,province,stage')->where('mentor_id', $user->id)->whereIn('status', ['open', 'question'])->orderBy('expires_at')->get();
         $meetings = Meeting::whereIn('mentorship_id', $everIds)->get();
         $week = now($tz)->startOfWeek();
-        $thisWeek = $meetings->filter(fn (Meeting $m): bool => $m->starts_at !== null && $m->starts_at->between($week, $week->copy()->endOfWeek()) && $m->status !== 'cancelled')->sortBy('starts_at');
-        $past = $meetings->filter(fn (Meeting $m): bool => $m->starts_at !== null && $m->starts_at->isPast() && $m->status !== 'cancelled');
+        $thisWeek = $meetings->filter(fn (Meeting $m): bool => $m->starts_at->between($week, $week->copy()->endOfWeek()) && $m->status !== 'cancelled')->sortBy('starts_at');
+        $past = $meetings->filter(fn (Meeting $m): bool => $m->starts_at->isPast() && $m->status !== 'cancelled');
         $quarter = now($tz)->firstOfQuarter();
         $hours = round($past->filter(fn (Meeting $m): bool => $m->starts_at->gte($quarter))->sum('minutes') / 60, 1);
         $byMonth = Home::months($past->map(fn (Meeting $m): array => [$m->starts_at, $m->minutes / 60])->all(), false, 8);
@@ -80,7 +80,7 @@ final class MentorHome
                             'name' => $r->team->name, 'initials' => Home::initials($r->team->name), 'tone' => Home::tone($r->team->name),
                             'text' => trim(ucfirst(str_replace('_', ' ', (string) $r->team->sector)).' · '.ucfirst(str_replace('_', ' ', (string) $r->team->province)).' · '.ucfirst((string) $r->team->stage).' stage', ' ·'),
                             'match' => $r->match_score, 'href' => '/mentor/inbox/'.$r->id,
-                            'meta' => $r->expires_at ? 'Reply in '.max(0, (int) now()->diffInDays($r->expires_at, false)).' days' : null,
+                            'meta' => 'Reply in '.max(0, (int) now()->diffInDays($r->expires_at, false)).' days',
                         ])->values()->all(),
                         'actions' => [Home::action('Review requests', '/mentor/inbox', true), Home::action('Edit availability', '/mentor/profile')],
                         'empty' => 'No requests waiting. Teams find you through the mentor directory.'],
@@ -99,7 +99,7 @@ final class MentorHome
             'attention' => array_slice(array_merge(
                 $approvals->map(fn (Pitch $p): array => Home::item('check', 'red', $p->venture->name.' asked you to approve their pitch', 'Investors see your approval on the venture passport',
                     Home::ago($p->approval_requested_at), '/ventures/'.$p->venture->slug.'/approval'))->all(),
-                $requests->filter(fn (MentorshipRequest $r): bool => $r->expires_at !== null && $r->expires_at->lt(now()->addDays(2)))
+                $requests->filter(fn (MentorshipRequest $r): bool => $r->expires_at->lt(now()->addDays(2)))
                     ->map(fn (MentorshipRequest $r): array => Home::item('clock', 'amber', $r->team->name.'’s request expires soon', 'Accept, ask a question or decline', null, '/mentor/inbox/'.$r->id))->values()->all(),
                 $profile->bio === null || $profile->bio === '' ? [Home::item('id', 'blue', 'Finish your public profile', 'Teams choose mentors whose profile tells their story', null, '/mentor/profile')] : [],
             ), 0, 5),
@@ -136,7 +136,7 @@ final class MentorHome
         $met = $goals->filter(fn (TeamGoal $g): bool => (float) $g->target > 0 && (float) $g->current >= (float) $g->target)->count();
         $pct = $goals->isEmpty() ? 0 : (int) round($goals->avg(fn (TeamGoal $g): float => (float) $g->target > 0 ? min(1, (float) $g->current / (float) $g->target) : 0) * 100);
         /** @var Carbon|null $last */
-        $last = $meetings->where('mentorship_id', $m->id)->filter(fn (Meeting $x): bool => $x->starts_at !== null && $x->starts_at->isPast())->max('starts_at');
+        $last = $meetings->where('mentorship_id', $m->id)->filter(fn (Meeting $x): bool => $x->starts_at->isPast())->max('starts_at');
         $stale = $last === null || $last->lt(now()->subDays(21));
 
         return [

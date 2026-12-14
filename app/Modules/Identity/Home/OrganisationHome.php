@@ -50,7 +50,7 @@ final class OrganisationHome
             'hero' => [
                 'greeting' => Home::greeting($user), 'title' => $org->name, 'initials' => Home::initials($org->name), 'tone' => Home::tone($org->name),
                 'subtitle' => $org->type->label().' · '.ucfirst(str_replace('_', ' ', (string) $org->province)),
-                'badges' => array_values(array_filter([$org->verified_at ? 'Verified' : 'Waiting for verification', ($licence['label'] ?? 'Starter').' licence'])),
+                'badges' => [$org->verified_at ? 'Verified' : 'Waiting for verification', $licence['label'].' licence'],
                 'actions' => [Home::action('Organisation dashboard', $base, true), Home::action('Public page', '/o/'.$org->slug)],
             ],
         ];
@@ -70,7 +70,7 @@ final class OrganisationHome
         $joined = $participants->where('status', '!=', 'invited');
         $limit = $licence['participants'] ?? null;
         $certified = Certificate::whereIn('user_id', $joined->pluck('user_id')->filter())->distinct()->count('user_id');
-        $growth = Home::months($joined->map(fn (CohortParticipant $p): array => [$p->joined_at ?? $p->created_at, 1])->all(), true);
+        $growth = Home::months($joined->map(fn (CohortParticipant $p): array => [$p->joined_at ?? $p->invited_at, 1])->all(), true);
         $cohorts = Cohort::with('programme:id,name')->whereIn('id', $cohortIds)->withCount('participants')->latest('starts_on')->limit(4)->get();
         $invited = $participants->where('status', 'invited')->count();
 
@@ -83,7 +83,7 @@ final class OrganisationHome
                 $quiet > 0 => ['label' => 'Needs attention', 'title' => $quiet.' '.($quiet === 1 ? 'mentor has' : 'mentors have').' had no session in 21 days', 'text' => 'Check in before teams lose momentum.',
                     'actions' => [Home::action('Our mentors', $base.'/mentors', true)]],
                 default => ['label' => 'Your next step', 'title' => 'Share your impact', 'text' => 'Download the impact report for funders and your board.',
-                    'actions' => array_values(array_filter([$cohorts->first() ? Home::action('Impact report (CSV)', '/cohorts/'.$cohorts->first()->id.'/report.csv', true) : null]))],
+                    'actions' => $cohorts->first() ? [Home::action('Impact report (CSV)', '/cohorts/'.$cohorts->first()->id.'/report.csv', true)] : []],
             },
             'kpis' => [
                 Home::kpi('Participants', $joined->count().($limit ? ' / '.$limit : ''), 'users', 'green', $invited.' invited, not joined yet', ['progress' => $limit ? min(100, (int) round($joined->count() / $limit * 100)) : null]),
@@ -124,9 +124,9 @@ final class OrganisationHome
         $running = $pilots->where('status', 'running');
         $toSign = $pilots->flatMap(fn (Pilot $p) => $p->milestones->filter(fn ($m): bool => $m->submitted_at !== null && $m->signed_off_at === null)->map(fn ($m): array => [$p, $m]));
         $esd = EsdContribution::where('organisation_id', $org->id)->get();
-        $year = $esd->filter(fn (EsdContribution $e): bool => $e->contributed_on !== null && $e->contributed_on->gte(now()->subYear()));
+        $year = $esd->filter(fn (EsdContribution $e): bool => $e->contributed_on->gte(now()->subYear()));
         $byMonth = Home::months($esd->map(fn (EsdContribution $e): array => [$e->contributed_on, (float) $e->amount])->all(), true);
-        $judging = $challenges->filter(fn (Challenge $c): bool => $c->published_at !== null && $c->winners_announced_at === null && $c->closes_at !== null && $c->closes_at->isPast());
+        $judging = $challenges->filter(fn (Challenge $c): bool => $c->published_at !== null && $c->winners_announced_at === null && $c->closes_at->isPast());
 
         return [
             'next' => match (true) {
@@ -158,7 +158,7 @@ final class OrganisationHome
                 ['widths' => [1, 1], 'panels' => [
                     ['type' => 'list', 'title' => 'Challenges', 'link' => ['label' => 'Manage', 'href' => $base.'/challenges'], 'items' => $challenges->take(4)->map(fn (Challenge $c): array => Home::item('flag',
                         $c->winners_announced_at ? 'slate' : ($c->published_at ? 'violet' : 'amber'), $c->title,
-                        ($c->winners_announced_at ? 'Winners announced' : ($c->published_at === null ? 'Draft' : ($c->closes_at?->isPast() ? 'Judging' : 'Open until '.$c->closes_at?->format('M j'))))
+                        ($c->winners_announced_at ? 'Winners announced' : ($c->published_at === null ? 'Draft' : ($c->closes_at->isPast() ? 'Judging' : 'Open until '.$c->closes_at->format('M j'))))
                         .' · '.ChallengeSubmission::where('challenge_id', $c->id)->count().' entries', null, '/challenges/'.$c->slug.'/manage'))->all(), 'empty' => 'No challenges yet.'],
                     ['type' => 'list', 'title' => 'Pilots', 'link' => ['label' => 'Pilot briefs', 'href' => $base.'/pilots'], 'items' => $pilots->take(4)->map(fn (Pilot $p): array => Home::item('target',
                         $p->status === 'running' ? 'blue' : ($p->status === 'completed' ? 'green' : 'amber'), $p->title, ($p->venture->name ?? 'Venture').' · '.ucfirst($p->status)
