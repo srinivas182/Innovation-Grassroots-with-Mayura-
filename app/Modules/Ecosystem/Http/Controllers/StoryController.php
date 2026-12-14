@@ -90,6 +90,17 @@ class StoryController extends Controller
         ]])]);
     }
 
+    /**
+     * S20 The newest published stories, for the home page.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function latest(int $limit = 3): array
+    {
+        return Story::with('venture:id,name,slug')->whereNotNull('published_at')->latest('published_at')->limit($limit)->get()
+            ->map(fn (Story $s): array => self::card($s))->values()->all();
+    }
+
     /** @return array<string, mixed> */
     private static function card(Story $s): array
     {

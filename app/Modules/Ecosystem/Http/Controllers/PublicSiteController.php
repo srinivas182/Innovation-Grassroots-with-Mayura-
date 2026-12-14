@@ -34,6 +34,8 @@ class PublicSiteController extends Controller
             'impact' => $metrics->totals(),
             'faqs' => $faqs,
             'pricing' => Pricing::all(),
+            // S20 Real published stories only; the section is hidden when there are none.
+            'stories' => StoryController::latest(3),
         ])->withViewData(['meta' => Seo::page(
             Seo::SITE_NAME,
             'From idea to investment, guided by mentors who have done it. Free South African courses, vetted mentors and mentor-approved pitches to investors.',
