@@ -161,7 +161,7 @@ export const mainNavItems: NavItem[] = [
         title: 'Organisation',
         url: '/organisations',
         icon: Building2,
-        roles: ['organisation_admin'],
+        roles: ['organisation_admin', 'corporate_admin'],
     },
     {
         title: 'Ventures',
