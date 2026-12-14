@@ -18,7 +18,8 @@ class SocialSignInTest extends TestCase
     {
         parent::setUp();
         $this->seed(RolesSeeder::class);
-        config(['services.google.client_id' => 'id', 'services.google.client_secret' => 'secret']);
+        config(['services.google.client_id' => 'id', 'services.google.client_secret' => 'secret',
+            'services.facebook.client_id' => null, 'services.facebook.client_secret' => null]);
     }
 
     private function fakeGoogle(string $id, string $email, string $name = 'Thandi Mokoena'): void
