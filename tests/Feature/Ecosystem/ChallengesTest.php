@@ -88,6 +88,16 @@ class ChallengesTest extends TestCase
         $this->actingAs($this->admin)->post(route('ecosystem.challenges.publish', Challenge::latest('id')->firstOrFail()))->assertSessionHasErrors('publish');
     }
 
+    public function test_an_empty_extra_criterion_gets_a_clear_message(): void
+    {
+        $this->actingAs($this->admin)->post(route('ecosystem.challenges.store', $this->organisation), [
+            'title' => 'Leak reports', 'summary' => 'Report water leaks.', 'brief' => str_repeat('Leaks take nine days to fix. ', 6),
+            'prize_description' => 'A pilot', 'criteria' => [['name' => 'Fit', 'weight' => 50], ['name' => '', 'weight' => 10]],
+            'pathways' => ['pilot'], 'opens_at' => now()->toDateString(), 'closes_at' => now()->addDay()->toDateString(),
+        ])->assertSessionHasErrors(['criteria.1.name' => 'Give every criterion a name, or remove the empty one.']);
+        $this->assertSame(0, Challenge::count());
+    }
+
     public function test_entries_are_time_stamped_with_a_fingerprint_once_per_person(): void
     {
         $challenge = $this->create();
