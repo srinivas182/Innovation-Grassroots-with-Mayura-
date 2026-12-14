@@ -4,6 +4,7 @@ namespace App\Modules\Identity\Actions;
 
 use App\Models\User;
 use App\Modules\Identity\Models\OneTimeCode;
+use App\Modules\Identity\Support\CodeGenerator;
 use App\Modules\Platform\Integrations\Contracts\SmsGateway;
 use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Platform\Messaging\GuardedMessaging;
@@ -38,7 +39,7 @@ class SendOneTimeCode
         }
 
         $channel = in_array($channel, ['whatsapp', 'sms'], true) ? $channel : $user->preferred_channel;
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $code = CodeGenerator::sixDigits();
 
         OneTimeCode::where('user_id', $user->id)->where('purpose', $purpose)->whereNull('consumed_at')
             ->update(['consumed_at' => now()]);

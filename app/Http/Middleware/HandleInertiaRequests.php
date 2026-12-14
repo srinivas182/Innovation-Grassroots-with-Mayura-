@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Modules\Identity\Support\CodeGenerator;
 use App\Modules\Investing\Support\Fx;
 use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Platform\Operations\ModuleSwitches;
@@ -60,6 +61,8 @@ class HandleInertiaRequests extends Middleware
             'modules' => fn () => ModuleSwitches::all(),
             // S11.1 The "Report a problem" button shows only on staging.
             'uat' => (bool) config('uat.enabled'),
+            // Test servers only: the fixed one-time code, shown in a banner. Always null in production.
+            'testCode' => CodeGenerator::fixedTestCode(),
             // S9-C2 investors who chose another currency see it beside the rand.
             'fx' => fn () => Fx::for($request->user()),
             'flash' => [

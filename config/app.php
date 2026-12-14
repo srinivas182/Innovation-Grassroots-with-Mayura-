@@ -32,6 +32,20 @@ return [
     'env' => env('APP_ENV', 'production'),
 
     /*
+    | Search engines may index the site only when this is true. Defaults to true in production only, so test and
+    | staging servers stay out of search results. Set SEARCH_INDEXING=true at go-live.
+    */
+
+    'search_indexing' => (bool) env('SEARCH_INDEXING', env('APP_ENV', 'production') === 'production'),
+
+    /*
+    | Test and demo servers only: every one-time code is this six-digit value (for example 123456). Ignored in
+    | production. See App\Modules\Identity\Support\CodeGenerator.
+    */
+
+    'test_one_time_code' => env('TEST_ONE_TIME_CODE'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
     |--------------------------------------------------------------------------

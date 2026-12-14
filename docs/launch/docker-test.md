@@ -2,7 +2,7 @@
 
 For now Grassroots Enterprise runs **for testing and demos** on the droplet that also hosts the Julo Code simulator, at **https://grassrootsenterprise.co.za**. It is its own Docker stack (`grassroots-*` containers: app, worker, scheduler, MySQL, Redis, Cloudflare Tunnel). It publishes **no ports**, so it never touches the simulator, which keeps ports 80 and 443. Visitors arrive through a Cloudflare Tunnel.
 
-Messaging, payments and the other integrations stay on test drivers, search engines are blocked (`SEARCH_INDEXING=false`), and the demo people from `docs/launch/demo.md` are loaded. When the real server is ready, set that up with `docs/launch/vps.md` and remove this stack (last section).
+Messaging, payments and the other integrations stay on test drivers, search engines are blocked (`SEARCH_INDEXING=false`), every one-time code is `123456` (`TEST_ONE_TIME_CODE`, ignored in production), and the demo people from `docs/launch/demo.md` are loaded. `update` adds any new settings from the template to `docker/.env.test` and keeps your existing values. When the real server is ready, set that up with `docs/launch/vps.md` and remove this stack (last section).
 
 ## 1. Cloudflare Tunnel (once, in the browser)
 

@@ -25,7 +25,7 @@ sudo -u deploy /srv/grassroots/scripts/deploy.sh demo-reset
 
 ## Demo people
 
-All use the password `Demo-Journey-2027!`. Sign in with the email; any one-time code (sign-in, signing a document) appears in **Admin → Launch → Demo inbox** while signed in as staff (open it in a second browser window).
+All use the password `Demo-Journey-2027!`. Sign in with the email. On test and staging servers every one-time code (sign-in, signing a document, guardian visits) is **123456** (`TEST_ONE_TIME_CODE`), and a banner says so. Without that setting, codes appear in **Admin → Launch → Demo inbox** while signed in as staff. The fixed code is ignored in production.
 
 | Role | Email | What they have |
 | --- | --- | --- |

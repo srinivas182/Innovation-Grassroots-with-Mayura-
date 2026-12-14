@@ -74,9 +74,20 @@ cmd_install() {
   ok "Installed. Open $(getenv APP_URL) (the secrets are in $ENV_FILE: keep a copy in the password manager)"
 }
 
+# Adds settings that newer releases introduced to the template (only those with a default value); existing values stay.
+new_settings() {
+  local line key
+  while IFS= read -r line; do
+    key=${line%%=*}
+    [ -n "${line#*=}" ] || continue
+    grep -q "^$key=" "$ENV_FILE" || { echo "$line" >> "$ENV_FILE"; say "New setting: $key"; }
+  done < <(sed -E 's/[[:space:]]+#.*$//' scripts/deploy/config/env.test.example | grep -E '^[A-Z0-9_]+=')
+}
+
 cmd_update() {
   [ -f "$ENV_FILE" ] || fail "Not installed yet: scripts/deploy/docker.sh install"
   git pull --ff-only -q
+  new_settings
   local tag before; tag=$(git rev-parse --short HEAD); before=$(current)
   [ "$tag" = "$before" ] && { ok "Already on $tag"; return; }
   build "$tag"
