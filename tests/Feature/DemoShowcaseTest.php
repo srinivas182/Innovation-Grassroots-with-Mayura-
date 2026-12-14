@@ -54,7 +54,7 @@ class DemoShowcaseTest extends TestCase
     public function test_the_demo_inbox_shows_test_messages_to_staff_only_when_switched_on(): void
     {
         $this->seed(DemoShowcaseSeeder::class);
-        $staff = User::where('email', 'staff@demo.grassroots.test')->firstOrFail();
+        $staff = User::where('email', 'admin@demo.grassroots.test')->firstOrFail();
         $founder = User::where('email', 'founder@demo.grassroots.test')->firstOrFail();
 
         config(['app.fake_messages_log' => false]);

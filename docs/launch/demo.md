@@ -34,7 +34,7 @@ All use the password `Demo-Journey-2027!`. Sign in with the email. On test and s
 | Mentor | mentor@demo.grassroots.test | Mentoring the Lima Water team |
 | Investor | investor@demo.grassroots.test | Holds 10% of Lima Water; FICA and investor check done; Angel Investor Academy certificate, so can lead a syndicate |
 | Organisation | partner@demo.grassroots.test | Big Bank Enterprise Development, hosting the Gauteng demo day |
-| Staff | staff@demo.grassroots.test | Every back-office screen and the demo inbox |
+| Platform administrator (super admin) | admin@demo.grassroots.test | Every back-office screen, platform settings and the demo inbox |
 | Idea buyer | buyer@demo.grassroots.test | Browses the Idea Bank |
 | Corporate / municipality | corporate@demo.grassroots.test | Demo City Enterprise Office |
 | Service provider | provider@demo.grassroots.test | Naledi Legal and Accounting, a verified listing |
