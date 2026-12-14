@@ -12,6 +12,8 @@ use App\Modules\Platform\Http\Controllers\ConflictController;
 use App\Modules\Platform\Http\Controllers\MessageController;
 use App\Modules\Platform\Http\Controllers\NotificationController;
 use App\Modules\Platform\Http\Controllers\SupportController;
+use App\Modules\Platform\Integrations\Admin\Catalog;
+use App\Modules\Platform\Integrations\Admin\IntegrationsController;
 use App\Modules\Platform\Launch\Http\DemoInboxController;
 use App\Modules\Platform\Launch\Http\LaunchController;
 use App\Modules\Platform\Launch\Http\StatusController;
@@ -73,6 +75,12 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     // S6-C2 deal documents signed in the app.
     Route::get('documents/legal/{document}', [LegalDocumentController::class, 'show'])->name('legal.show');
     Route::post('documents/legal/{document}/sign', [LegalDocumentController::class, 'sign'])->middleware('throttle:10,1')->name('legal.sign');
+
+    // S21.4 Integrations: connect, switch on and test outside services (administrators only).
+    Route::get('admin/integrations', [IntegrationsController::class, 'index'])->name('admin.integrations');
+    Route::post('admin/integrations/test-all', [IntegrationsController::class, 'testAll'])->middleware('throttle:6,1')->name('admin.integrations.test-all');
+    Route::put('admin/integrations/{key}', [IntegrationsController::class, 'update'])->whereIn('key', array_keys(Catalog::ITEMS))->name('admin.integrations.update');
+    Route::post('admin/integrations/{key}/test', [IntegrationsController::class, 'test'])->where('key', '[a-z]+')->middleware('throttle:20,1')->name('admin.integrations.test');
 
     // S7-A operations, moderation, module switches and the audit log.
     Route::get('admin', [OperationsController::class, 'dashboard'])->name('admin.operations');

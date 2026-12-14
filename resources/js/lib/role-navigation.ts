@@ -32,6 +32,7 @@ import {
     LineChart,
     MessagesSquare,
     PieChart,
+    Plug,
     Rocket,
     Search,
     ShieldAlert,
@@ -303,6 +304,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         ...(admin
                             ? [
                                   { title: 'Users', url: '/admin/users', icon: UserCog },
+                                  { title: 'Integrations', url: '/admin/integrations', icon: Plug },
                                   { title: 'Messaging', url: '/admin/messaging', icon: MessagesSquare },
                                   { title: 'Modules and audit', url: '/admin/modules', icon: Wrench },
                                   { title: 'Launch', url: '/admin/launch', icon: Rocket },

@@ -10,6 +10,7 @@ use App\Modules\Platform\Console\SecurityCheck;
 use App\Modules\Platform\Console\SendDailyDigest;
 use App\Modules\Platform\Console\SendHeldNotifications;
 use App\Modules\Platform\Console\SendPopiaDeadlineAlerts;
+use App\Modules\Platform\Integrations\Admin\Overrides;
 use App\Modules\Platform\Integrations\IntegrationsServiceProvider;
 use App\Modules\Platform\Launch\Console\LaunchCheck;
 use App\Modules\Platform\Launch\Console\RunBackup;
@@ -34,6 +35,8 @@ class PlatformServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+        // S21.4 Integrations saved in the back office take over from .env values.
+        Overrides::apply();
 
         if ($this->app->runningInConsole()) {
             $this->commands([SendHeldNotifications::class, SendDailyDigest::class, EscalateOverdueCases::class, ProcessRenewals::class, SendPopiaDeadlineAlerts::class, SecurityCheck::class, PruneData::class, ContentStatus::class, RunBackup::class, LaunchCheck::class, SendLaunchReport::class]);

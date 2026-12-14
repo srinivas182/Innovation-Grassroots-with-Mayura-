@@ -76,3 +76,23 @@ Separate PR: configure, test and switch Brevo email, payment gateways, AI and me
 `tests/Feature/Identity/RoleHomeTest.php`: every role gets a home with no data; a stale saved role falls back to one
 the person holds; demo homes for investor, mentor, founder and admin; switching role changes the home; search returns
 only what the person may open. E2E journeys run the axe checks on the new home.
+
+## S21.4 Admin → Integrations
+
+One page at `/admin/integrations` (Platform menu) to set up, switch on and test every outside service:
+
+| Group | Services | Test |
+|---|---|---|
+| Email | Brevo (API), SMTP | Checks the key, then sends one real email |
+| Payments | PayFast, Peach, Paystack, Ozow, EFT (existing billing methods, sandbox or live) | PayFast ping, Paystack balance, others on first sandbox payment |
+| AI | Anthropic Claude (key, model, monthly cap) | One short message |
+| Messaging | WhatsApp Cloud API | `hello_world` template to the admin's mobile |
+| Sign-in | Google, Facebook | Checks the ID and secret are present |
+| Video | Jitsi | Server answers |
+
+- Keys are stored with Laravel encryption (`integration_settings.credentials`) and never sent back to the browser: the form shows `••••1234`, and leaving it untouched keeps the saved key.
+- Saved settings override `.env` at boot (`Overrides::apply`, cached until the next save). Nothing saved means the server's settings file still applies, so the test server keeps its fake drivers.
+- Every test is logged (`integration_tests`) and shown in the health log; failures are explained in plain words (bad key, refused, unreachable, provider down).
+- The Domain tab checks SPF, DKIM and DMARC for the sender domain.
+- The AI monthly cap stops new AI calls once the month's count is reached.
+- Audit entries record which integration changed and whether it is on, never the keys.
