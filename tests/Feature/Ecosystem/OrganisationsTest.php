@@ -138,6 +138,14 @@ class OrganisationsTest extends TestCase
 
         $this->assertSame('joined', $cohort->participants()->where('user_id', $existing->id)->value('status'));
 
+        // The same invited person again, by mobile in another format or inside one CSV, is skipped rather than invited twice.
+        $this->actingAs($admin)->post(route('ecosystem.cohorts.participants', $cohort), ['name' => 'Thandi Mokoena', 'mobile' => '+27 82 123 4567'])
+            ->assertSessionHas('status', 'Added 0 participants, skipped 1 (missing details or already added).');
+        $again = "name,mobile,email\nLwazi Dube,,lwazi@example.test\nLwazi D,,LWAZI@example.test\n";
+        $this->actingAs($admin)->post(route('ecosystem.cohorts.participants', $cohort), ['csv' => UploadedFile::fake()->createWithContent('again.csv', $again)])
+            ->assertSessionHas('status', 'Added 1 participants, skipped 1 (missing details or already added).');
+        $cohort->participants()->where('email', 'lwazi@example.test')->delete();
+
         $this->actingAs($admin)->post(route('ecosystem.cohorts.invites', $cohort))->assertSessionHas('status', 'Sent 1 WhatsApp invitations.');
         /** @var FakeMessaging $whatsApp */
         $whatsApp = app(FakeMessaging::class);

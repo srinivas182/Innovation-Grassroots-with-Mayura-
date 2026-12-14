@@ -147,7 +147,10 @@ class CohortController extends Controller
                 continue;
             }
             $user = User::where(fn ($q) => $q->when($email, fn ($w) => $w->orWhere('email', $email))->when($mobile, fn ($w) => $w->orWhere('mobile', $mobile)))->first();
-            if ($user !== null && $cohort->participants()->where('user_id', $user->id)->exists()) {
+            // The same person twice (by account, mobile or email) would get two WhatsApp invitations and count twice in reports.
+            $already = $cohort->participants()->where(fn ($q) => $q->when($user, fn ($w) => $w->orWhere('user_id', $user?->id))
+                ->when($mobile, fn ($w) => $w->orWhere('mobile', $mobile))->when($email, fn ($w) => $w->orWhere('email', $email)))->exists();
+            if ($already) {
                 $skipped++;
 
                 continue;
