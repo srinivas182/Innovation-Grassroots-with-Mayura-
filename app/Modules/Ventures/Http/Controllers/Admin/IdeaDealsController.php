@@ -25,7 +25,7 @@ class IdeaDealsController extends Controller
         Gate::authorize('staff');
 
         return Inertia::render('admin/idea-deals', [
-            'deals' => IdeaOffer::with(['idea:id,title,slug', 'buyer:id,name', 'idea.owner:id,name'])->whereIn('status', ['concluded', 'transferred'])
+            'deals' => IdeaOffer::with(['idea:id,title,slug,owner_id', 'buyer:id,name', 'idea.owner:id,name'])->whereIn('status', ['concluded', 'transferred'])
                 ->orderByRaw("status = 'transferred'")->latest('concluded_at')->limit(100)->get()->map(fn (IdeaOffer $o): array => [
                     'id' => $o->id, 'idea' => $o->idea->title, 'innovator' => $o->idea->owner->name, 'buyer' => $o->buyer->name, 'deal' => Idea::DEALS[$o->deal] ?? $o->deal,
                     'amount' => $o->amount, 'commission' => (int) $o->commission_amount, 'reference' => $o->escrow_reference, 'status' => $o->status,

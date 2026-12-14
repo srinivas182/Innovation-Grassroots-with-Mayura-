@@ -164,6 +164,9 @@ class IdeaBankTest extends TestCase
         $staff->assignRole('moderator');
         $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'released', 'note' => 'x'])->assertStatus(409);
         $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'received'])->assertSessionHasErrors('note');
+        // The staff list names the innovator and the buyer (it failed once a deal existed, when the owner was not loaded).
+        $this->actingAs($staff)->get('/admin/idea-deals')->assertOk()
+            ->assertInertia(fn ($p) => $p->where('deals.0.innovator', $this->innovator->name)->where('deals.0.buyer', $this->buyer->name));
         $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'received', 'note' => 'Escrow ref 4471'])->assertSessionHasNoErrors();
         $this->assertSame(['transferred', 'sold'], [$offer->fresh()?->status, $idea->fresh()?->status]);
         $this->assertSame(1, UserNotification::where('user_id', $this->buyer->id)->where('title', 'like', 'Deal complete%')->count());
