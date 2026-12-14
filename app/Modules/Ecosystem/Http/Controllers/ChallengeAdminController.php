@@ -234,7 +234,11 @@ class ChallengeAdminController extends Controller
             'nda_text' => ['required_if:nda_required,true', 'nullable', 'string', 'max:5000'],
             'opens_at' => ['required', 'date'],
             'closes_at' => ['required', 'date', 'after:opens_at'],
-        ], ['brief.min' => 'Describe the problem in at least a short paragraph so entrants know what to solve.']);
+        ], [
+            'brief.min' => 'Describe the problem in at least a short paragraph so entrants know what to solve.',
+            'criteria.*.name.required' => 'Give every criterion a name, or remove the empty one.',
+            'criteria.*.weight.*' => 'Give every criterion a weight from 1 to 100.',
+        ]);
         $data['criteria'] = array_values(array_map(fn (array $c): array => ['name' => (string) $c['name'], 'weight' => (int) $c['weight']], $data['criteria']));
         $data['pathways'] = array_values(array_unique($data['pathways']));
         $data['opens_at'] = Carbon::parse($data['opens_at'])->startOfDay();

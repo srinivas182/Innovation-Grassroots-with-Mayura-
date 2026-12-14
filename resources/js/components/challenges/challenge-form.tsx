@@ -179,7 +179,7 @@ export function ChallengeFormFields({
                         <Plus className="size-4" /> Add criterion
                     </Button>
                 )}
-                <InputError message={errors.criteria ?? errors['criteria.0.name']} />
+                <InputError message={errors.criteria ?? Object.entries(errors).find(([key]) => key.startsWith('criteria.'))?.[1]} />
             </fieldset>
             <fieldset className="space-y-2">
                 <legend className="text-sm font-medium">What winners get next</legend>
