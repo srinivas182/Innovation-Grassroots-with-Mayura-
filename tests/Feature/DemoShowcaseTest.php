@@ -51,6 +51,7 @@ class DemoShowcaseTest extends TestCase
         $this->assertSame(1, PrototypeEvidence::whereNull('verified_at')->count());
         $this->assertSame(2, User::role('admin')->count());
         $admin = User::where('email', 'admin@demo.grassroots.test')->firstOrFail();
+        $this->actingAs(User::where('email', 'learner@demo.grassroots.test')->firstOrFail())->get('/jobs')->assertOk();
         foreach (['/admin', '/admin/kyc', '/admin/mentors', '/admin/cases', '/admin/moderation', '/admin/prototypes'] as $page) {
             $this->actingAs($admin)->get($page)->assertOk();
         }

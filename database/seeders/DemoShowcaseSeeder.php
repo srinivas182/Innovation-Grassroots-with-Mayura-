@@ -223,8 +223,8 @@ class DemoShowcaseSeeder extends Seeder
             'summary' => 'Working panel-and-battery kit charging 12 phones a day at a spaza shop in Tembisa for two weeks.']);
 
         $job = VentureJob::firstOrCreate(['slug' => 'demo-reported-job'], ['venture_id' => $kasi->id, 'posted_by' => $founder->id,
-            'title' => 'Earn R5,000 a day from home', 'kind' => 'job', 'description' => 'Send R200 registration fee to start immediately. WhatsApp me.',
-            'pay_amount' => 5000, 'pay_period' => 'day', 'province' => 'gauteng', 'remote' => true, 'skills' => ['sales'],
+            'title' => 'Earn R5,000 a day from home', 'kind' => 'part_time', 'description' => 'Send R200 registration fee to start immediately. WhatsApp me.',
+            'pay_amount' => 5000, 'pay_period' => 'once', 'province' => 'gauteng', 'remote' => true, 'skills' => ['sales'],
             'closes_on' => now()->addDays(20)->toDateString(), 'status' => 'open']);
         ContentReport::firstOrCreate(['content_type' => 'job', 'content_id' => $job->id], ['reporter_id' => $learner->id, 'reason' => 'scam',
             'details' => 'Asks for a registration fee.', 'status' => 'open']);
