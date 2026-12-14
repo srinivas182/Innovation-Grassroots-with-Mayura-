@@ -5,6 +5,7 @@ namespace App\Modules\Identity\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Identity\Enums\AccountStatus;
 use App\Modules\Identity\Models\GuardianConsent;
+use App\Modules\Identity\Support\CodeGenerator;
 use App\Modules\Identity\Support\MobileNumber;
 use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Enrollment;
@@ -64,7 +65,7 @@ class GuardianController extends Controller
             return back()->withErrors(['code' => 'Please wait a minute before asking for another code.']);
         }
 
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $code = CodeGenerator::sixDigits();
         $consent->update([
             'code_hash' => Hash::make($code), 'code_expires_at' => now()->addMinutes(10),
             'code_attempts' => 0, 'code_sent_at' => now(),
