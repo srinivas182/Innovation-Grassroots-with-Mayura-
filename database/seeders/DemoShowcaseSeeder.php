@@ -10,6 +10,7 @@ use App\Modules\Ecosystem\Models\ProviderProfile;
 use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Ecosystem\Support\SiteSettings;
 use App\Modules\Identity\Models\GuardianConsent;
+use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Identity\Support\Consents;
 use App\Modules\Investing\Fica\FicaCheck;
 use App\Modules\Investing\Models\InvestorProfile;
@@ -27,6 +28,8 @@ use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\OrganisationMentor;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Models\VentureJob;
+use App\Modules\Platform\Models\SafeguardingCase;
+use App\Modules\Platform\Operations\ContentReport;
 use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\PrototypeEvidence;
@@ -96,6 +99,7 @@ class DemoShowcaseSeeder extends Seeder
 
         $this->sprintNineteen($people, $venture);
         $this->everyRole($people);
+        $this->adminQueues($people);
     }
 
     /**
@@ -162,6 +166,69 @@ class DemoShowcaseSeeder extends Seeder
         'guardian' => ['Nomsa Guardian', 'guardian@demo.grassroots.test', '+27820000011'],
         'campus_ambassador' => ['Kamo Ambassador', 'ambassador@demo.grassroots.test', '+27820000012'],
     ];
+
+    /** People who only exist to give the admin queues something to decide (admin test pack). */
+    public const QUEUE_PEOPLE = [
+        'admin' => ['Second Admin', 'admin2@demo.grassroots.test', '+27820000030'],
+        'mentor' => ['Lindiwe Dube', 'lindiwe@demo.grassroots.test', '+27820000031'],
+        'investor' => ['Sizwe Ndlovu', 'sizwe@demo.grassroots.test', '+27820000032'],
+    ];
+
+    /**
+     * One waiting item in each main admin queue, so testers can practise every decision: an identity check, a mentor
+     * application, a safeguarding case with a minor, a dispute, a POPIA request, a reported job post and an unchecked
+     * prototype. A second administrator makes the two-administrator approval testable.
+     *
+     * @param  Collection<string, User>  $people
+     */
+    private function adminQueues(Collection $people): void
+    {
+        $q = [];
+        foreach (self::QUEUE_PEOPLE as $role => [$name, $email, $mobile]) {
+            $q[$role] = User::where('email', $email)->first() ?? User::forceCreate([
+                'name' => $name, 'email' => $email, 'email_verified_at' => now(), 'password' => Hash::make(DemoSeeder::PASSWORD), 'mobile' => $mobile,
+                'mobile_verified_at' => now(), 'date_of_birth' => now()->subYears(40)->toDateString(), 'status' => 'active', 'preferred_channel' => 'sms',
+                'terms_accepted_at' => now(), 'verified_at' => $role === 'admin' ? now() : null,
+            ]);
+            $q[$role]->syncRoles([$role]);
+        }
+
+        MentorApplication::firstOrCreate(['user_id' => $q['mentor']->id], ['status' => MentorApplication::SUBMITTED,
+            'motivation' => 'I want to help township founders reach their first customers.',
+            'experience' => 'Built and sold a logistics business in Tembisa; 12 years in operations.', 'years_experience' => 12,
+            'expertise' => ['operations', 'sales'], 'sectors' => ['logistics', 'retail'], 'background_check_consent_at' => now(),
+            'background_check' => 'pending', 'submitted_at' => now()->subDays(2)]);
+
+        IdentityVerification::firstOrCreate(['user_id' => $q['investor']->id], ['subject' => 'person', 'status' => 'submitted',
+            'provider_reference' => 'demo-ref-1', 'provider_status' => 'review', 'applicant_note' => 'Passport used because my ID book is being replaced.',
+            'submitted_at' => now()->subDay()]);
+
+        $learner = $people['student'];
+        $teen = User::where('email', 'teen@demo.grassroots.test')->first() ?? $learner;
+        if (! SafeguardingCase::where('reporter_id', $teen->id)->where('kind', 'safeguarding')->exists()) {
+            SafeguardingCase::create(['kind' => 'safeguarding', 'source' => 'report', 'reporter_id' => $teen->id, 'reason' => 'harassment',
+                'details' => 'Someone keeps asking for my WhatsApp number in messages.', 'status' => 'open', 'involves_minor' => $teen->isNot($learner),
+                'due_at' => now()->addHours(20)]);
+            SafeguardingCase::create(['kind' => 'dispute', 'source' => 'person', 'reporter_id' => $learner->id, 'reason' => 'other',
+                'subject' => 'Service provider missed the agreed delivery date', 'details' => 'Paid for a logo design two weeks ago and nothing has been delivered.',
+                'status' => 'open', 'involves_minor' => false, 'due_at' => now()->addDays(3)]);
+            SafeguardingCase::create(['kind' => 'popia', 'source' => 'person', 'reporter_id' => $learner->id, 'reason' => 'other',
+                'subject' => 'Access request: all my personal information', 'details' => 'Please send me a copy of everything you hold about me.',
+                'status' => 'open', 'involves_minor' => false, 'due_at' => now()->addDays(30)]);
+        }
+
+        $kasi = Venture::where('slug', 'demo-kasi-solar')->firstOrFail();
+        $founder = $people['founder'];
+        PrototypeEvidence::firstOrCreate(['venture_id' => $kasi->id, 'level' => 3], ['created_by' => $founder->id, 'users_tested' => 12,
+            'summary' => 'Working panel-and-battery kit charging 12 phones a day at a spaza shop in Tembisa for two weeks.']);
+
+        $job = VentureJob::firstOrCreate(['slug' => 'demo-reported-job'], ['venture_id' => $kasi->id, 'posted_by' => $founder->id,
+            'title' => 'Earn R5,000 a day from home', 'kind' => 'job', 'description' => 'Send R200 registration fee to start immediately. WhatsApp me.',
+            'pay_amount' => 5000, 'pay_period' => 'day', 'province' => 'gauteng', 'remote' => true, 'skills' => ['sales'],
+            'closes_on' => now()->addDays(20)->toDateString(), 'status' => 'open']);
+        ContentReport::firstOrCreate(['content_type' => 'job', 'content_id' => $job->id], ['reporter_id' => $learner->id, 'reason' => 'scam',
+            'details' => 'Asks for a registration fee.', 'status' => 'open']);
+    }
 
     /** A fixed link for the demo guardian's page (staging only; real links are random and stored hashed). */
     public const GUARDIAN_TOKEN = 'demoguardianlinkdemoguardianlinkdemoguardian1234';
