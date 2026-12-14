@@ -51,7 +51,7 @@ test.describe('Public visitor', () => {
 test.describe('Learner', () => {
     test.use({ storageState: statePath('learner') });
     test('opens the Learning Academy and a course', async ({ page }) => {
-        await visit(page, '/dashboard', /Dashboard/);
+        await visit(page, '/dashboard', /Overview/);
         await visit(page, '/learn/courses', /Courses/);
         await page
             .getByRole('link', { name: /Foundation: Building a business in South Africa/ })

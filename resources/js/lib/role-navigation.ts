@@ -1,0 +1,360 @@
+import { type NavItem } from '@/types';
+import {
+    Activity,
+    BadgeCheck,
+    BarChart3,
+    BookOpen,
+    Bot,
+    Briefcase,
+    Building2,
+    CalendarDays,
+    CircleDollarSign,
+    ClipboardCheck,
+    Compass,
+    FileCheck,
+    FileText,
+    Flag,
+    FolderLock,
+    Gauge,
+    Gift,
+    Globe,
+    GraduationCap,
+    HandCoins,
+    Handshake,
+    Heart,
+    Image,
+    Inbox,
+    KeyRound,
+    Landmark,
+    LayoutDashboard,
+    LifeBuoy,
+    Lightbulb,
+    LineChart,
+    MessagesSquare,
+    PieChart,
+    Rocket,
+    Search,
+    ShieldAlert,
+    ShieldCheck,
+    Sparkles,
+    Star,
+    Target,
+    Trophy,
+    UserCheck,
+    UserCog,
+    Users,
+    UsersRound,
+    Vault,
+    Video,
+    Wrench,
+} from 'lucide-react';
+
+/**
+ * S21.1 The menu for the role being viewed: grouped, in the order people use it, with counters from the server.
+ * Everyone keeps the same "Explore" group, so the whole platform is one click away whatever the role.
+ */
+export interface NavGroup {
+    label: string;
+    items: NavItem[];
+}
+
+export interface NavContext {
+    role: string;
+    roleLabel: string;
+    roles: { value: string; label: string }[];
+    counts: Record<string, number>;
+    venture: { slug: string; name: string } | null;
+    organisation: { slug: string; name: string; type: string } | null;
+    chapter: { slug: string; name: string } | null;
+}
+
+const overview: NavItem = { title: 'Overview', url: '/dashboard', icon: LayoutDashboard };
+
+const explore: NavItem[] = [
+    { title: 'Learn', url: '/learn', icon: GraduationCap, module: 'learning' },
+    { title: 'Ventures', url: '/ventures', icon: Rocket },
+    { title: 'Mentors', url: '/mentors', icon: Users, module: 'mentorship' },
+    { title: 'Idea Bank', url: '/idea-bank', icon: Lightbulb, module: 'idea_bank' },
+    { title: 'Challenges', url: '/challenges', icon: Trophy, module: 'challenges' },
+    { title: 'Jobs', url: '/jobs', icon: Briefcase, module: 'jobs' },
+    { title: 'Events', url: '/events', icon: CalendarDays, module: 'events' },
+    { title: 'Funding', url: '/funding', icon: HandCoins },
+    { title: 'Invite people', url: '/referrals', icon: Gift },
+];
+
+function roleGroups(ctx: NavContext): NavGroup[] {
+    const v = ctx.venture ? `/ventures/${ctx.venture.slug}` : null;
+    const o = ctx.organisation ? `/organisations/${ctx.organisation.slug}` : null;
+    const corporate = ctx.organisation ? ['corporate', 'municipality'].includes(ctx.organisation.type) : ctx.role === 'corporate_admin';
+
+    switch (ctx.role) {
+        case 'investor':
+            return [
+                {
+                    label: 'Invest',
+                    items: [
+                        overview,
+                        { title: 'Discover pitches', url: '/investor/pitches', icon: Search },
+                        { title: 'Investing desk', url: '/investor', icon: Compass },
+                        { title: 'My portfolio', url: '/investor/portfolio', icon: PieChart },
+                    ],
+                },
+                {
+                    label: 'Invest together',
+                    items: [
+                        { title: 'Investment clubs', url: '/investor/clubs', icon: UsersRound },
+                        { title: 'Syndicates', url: '/investor/syndicates', icon: Handshake },
+                    ],
+                },
+                {
+                    label: 'Account',
+                    items: [
+                        { title: 'Statements', url: '/investor/statements', icon: FileText },
+                        { title: 'Before you invest', url: '/investor/check', icon: ClipboardCheck },
+                        { title: 'FICA for investing', url: '/investor/fica', icon: ShieldCheck },
+                        { title: 'Country and currency', url: '/investor/residency', icon: Globe },
+                        { title: 'Membership', url: '/investor/membership', icon: Star },
+                    ],
+                },
+            ];
+        case 'founder':
+            return [
+                {
+                    label: 'My venture',
+                    items: [
+                        overview,
+                        { title: 'My ventures', url: '/ventures', icon: Rocket },
+                        ...(v
+                            ? [
+                                  { title: 'Pitch', url: `${v}/pitch`, icon: Sparkles },
+                                  { title: 'Investors', url: `${v}/investors`, icon: CircleDollarSign },
+                                  { title: 'Data room', url: `${v}/data-room`, icon: FolderLock },
+                                  { title: 'Monthly updates', url: `${v}/updates`, icon: LineChart },
+                              ]
+                            : []),
+                    ],
+                },
+                {
+                    label: 'Grow',
+                    items: [
+                        { title: 'Team', url: '/teams', icon: UsersRound, module: 'mentorship' },
+                        { title: 'Pilots', url: '/pilots', icon: Target, module: 'pilots' },
+                        { title: 'Service providers', url: '/providers', icon: Wrench, module: 'providers' },
+                        { title: 'My quotes', url: '/quotes', icon: FileCheck, module: 'providers' },
+                        { title: 'Co-founders', url: '/cofounders', icon: Handshake, module: 'cofounders' },
+                        ...(v ? [{ title: 'Supplier pack', url: `${v}/supplier`, icon: BadgeCheck }] : []),
+                    ],
+                },
+            ];
+        case 'mentor':
+            return [
+                {
+                    label: 'Mentoring',
+                    items: [
+                        overview,
+                        { title: 'Requests', url: '/mentor/inbox', icon: Inbox },
+                        { title: 'My teams', url: '/mentor/dashboard', icon: UsersRound },
+                        { title: 'Sessions', url: '/mentor/sessions', icon: Video },
+                        { title: 'Questions', url: '/mentor/questions', icon: MessagesSquare },
+                    ],
+                },
+                {
+                    label: 'My practice',
+                    items: [
+                        { title: 'Profile', url: '/mentor/profile', icon: UserCheck },
+                        { title: 'Offer and terms', url: '/mentor/offer', icon: HandCoins },
+                        { title: 'Organisations', url: '/mentor/organisations', icon: Building2 },
+                        { title: 'Judging', url: '/judging', icon: Flag, module: 'challenges' },
+                    ],
+                },
+            ];
+        case 'idea_buyer':
+            return [
+                {
+                    label: 'Idea Bank',
+                    items: [
+                        overview,
+                        { title: 'Browse ideas', url: '/idea-bank', icon: Lightbulb },
+                        { title: 'My deals', url: '/idea-bank/deals', icon: Handshake },
+                        { title: 'My interests', url: '/idea-bank/profile', icon: Target },
+                        { title: 'Check a registration', url: '/idea-bank/verify', icon: KeyRound },
+                    ],
+                },
+            ];
+        case 'organisation_admin':
+        case 'corporate_admin':
+            return [
+                {
+                    label: corporate ? 'Corporate' : 'Organisation',
+                    items: [
+                        overview,
+                        { title: 'Organisation', url: o ?? '/organisations', icon: Building2 },
+                        ...(o && corporate
+                            ? [
+                                  { title: 'Challenges', url: `${o}/challenges`, icon: Trophy },
+                                  { title: 'Pilots', url: `${o}/pilots`, icon: Target },
+                                  { title: 'ESD and B-BBEE', url: `${o}/esd`, icon: BarChart3 },
+                                  { title: 'Find suppliers', url: `${o}/suppliers`, icon: Search },
+                              ]
+                            : []),
+                        ...(o ? [{ title: 'Our mentors', url: `${o}/mentors`, icon: Users }] : []),
+                        { title: 'New event', url: '/events/create', icon: CalendarDays },
+                        ...(o && !corporate ? [{ title: 'Challenges', url: `${o}/challenges`, icon: Trophy }] : []),
+                    ],
+                },
+            ];
+        case 'service_provider':
+            return [
+                {
+                    label: 'My practice',
+                    items: [
+                        overview,
+                        { title: 'Leads and listing', url: '/provider', icon: Inbox },
+                        { title: 'Provider directory', url: '/providers', icon: Wrench },
+                    ],
+                },
+            ];
+        case 'campus_ambassador':
+            return [
+                {
+                    label: 'Chapter',
+                    items: [
+                        overview,
+                        ...(ctx.chapter
+                            ? [{ title: 'Chapter and leaderboard', url: `/organisations/${ctx.chapter.slug}/chapter`, icon: Trophy }]
+                            : []),
+                        { title: 'Organisation', url: '/organisations', icon: Building2 },
+                    ],
+                },
+            ];
+        case 'guardian':
+            return [
+                {
+                    label: 'Family',
+                    items: [
+                        overview,
+                        { title: 'Get help', url: '/support', icon: LifeBuoy },
+                        { title: 'Privacy', url: '/settings/privacy', icon: Heart },
+                    ],
+                },
+            ];
+        case 'admin':
+        case 'moderator': {
+            const admin = ctx.role === 'admin';
+            return [
+                {
+                    label: 'Operate',
+                    items: [
+                        overview,
+                        { title: 'Operations', url: '/admin', icon: Gauge },
+                        { title: 'Cases', url: '/admin/cases', icon: ShieldAlert },
+                        { title: 'Moderation', url: '/admin/moderation', icon: Flag },
+                        { title: 'Analytics', url: '/admin/analytics', icon: BarChart3 },
+                        { title: 'System status', url: '/admin/status', icon: Activity },
+                    ],
+                },
+                {
+                    label: 'Checks',
+                    items: [
+                        { title: 'Identity checks', url: '/admin/kyc', icon: ShieldCheck },
+                        { title: 'Mentor vetting', url: '/admin/mentors', icon: UserCheck },
+                        { title: 'Due diligence', url: '/admin/reviews', icon: ClipboardCheck },
+                        { title: 'Prototypes', url: '/admin/prototypes', icon: Rocket },
+                        { title: 'Organisations', url: '/admin/organisations', icon: Building2 },
+                        { title: 'Provider checks', url: '/admin/providers', icon: Wrench },
+                        { title: 'FICA checks', url: '/admin/fica', icon: FileCheck },
+                        { title: 'Referral checks', url: '/admin/referrals', icon: Gift },
+                    ],
+                },
+                {
+                    label: 'Money',
+                    items: [
+                        { title: 'Deals', url: '/admin/deals', icon: Handshake },
+                        { title: 'Escrow', url: '/admin/escrow', icon: Vault },
+                        { title: 'Milestones', url: '/admin/milestones', icon: Target },
+                        { title: 'Syndicates', url: '/admin/syndicates', icon: UsersRound },
+                        { title: 'Idea deals', url: '/admin/idea-deals', icon: Lightbulb },
+                        { title: 'Mentor investment', url: '/admin/mentor-investments', icon: HandCoins },
+                        { title: 'Exits', url: '/admin/exits', icon: LineChart },
+                        ...(admin
+                            ? [
+                                  { title: 'Billing', url: '/admin/billing', icon: CircleDollarSign },
+                                  { title: 'Investment partners', url: '/admin/partners', icon: Landmark },
+                              ]
+                            : []),
+                    ],
+                },
+                {
+                    label: 'Content',
+                    items: [
+                        { title: 'Course builder', url: '/learn/manage', icon: BookOpen },
+                        { title: 'Funding Hub', url: '/admin/funding', icon: HandCoins },
+                        { title: 'Pages', url: '/admin/pages', icon: FileText },
+                        { title: 'Stories', url: '/admin/stories', icon: Sparkles },
+                        { title: 'Media', url: '/admin/media', icon: Image },
+                        { title: 'Funding report', url: '/admin/funding-report', icon: BarChart3 },
+                        { title: 'Diaspora and rates', url: '/admin/diaspora', icon: Globe },
+                        { title: 'AI review', url: '/admin/ai', icon: Bot },
+                    ],
+                },
+                {
+                    label: 'Platform',
+                    items: [
+                        ...(admin
+                            ? [
+                                  { title: 'Users', url: '/admin/users', icon: UserCog },
+                                  { title: 'Messaging', url: '/admin/messaging', icon: MessagesSquare },
+                                  { title: 'Modules and audit', url: '/admin/modules', icon: Wrench },
+                                  { title: 'Launch', url: '/admin/launch', icon: Rocket },
+                              ]
+                            : []),
+                        { title: 'Platform goals', url: '/admin/goals/platform', icon: Target },
+                        { title: 'Acceptance testing', url: '/admin/uat', icon: ClipboardCheck },
+                        { title: 'Pilot cohort', url: '/admin/pilot', icon: Users },
+                    ],
+                },
+            ];
+        }
+        default:
+            return [
+                {
+                    label: 'Learn and build',
+                    items: [
+                        overview,
+                        { title: 'Courses', url: '/learn/courses', icon: GraduationCap, module: 'learning' },
+                        { title: 'My ideas', url: '/ideas', icon: Lightbulb, module: 'idea_bank' },
+                        { title: 'Ideas looking for a team', url: '/idea-teams', icon: UsersRound, module: 'idea_bank' },
+                        { title: 'Teams', url: '/teams', icon: Users, module: 'mentorship' },
+                        { title: 'Co-founders', url: '/cofounders', icon: Handshake, module: 'cofounders' },
+                    ],
+                },
+            ];
+    }
+}
+
+/** The groups to show: the role's own groups, then "Explore" without anything already listed. Module switches apply. */
+export function navGroups(ctx: NavContext | null | undefined, modules: Record<string, boolean> = {}): NavGroup[] {
+    const context: NavContext = ctx ?? {
+        role: 'student',
+        roleLabel: 'Learner',
+        roles: [],
+        counts: {},
+        venture: null,
+        organisation: null,
+        chapter: null,
+    };
+    const on = (i: NavItem) => !i.module || modules[i.module] !== false;
+    const groups = roleGroups(context).map((g) => ({ ...g, items: g.items.filter(on) }));
+    const seen = new Set(groups.flatMap((g) => g.items.map((i) => i.url)));
+    const rest = explore.filter((i) => on(i) && !seen.has(i.url));
+    return [
+        ...groups,
+        ...(rest.length ? [{ label: context.role === 'admin' || context.role === 'moderator' ? 'Platform pages' : 'Explore', items: rest }] : []),
+    ].filter((g) => g.items.length > 0);
+}
+
+/** Up to five destinations for the phone tab bar. */
+export function tabItems(ctx: NavContext | null | undefined, modules: Record<string, boolean> = {}): NavItem[] {
+    const groups = navGroups(ctx, modules);
+    return groups.flatMap((g) => g.items).slice(0, 5);
+}

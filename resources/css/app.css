@@ -217,3 +217,79 @@
         @apply font-semibold;
     }
 }
+
+/* S21 Dashboard tones: a foreground and a soft background per colour, lighter in dark mode. */
+@layer components {
+    .tone-green {
+        --tone: #0b6b58;
+        --tone-soft: #e3f4ef;
+    }
+    .tone-teal {
+        --tone: #0a6c6c;
+        --tone-soft: #ddf3f3;
+    }
+    .tone-blue {
+        --tone: #2357bf;
+        --tone-soft: #e8f0fd;
+    }
+    .tone-violet {
+        --tone: #5636c4;
+        --tone-soft: #efeafd;
+    }
+    .tone-amber {
+        --tone: #85540a;
+        --tone-soft: #fdf3e1;
+    }
+    .tone-orange {
+        --tone: #ad4017;
+        --tone-soft: #fdebe4;
+    }
+    .tone-rose {
+        --tone: #a32a57;
+        --tone-soft: #fbe7ef;
+    }
+    .tone-red {
+        --tone: #ad2f29;
+        --tone-soft: #fdecea;
+    }
+    .tone-slate {
+        --tone: #4a5a68;
+        --tone-soft: #eef1f4;
+    }
+    .dark .tone-green {
+        --tone: #5fd3b5;
+        --tone-soft: rgb(95 211 181 / 0.14);
+    }
+    .dark .tone-teal {
+        --tone: #5fd0d0;
+        --tone-soft: rgb(95 208 208 / 0.14);
+    }
+    .dark .tone-blue {
+        --tone: #8db4ff;
+        --tone-soft: rgb(141 180 255 / 0.14);
+    }
+    .dark .tone-violet {
+        --tone: #b5a3ff;
+        --tone-soft: rgb(181 163 255 / 0.15);
+    }
+    .dark .tone-amber {
+        --tone: #f5c26b;
+        --tone-soft: rgb(245 194 107 / 0.14);
+    }
+    .dark .tone-orange {
+        --tone: #ff9a76;
+        --tone-soft: rgb(255 154 118 / 0.14);
+    }
+    .dark .tone-rose {
+        --tone: #ff8fb8;
+        --tone-soft: rgb(255 143 184 / 0.14);
+    }
+    .dark .tone-red {
+        --tone: #ff8a84;
+        --tone-soft: rgb(255 138 132 / 0.15);
+    }
+    .dark .tone-slate {
+        --tone: #9fb3c2;
+        --tone-soft: rgb(159 179 194 / 0.12);
+    }
+}

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Modules\Identity\Home\NavContext;
 use App\Modules\Identity\Support\CodeGenerator;
 use App\Modules\Identity\Support\SocialProviders;
 use App\Modules\Investing\Support\Fx;
@@ -58,6 +59,8 @@ class HandleInertiaRequests extends Middleware
 
                 return $user === null ? null : ['notifications' => UserNotification::where('user_id', $user->id)->whereNull('read_at')->count()];
             },
+            // S21.1 The role being viewed, its menu targets and counters for things waiting.
+            'nav' => fn (): ?array => $request->user() === null ? null : NavContext::for($request->user()),
             // S7-A2: switched-off modules are hidden from navigation.
             'modules' => fn () => ModuleSwitches::all(),
             // S11.1 The "Report a problem" button shows only on staging.

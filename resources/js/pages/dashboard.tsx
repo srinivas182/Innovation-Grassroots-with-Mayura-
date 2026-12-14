@@ -1,68 +1,250 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowRight } from 'lucide-react';
+import { Head, Link } from '@inertiajs/react';
+import { ArrowRight, Check, Copy } from 'lucide-react';
+import { useState } from 'react';
 
-import { Button } from '@/components/ui/button';
-import { PageHeader } from '@/components/ui/page-header';
-import { ProgressBar } from '@/components/ui/progress-bar';
-import { VerifiedBadge } from '@/components/verified-badge';
+import { Avatar, Bar, Chip, IconChip, Sparkline, tone } from '@/components/home/kit';
+import { Card, ItemRow, PanelView, type Item, type Panel, type Ref } from '@/components/home/panels';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem, type SharedData } from '@/types';
+import { cn } from '@/lib/utils';
+import { type BreadcrumbItem } from '@/types';
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
+interface Kpi {
+    label: string;
+    value: string;
+    icon: string;
+    tone: string;
+    sub?: string | null;
+    trend?: number[];
+    progress?: number | null;
+    delta?: { text: string; up: boolean } | null;
+    chip?: { text: string; tone?: string } | null;
+}
+
+interface Home {
+    role: string;
+    roleLabel: string;
+    hero: {
+        greeting: string;
+        title?: string;
+        initials?: string;
+        tone?: string;
+        subtitle?: string;
+        badges: string[];
+        actions: Ref[];
+        copy?: string;
+        switcher?: { name: string; href: string }[] | null;
+    };
+    next: { label: string; title: string; text: string; actions: Ref[]; progress?: number } | null;
+    kpis: Kpi[];
+    rows: { widths?: number[]; panels: Panel[] }[];
+    attention: Item[];
+    activity: Item[];
+}
 
 interface Props {
-    nextStep: { title: string; description: string; href: string; action: string };
-    profileProgress: number;
+    home: Home;
     checkinDay?: number | null;
 }
 
-export default function Dashboard({ nextStep, profileProgress, checkinDay }: Props) {
-    const { auth } = usePage<SharedData>().props;
-    const firstName = auth.user.name.split(' ')[0];
+/** S21.2 The home page: one layout for every role, filled by the server for the role the person is viewing as. */
+export default function Dashboard({ home, checkinDay }: Props) {
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: home.roleLabel, href: '/dashboard' },
+        { title: 'Overview', href: '/dashboard' },
+    ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Dashboard" />
-            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <PageHeader
-                    eyebrow="Welcome"
-                    title={`Sawubona, ${firstName}`}
-                    description="Here is the one thing to do next."
-                    actions={auth.user.verified_at ? <VerifiedBadge /> : undefined}
-                />
-
+            <Head title="Overview" />
+            <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-5 p-4 md:p-6">
                 {checkinDay ? (
-                    <section aria-labelledby="checkin" className="flex flex-wrap items-center gap-3 rounded-xl border p-4">
-                        <p id="checkin" className="flex-1 text-sm">
+                    <section className="tone-blue flex flex-wrap items-center gap-3 rounded-2xl bg-[var(--tone-soft)] p-4">
+                        <p className="flex-1 text-sm">
                             <strong>{checkinDay === 7 ? 'How is your first week going?' : 'One month in: how is it going?'}</strong> Three quick
                             questions help us improve the platform.
                         </p>
-                        <Button asChild size="sm">
-                            <Link href="/check-in">Answer</Link>
-                        </Button>
+                        <Link href="/check-in" className="bg-primary text-primary-foreground rounded-lg px-3 py-1.5 text-sm font-semibold">
+                            Answer
+                        </Link>
                     </section>
                 ) : null}
 
-                <section aria-labelledby="next-step" className="bg-navy relative overflow-hidden rounded-2xl p-6 text-white md:p-8">
-                    <div className="bg-emerald/30 absolute -top-16 -right-16 size-56 rounded-full blur-3xl" aria-hidden />
-                    <p className="text-amber text-xs font-semibold tracking-wider uppercase">Next step</p>
-                    <h2 id="next-step" className="mt-2 text-2xl font-semibold">
-                        {nextStep.title}
-                    </h2>
-                    <p className="mt-2 max-w-xl text-sm text-white/80">{nextStep.description}</p>
-                    <Button asChild className="mt-6">
-                        <Link href={nextStep.href}>
-                            {nextStep.action} <ArrowRight className="size-4" />
-                        </Link>
-                    </Button>
-                </section>
+                <Hero home={home} />
 
-                {profileProgress < 100 && (
-                    <section className="bg-card rounded-xl border p-4">
-                        <ProgressBar value={profileProgress} label="Profile complete" showValue />
-                    </section>
+                {home.kpis.length > 0 && (
+                    <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+                        {home.kpis.map((k) => (
+                            <KpiTile key={k.label} k={k} />
+                        ))}
+                    </div>
                 )}
+
+                {home.rows.map((row, i) => (
+                    <div
+                        key={i}
+                        className="grid grid-cols-1 gap-4 lg:[grid-template-columns:var(--cols)]"
+                        style={{ '--cols': (row.widths ?? row.panels.map(() => 1)).map((w) => `minmax(0,${w}fr)`).join(' ') } as React.CSSProperties}
+                    >
+                        {row.panels.map((p) => (
+                            <PanelView key={p.title} panel={p} />
+                        ))}
+                    </div>
+                ))}
+
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    <Card
+                        title="Needs your attention"
+                        right={home.attention.length > 0 ? <Chip t="red">{home.attention.length}</Chip> : <Chip t="green">All clear</Chip>}
+                    >
+                        {home.attention.length === 0 ? (
+                            <p className="text-muted-foreground flex items-center gap-2 text-sm">
+                                <Check className="text-primary size-4" /> Nothing needs you right now.
+                            </p>
+                        ) : (
+                            home.attention.map((it, i) => <ItemRow key={it.title + i} item={it} />)
+                        )}
+                    </Card>
+                    <Card title="Recent activity" link={{ label: 'All notifications', href: '/notifications' }}>
+                        {home.activity.length === 0 ? (
+                            <p className="text-muted-foreground text-sm">Updates about your work appear here.</p>
+                        ) : (
+                            home.activity.map((it, i) => <ItemRow key={it.title + i} item={it} />)
+                        )}
+                    </Card>
+                </div>
             </div>
         </AppLayout>
+    );
+}
+
+function Hero({ home }: { home: Home }) {
+    const { hero, next } = home;
+    const [copied, setCopied] = useState(false);
+
+    return (
+        <section className="bg-navy relative overflow-hidden rounded-3xl p-5 text-white md:p-7">
+            <div
+                aria-hidden
+                className="pointer-events-none absolute -top-24 -right-16 size-80 rounded-full bg-[radial-gradient(circle,rgb(20_163_131/0.55),transparent_65%)]"
+            />
+            <div aria-hidden className="pointer-events-none absolute -right-10 -bottom-28 size-72 rounded-full border-[40px] border-white/[0.04]" />
+            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center">
+                <div className="min-w-0 flex-1">
+                    <div className="mb-3 flex flex-wrap gap-2">
+                        {hero.badges.map((b) => (
+                            <span key={b} className="rounded-full bg-[#5fd3b5]/15 px-2.5 py-1 text-[11px] font-semibold text-[#5fd3b5]">
+                                {b}
+                            </span>
+                        ))}
+                    </div>
+                    {hero.title ? (
+                        <div className="flex items-center gap-4">
+                            <Avatar initials={hero.initials ?? ''} t={hero.tone} size={60} className="shadow-lg" />
+                            <div className="min-w-0">
+                                <p className="text-sm text-white/60">{hero.greeting}</p>
+                                <h1 className="font-display truncate text-2xl font-bold tracking-tight md:text-[28px]">{hero.title}</h1>
+                            </div>
+                        </div>
+                    ) : (
+                        <h1 className="font-display text-2xl font-bold tracking-tight md:text-[28px]">{hero.greeting}</h1>
+                    )}
+                    {hero.subtitle && <p className="mt-2 max-w-2xl text-sm text-[#b9cad6]">{hero.subtitle}</p>}
+                    <div className="mt-5 flex flex-wrap gap-2">
+                        {hero.actions.map((a, i) => (
+                            <Link
+                                key={a.href}
+                                href={a.href}
+                                className={cn(
+                                    'inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition',
+                                    i === 0 ? 'text-navy bg-white hover:bg-white/90' : 'border border-white/20 bg-white/10 hover:bg-white/15',
+                                )}
+                            >
+                                {a.label}
+                            </Link>
+                        ))}
+                        {hero.copy && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    void navigator.clipboard?.writeText(hero.copy!);
+                                    setCopied(true);
+                                }}
+                                className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-sm font-semibold hover:bg-white/15"
+                            >
+                                {copied ? <Check className="size-4" /> : <Copy className="size-4" />} {copied ? 'Link copied' : 'Copy my link'}
+                            </button>
+                        )}
+                    </div>
+                    {hero.switcher && (
+                        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-white/60">
+                            Your ventures:
+                            {hero.switcher.map((v) => (
+                                <Link
+                                    key={v.href}
+                                    href={v.href}
+                                    className="rounded-full border border-white/15 px-2.5 py-1 text-white/80 hover:bg-white/10"
+                                >
+                                    {v.name}
+                                </Link>
+                            ))}
+                        </div>
+                    )}
+                </div>
+                {next && (
+                    <div className="w-full shrink-0 rounded-2xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur lg:w-[440px]">
+                        <p className="text-[10.5px] font-bold tracking-[0.08em] text-[#5fd3b5] uppercase">{next.label}</p>
+                        <p className="mt-1 text-[15px] font-semibold">{next.title}</p>
+                        <p className="mt-1 text-xs text-[#b9cad6]">{next.text}</p>
+                        {typeof next.progress === 'number' && <Bar pct={next.progress} className="mt-3 bg-white/15" />}
+                        <div className="mt-3 flex flex-wrap gap-2">
+                            {next.actions.map((a, i) => (
+                                <Link
+                                    key={a.href}
+                                    href={a.href}
+                                    className={cn(
+                                        'inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold',
+                                        i === 0
+                                            ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                                            : 'border border-white/20 bg-white/10 hover:bg-white/15',
+                                    )}
+                                >
+                                    {a.label} {i === 0 && <ArrowRight className="size-3.5" />}
+                                </Link>
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </div>
+        </section>
+    );
+}
+
+function KpiTile({ k }: { k: Kpi }) {
+    return (
+        <div className="bg-card flex min-w-0 flex-col gap-1.5 rounded-2xl border p-4 shadow-[0_1px_2px_rgb(11_27_43/0.04)]">
+            <div className="text-muted-foreground flex items-center gap-2 text-xs">
+                <IconChip name={k.icon} t={k.tone} size="sm" />
+                <span className="truncate">{k.label}</span>
+            </div>
+            <div className="flex items-end justify-between gap-2">
+                <div className="font-display truncate text-[22px] font-bold tracking-tight md:text-[25px]">{k.value}</div>
+                {k.trend && (
+                    <span className="hidden sm:block">
+                        <Sparkline values={k.trend} t={tone(k.tone)} />
+                    </span>
+                )}
+            </div>
+            {typeof k.progress === 'number' && <Bar pct={k.progress} t={k.tone} />}
+            <div className="text-muted-foreground flex items-center justify-between gap-2 text-[11.5px]">
+                <span className="min-w-0 truncate">
+                    {k.delta && (
+                        <span className={cn('mr-1 font-semibold', k.delta.up ? 'text-primary' : 'text-destructive')}>{k.delta.up ? '▲' : '▼'}</span>
+                    )}
+                    {k.delta ? k.delta.text : k.sub}
+                </span>
+                {k.chip && <Chip t={k.chip.tone}>{k.chip.text}</Chip>}
+            </div>
+            {k.delta && k.sub && <div className="text-muted-foreground -mt-1 truncate text-[11.5px]">{k.sub}</div>}
+        </div>
     );
 }
