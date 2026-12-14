@@ -2,6 +2,7 @@
 
 use App\Modules\Ecosystem\Http\Controllers\PublicSiteController;
 use App\Modules\Identity\Http\Controllers\DashboardController;
+use App\Modules\Identity\Http\Controllers\SearchController;
 use App\Modules\Platform\Api\Http\Controllers\HandoffController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -12,6 +13,8 @@ Route::get('sitemap.xml', [PublicSiteController::class, 'sitemap'])->name('sitem
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    // S21.1 Top-bar search (Ctrl K).
+    Route::get('search', SearchController::class)->middleware('throttle:60,1')->name('search');
 });
 
 // Development-only page showing every shared UI component.

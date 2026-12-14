@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Modules\Identity\Home;
+
+use App\Models\User;
+use App\Modules\Ecosystem\Models\Organisation;
+use App\Modules\Ecosystem\Models\QuoteRequest;
+use App\Modules\Ecosystem\Models\ReferralCode;
+use App\Modules\Identity\Models\IdentityVerification;
+use App\Modules\Investing\Models\Commitment;
+use App\Modules\Investing\Models\InvestorQuestion;
+use App\Modules\Mentorship\Models\MentorApplication;
+use App\Modules\Mentorship\Models\MentorshipRequest;
+use App\Modules\Platform\Models\SafeguardingCase;
+use App\Modules\Platform\Operations\ContentReport;
+use App\Modules\Ventures\Models\IdeaOffer;
+use Throwable;
+
+/**
+ * S21.1 What the menu needs for the role being viewed: the role itself, the venture, organisation or chapter
+ * its links point to, and small counters for things waiting. A few cheap counts, shared with every page.
+ */
+final class NavContext
+{
+    /** @return array<string, mixed> */
+    public static function for(User $user): array
+    {
+        $role = Home::roleFor($user);
+        $context = ['role' => $role, 'roleLabel' => Home::LABELS[$role] ?? 'Member', 'roles' => array_values(array_filter(
+            array_map(fn (string $r): ?array => isset(Home::LABELS[$r]) ? ['value' => $r, 'label' => Home::LABELS[$r]] : null, $user->roleNames()),
+        )), 'counts' => [], 'venture' => null, 'organisation' => null, 'chapter' => null];
+
+        try {
+            $context = self::fill($user, $role, $context);
+        } catch (Throwable $e) {
+            // The menu must never break a page: counters are a convenience.
+            report($e);
+        }
+
+        return $context;
+    }
+
+    /**
+     * @param  array<string, mixed>  $c
+     * @return array<string, mixed>
+     */
+    private static function fill(User $user, string $role, array $c): array
+    {
+        switch ($role) {
+            case 'founder':
+            case 'student':
+                $venture = FounderHome::primary(FounderHome::ventures($user));
+                if ($venture !== null) {
+                    $c['venture'] = ['slug' => $venture->slug, 'name' => $venture->name];
+                    $c['counts']['/ventures/'.$venture->slug.'/investors'] = InvestorQuestion::where('venture_id', $venture->id)->whereNull('answered_at')->count();
+                }
+                $c['counts']['/quotes'] = QuoteRequest::where('user_id', $user->id)->where('status', 'quoted')->count();
+                break;
+            case 'mentor':
+                $c['counts']['/mentor/inbox'] = MentorshipRequest::where('mentor_id', $user->id)->whereIn('status', ['open', 'question'])->count();
+                break;
+            case 'investor':
+                $c['counts']['/investor'] = Commitment::where('user_id', $user->id)->where('status', 'awaiting_signature')->count();
+                break;
+            case 'idea_buyer':
+                $c['counts']['/idea-bank/deals'] = IdeaOffer::where('buyer_id', $user->id)->where('status', 'open')->where('waiting_on', $user->id)->count();
+                break;
+            case 'service_provider':
+                $c['counts']['/provider'] = QuoteRequest::whereHas('provider', fn ($q) => $q->where('user_id', $user->id))->where('status', 'requested')->count();
+                break;
+            case 'organisation_admin':
+            case 'corporate_admin':
+                $org = OrganisationHome::pick(Organisation::whereHas('members', fn ($q) => $q->where('users.id', $user->id)->where('organisation_user.role', 'admin'))->get(),
+                    $role === 'corporate_admin');
+                $c['organisation'] = $org === null ? null : ['slug' => $org->slug, 'name' => $org->name, 'type' => $org->type->value];
+                break;
+            case 'campus_ambassador':
+                $code = ReferralCode::with('organisation:id,slug,name')->where('user_id', $user->id)->whereNotNull('organisation_id')->first();
+                $c['chapter'] = $code?->organisation === null ? null : ['slug' => $code->organisation->slug, 'name' => $code->organisation->name];
+                break;
+            case 'admin':
+            case 'moderator':
+                $c['counts'] = [
+                    '/admin/cases' => SafeguardingCase::whereNull('resolved_at')->count(),
+                    '/admin/moderation' => ContentReport::where('status', 'open')->count(),
+                    '/admin/kyc' => IdentityVerification::where('status', 'submitted')->count(),
+                    '/admin/mentors' => MentorApplication::where('status', 'submitted')->count(),
+                ];
+                break;
+        }
+        $c['counts'] = array_filter($c['counts'], fn (int $n): bool => $n > 0);
+
+        return $c;
+    }
+}

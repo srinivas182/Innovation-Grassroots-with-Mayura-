@@ -1,0 +1,89 @@
+<?php
+
+namespace Tests\Feature\Identity;
+
+use App\Models\User;
+use App\Modules\Identity\Home\Home;
+use Database\Seeders\DemoShowcaseSeeder;
+use Database\Seeders\RolesSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** S21 Role home pages, the role menu context and top-bar search. */
+class RoleHomeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RolesSeeder::class);
+    }
+
+    public function test_every_role_gets_a_home_even_with_no_data(): void
+    {
+        foreach (array_keys(Home::LABELS) as $role) {
+            $user = User::factory()->create(['date_of_birth' => now()->subYears(30)->toDateString(), 'active_role' => $role]);
+            $user->assignRole($role);
+
+            $this->actingAs($user)->get('/dashboard')->assertOk()->assertInertia(fn ($page) => $page->component('dashboard')
+                ->where('home.role', $role)->where('home.roleLabel', Home::LABELS[$role])
+                ->has('home.hero.greeting')->has('home.kpis')->has('home.rows')->has('home.attention')->has('home.activity')
+                ->where('nav.role', $role));
+        }
+    }
+
+    public function test_a_stale_active_role_falls_back_to_a_role_the_person_holds(): void
+    {
+        $user = User::factory()->create(['active_role' => 'investor']);
+        $user->assignRole('mentor');
+        $user->assignRole('student');
+
+        $this->assertSame('mentor', Home::roleFor($user));
+    }
+
+    public function test_demo_homes_tell_a_story_and_switching_role_changes_the_home(): void
+    {
+        $this->seed(DemoShowcaseSeeder::class);
+        $investor = User::where('email', 'investor@demo.grassroots.test')->firstOrFail();
+        $this->actingAs($investor)->get('/dashboard')->assertInertia(fn ($page) => $page->where('home.role', 'investor')
+            ->where('home.kpis.0.value', 'R100 000')->where('home.rows.1.panels.0.type', 'cards')
+            ->where('home.activity', fn ($a) => count($a) === 3));
+
+        $mentor = User::where('email', 'mentor@demo.grassroots.test')->firstOrFail();
+        $this->actingAs($mentor)->get('/dashboard')->assertInertia(fn ($page) => $page->where('home.role', 'mentor')
+            ->where('home.rows.0.panels.0.type', 'sessions')->where('home.rows.0.panels.0.items', fn ($i) => count($i) >= 1)
+            ->where('home.rows.1.panels.0.rows.0.name', 'Lima Water team'));
+
+        $founder = User::where('email', 'founder@demo.grassroots.test')->firstOrFail();
+        $this->actingAs($founder)->get('/dashboard')->assertInertia(fn ($page) => $page->where('home.role', 'founder')
+            ->where('home.hero.title', 'Kasi Solar')->where('home.rows.0.panels.0.steps', fn ($s) => count($s) === 7)
+            ->where('nav.venture.slug', 'demo-kasi-solar'));
+
+        // A person with two roles switches, and the home follows.
+        $founder->assignRole('investor');
+        $this->actingAs($founder)->patch('/settings/roles', ['active_role' => 'investor'])->assertRedirect();
+        $this->actingAs($founder->fresh())->get('/dashboard')->assertInertia(fn ($page) => $page->where('home.role', 'investor')
+            ->where('nav.roles', fn ($r) => collect($r)->pluck('value')->contains('founder')));
+
+        $admin = User::where('email', 'admin@demo.grassroots.test')->firstOrFail();
+        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn ($page) => $page->where('home.role', 'admin')
+            ->where('home.attention.0.title', 'Safeguarding #1 (involves a minor)')->where('nav.counts./admin/cases', 3));
+    }
+
+    public function test_search_finds_only_what_the_person_may_open(): void
+    {
+        $this->seed(DemoShowcaseSeeder::class);
+        $investor = User::where('email', 'investor@demo.grassroots.test')->firstOrFail();
+        $learner = User::where('email', 'learner@demo.grassroots.test')->firstOrFail();
+
+        $this->actingAs($investor)->getJson('/search?q=Kasi')->assertOk()->assertJsonFragment(['title' => 'Kasi Solar', 'href' => '/investor/pitches/demo-kasi-solar']);
+        // Learners cannot open pitches, so listed ventures are not offered to them.
+        $this->actingAs($learner)->getJson('/search?q=Kasi')->assertOk()->assertJsonMissing(['title' => 'Kasi Solar']);
+        $this->actingAs($learner)->getJson('/search?q=pitching')->assertOk()->assertJsonFragment(['group' => 'Courses']);
+        $this->actingAs($learner)->getJson('/search?q=Borehole')->assertOk()->assertJsonFragment(['href' => '/idea-teams']);
+        $this->actingAs($learner)->getJson('/search?q=a')->assertStatus(422);
+        auth()->logout();
+        $this->getJson('/search?q=Kasi')->assertUnauthorized();
+    }
+}

@@ -5,6 +5,7 @@ namespace App\Modules\Identity\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Ecosystem\Models\CheckinSurvey;
+use App\Modules\Identity\Home\Home;
 use App\Modules\Identity\Support\NextStep;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,6 +20,8 @@ class DashboardController extends Controller
         $user->loadMissing('profile');
 
         return Inertia::render('dashboard', [
+            // S21.2 The home for the role the person is viewing as.
+            'home' => Home::build($user),
             'nextStep' => NextStep::for($user),
             'profileProgress' => (int) round(count($user->profile->completed_steps ?? []) / 2 * 100),
             // S11.2 A check-in waiting to be answered.

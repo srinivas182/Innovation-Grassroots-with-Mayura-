@@ -14,11 +14,16 @@ use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Identity\Support\Consents;
 use App\Modules\Investing\Fica\FicaCheck;
 use App\Modules\Investing\Models\InvestorProfile;
+use App\Modules\Investing\Models\InvestorQuestion;
+use App\Modules\Investing\Models\VentureUpdate;
 use App\Modules\Investing\Partners\InvestmentPartner;
 use App\Modules\Investing\Partners\Partners;
 use App\Modules\Learning\Actions\IssueCertificate;
 use App\Modules\Learning\Models\Course;
 use App\Modules\Learning\Models\Enrollment;
+use App\Modules\Learning\Models\Lesson;
+use App\Modules\Learning\Models\LessonProgress;
+use App\Modules\Mentorship\Models\Meeting;
 use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorInvestment;
 use App\Modules\Mentorship\Models\MentorOffer;
@@ -27,8 +32,10 @@ use App\Modules\Mentorship\Models\MentorRating;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\OrganisationMentor;
 use App\Modules\Mentorship\Models\Team;
+use App\Modules\Mentorship\Models\TeamGoal;
 use App\Modules\Mentorship\Models\VentureJob;
 use App\Modules\Platform\Models\SafeguardingCase;
+use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Platform\Operations\ContentReport;
 use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\Pitch;
@@ -100,6 +107,99 @@ class DemoShowcaseSeeder extends Seeder
         $this->sprintNineteen($people, $venture);
         $this->everyRole($people);
         $this->adminQueues($people);
+        $this->homeDemo($people);
+    }
+
+    /**
+     * S21 Enough history for the role home pages to tell a story: monthly updates, mentoring sessions,
+     * ratings and goals, a learning streak and a few notifications. Nothing here changes what the role test packs start from.
+     *
+     * @param  Collection<string, User>  $people
+     */
+    private function homeDemo(Collection $people): void
+    {
+        $series = ['demo-lima-water' => [[40000, 12, 2, 180000], [46000, 16, 3, 220000], [52000, 20, 3, 250000], [61000, 25, 4, 270000], [76000, 36, 5, 295000]],
+            'demo-kasi-solar' => [[18000, 9, 1, 60000], [22000, 14, 2, 72000], [27000, 19, 2, 81000], [32000, 26, 3, 94000]]];
+        foreach ($series as $slug => $months) {
+            $venture = Venture::where('slug', $slug)->first();
+            if ($venture === null) {
+                continue;
+            }
+            // The newest month for Lima Water is already seeded; the history runs up to it.
+            $offset = $slug === 'demo-lima-water' ? 2 : 1;
+            foreach (array_reverse($months) as $i => [$revenue, $customers, $jobs, $cash]) {
+                $period = now()->startOfMonth()->subMonths($i + $offset);
+                VentureUpdate::where('venture_id', $venture->id)->whereDate('period', $period)->exists() || VentureUpdate::create(['venture_id' => $venture->id,
+                    'period' => $period->toDateString(), 'revenue' => $revenue, 'customers' => $customers, 'jobs' => $jobs, 'cash' => $cash,
+                    'highlights' => 'Steady growth from repeat customers.', 'submitted_by' => $people['founder']->id, 'submitted_at' => $period->copy()->addMonth()->addDays(4)]);
+            }
+        }
+
+        // Mentoring: past sessions, two booked this week, monthly ratings and the team's goals.
+        $mentorship = Mentorship::where('mentor_id', $people['mentor']->id)->where('status', 'active')->first();
+        if ($mentorship !== null && ! Meeting::where('mentorship_id', $mentorship->id)->exists()) {
+            foreach ([120, 95, 70, 49, 30, 12, 5] as $daysAgo) {
+                Meeting::create(['team_id' => $mentorship->team_id, 'mentorship_id' => $mentorship->id, 'booked_by' => $people['founder']->id,
+                    'starts_at' => now()->subDays($daysAgo)->setTime(16, 0), 'minutes' => $daysAgo % 2 === 0 ? 60 : 45, 'provider' => 'jitsi',
+                    'join_url' => 'https://meet.jit.si/grassroots-demo-lima', 'agenda' => 'Monthly review: numbers, customers and next steps']);
+            }
+            foreach ([[now()->addHours(3)->minute(0), 'Pricing for winter'], [now()->startOfWeek()->addDays(3)->setTime(10, 0), 'Investor Q&A practice']] as [$at, $agenda]) {
+                Meeting::create(['team_id' => $mentorship->team_id, 'mentorship_id' => $mentorship->id, 'booked_by' => $people['founder']->id,
+                    'starts_at' => $at->isPast() ? now()->addDay()->setTime(10, 0) : $at, 'minutes' => 45, 'provider' => 'jitsi',
+                    'join_url' => 'https://meet.jit.si/grassroots-demo-lima', 'agenda' => $agenda]);
+            }
+            foreach ([[5, 'Always prepared, and pushes us on numbers.'], [5, 'Opened doors to two co-ops.'], [4, 'Very helpful on pricing.']] as $i => [$score, $comment]) {
+                MentorRating::create(['mentorship_id' => $mentorship->id, 'user_id' => $people['founder']->id, 'score' => $score, 'comment' => $comment,
+                    'created_at' => now()->subMonths($i + 1), 'updated_at' => now()->subMonths($i + 1)]);
+            }
+            foreach ([['Paying customers', 'customers', 50, 42], ['Monthly revenue', 'revenue', 100000, 85000], ['Jobs created', 'jobs', 6, 6], ['Paid pilot with a municipality', 'pilots', 1, 0]] as [$title, $metric, $target, $current]) {
+                TeamGoal::firstOrCreate(['team_id' => $mentorship->team_id, 'title' => $title], ['metric' => $metric, 'target' => $target, 'current' => $current, 'due_on' => now()->addMonths(3)->toDateString()]);
+            }
+        }
+
+        // A learning streak for the demo learner and founder: lessons on each of the last three days.
+        foreach ([$people['student'], $people['founder']] as $learner) {
+            foreach (Course::whereIn('slug', ['register-and-run-legally', 'pitching-to-investors'])->get() as $course) {
+                Enrollment::firstOrCreate(['user_id' => $learner->id, 'course_id' => $course->id]);
+            }
+            $courseIds = Enrollment::where('user_id', $learner->id)->whereNull('completed_at')->pluck('course_id');
+            $lessons = Lesson::whereIn('course_id', $courseIds)->orderBy('course_id')->orderBy('position')->limit(5)->get();
+            foreach ($lessons as $i => $lesson) {
+                LessonProgress::firstOrCreate(['user_id' => $learner->id, 'lesson_id' => $lesson->id], ['quiz_score' => 80, 'completed_at' => now()->subDays(max(0, 4 - $i))->setTime(19, 30)]);
+            }
+        }
+
+        // An answered investor question, so both sides see the conversation.
+        $kasi = Venture::where('slug', 'demo-kasi-solar')->first();
+        if ($kasi !== null) {
+            InvestorQuestion::firstOrCreate(['venture_id' => $kasi->id, 'user_id' => $people['investor']->id, 'body' => 'What is the payback period for one spaza kit?'],
+                ['shared' => true, 'answer' => 'About seven months at the weekly rental, based on 40 shops.', 'answered_by' => $people['founder']->id, 'answered_at' => now()->subDays(2)]);
+        }
+
+        // A few notifications per person for the activity feed.
+        $notes = [
+            'investor' => [['funding', 'Lima Water sent its monthly update', 'Revenue R85 000 (+12%), 42 customers, 6 jobs.', '/investor/portfolio/demo-lima-water'],
+                ['ventures', 'Kasi Solar answered your question', 'About seven months at the weekly rental.', '/investor/pitches/demo-kasi-solar/workspace'],
+                ['account', 'Your FICA check is verified', 'Valid for 12 months.', '/investor/fica']],
+            'founder' => [['mentoring', 'Sipho booked a session', 'Pricing for winter, today.', '/teams/demo-lima/workspace/meetings'],
+                ['funding', 'An investor asked a question about Kasi Solar', 'What is the payback period for one spaza kit?', '/ventures/demo-kasi-solar/investors'],
+                ['ventures', 'Kasi Solar is listed for investors', 'Mentor-approved and checked by our team.', '/ventures/demo-kasi-solar/preview']],
+            'mentor' => [['mentoring', 'Lima Water rated you 5 stars', 'Always prepared, and pushes us on numbers.', '/mentor/dashboard'],
+                ['mentoring', 'Session booked: Pricing for winter', 'Lima Water, today.', '/mentor/sessions']],
+            'student' => [['account', 'You earned a 3-day learning streak', 'Learn today to keep it going.', '/learn/courses'],
+                ['ventures', 'New challenge: Cash-free payments for spaza shops', 'A paid pilot in 50 shops and R50 000.', '/challenges/demo-cash-free-spaza']],
+        ];
+        foreach ($notes as $role => $list) {
+            $user = $people[$role] ?? null;
+            if ($user === null || UserNotification::where('user_id', $user->id)->exists()) {
+                continue;
+            }
+            foreach ($list as $i => [$category, $title, $body, $url]) {
+                $n = UserNotification::create(['user_id' => $user->id, 'category' => $category, 'title' => $title, 'body' => $body, 'action_url' => $url,
+                    'read_at' => $i === 0 ? null : now()->subHours($i)]);
+                $n->forceFill(['created_at' => now()->subHours($i * 7 + 1)])->save();
+            }
+        }
     }
 
     /**

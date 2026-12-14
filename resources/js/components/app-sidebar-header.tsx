@@ -1,4 +1,5 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { CommandSearch } from '@/components/command-search';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { type BreadcrumbItem as BreadcrumbItemType, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
@@ -13,6 +14,9 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
             <div className="flex min-w-0 flex-1 items-center gap-2">
                 <SidebarTrigger className="-ml-1" />
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
+            </div>
+            <div className="flex flex-1 justify-end md:mr-2">
+                <CommandSearch />
             </div>
             <Link href="/messages" aria-label="Messages" className="hover:bg-muted inline-flex size-11 items-center justify-center rounded-md">
                 <MessageSquare className="size-5" />
