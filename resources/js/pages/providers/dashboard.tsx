@@ -75,6 +75,7 @@ function QuoteForm({ lead }: { lead: Lead }) {
                 className="sm:col-span-3"
                 rows={2}
                 placeholder="What the price includes"
+                aria-label="What the price includes"
                 value={form.data.quote_note}
                 onChange={(e) => form.setData('quote_note', e.target.value)}
             />

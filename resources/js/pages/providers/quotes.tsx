@@ -34,6 +34,7 @@ function Review({ id }: { id: number }) {
                         type="button"
                         role="radio"
                         aria-checked={form.data.rating === n}
+                        aria-label={`${n} out of 5`}
                         className="min-h-9 px-1 text-xl"
                         onClick={() => form.setData('rating', n)}
                     >
@@ -41,7 +42,13 @@ function Review({ id }: { id: number }) {
                     </button>
                 ))}
             </div>
-            <Textarea rows={2} placeholder="How was the work?" value={form.data.body} onChange={(e) => form.setData('body', e.target.value)} />
+            <Textarea
+                rows={2}
+                aria-label="How was the work?"
+                placeholder="How was the work?"
+                value={form.data.body}
+                onChange={(e) => form.setData('body', e.target.value)}
+            />
             <InputError message={form.errors.rating} />
             <Button size="sm" onClick={() => form.post(route('ecosystem.quotes.review', id), { preserveScroll: true })}>
                 Post review
