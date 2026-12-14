@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Contracts\User as SocialUser;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\AbstractProvider;
 use Laravel\Socialite\Two\User as TwoUser;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
 use Throwable;
@@ -37,7 +38,12 @@ class SocialAuthController extends Controller
 
         $driver = Socialite::driver($provider);
 
-        return $provider === 'facebook' ? $driver->scopes(['email'])->redirect() : $driver->redirect();
+        // Facebook shares the email only when asked; Google includes it by default.
+        if ($driver instanceof AbstractProvider) {
+            $driver->scopes($provider === 'facebook' ? ['email'] : []);
+        }
+
+        return $driver->redirect();
     }
 
     public function callback(Request $request, string $provider, SendOneTimeCode $sendCode): RedirectResponse
