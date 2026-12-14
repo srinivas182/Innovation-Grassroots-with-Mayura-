@@ -7,6 +7,9 @@ import {
     ChevronDown,
     GraduationCap,
     HandCoins,
+    Handshake,
+    IdCard,
+    Lightbulb,
     MessageCircle,
     ShieldCheck,
     Smartphone,
@@ -14,6 +17,7 @@ import {
     Target,
     Trophy,
     Users,
+    UsersRound,
 } from 'lucide-react';
 
 import { formatCount, formatRand, type Impact } from '@/components/public/format';
@@ -43,30 +47,53 @@ const ROLES = [
     {
         icon: GraduationCap,
         title: 'Students & teams',
-        points: ['Free learning tracks', 'Apply to vetted mentors', 'Team workspace with goals'],
+        points: ['Free learning tracks', 'Compare mentor offers, then apply', 'Venture passport for investors'],
         cta: 'Start learning',
         href: '/register',
     },
     {
         icon: Users,
         title: 'Mentors',
-        points: ['Choose the teams you guide', 'Track every session in one place', 'Public portfolio of your results'],
+        points: ['Choose the teams you guide', 'Show what you invest and ask for', 'Public portfolio of your results'],
         cta: 'Become a mentor',
         href: '/register',
     },
     {
         icon: HandCoins,
         title: 'Investors',
-        points: ['Pitches from approved projects', 'Data rooms and AI summaries', 'Manage your whole portfolio'],
+        points: ['Pitches from approved projects', 'Prototype and mentor history in one view', 'Manage your whole portfolio'],
         cta: 'See pitches',
         href: '/register',
     },
     {
         icon: Building2,
         title: 'Organisations & corporates',
-        points: ['Run cohorts and challenges', 'Offer pilots, find suppliers', 'Impact and B-BBEE reports'],
+        points: ['Run cohorts and mentor communities', 'Offer pilots, find suppliers', 'Impact and B-BBEE reports'],
         cta: 'Talk to us',
         href: '/register',
+    },
+];
+
+const NEW_FEATURES = [
+    {
+        icon: IdCard,
+        title: 'Venture passport',
+        text: 'Prototype evidence, who mentored it and every milestone on one page, so investors can decide quickly.',
+    },
+    {
+        icon: Handshake,
+        title: 'Mentor offer cards',
+        text: 'Mentors show their sectors, what they invest in time and prototype costs, and the equity they ask for, before you apply.',
+    },
+    {
+        icon: Lightbulb,
+        title: 'Idea Bank',
+        text: 'Have an idea but no team? Register it with a dated record, find builders, or sell it, with payment held safely until handover.',
+    },
+    {
+        icon: UsersRound,
+        title: 'Mentor communities',
+        text: 'Support organisations bring their own mentors and see how many teams each one guides and how they are doing.',
     },
 ];
 
@@ -123,6 +150,35 @@ function WorkspacePreview() {
                 </div>
                 <p className="mt-3 text-right text-xs text-slate-600">Sample data</p>
             </div>
+        </div>
+    );
+}
+
+function MentorOfferPreview() {
+    return (
+        <div className="bg-card rounded-2xl border p-5 shadow-sm" aria-label="Example mentor offer card (sample data)" role="img">
+            <div className="flex items-start justify-between gap-3">
+                <div>
+                    <p className="font-semibold">T. Mokoena · Mentor offer</p>
+                    <p className="text-muted-foreground text-xs">AgriTech · CleanTech · Gauteng</p>
+                </div>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Vetted</span>
+            </div>
+            <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
+                {[
+                    ['Puts in', 'Up to R50k', 'design, R&D, prototype'],
+                    ['Asks for', '5% equity', 'only if it goes to market'],
+                    ['Teams guided', '120+', 'since 2019'],
+                    ['Reached market', '6', 'verified'],
+                ].map(([label, big, small]) => (
+                    <div key={label} className="bg-surface rounded-xl p-3">
+                        <dt className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">{label}</dt>
+                        <dd className="font-display text-lg font-semibold">{big}</dd>
+                        <dd className="text-muted-foreground text-xs">{small}</dd>
+                    </div>
+                ))}
+            </dl>
+            <p className="text-muted-foreground mt-3 text-xs">Compare up to three mentors side by side before you apply. Sample data.</p>
         </div>
     );
 }
@@ -243,6 +299,44 @@ export default function Landing({ impact, faqs, pricing }: Props) {
                                 </Link>
                             </div>
                         ))}
+                    </div>
+                </div>
+            </section>
+
+            {/* New: built with founders and mentors */}
+            <section id="whats-new" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 md:px-6">
+                <p className="text-primary text-xs font-semibold tracking-[0.18em] uppercase">New · shaped by mentors and founders</p>
+                <h2 className="font-display mt-2 text-3xl font-semibold">See the prototype, the mentor and the deal before you commit</h2>
+                <p className="text-muted-foreground mt-3 max-w-3xl">
+                    Mentors put real time and money into prototypes. Now that investment is visible, students and innovators can compare offers before
+                    applying, and investors see the full story in one place.
+                </p>
+                <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1.3fr_1fr]">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {NEW_FEATURES.map((f) => (
+                            <div key={f.title} className="bg-card rounded-xl border p-5">
+                                <f.icon className="text-primary size-6" aria-hidden />
+                                <h3 className="mt-3 font-semibold">{f.title}</h3>
+                                <p className="text-muted-foreground mt-1 text-sm">{f.text}</p>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="space-y-4">
+                        <MentorOfferPreview />
+                        <div className="flex flex-col gap-3 sm:flex-row">
+                            <Link
+                                href="/register"
+                                className="bg-primary inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-5 font-semibold text-white"
+                            >
+                                Submit an idea <ArrowRight className="size-4" aria-hidden />
+                            </Link>
+                            <Link
+                                href="/register"
+                                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border px-5 font-semibold"
+                            >
+                                Publish a mentor offer
+                            </Link>
+                        </div>
                     </div>
                 </div>
             </section>

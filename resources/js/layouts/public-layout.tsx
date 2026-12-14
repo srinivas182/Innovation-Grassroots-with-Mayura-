@@ -6,7 +6,8 @@ import { type ReactNode } from 'react';
 const NAV = [
     { label: 'How it works', href: '/#how-it-works' },
     { label: 'Students', href: '/#roles' },
-    { label: 'Mentors', href: '/#roles' },
+    { label: 'Mentors', href: '/#whats-new' },
+    { label: 'Idea Bank', href: '/#whats-new' },
     { label: 'Investors', href: '/#investors' },
     { label: 'Challenges', href: '/challenges' },
     { label: 'Impact', href: '/impact' },
