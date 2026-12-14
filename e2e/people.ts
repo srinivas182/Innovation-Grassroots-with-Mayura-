@@ -11,7 +11,7 @@ export const PEOPLE = {
     mentor: { email: 'mentor@demo.grassroots.test', mobile: '+27820000003', twoStep: true },
     investor: { email: 'investor@demo.grassroots.test', mobile: '+27820000004', twoStep: true },
     partner: { email: 'partner@demo.grassroots.test', mobile: '+27820000005', twoStep: true },
-    staff: { email: 'staff@demo.grassroots.test', mobile: '+27820000006', twoStep: true },
+    staff: { email: 'admin@demo.grassroots.test', mobile: '+27820000006', twoStep: true },
     buyer: { email: 'buyer@demo.grassroots.test', mobile: '+27820000007', twoStep: false },
 } as const;
 

@@ -35,7 +35,7 @@ class DemoSeeder extends Seeder
         'mentor' => ['Sipho Mentor', 'mentor@demo.grassroots.test', '+27820000003'],
         'investor' => ['Thandi Investor', 'investor@demo.grassroots.test', '+27820000004'],
         'organisation_admin' => ['Olwethu Partner', 'partner@demo.grassroots.test', '+27820000005'],
-        'admin' => ['Staff Admin', 'staff@demo.grassroots.test', '+27820000006'],
+        'admin' => ['Platform Admin', 'admin@demo.grassroots.test', '+27820000006'],
         'idea_buyer' => ['Bongani Buyer', 'buyer@demo.grassroots.test', '+27820000007'],
     ];
 
