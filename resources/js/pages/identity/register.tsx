@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import AuthLayout from '@/layouts/auth-layout';
 import { cn } from '@/lib/utils';
 
@@ -214,9 +215,8 @@ export default function Register({ roles, innovatorTypes }: { roles: Option[]; i
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div className="grid gap-2">
                         <Label htmlFor="password">Password</Label>
-                        <Input
+                        <PasswordInput
                             id="password"
-                            type="password"
                             required
                             autoComplete="new-password"
                             value={data.password}
@@ -227,9 +227,8 @@ export default function Register({ roles, innovatorTypes }: { roles: Option[]; i
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="password_confirmation">Confirm password</Label>
-                        <Input
+                        <PasswordInput
                             id="password_confirmation"
-                            type="password"
                             required
                             autoComplete="new-password"
                             value={data.password_confirmation}

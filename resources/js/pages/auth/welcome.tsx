@@ -1,11 +1,12 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { PasswordStrength } from '@/components/auth/password-strength';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import AuthLayout from '@/layouts/auth-layout';
 
 /** S7-B2 After an assisted sign-up at a hub, the person chooses their own password from the link on their phone. */
@@ -27,21 +28,20 @@ export default function Welcome({ name, action }: { name: string; action: string
             >
                 <div className="grid gap-2">
                     <Label htmlFor="password">Password</Label>
-                    <Input
+                    <PasswordInput
                         id="password"
-                        type="password"
                         autoComplete="new-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         autoFocus
                     />
+                    <PasswordStrength password={password} />
                     <InputError message={errors.password} />
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="password_confirmation">Type it again</Label>
-                    <Input
+                    <PasswordInput
                         id="password_confirmation"
-                        type="password"
                         autoComplete="new-password"
                         value={confirmation}
                         onChange={(e) => setConfirmation(e.target.value)}
@@ -54,7 +54,9 @@ export default function Welcome({ name, action }: { name: string; action: string
                     </span>
                 </label>
                 <InputError message={errors.accept_terms} />
-                <Button type="submit">Save and continue</Button>
+                <Button type="submit" size="lg" className="h-11 w-full text-base">
+                    Save and continue
+                </Button>
             </form>
         </AuthLayout>
     );

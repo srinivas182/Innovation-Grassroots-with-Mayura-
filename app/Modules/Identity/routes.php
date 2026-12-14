@@ -14,9 +14,16 @@ use App\Modules\Identity\Http\Controllers\Settings\PreferencesController;
 use App\Modules\Identity\Http\Controllers\Settings\PrivacySettingsController;
 use App\Modules\Identity\Http\Controllers\Settings\RoleSettingsController;
 use App\Modules\Identity\Http\Controllers\Settings\SecuritySettingsController;
+use App\Modules\Identity\Http\Controllers\SocialAuthController;
 use App\Modules\Identity\Http\Controllers\TwoStepChallengeController;
 use App\Modules\Mentorship\Http\Controllers\GuardianOfferController;
 use Illuminate\Support\Facades\Route;
+
+// S20 Google and Facebook: sign in when signed out, link when signed in.
+Route::get('auth/{provider}/redirect', [SocialAuthController::class, 'redirect'])->whereIn('provider', ['google', 'facebook'])
+    ->middleware('throttle:20,1')->name('social.redirect');
+Route::get('auth/{provider}/callback', [SocialAuthController::class, 'callback'])->whereIn('provider', ['google', 'facebook'])
+    ->middleware('throttle:20,1')->name('social.callback');
 
 Route::middleware('guest')->group(function () {
     Route::get('login/code', [TwoStepChallengeController::class, 'show'])->name('two-step.show');
@@ -40,6 +47,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('settings/security', [SecuritySettingsController::class, 'edit'])->name('settings.security');
         Route::patch('settings/security/two-step', [SecuritySettingsController::class, 'updateTwoStep'])->name('settings.two-step');
+        Route::delete('settings/security/social/{provider}', [SocialAuthController::class, 'unlink'])->whereIn('provider', ['google', 'facebook'])->name('social.unlink');
         Route::delete('settings/security/sessions', [SecuritySettingsController::class, 'destroyOtherSessions'])->name('settings.sessions.destroy');
 
         Route::patch('settings/preferences', [PreferencesController::class, 'update'])->name('settings.preferences');

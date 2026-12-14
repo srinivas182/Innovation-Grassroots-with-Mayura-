@@ -1,42 +1,71 @@
 import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, MessageCircle, Smartphone } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
+import { FormStatus } from '@/components/auth/form-status';
+import { ResendCode } from '@/components/auth/resend-code';
 import { CodeInput } from '@/components/code-input';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/auth-layout';
 
-export default function TwoStep({ maskedMobile, channel }: { maskedMobile: string; channel: 'whatsapp' | 'sms' }) {
+export default function TwoStep({ maskedMobile, channel, status }: { maskedMobile: string; channel: 'whatsapp' | 'sms'; status?: string }) {
     const form = useForm({ code: '' });
-    const resend = useForm<{ code?: string }>({});
+    const resend = useForm<{ channel?: 'whatsapp' | 'sms'; code?: string }>({});
+    const Icon = channel === 'sms' ? Smartphone : MessageCircle;
 
+    const verify = () => form.post(route('identity.two-step.verify'), { onError: () => form.reset('code') });
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-        form.post(route('identity.two-step.verify'), { onError: () => form.reset('code') });
+        verify();
     };
 
     return (
-        <AuthLayout
-            title="Enter your login code"
-            description={`For your security we sent a code to ${maskedMobile} by ${channel === 'sms' ? 'SMS' : 'WhatsApp'}.`}
-        >
+        <AuthLayout title="Check your phone" description="Enter the six-digit code to finish logging in.">
             <Head title="Login code" />
-            <form onSubmit={submit} className="grid gap-4">
-                <CodeInput value={form.data.code} onChange={(v) => form.setData('code', v)} disabled={form.processing} />
+
+            <div className="bg-muted/60 mb-6 flex items-center gap-3 rounded-xl border px-4 py-3 text-sm">
+                <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+                    <Icon className="size-[18px]" aria-hidden />
+                </span>
+                <span>
+                    We sent a code by <strong>{channel === 'sms' ? 'SMS' : 'WhatsApp'}</strong> to{' '}
+                    <strong className="whitespace-nowrap">{maskedMobile}</strong>.
+                </span>
+            </div>
+
+            <FormStatus message={status === 'code-sent' ? 'A new code is on its way.' : null} />
+
+            <form onSubmit={submit} className="grid gap-5">
+                <CodeInput
+                    value={form.data.code}
+                    onChange={(v) => form.setData('code', v)}
+                    onComplete={() => window.setTimeout(verify, 50)}
+                    disabled={form.processing}
+                    invalid={Boolean(form.errors.code)}
+                />
                 <InputError message={form.errors.code} className="text-center" />
-                <Button type="submit" disabled={form.processing || form.data.code.length !== 6}>
-                    {form.processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                    Log in
+                <Button type="submit" size="lg" className="h-11 w-full text-base" disabled={form.processing || form.data.code.length !== 6}>
+                    {form.processing && <LoaderCircle className="size-4 animate-spin" />}
+                    Verify and log in
                 </Button>
             </form>
-            <div className="text-muted-foreground flex flex-col items-center gap-2 text-sm">
-                <Button variant="ghost" size="sm" disabled={resend.processing} onClick={() => resend.post(route('identity.two-step.resend'))}>
-                    Send a new code
-                </Button>
-                <InputError message={resend.errors.code} />
-                <TextLink href={route('login')}>Use a different account</TextLink>
+
+            <div className="mt-6 grid gap-3">
+                <ResendCode
+                    processing={resend.processing}
+                    channel={channel}
+                    onResend={(done) => resend.post(route('identity.two-step.resend'), { preserveScroll: true, onSuccess: done })}
+                    onSwitchChannel={(next, done) => {
+                        resend.transform(() => ({ channel: next }));
+                        resend.post(route('identity.two-step.resend'), { preserveScroll: true, onSuccess: done });
+                    }}
+                />
+                <InputError message={resend.errors.code} className="text-center" />
+                <p className="text-center text-sm">
+                    <TextLink href={route('login')}>Use a different account</TextLink>
+                </p>
             </div>
         </AuthLayout>
     );

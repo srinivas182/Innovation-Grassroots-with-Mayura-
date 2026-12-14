@@ -30,6 +30,7 @@ class TwoStepChallengeController extends Controller
         return Inertia::render('identity/two-step', [
             'maskedMobile' => MobileNumber::mask((string) $user->mobile),
             'channel' => $user->preferred_channel,
+            'status' => $request->session()->get('status'),
         ]);
     }
 
@@ -41,7 +42,9 @@ class TwoStepChallengeController extends Controller
             return to_route('login');
         }
 
-        $send->handle($user, OneTimeCode::LOGIN);
+        // S20 The person may ask for the other channel (WhatsApp or SMS) instead.
+        $channel = $request->validate(['channel' => ['nullable', 'in:whatsapp,sms']])['channel'] ?? null;
+        $send->handle($user, OneTimeCode::LOGIN, $channel);
 
         return back()->with('status', 'code-sent');
     }

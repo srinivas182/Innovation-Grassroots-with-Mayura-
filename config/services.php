@@ -70,4 +70,18 @@ return [
         'access_token' => env('EXPO_ACCESS_TOKEN'),
     ],
 
+    // S20 Sign in with Google and Facebook. Each button shows only when its keys are set.
+    // Redirect URLs to register with each provider: APP_URL/auth/google/callback and APP_URL/auth/facebook/callback.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => rtrim((string) env('APP_URL'), '/').'/auth/google/callback',
+    ],
+
+    'facebook' => [
+        'client_id' => env('FACEBOOK_CLIENT_ID'),
+        'client_secret' => env('FACEBOOK_CLIENT_SECRET'),
+        'redirect' => rtrim((string) env('APP_URL'), '/').'/auth/facebook/callback',
+    ],
+
 ];
