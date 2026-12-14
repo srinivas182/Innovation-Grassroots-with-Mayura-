@@ -146,6 +146,9 @@ class IdeaBankTest extends TestCase
         $this->assertStringContainsString('R48 000', $contract->body);
         $this->assertStringContainsString('R4 800 (10% of the price)', $contract->body);
         $this->assertStringContainsString('Includes a handover call.', $contract->body);
+        // The agreement and its escrow payment terms must not contradict each other.
+        $this->assertStringNotContainsString('No money is paid through the platform', $contract->body);
+        $this->assertStringContainsString('into the escrow account', $contract->body);
         $this->actingAs($this->buyer)->get('/idea-bank/deals')->assertInertia(fn ($p) => $p->where('deals.0.commission', 4800)->where('deals.0.role', 'Buying'));
         $this->actingAs($this->innovator)->get('/idea-bank/deals')->assertInertia(fn ($p) => $p->where('deals.0.role', 'Selling'));
 

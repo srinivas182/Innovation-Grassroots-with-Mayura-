@@ -173,7 +173,7 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, messages, prot
                         </div>
                         {yourTurn && (
                             <p className="text-muted-foreground text-xs">
-                                A counter-offer of R{amount || 0} carries a commission of{' '}
+                                A counter-offer of {rand(Number(amount) || 0)} carries a commission of{' '}
                                 {rand(Math.round(((Number(amount) || 0) * offer.commissionPercent) / 100))}.
                             </p>
                         )}
