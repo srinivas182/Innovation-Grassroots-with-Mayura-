@@ -156,8 +156,8 @@ Between {{innovator.name}} ("the innovator") and {{buyer.name}} of {{buyer.organ
 The idea: "{{idea.title}}", registered on {{idea.registered}} with fingerprint {{idea.fingerprint}}.
 
 1. The deal. The innovator agrees to the {{idea.deal}} of the idea to the buyer for R{{price}}, on the terms set out below.
-2. Payment. The buyer pays the price to the innovator within 30 days of both signatures. No money is paid through the platform.
-3. Commission. The buyer pays Grassroots Enterprise a commission of R{{commission}} (10% of the price), invoiced separately.
+2. Payment. The buyer pays the price as set out in the payment terms below. Where no payment terms are set out below, the buyer pays the price to the innovator within 30 days of both signatures.
+3. Commission. The buyer pays Grassroots Enterprise a commission of R{{commission}} (10% of the price), together with the price as set out in the payment terms below, or on a separate invoice where none are set out.
 4. Warranties. The innovator confirms the idea is their own work and has not been sold or exclusively licensed to anyone else.
 5. Confidentiality. The Idea Bank non-disclosure agreement continues to apply until the price is paid.
 6. Law. South African law applies.
