@@ -38,6 +38,8 @@ class OrganisationController extends Controller
             'organisations' => $user->organisations()->get()->map(fn (Organisation $o): array => [
                 'slug' => $o->slug, 'name' => $o->name, 'type' => $o->type->label(), 'verified' => $o->verified_at !== null,
                 'role' => $o->getRelationValue('pivot')?->role,
+                // Ambassadors are members but not administrators: their page is the chapter, not the dashboard.
+                'href' => $o->getRelationValue('pivot')?->role === 'ambassador' ? '/organisations/'.$o->slug.'/chapter' : '/organisations/'.$o->slug,
             ]),
             'types' => array_map(fn (OrganisationType $t): array => ['value' => $t->value, 'label' => $t->label()], OrganisationType::cases()),
             'provinces' => Province::options(),
