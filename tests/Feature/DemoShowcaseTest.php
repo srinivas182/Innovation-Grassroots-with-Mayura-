@@ -4,10 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Identity\Enums\Role;
+use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Partners\Partners;
+use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Support\MentorOffers;
+use App\Modules\Platform\Models\SafeguardingCase;
+use App\Modules\Platform\Operations\ContentReport;
 use App\Modules\Ventures\Models\Idea;
+use App\Modules\Ventures\Models\PrototypeEvidence;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Support\VenturePassport;
 use Database\Seeders\DemoShowcaseSeeder;
@@ -37,6 +42,18 @@ class DemoShowcaseTest extends TestCase
             $this->assertTrue(User::role($role->value)->exists(), "No demo person for {$role->value}");
         }
         $this->get('/guardian/'.DemoShowcaseSeeder::GUARDIAN_TOKEN)->assertOk();
+        // Admin test pack: one waiting item in each main queue (seeding twice adds no duplicates) and a second administrator.
+        $this->assertSame(1, IdentityVerification::where('status', 'submitted')->count());
+        $this->assertSame(1, MentorApplication::where('status', MentorApplication::SUBMITTED)->count());
+        $this->assertSame(['dispute', 'popia', 'safeguarding'], SafeguardingCase::where('status', 'open')->orderBy('kind')->pluck('kind')->all());
+        $this->assertTrue(SafeguardingCase::where('kind', 'safeguarding')->value('involves_minor'));
+        $this->assertSame(1, ContentReport::where('status', 'open')->count());
+        $this->assertSame(1, PrototypeEvidence::whereNull('verified_at')->count());
+        $this->assertSame(2, User::role('admin')->count());
+        $admin = User::where('email', 'admin@demo.grassroots.test')->firstOrFail();
+        foreach (['/admin', '/admin/kyc', '/admin/mentors', '/admin/cases', '/admin/moderation', '/admin/prototypes'] as $page) {
+            $this->actingAs($admin)->get($page)->assertOk();
+        }
         $this->actingAs(User::where('email', 'ambassador@demo.grassroots.test')->firstOrFail())->get('/organisations/demo-uj-chapter/chapter')->assertOk();
         $this->actingAs(User::where('email', 'corporate@demo.grassroots.test')->firstOrFail())->get('/organisations/demo-city-enterprise')->assertOk();
         auth()->logout();

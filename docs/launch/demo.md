@@ -35,6 +35,7 @@ All use the password `Demo-Journey-2027!`. Sign in with the email. On test and s
 | Investor | investor@demo.grassroots.test | Holds 10% of Lima Water; FICA and investor check done; Angel Investor Academy certificate, so can lead a syndicate |
 | Organisation | partner@demo.grassroots.test | Big Bank Enterprise Development, hosting the Gauteng demo day |
 | Platform administrator (super admin) | admin@demo.grassroots.test | Every back-office screen, platform settings and the demo inbox |
+| Second administrator (for two-administrator approvals) | admin2@demo.grassroots.test | Approves a request to make someone an administrator |
 | Idea buyer | buyer@demo.grassroots.test | Browses the Idea Bank |
 | Corporate / municipality | corporate@demo.grassroots.test | Demo City Enterprise Office |
 | Service provider | provider@demo.grassroots.test | Naledi Legal and Accounting, a verified listing |
@@ -63,3 +64,8 @@ Investing is switched on with partners in sandbox mode. The legal sign-off on Ad
 7. **Close** (1 min): the phone app (show the store-testing link or screenshots), the daily launch report, and the staged go-live.
 
 If something goes wrong mid-demo, `demo-reset` puts everything back in under a minute.
+
+
+## Admin test pack data
+
+`demo-reset` also puts one waiting item in each main admin queue, so the admin test pack can be followed step by step: Sizwe Ndlovu's identity check, Lindiwe Dube's mentor application, a safeguarding case reported by the 16-year-old demo learner, a dispute and a POPIA access request from Lebo Learner, a reported job post ("Earn R5,000 a day from home") and Kasi Solar's unchecked level-3 prototype. Run `demo-reset` again to put them back after testing.
