@@ -14,6 +14,7 @@ use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Platform\Models\SafeguardingCase;
 use App\Modules\Platform\Operations\ContentReport;
 use App\Modules\Ventures\Models\IdeaOffer;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -28,9 +29,11 @@ final class NavContext
         $role = Home::roleFor($user);
         $context = ['role' => $role, 'roleLabel' => Home::LABELS[$role] ?? 'Member', 'roles' => array_values(array_filter(
             array_map(fn (string $r): ?array => isset(Home::LABELS[$r]) ? ['value' => $r, 'label' => Home::LABELS[$r]] : null, $user->roleNames()),
-        )), 'counts' => [], 'venture' => null, 'organisation' => null, 'chapter' => null];
+        )), 'counts' => [], 'venture' => null, 'organisation' => null, 'chapter' => null, 'partnerPortal' => false];
 
         try {
+            // S22.3 Staff of licensed partners get the partner portal in their menu.
+            $context['partnerPortal'] = DB::table('investment_partner_user')->where('user_id', $user->id)->exists();
             $context = self::fill($user, $role, $context);
         } catch (Throwable $e) {
             // The menu must never break a page: counters are a convenience.

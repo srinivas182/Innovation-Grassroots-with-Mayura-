@@ -132,6 +132,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                             ['Student', '/register'],
                             ['Mentor', '/register'],
                             ['Investor', '/register'],
+                            ['Licensed partner', '/partners/apply'],
                         ]}
                     />
                     <FooterColumn

@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Copy } from 'lucide-react';
 
 import InputError from '@/components/input-error';
@@ -38,6 +38,7 @@ interface Partner {
     checks: {
         licenceCheckedOn: string | null;
         contractSignedOn: string | null;
+        contractExpiresOn: string | null;
         testPassedAt: string | null;
         missing: string[];
         statusNote: string | null;
@@ -50,6 +51,7 @@ function LiveChecks({ p }: { p: Partner }) {
         licence_number: p.licence_number ?? '',
         licence_checked_on: p.checks.licenceCheckedOn ?? '',
         contract_signed_on: p.checks.contractSignedOn ?? '',
+        contract_expires_on: p.checks.contractExpiresOn ?? '',
         test_passed: p.checks.testPassedAt !== null,
         status_note: p.checks.statusNote ?? '',
     });
@@ -72,7 +74,7 @@ function LiveChecks({ p }: { p: Partner }) {
                     ))}
                 </ul>
             )}
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-4">
                 <label className="space-y-1">
                     <span>Licence number</span>
                     <Input value={form.data.licence_number} onChange={(e) => form.setData('licence_number', e.target.value)} />
@@ -87,6 +89,11 @@ function LiveChecks({ p }: { p: Partner }) {
                     <span>Contract signed on</span>
                     <Input type="date" value={form.data.contract_signed_on} onChange={(e) => form.setData('contract_signed_on', e.target.value)} />
                     <InputError message={form.errors.contract_signed_on} />
+                </label>
+                <label className="space-y-1">
+                    <span>Contract ends on</span>
+                    <Input type="date" value={form.data.contract_expires_on} onChange={(e) => form.setData('contract_expires_on', e.target.value)} />
+                    <InputError message={form.errors.contract_expires_on} />
                 </label>
             </div>
             {p.driver === 'manual' ? (
@@ -122,7 +129,61 @@ function LiveChecks({ p }: { p: Partner }) {
     );
 }
 
-function PartnerCard({ p, roles }: { p: Partner; roles: Record<string, string> }) {
+type PortalUser = { id: number; name: string; email: string };
+
+/** S22.3 The partner's own staff who use the partner portal (two-step login). */
+function PortalUsers({ partnerId, users }: { partnerId: number; users: PortalUser[] }) {
+    const form = useForm({ email: '' });
+
+    return (
+        <div className="space-y-2 rounded-lg border p-3 text-sm">
+            <h3 className="font-medium">Partner portal users</h3>
+            <p className="text-muted-foreground">
+                They see the payments this partner holds and report money received, released or refunded. Staff still verify.
+            </p>
+            {users.length > 0 && (
+                <ul className="divide-y rounded-md border">
+                    {users.map((u) => (
+                        <li key={u.id} className="flex items-center gap-2 p-2">
+                            <span className="flex-1">
+                                {u.name} <span className="text-muted-foreground">{u.email}</span>
+                            </span>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                    router.delete(route('investing.admin.partners.users.remove', [partnerId, u.id]), { preserveScroll: true })
+                                }
+                            >
+                                Remove
+                            </Button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <div className="flex flex-wrap items-end gap-2">
+                <label className="min-w-56 flex-1 space-y-1">
+                    <span>Add by the email of their account</span>
+                    <Input type="email" value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} />
+                </label>
+                <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!form.data.email || form.processing}
+                    onClick={() =>
+                        form.post(route('investing.admin.partners.users.add', partnerId), { preserveScroll: true, onSuccess: () => form.reset() })
+                    }
+                >
+                    Add
+                </Button>
+            </div>
+            <InputError message={form.errors.email} />
+        </div>
+    );
+}
+
+function PartnerCard({ p, roles, users }: { p: Partner; roles: Record<string, string>; users: PortalUser[] }) {
     const form = useForm({
         name: p.name,
         roles: p.roles,
@@ -168,6 +229,7 @@ function PartnerCard({ p, roles }: { p: Partner; roles: Record<string, string> }
             </div>
             {p.notes && <p className="text-muted-foreground text-sm">{p.notes}</p>}
             <LiveChecks p={p} />
+            <PortalUsers partnerId={p.id} users={users} />
             <fieldset className="space-y-1">
                 <legend className="text-sm font-medium">Roles this partner can take</legend>
                 {Object.entries(roles).map(([key, label]) => (
@@ -269,12 +331,16 @@ export default function AdminPartners({
     partners,
     assignments,
     active,
+    portalUsers,
+    applications,
 }: {
     roles: Record<string, string>;
     drivers: Record<string, string>;
     partners: Partner[];
     assignments: Record<string, number | null>;
     active: Record<string, number | null>;
+    portalUsers: Record<number, PortalUser[]>;
+    applications: number;
 }) {
     const { errors, flash } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const add = useForm({ name: '', roles: [] as string[] });
@@ -289,6 +355,14 @@ export default function AdminPartners({
                     description="Licensed partners hold and move investors' money; the platform never does. Switch on the partners the client signs with, then choose one for each role."
                 />
                 {flash?.status?.includes(' ') && <p className="rounded-lg border p-3 text-sm">{flash.status}</p>}
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border p-3 text-sm">
+                    <span className="flex-1">
+                        New partners apply at <span className="font-medium">/partners/apply</span>; staff check them before they are added here.
+                    </span>
+                    <Button asChild variant="outline" size="sm">
+                        <Link href="/admin/partner-applications">Applications{applications > 0 ? ` (${applications})` : ''}</Link>
+                    </Button>
+                </div>
                 <InputError message={errors.partner ?? errors.assign} />
                 <section className="space-y-2">
                     <h2 className="text-lg font-semibold">Active partner for each role</h2>
@@ -325,7 +399,7 @@ export default function AdminPartners({
                     <p className="text-muted-foreground text-xs">Only partners that are switched on and offer the role appear in its list.</p>
                 </section>
                 {partners.map((p) => (
-                    <PartnerCard key={p.id} p={p} roles={roles} />
+                    <PartnerCard key={p.id} p={p} roles={roles} users={portalUsers[p.id] ?? []} />
                 ))}
                 <form
                     className="space-y-3 rounded-xl border border-dashed p-4"

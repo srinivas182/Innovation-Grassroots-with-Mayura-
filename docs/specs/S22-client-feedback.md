@@ -33,11 +33,11 @@
 
 ## S22.3 Escrow and licensed partner onboarding
 
-- [ ] Public page "Become a partner" with an application: company, registration number, regulator and licence number, partner roles offered (escrow, intermediary, nominee or SPV, custody, investor FICA), fees, integration type (API or manual), contacts.
-- [ ] Staff onboarding checklist per application: licence checked on the regulator's register, FICA/KYC on the company, contract signed (upload, expiry date), sandbox or test transaction, data-protection terms; each item recorded with who and when.
-- [ ] Go-live needs a second staff member's approval after every item passes; approval creates the partner in Admin → Investment partners, so the existing production checks are met.
-- [ ] Partner portal for the partner's named users (two-step login): read-only lists of the payments they hold, releases and refunds due, and reconciliation flags; manual partners confirm received payments, releases and refunds there instead of by email, and staff still verify.
-- [ ] Contract expiry reminders 30 and 7 days before; an expired contract stops new payments to that partner.
+- [x] Public page "Become a partner" with an application: company, registration number, regulator and licence number, partner roles offered (escrow, intermediary, nominee or SPV, custody, investor FICA), fees, integration type (API or manual), contacts.
+- [x] Staff onboarding checklist per application: licence checked on the regulator's register, FICA/KYC on the company, contract signed (upload, expiry date), sandbox or test transaction, data-protection terms; each item recorded with who and when.
+- [x] Go-live needs a second staff member's approval after every item passes; approval creates the partner in Admin → Investment partners, so the existing production checks are met.
+- [x] Partner portal for the partner's named users (two-step login): read-only lists of the payments they hold, releases and refunds due, and reconciliation flags; manual partners confirm received payments, releases and refunds there instead of by email, and staff still verify.
+- [x] Contract expiry reminders 30 and 7 days before; an expired contract stops new payments to that partner.
 
 ## S22.4 Ambassador rewards and payouts
 

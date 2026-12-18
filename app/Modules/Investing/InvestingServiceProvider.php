@@ -7,6 +7,7 @@ use App\Modules\Investing\Console\ReconcileEscrow;
 use App\Modules\Investing\Console\RefreshExchangeRates;
 use App\Modules\Investing\Console\SendAnnualStatements;
 use App\Modules\Investing\Console\SendFicaReminders;
+use App\Modules\Investing\Console\SendPartnerContractReminders;
 use App\Modules\Investing\Console\SendUpdateReminders;
 use App\Modules\Investing\Console\WatchMilestones;
 use App\Modules\Investing\Listeners\UpdateCommitmentOnSigning;
@@ -29,7 +30,7 @@ class InvestingServiceProvider extends ModuleServiceProvider
         parent::boot();
         Event::listen(LegalDocumentSigned::class, [UpdateCommitmentOnSigning::class, 'handle']);
         if ($this->app->runningInConsole()) {
-            $this->commands([SendUpdateReminders::class, CloseClubVotes::class, RefreshExchangeRates::class, SendFicaReminders::class, SendAnnualStatements::class, ReconcileEscrow::class, WatchMilestones::class]);
+            $this->commands([SendUpdateReminders::class, CloseClubVotes::class, RefreshExchangeRates::class, SendFicaReminders::class, SendPartnerContractReminders::class, SendAnnualStatements::class, ReconcileEscrow::class, WatchMilestones::class]);
         }
     }
 }

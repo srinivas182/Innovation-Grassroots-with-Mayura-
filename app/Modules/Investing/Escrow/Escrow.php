@@ -20,6 +20,7 @@ use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\Support\ReviewNotifications;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -62,6 +63,9 @@ class Escrow
     public function setUp(EscrowPayment $payment): bool
     {
         try {
+            if ($payment->partner->contractExpired()) {
+                throw new RuntimeException('The contract with '.$payment->partner->name.' expired on '.$payment->partner->contract_expires_on?->toFormattedDateString().'. Renew it in Admin → Investment partners before new payments.');
+            }
             $this->driver($payment->partner)->open($payment);
             $payment->update(['status' => 'awaiting_payment', 'note' => null]);
         } catch (Throwable $e) {
@@ -255,7 +259,7 @@ class Escrow
     private function invoiceSuccessFee(EscrowPayment $payment, int $fee, int $on): int
     {
         $venture = $payment->commitment->venture;
-        $founder = User::find($venture->created_by) ?? throw new \RuntimeException('The venture has no founder to invoice.');
+        $founder = User::find($venture->created_by) ?? throw new RuntimeException('The venture has no founder to invoice.');
 
         return app(Billing::class)->oneOff($founder, 'success', 'Success fee '.rtrim(rtrim((string) $payment->success_fee_percent, '0'), '.').'% on R'.number_format($on, 0, '.', ' ').' released to '.$venture->name.' ('.$payment->reference.')',
             $fee * 100, ['name' => $venture->legal_name ?? $venture->name, 'registration' => $venture->cipc_number])->id;

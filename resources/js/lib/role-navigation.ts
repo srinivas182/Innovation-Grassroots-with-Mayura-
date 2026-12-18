@@ -67,6 +67,7 @@ export interface NavContext {
     venture: { slug: string; name: string } | null;
     organisation: { slug: string; name: string; type: string } | null;
     chapter: { slug: string; name: string } | null;
+    partnerPortal?: boolean;
 }
 
 const overview: NavItem = { title: 'Overview', url: '/dashboard', icon: LayoutDashboard };
@@ -277,6 +278,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         { title: 'Milestones', url: '/admin/milestones', icon: Target },
                         { title: 'Syndicates', url: '/admin/syndicates', icon: UsersRound },
                         { title: 'Idea deals', url: '/admin/idea-deals', icon: Lightbulb },
+                        { title: 'Partner applications', url: '/admin/partner-applications', icon: Landmark },
                         { title: 'Mentor investment', url: '/admin/mentor-investments', icon: HandCoins },
                         { title: 'Exits', url: '/admin/exits', icon: LineChart },
                         ...(admin
@@ -351,8 +353,12 @@ export function navGroups(ctx: NavContext | null | undefined, modules: Record<st
     const groups = roleGroups(context).map((g) => ({ ...g, items: g.items.filter(on) }));
     const seen = new Set(groups.flatMap((g) => g.items.map((i) => i.url)));
     const rest = explore.filter((i) => on(i) && !seen.has(i.url));
+    const partner: NavGroup[] = context.partnerPortal
+        ? [{ label: 'Licensed partner', items: [{ title: 'Partner portal', url: '/partner', icon: Landmark }] }]
+        : [];
     return [
         ...groups,
+        ...partner,
         ...(rest.length ? [{ label: context.role === 'admin' || context.role === 'moderator' ? 'Platform pages' : 'Explore', items: rest }] : []),
     ].filter((g) => g.items.length > 0);
 }

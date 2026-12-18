@@ -7,6 +7,7 @@ use App\Modules\Ecosystem\Models\Pilot;
 use App\Modules\Ecosystem\Models\ProviderProfile;
 use App\Modules\Ecosystem\Models\SupplierDocument;
 use App\Modules\Identity\Models\IdentityVerification;
+use App\Modules\Investing\Partners\PartnerApplication;
 use App\Modules\Mentorship\Models\JobApplication;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Support\Workspace;
@@ -42,6 +43,11 @@ class DocumentPolicy
 
         if ($owner instanceof ProviderProfile) {
             return $owner->user_id === $user->id || $user->can('staff');
+        }
+
+        // S22.3 A partner's signed contract: staff only.
+        if ($owner instanceof PartnerApplication) {
+            return $user->can('staff');
         }
 
         if ($owner instanceof LegalDocument) {
