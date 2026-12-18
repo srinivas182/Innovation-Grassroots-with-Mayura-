@@ -20,6 +20,7 @@ use App\Modules\Mentorship\Models\TeamGoal;
 use App\Modules\Mentorship\Support\GoalRollup;
 use App\Modules\Mentorship\Support\MentorCapacity;
 use App\Modules\Mentorship\Support\MentorVetting;
+use App\Modules\Platform\Achievements\Achievements;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Platform\Notifications\Category;
@@ -86,6 +87,7 @@ class CohortController extends Controller
             ],
             'participants' => $cohort->participants->map(fn (CohortParticipant $p): array => [
                 'id' => $p->id, 'name' => $p->name, 'email' => $p->email, 'mobile' => $p->mobile, 'status' => $p->status,
+                'completed' => $p->completed_at?->toFormattedDateString(), 'hasAccount' => $p->user_id !== null,
                 'certified' => $p->user !== null && LearningRecord::hasFoundationCertificate($p->user),
             ]),
             'teams' => $cohort->teams->map(fn (Team $t): array => [
@@ -244,6 +246,25 @@ class CohortController extends Controller
     }
 
     /** SO-08 Impact report as CSV (SETA, ESD and B-BBEE-friendly columns). */
+    /** S22.5 The organisation marks participants as having completed the programme; each gets a verifiable certificate. */
+    public function complete(Request $request, Cohort $cohort): RedirectResponse
+    {
+        $organisation = $cohort->programme->organisation;
+        $this->admin($request, $organisation);
+        $data = $request->validate(['participants' => ['required', 'array', 'min:1'], 'participants.*' => ['integer']]);
+        $done = 0;
+        foreach ($cohort->participants()->with('user')->whereIn('id', $data['participants'])->whereNotNull('user_id')->get() as $participant) {
+            $participant->update(['completed_at' => $participant->completed_at ?? now()]);
+            if ($participant->user !== null) {
+                Achievements::issue($participant->user, 'programme_completion', 'Completed '.$cohort->programme->name.' ('.$cohort->name.')', $organisation->name, $participant);
+                $done++;
+            }
+        }
+        app(RecordAuditEvent::class)->handle('cohort.participants_completed', $cohort, [], ['count' => $done]);
+
+        return back()->with('status', $done.' certificates issued.');
+    }
+
     public function export(Request $request, Cohort $cohort): StreamedResponse
     {
         $organisation = $cohort->programme->organisation;

@@ -15,17 +15,18 @@ use Illuminate\Support\Carbon;
  * @property string|null $email
  * @property string|null $mobile
  * @property string $status
+ * @property Carbon|null $completed_at
  * @property Carbon|null $invited_at
  * @property Carbon|null $joined_at
  * @property-read User|null $user
  */
 class CohortParticipant extends Model
 {
-    protected $fillable = ['cohort_id', 'user_id', 'name', 'email', 'mobile', 'status', 'invited_at', 'joined_at'];
+    protected $fillable = ['cohort_id', 'user_id', 'name', 'email', 'mobile', 'status', 'invited_at', 'joined_at', 'completed_at'];
 
     protected function casts(): array
     {
-        return ['invited_at' => 'datetime', 'joined_at' => 'datetime'];
+        return ['invited_at' => 'datetime', 'joined_at' => 'datetime', 'completed_at' => 'datetime'];
     }
 
     /** @return BelongsTo<User, $this> */

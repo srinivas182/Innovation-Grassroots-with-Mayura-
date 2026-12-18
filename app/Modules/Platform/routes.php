@@ -23,6 +23,7 @@ use App\Modules\Platform\Messaging\Http\MessagingController;
 use App\Modules\Platform\Messaging\Http\WebhookController;
 use App\Modules\Platform\Operations\Http\AnalyticsController;
 use App\Modules\Platform\Operations\Http\OperationsController;
+use App\Modules\Platform\Operations\Http\ReportsController;
 use Illuminate\Support\Facades\Route;
 
 // Payment gateway notifications: no session or CSRF token; every notification is verified by its gateway driver.
@@ -96,6 +97,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('admin/ai/prompts/{key}', [AiController::class, 'savePrompt'])->where('key', '[a-z_.]+')->name('admin.ai.prompt');
     Route::post('admin/ai/prompts/{key}/review', [AiController::class, 'reviewPrompt'])->where('key', '[a-z_.]+')->name('admin.ai.review');
     // S8-A2 analytics and the Excel export.
+    Route::get('admin/reports', ReportsController::class)->name('admin.reports');
     Route::get('admin/analytics', [AnalyticsController::class, 'index'])->name('admin.analytics');
     Route::get('admin/analytics/export', [AnalyticsController::class, 'export'])->middleware('throttle:10,1')->name('admin.analytics.export');
     Route::post('reports', [OperationsController::class, 'report'])->middleware('throttle:20,60')->name('reports.store');

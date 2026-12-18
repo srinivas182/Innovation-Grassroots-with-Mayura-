@@ -175,6 +175,9 @@ class ChallengesTest extends TestCase
 
         $this->assertSame('closed', $challenge->fresh()->phase());
         $won = UserNotification::where('user_id', $lead->id)->where('title', 'You won: Cleaner taxi ranks!')->firstOrFail();
+        // S22.5 Winners get a verifiable certificate; entrants not selected do not.
+        $this->assertDatabaseHas('achievements', ['user_id' => $lead->id, 'type' => 'challenge_winner', 'title' => 'Winner: Cleaner taxi ranks', 'subject_name' => 'BinBot']);
+        $this->assertDatabaseMissing('achievements', ['user_id' => $other->user_id]);
         // ★ S5-D1: a winner on the pilot pathway is invited straight into a pilot, and accepts it.
         $pilot = Pilot::firstOrFail();
         $this->assertSame(['invited', $team->id, $this->organisation->id], [$pilot->status, $pilot->team_id, $pilot->organisation_id]);

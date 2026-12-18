@@ -8,6 +8,7 @@ use App\Modules\Learning\Actions\IssueCertificate;
 use App\Modules\Learning\Models\Course;
 use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Support\MentorVetting;
+use App\Modules\Platform\Achievements\Achievement;
 use Database\Seeders\FoundationTrackSeeder;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -144,6 +145,12 @@ class MentorVettingTest extends TestCase
 
         $this->assertSame(MentorApplication::APPROVED, $application->fresh()->status);
         $this->assertDatabaseHas('audit_events', ['action' => 'mentor.approve']);
+
+        // S22.5 Approval issues a verifiable accreditation certificate.
+        $code = Achievement::where('user_id', $mentor->id)->where('type', 'mentor_accreditation')->sole()->code;
+        $this->get('/certificates/'.strtolower($code))->assertOk()->assertInertia(fn ($page) => $page->component('learning/certificate')
+            ->where('certificate.kind', 'Accredited mentor')->where('certificate.name', $mentor->name)->where('certificate.issuer', 'Grassroots Enterprise'));
+        $this->actingAs($mentor)->get('/learn')->assertInertia(fn ($page) => $page->where('certificates.0.code', $code));
     }
 
     public function test_mentor_appears_in_directory_only_after_every_step_and_onboarding(): void

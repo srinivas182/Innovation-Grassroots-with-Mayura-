@@ -12,6 +12,7 @@ use App\Modules\Ecosystem\Support\PilotAgreements;
 use App\Modules\Ecosystem\Support\SupplierReadiness;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Platform\Achievements\Achievements;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
@@ -272,6 +273,11 @@ class PilotController extends Controller
             'rating' => $data['rating'], 'comment' => $data['comment'] ?? null,
         ]));
         app(RecordAuditEvent::class)->handle('pilot.completed', $pilot, [], ['outcome' => $data['outcome'], 'rating' => $data['rating']]);
+        // S22.5 A verifiable pilot completion certificate for each founder or team member.
+        foreach ($this->participants($pilot) as $person) {
+            Achievements::issue($person, 'pilot_completion', 'Pilot completed: '.$pilot->title.' ('.(Pilot::OUTCOMES[$data['outcome']] ?? $data['outcome']).')',
+                $pilot->organisation->name, $pilot, $pilot->name());
+        }
         foreach ($this->participants($pilot) as $person) {
             app(Notifier::class)->send($person, Category::Applications, 'Pilot results recorded: '.$pilot->title,
                 'The results now show on your venture listing.', '/pilots/'.$pilot->id, 'See results');
