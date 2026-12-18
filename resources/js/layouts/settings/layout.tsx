@@ -42,6 +42,11 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
+        title: 'About you',
+        url: '/settings/about-you',
+        icon: null,
+    },
+    {
         title: 'Identity check',
         url: '/verify-identity',
         icon: null,

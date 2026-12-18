@@ -4,7 +4,6 @@ namespace App\Modules\Ecosystem\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Modules\Ecosystem\Enums\OrganisationType;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Identity\Actions\RegisterUser;
 use App\Modules\Identity\Enums\Province;
@@ -123,7 +122,7 @@ class HubController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($organisation->type === OrganisationType::CommunityHub && ($organisation->isAdmin($user) || $user->can('staff')), 403);
+        abort_unless($organisation->type->assistsSignUps() && ($organisation->isAdmin($user) || $user->can('staff')), 403);
 
         return $user;
     }

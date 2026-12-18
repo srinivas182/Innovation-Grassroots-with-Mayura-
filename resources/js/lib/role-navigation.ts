@@ -199,6 +199,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                               ]
                             : []),
                         ...(o ? [{ title: 'Our mentors', url: `${o}/mentors`, icon: Users }] : []),
+                        ...(o ? [{ title: 'Demographics', url: `${o}/demographics`, icon: PieChart }] : []),
                         { title: 'New event', url: '/events/create', icon: CalendarDays },
                         ...(o && !corporate ? [{ title: 'Challenges', url: `${o}/challenges`, icon: Trophy }] : []),
                     ],
@@ -251,6 +252,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         { title: 'Cases', url: '/admin/cases', icon: ShieldAlert },
                         { title: 'Moderation', url: '/admin/moderation', icon: Flag },
                         { title: 'Analytics', url: '/admin/analytics', icon: BarChart3 },
+                        { title: 'Demographics', url: '/admin/reports/demographics', icon: PieChart },
                         { title: 'System status', url: '/admin/status', icon: Activity },
                     ],
                 },

@@ -16,11 +16,16 @@ enum OrganisationType: string
     case School = 'school';
     case Ngo = 'ngo';
     case CampusChapter = 'campus_chapter';
+    case Accelerator = 'accelerator';
+    case MakerSpace = 'maker_space';
+    case LivingLab = 'living_lab';
+    case SciencePark = 'science_park';
+    case TechTransfer = 'tech_transfer';
 
     public function label(): string
     {
         return match ($this) {
-            self::Incubator => 'Incubator or accelerator',
+            self::Incubator => 'Incubator',
             self::University => 'University',
             self::TvetCollege => 'TVET college',
             self::Seta => 'SETA',
@@ -32,6 +37,17 @@ enum OrganisationType: string
             self::School => 'School',
             self::Ngo => 'NGO or NPO',
             self::CampusChapter => 'Campus chapter',
+            self::Accelerator => 'Accelerator',
+            self::MakerSpace => 'Maker space',
+            self::LivingLab => 'Living lab',
+            self::SciencePark => 'Science or technology park',
+            self::TechTransfer => 'Technology transfer office',
         };
+    }
+
+    /** Types whose staff can register people in person (S7-B2, S22.1). */
+    public function assistsSignUps(): bool
+    {
+        return in_array($this, [self::CommunityHub, self::MakerSpace, self::LivingLab], true);
     }
 }

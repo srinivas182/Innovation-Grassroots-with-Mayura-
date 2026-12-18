@@ -19,7 +19,7 @@ class PopiaRequests
         'profiles' => 'user_id', 'consents' => 'user_id', 'enrollments' => 'user_id', 'lesson_progress' => 'user_id',
         'certificates' => 'user_id', 'team_members' => 'user_id', 'mentor_applications' => 'user_id', 'mentor_profiles' => 'user_id',
         'investor_profiles' => 'user_id', 'funding_applications' => 'user_id', 'conflict_declarations' => 'user_id',
-        'identity_verifications' => 'user_id', 'messages' => 'user_id', 'user_notifications' => 'user_id', 'organisation_user' => 'user_id',
+        'identity_verifications' => 'user_id', 'messages' => 'user_id', 'user_notifications' => 'user_id', 'organisation_user' => 'user_id', 'demographics' => 'user_id',
     ];
 
     /** Columns never included in an export. */
@@ -46,7 +46,7 @@ class PopiaRequests
     public function anonymise(User $user): void
     {
         DB::transaction(function () use ($user): void {
-            foreach (['profiles', 'mentor_profiles', 'investor_profiles', 'user_notifications', 'conflict_declarations'] as $table) {
+            foreach (['profiles', 'demographics', 'mentor_profiles', 'investor_profiles', 'user_notifications', 'conflict_declarations'] as $table) {
                 if (Schema::hasTable($table)) {
                     DB::table($table)->where('user_id', $user->id)->delete();
                 }

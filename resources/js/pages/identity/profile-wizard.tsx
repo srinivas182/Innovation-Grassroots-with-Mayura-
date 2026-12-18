@@ -250,6 +250,15 @@ export default function ProfileWizard({ step, steps, completedSteps, profile, ro
                             )}
                         </>
                     )}
+                    {step === steps[steps.length - 1] && (
+                        <p className="text-muted-foreground text-sm">
+                            Optional: tell us a little{' '}
+                            <a href="/settings/about-you" className="text-primary underline">
+                                about you
+                            </a>{' '}
+                            (gender, disability, population group) so funders can see who the platform reaches. Only totals are ever shown.
+                        </p>
+                    )}
                     <div className="flex justify-end gap-2">
                         <Button type="submit" disabled={form.processing}>
                             {form.processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
