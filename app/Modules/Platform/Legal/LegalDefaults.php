@@ -22,6 +22,8 @@ final class LegalDefaults
         'idea_agreement' => ['Idea sale or licence agreement', 'Concludes an Idea Bank deal between the innovator and the buyer.'],
         // S14 Syndicates.
         'syndicate_agreement' => ['Syndicate participation agreement', 'A backer\'s agreement to invest through a lead\'s syndicate, held by the nominee partner.'],
+        // S22.2 Pilots.
+        'pilot_agreement' => ['Pilot agreement', 'Agreed by an organisation and a venture before a pilot\'s milestones are signed off.'],
     ];
 
     public const REVIEW_NOTICE = 'Have a lawyer review this before use.';
@@ -36,6 +38,8 @@ final class LegalDefaults
         '{{idea.title}}' => 'Idea title', '{{idea.fingerprint}}' => 'Idea fingerprint (SHA-256)', '{{idea.registered}}' => 'When the idea was registered',
         '{{innovator.name}}' => 'Innovator\'s name', '{{buyer.name}}' => 'Buyer\'s name', '{{buyer.organisation}}' => 'Buyer\'s organisation',
         '{{price}}' => 'Agreed price in rand', '{{commission}}' => 'Platform commission in rand', '{{idea.deal}}' => 'Sale or licence',
+        '{{organisation.name}}' => 'Organisation running the pilot', '{{pilot.title}}' => 'Pilot title', '{{pilot.problem}}' => 'The problem the pilot tests',
+        '{{pilot.success}}' => 'What success looks like', '{{pilot.weeks}}' => 'Duration in weeks', '{{pilot.budget}}' => 'Total budget in rand',
     ];
 
     public static function body(string $key): string
@@ -147,6 +151,28 @@ The idea: "{{idea.title}}", registered on Grassroots Enterprise on {{idea.regist
 4. Proof. The fingerprint and registration time show what the innovator registered and when.
 5. How long. Five years from today, or until the idea becomes public through no fault of the buyer.
 6. Law. South African law applies.
+TXT,
+            'pilot_agreement' => <<<'TXT'
+PILOT AGREEMENT
+
+Between {{organisation.name}} ("the organisation") and {{venture.name}} ({{venture.legal_name}}, represented by {{innovator.name}}) ("the venture"), on {{date}}.
+
+The pilot: "{{pilot.title}}".
+
+1. Purpose. The venture tests its product or service with the organisation to see whether it solves this problem: {{pilot.problem}}
+2. Success. The pilot succeeds if: {{pilot.success}}
+3. Duration. About {{pilot.weeks}} weeks from today, following the milestones listed below. The parties can agree new dates in writing.
+4. Payment. The organisation pays the venture the amounts listed per milestone (total budget R{{pilot.budget}}), within 30 days of signing off each milestone, directly to the venture. Grassroots Enterprise does not hold or pass on this money.
+5. What each party provides. The organisation gives reasonable access to the people, sites and data the pilot needs; the venture provides the product or service, support and the evidence for each milestone.
+6. Intellectual property. The venture keeps ownership of its product, ideas and any improvements it makes. The organisation may use the pilot results and reports for its own purposes. Anything else needs a separate written agreement.
+7. Confidentiality. Each party keeps the other's confidential information private, during the pilot and for three years after it.
+8. Personal information. Each party processes personal information only for the pilot, keeps it safe and follows POPIA.
+9. Results. The organisation records the outcome and a rating on Grassroots Enterprise; the result appears on the venture's listing.
+10. Liability. Neither party is liable for indirect or consequential loss. Each party's total liability is limited to the total budget, except for breach of confidentiality or wilful misconduct.
+11. Ending early. Either party may end the pilot with 14 days' written notice. Milestones already signed off are paid.
+12. Law. South African law applies. The parties first try to settle any dispute through discussion, then mediation.
+
+Milestones:
 TXT,
             'idea_agreement' => <<<'TXT'
 IDEA {{idea.deal}} AGREEMENT

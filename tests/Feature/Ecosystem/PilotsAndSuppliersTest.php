@@ -10,6 +10,8 @@ use App\Modules\Ecosystem\Models\SupplierDocument;
 use App\Modules\Ecosystem\Support\SupplierReadiness;
 use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Investing\Models\PitchLinkAnswer;
+use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
+use App\Modules\Platform\Legal\Models\LegalDocument;
 use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Pitch;
@@ -37,12 +39,12 @@ class PilotsAndSuppliersTest extends TestCase
         parent::setUp();
         $this->seed(RolesSeeder::class);
         Storage::fake('documents');
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['name' => 'Thandeka Admin', 'mobile' => '+27823330000', 'mobile_verified_at' => now()]);
         $this->admin->assignRole('corporate_admin');
         $this->organisation = Organisation::create(['name' => 'Eskom Distribution', 'slug' => 'eskom-dx', 'type' => 'corporate', 'verified_at' => now()]);
         $this->organisation->members()->attach($this->admin->id, ['role' => 'admin']);
 
-        $this->founder = User::factory()->create();
+        $this->founder = User::factory()->create(['name' => 'Ayanda Founder', 'mobile' => '+27824440000', 'mobile_verified_at' => now()]);
         $this->founder->assignRole('founder');
         $this->actingAs($this->founder)->post(route('ventures.store'), ['kind' => 'market_ready', 'name' => 'Lima Water', 'stage' => 'pilot', 'cipc_number' => '2021/123456/07']);
         $this->venture = Venture::firstOrFail();
@@ -77,9 +79,33 @@ class PilotsAndSuppliersTest extends TestCase
         $this->actingAs($this->admin)->post(route('ecosystem.pilots.decide', $pilot), ['decision' => 'select'])->assertSessionHasNoErrors();
         $this->assertSame('running', $pilot->fresh()?->status);
 
-        $this->actingAs($this->admin)->post(route('ecosystem.pilots.milestones.store', $pilot), ['title' => '200 meters fitted', 'due_on' => now()->addWeeks(4)->toDateString()]);
+        $this->actingAs($this->admin)->post(route('ecosystem.pilots.milestones.store', $pilot), ['title' => '200 meters fitted', 'due_on' => now()->addWeeks(4)->toDateString(), 'payment' => 120000]);
         $milestone = $pilot->milestones()->firstOrFail();
+        $this->assertSame(120000, $milestone->payment);
         $this->actingAs($this->admin)->post(route('ecosystem.pilots.milestones.sign-off', [$pilot, $milestone]))->assertForbidden(); // no evidence yet
+
+        // S22.2 No evidence or sign-off before both sides sign the pilot agreement.
+        $this->actingAs($this->founder)->post(route('ecosystem.pilots.milestones.evidence', [$pilot, $milestone]), ['evidence' => str_repeat('Fitted meters. ', 3)])
+            ->assertSessionHasErrors('evidence');
+        $this->actingAs($this->founder)->post(route('ecosystem.pilots.agreement', $pilot))->assertForbidden();
+        $this->actingAs($this->admin)->post(route('ecosystem.pilots.agreement', $pilot))->assertRedirect();
+        $document = LegalDocument::findOrFail($pilot->fresh()?->agreement_document_id);
+        $this->assertStringContainsString('Eskom Distribution', $document->body);
+        $this->assertStringContainsString('200 meters fitted', $document->body);
+        $this->assertStringContainsString('R120 000', $document->body);
+        $this->assertSame(['organisation', 'venture'], array_column($document->parties, 'role'));
+        // Milestones are fixed while an agreement exists; withdrawing a draft unlocks them.
+        $this->actingAs($this->admin)->post(route('ecosystem.pilots.milestones.store', $pilot), ['title' => 'Extra'])->assertSessionHasErrors('title');
+        $this->actingAs($this->admin)->delete(route('ecosystem.pilots.agreement.withdraw', $pilot))->assertSessionHasNoErrors();
+        $this->assertSame('withdrawn', $document->fresh()?->status);
+        $this->actingAs($this->admin)->post(route('ecosystem.pilots.agreement', $pilot));
+        $document = LegalDocument::findOrFail($pilot->fresh()?->agreement_document_id);
+        $this->sign($this->admin, $document);
+        $this->actingAs($this->admin)->get(route('ecosystem.pilots.show', $pilot))->assertInertia(fn ($p) => $p->where('pilot.agreement.status', 'awaiting_signatures')->where('pilot.agreement.signed', 1));
+        $this->sign($this->founder, $document);
+        $this->assertSame('signed', $document->fresh()?->status);
+        $this->actingAs($this->admin)->delete(route('ecosystem.pilots.agreement.withdraw', $pilot))->assertSessionHasErrors('agreement');
+        $this->actingAs($this->founder)->get(route('ventures.data-room', $this->venture))->assertInertia(fn ($p) => $p->where('agreements.0.title', 'Pilot agreement'));
         $this->actingAs($this->founder)->post(route('ecosystem.pilots.milestones.evidence', [$pilot, $milestone]), [
             'evidence' => '212 meters fitted by 3 March; photos and the install log attached.', 'file' => UploadedFile::fake()->create('log.pdf', 5, 'application/pdf'),
         ])->assertSessionHasNoErrors();
@@ -110,6 +136,15 @@ class PilotsAndSuppliersTest extends TestCase
         InvestorProfile::create(['user_id' => $investor->id, 'plan' => 'member', 'onboarded_at' => now()]);
         PitchLinkAnswer::create(['user_id' => $investor->id, 'venture_id' => $this->venture->id, 'linked' => false, 'answered_at' => now()]);
         $this->actingAs($investor)->get(route('investing.pitches.show', $this->venture))->assertInertia(fn ($p) => $p->where('listing.pilots.0.outcome', 'succeeded'));
+    }
+
+    private function sign(User $person, LegalDocument $document): void
+    {
+        $this->travel(2)->minutes();
+        $this->actingAs($person)->post(route('investing.sign-code'), ['channel' => 'sms'])->assertSessionHasNoErrors();
+        $sent = app(FakeMessaging::class)->sentTo((string) $person->mobile);
+        preg_match('/(?<!\d)\d{6}(?!\d)/', json_encode(end($sent)) ?: '', $m);
+        $this->actingAs($person)->post(route('platform.legal.sign', $document), ['agree' => true, 'code' => $m[0]])->assertSessionHasNoErrors();
     }
 
     private function upload(string $kind, array $extra = []): void

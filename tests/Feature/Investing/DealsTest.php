@@ -18,6 +18,7 @@ use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
+use App\Modules\Platform\Legal\LegalDefaults;
 use App\Modules\Platform\Legal\Models\LegalDocument;
 use App\Modules\Platform\Legal\Models\LegalTemplate;
 use App\Modules\Platform\Models\UserNotification;
@@ -200,7 +201,7 @@ class DealsTest extends TestCase
     {
         $template = LegalTemplate::where('key', 'term_sheet')->firstOrFail();
         $this->actingAs($this->founder)->get('/admin/deals?tab=templates')->assertForbidden();
-        $this->actingAs($this->admin)->get('/admin/deals?tab=templates')->assertInertia(fn ($p) => $p->component('admin/deals')->has('templates', 9)->where('templates.2.reviewed', false));
+        $this->actingAs($this->admin)->get('/admin/deals?tab=templates')->assertInertia(fn ($p) => $p->component('admin/deals')->has('templates', count(LegalDefaults::TEMPLATES))->where('templates.2.reviewed', false));
 
         $body = $template->current()->body."\n9. Added clause.";
         $this->actingAs($this->admin)->put(route('investing.admin.deals.template', $template), ['body' => $body])->assertSessionHasNoErrors();

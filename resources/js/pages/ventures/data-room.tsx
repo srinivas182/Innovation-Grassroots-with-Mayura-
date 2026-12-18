@@ -28,9 +28,10 @@ interface Props {
     folders: { id: number; name: string; isDefault: boolean; documents: Doc[] }[];
     checklist: { done: number; total: number; items: { key: string; label: string; folder: string; hint: string; done: boolean }[] };
     limits: { maxMb: number; extensions: string[] };
+    agreements: { id: number; title: string; signedOn: string | null }[];
 }
 
-export default function DataRoom({ venture, folders, checklist, limits }: Props) {
+export default function DataRoom({ venture, folders, checklist, limits, agreements }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const opts = { preserveScroll: true };
     const folderForm = useForm({ name: '' });
@@ -227,6 +228,21 @@ export default function DataRoom({ venture, folders, checklist, limits }: Props)
                                 Save NDA setting
                             </Button>
                         </section>
+                        {agreements.length > 0 && (
+                            <section className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+                                <h2 className="font-semibold">Signed agreements</h2>
+                                <ul className="space-y-1">
+                                    {agreements.map((a) => (
+                                        <li key={a.id}>
+                                            <a className="text-primary underline" href={`/documents/legal/${a.id}`}>
+                                                {a.title}
+                                            </a>
+                                            {a.signedOn && <span className="text-muted-foreground"> · {a.signedOn}</span>}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
                     </aside>
                 </div>
             </div>

@@ -155,6 +155,8 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('pilots/{pilot}/milestones/{milestone}/evidence', [PilotController::class, 'submitEvidence'])->middleware('throttle:20,1')->name('pilots.milestones.evidence');
     Route::post('pilots/{pilot}/milestones/{milestone}/sign-off', [PilotController::class, 'signOff'])->name('pilots.milestones.sign-off');
     Route::post('pilots/{pilot}/results', [PilotController::class, 'complete'])->name('pilots.complete');
+    Route::post('pilots/{pilot}/agreement', [PilotController::class, 'prepareAgreement'])->middleware('throttle:10,1')->name('pilots.agreement');
+    Route::delete('pilots/{pilot}/agreement', [PilotController::class, 'withdrawAgreement'])->name('pilots.agreement.withdraw');
     Route::get('organisations/{organisation}/pilots', [PilotController::class, 'manage'])->name('pilots.manage');
     Route::post('organisations/{organisation}/pilots', [PilotController::class, 'storeBrief'])->name('pilots.briefs.store');
 
