@@ -8,6 +8,7 @@ use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\Pilot;
 use App\Modules\Ecosystem\Models\PilotBrief;
 use App\Modules\Ecosystem\Models\PilotMilestone;
+use App\Modules\Ecosystem\Support\PilotAgreements;
 use App\Modules\Ecosystem\Support\SupplierReadiness;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
@@ -106,9 +107,10 @@ class PilotController extends Controller
                 'startedOn' => $pilot->started_at?->toFormattedDateString(), 'completedOn' => $pilot->completed_at?->toFormattedDateString(),
                 'result' => $pilot->status === 'completed' ? self::result($pilot) : null,
                 'needsVenture' => $pilot->venture_id === null,
+                'agreement' => self::agreementCard($pilot),
             ],
             'milestones' => $pilot->milestones->map(fn (PilotMilestone $m): array => [
-                'id' => $m->id, 'title' => $m->title, 'dueOn' => $m->due_on?->toFormattedDateString(), 'evidence' => $m->evidence,
+                'id' => $m->id, 'title' => $m->title, 'dueOn' => $m->due_on?->toFormattedDateString(), 'payment' => $m->payment, 'evidence' => $m->evidence,
                 'file' => $m->evidenceDocument === null ? null : ['name' => $m->evidenceDocument->original_name, 'url' => $storage->temporaryLink($m->evidenceDocument)],
                 'submittedOn' => $m->submitted_at?->toFormattedDateString(), 'signedOff' => $m->signed_off_at !== null,
                 'signedOffBy' => $m->signer?->name, 'signedOffOn' => $m->signed_off_at?->toFormattedDateString(), 'note' => $m->sign_off_note,
@@ -139,6 +141,9 @@ class PilotController extends Controller
         $user = $this->user($request);
         abort_unless($milestone->pilot_id === $pilot->id && $pilot->isParticipant($user) && $pilot->status === 'running', 403);
         abort_if($milestone->signed_off_at !== null, 403);
+        if (! PilotAgreements::signed($pilot)) {
+            return back()->withErrors(['evidence' => 'Both sides must sign the pilot agreement before evidence is submitted.']);
+        }
         $data = $request->validate([
             'evidence' => ['required', 'string', 'min:20', 'max:3000'],
             'file' => ['nullable', 'file', 'max:'.DocumentStorage::MAX_KILOBYTES, 'mimes:'.implode(',', DocumentStorage::ALLOWED_EXTENSIONS)],
@@ -222,7 +227,10 @@ class PilotController extends Controller
     {
         $this->orgAdmin($request, $pilot->organisation);
         abort_unless(in_array($pilot->status, ['invited', 'running'], true), 403);
-        $data = $request->validate(['title' => ['required', 'string', 'max:160'], 'due_on' => ['nullable', 'date']]);
+        if (PilotAgreements::locked($pilot)) {
+            return back()->withErrors(['title' => 'The milestones are part of the agreement. Withdraw the draft agreement to change them.']);
+        }
+        $data = $request->validate(['title' => ['required', 'string', 'max:160'], 'due_on' => ['nullable', 'date'], 'payment' => ['nullable', 'integer', 'min:0', 'max:1000000000']]);
         $pilot->milestones()->create($data + ['position' => (int) $pilot->milestones()->max('position') + 1]);
 
         return back();
@@ -232,6 +240,9 @@ class PilotController extends Controller
     {
         $user = $this->orgAdmin($request, $pilot->organisation);
         abort_unless($milestone->pilot_id === $pilot->id && $milestone->submitted_at !== null && $milestone->signed_off_at === null, 403);
+        if (! PilotAgreements::signed($pilot)) {
+            return back()->withErrors(['note' => 'Both sides must sign the pilot agreement before milestones are signed off.']);
+        }
         $data = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
         $milestone->update(['signed_off_by' => $user->id, 'signed_off_at' => now(), 'sign_off_note' => $data['note'] ?? null]);
         app(RecordAuditEvent::class)->handle('pilot.milestone_signed_off', $pilot, [], ['milestone' => $milestone->title]);
@@ -273,9 +284,48 @@ class PilotController extends Controller
     {
         $this->orgAdmin($request, $pilot->organisation);
         abort_unless($milestone->pilot_id === $pilot->id && $milestone->signed_off_at === null, 403);
+        if (PilotAgreements::locked($pilot)) {
+            return back()->withErrors(['title' => 'The milestones are part of the agreement. Withdraw the draft agreement to change them.']);
+        }
         $milestone->delete();
 
         return back();
+    }
+
+    /** S22.2 The organisation prepares the pilot agreement from the brief and milestones. */
+    public function prepareAgreement(Request $request, Pilot $pilot): RedirectResponse
+    {
+        $user = $this->orgAdmin($request, $pilot->organisation);
+        $problem = PilotAgreements::prepare($pilot, $user);
+        if ($problem !== null) {
+            return back()->withErrors(['agreement' => $problem]);
+        }
+
+        return to_route('platform.legal.show', $pilot->fresh()?->agreement_document_id);
+    }
+
+    public function withdrawAgreement(Request $request, Pilot $pilot): RedirectResponse
+    {
+        $this->orgAdmin($request, $pilot->organisation);
+        if (! PilotAgreements::withdraw($pilot)) {
+            return back()->withErrors(['agreement' => 'A signed agreement cannot be withdrawn.']);
+        }
+
+        return back();
+    }
+
+    /** @return array<string, mixed> */
+    private static function agreementCard(Pilot $pilot): array
+    {
+        $document = PilotAgreements::document($pilot);
+
+        return [
+            'required' => $pilot->agreement_required,
+            'id' => $document?->id,
+            'status' => $document === null ? 'none' : $document->status,
+            'signed' => $document === null ? 0 : $document->signatures()->count(),
+            'parties' => $document === null ? 2 : count($document->parties),
+        ];
     }
 
     /** @return array<string, mixed> */

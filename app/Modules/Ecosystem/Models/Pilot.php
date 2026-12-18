@@ -30,6 +30,8 @@ use Illuminate\Support\Carbon;
  * @property list<array{label: string, value: string}>|null $measures
  * @property int|null $rating
  * @property string|null $comment
+ * @property int|null $agreement_document_id
+ * @property bool $agreement_required
  * @property Carbon|null $created_at
  * @property-read Organisation $organisation
  * @property-read PilotBrief|null $brief
@@ -47,12 +49,12 @@ class Pilot extends Model
 
     protected $fillable = [
         'organisation_id', 'pilot_brief_id', 'venture_id', 'team_id', 'challenge_submission_id', 'applied_by', 'title', 'status', 'proposal',
-        'started_at', 'completed_at', 'outcome', 'summary', 'measures', 'rating', 'comment',
+        'started_at', 'completed_at', 'outcome', 'summary', 'measures', 'rating', 'comment', 'agreement_document_id', 'agreement_required',
     ];
 
     protected function casts(): array
     {
-        return ['started_at' => 'datetime', 'completed_at' => 'datetime', 'measures' => 'array', 'rating' => 'integer'];
+        return ['agreement_required' => 'boolean', 'started_at' => 'datetime', 'completed_at' => 'datetime', 'measures' => 'array', 'rating' => 'integer'];
     }
 
     /** @return BelongsTo<Organisation, $this> */

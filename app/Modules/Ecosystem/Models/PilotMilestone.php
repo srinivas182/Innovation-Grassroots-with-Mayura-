@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  * @property int $pilot_id
  * @property string $title
  * @property Carbon|null $due_on
+ * @property int|null $payment
  * @property string|null $evidence
  * @property int|null $evidence_document_id
  * @property Carbon|null $submitted_at
@@ -26,11 +27,11 @@ use Illuminate\Support\Carbon;
  */
 class PilotMilestone extends Model
 {
-    protected $fillable = ['pilot_id', 'title', 'due_on', 'evidence', 'evidence_document_id', 'submitted_at', 'signed_off_by', 'signed_off_at', 'sign_off_note', 'position'];
+    protected $fillable = ['pilot_id', 'title', 'due_on', 'payment', 'evidence', 'evidence_document_id', 'submitted_at', 'signed_off_by', 'signed_off_at', 'sign_off_note', 'position'];
 
     protected function casts(): array
     {
-        return ['due_on' => 'date', 'submitted_at' => 'datetime', 'signed_off_at' => 'datetime'];
+        return ['due_on' => 'date', 'payment' => 'integer', 'submitted_at' => 'datetime', 'signed_off_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Pilot, $this> */

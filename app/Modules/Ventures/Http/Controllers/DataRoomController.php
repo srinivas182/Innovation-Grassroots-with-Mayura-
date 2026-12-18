@@ -9,6 +9,7 @@ use App\Modules\Identity\Actions\VerifyOneTimeCode;
 use App\Modules\Identity\Models\OneTimeCode;
 use App\Modules\Identity\Support\MobileNumber;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Legal\Models\LegalDocument;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\DataRoomFolder;
 use App\Modules\Ventures\Models\Document;
@@ -49,6 +50,9 @@ class DataRoomController extends Controller
                 ]),
             ]),
             'checklist' => DataRoomChecklist::progress($venture),
+            // S22.2 Agreements signed in the app (pilot agreements, commitment letters, idea and advisor agreements).
+            'agreements' => LegalDocument::where('venture_id', $venture->id)->where('status', 'signed')->latest('completed_at')->get()
+                ->map(fn (LegalDocument $d): array => ['id' => $d->id, 'title' => $d->title, 'signedOn' => $d->completed_at?->toFormattedDateString()])->values(),
             'limits' => ['maxMb' => DocumentStorage::MAX_KILOBYTES / 1024, 'extensions' => DocumentStorage::ALLOWED_EXTENSIONS],
         ]);
     }

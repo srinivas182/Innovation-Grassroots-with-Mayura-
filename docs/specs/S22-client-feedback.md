@@ -27,9 +27,9 @@
 
 ## S22.2 Pilot agreement
 
-- [ ] A "Pilot agreement" legal template (plain English, marked for lawyer review) with scope, duration, budget and payment per milestone, success measures, IP ownership (default: the venture keeps its IP; the organisation gets a licence to use the pilot results), confidentiality, data protection, liability and termination.
-- [ ] When an organisation selects a venture for a pilot, the agreement is generated from the brief and the milestones; the organisation and a founder each sign with a one-time code.
-- [ ] Milestones can be signed off only once the agreement is signed by both; the signed PDF is in both parties' pilot pages and the venture's data room.
+- [x] A "Pilot agreement" legal template (plain English, marked for lawyer review) with scope, duration, budget and payment per milestone, success measures, IP ownership (default: the venture keeps its IP; the organisation gets a licence to use the pilot results), confidentiality, data protection, liability and termination.
+- [x] When an organisation selects a venture for a pilot, the agreement is generated from the brief and the milestones; the organisation and a founder each sign with a one-time code.
+- [x] Milestones can be signed off only once the agreement is signed by both; the signed PDF opens from the pilot page for both parties and is listed under Signed agreements in the venture's data room.
 
 ## S22.3 Escrow and licensed partner onboarding
 

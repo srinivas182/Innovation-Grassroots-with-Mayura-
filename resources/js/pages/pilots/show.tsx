@@ -1,5 +1,5 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { CheckCircle2, Circle, Clock } from 'lucide-react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { CheckCircle2, Circle, Clock, FileSignature } from 'lucide-react';
 import { useState } from 'react';
 
 import InputError from '@/components/input-error';
@@ -15,6 +15,7 @@ interface Milestone {
     id: number;
     title: string;
     dueOn: string | null;
+    payment: number | null;
     evidence: string | null;
     file: { name: string; url: string } | null;
     submittedOn: string | null;
@@ -39,6 +40,7 @@ interface Props {
         completedOn: string | null;
         result: PilotResult | null;
         needsVenture: boolean;
+        agreement: { required: boolean; id: number | null; status: string; signed: number; parties: number };
     };
     milestones: Milestone[];
     isAdmin: boolean;
@@ -47,6 +49,7 @@ interface Props {
     outcomes: Record<string, string>;
 }
 
+const rand = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
 
 function Evidence({ pilotId, milestone }: { pilotId: number; milestone: Milestone }) {
@@ -165,9 +168,78 @@ function Results({ pilotId, outcomes }: { pilotId: number; outcomes: Record<stri
     );
 }
 
+function Agreement({
+    pilot,
+    isAdmin,
+    isParticipant,
+    hasMilestones,
+}: {
+    pilot: Props['pilot'];
+    isAdmin: boolean;
+    isParticipant: boolean;
+    hasMilestones: boolean;
+}) {
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const a = pilot.agreement;
+    if (!a.required && a.status === 'none') return null;
+    const signed = a.status === 'signed';
+    const open = pilot.status === 'running' || pilot.status === 'invited';
+
+    return (
+        <section className={`space-y-3 rounded-xl border p-4 text-sm ${signed ? 'border-emerald-300 bg-emerald-50' : 'bg-card'}`}>
+            <div className="flex items-center gap-2">
+                <FileSignature className="text-primary size-5" aria-hidden />
+                <h2 className="flex-1 font-semibold">Pilot agreement</h2>
+                {signed ? (
+                    <Badge variant="success">Signed by both</Badge>
+                ) : a.status === 'awaiting_signatures' ? (
+                    <Badge variant="warning">
+                        {a.signed} of {a.parties} signed
+                    </Badge>
+                ) : (
+                    <Badge variant="secondary">Not prepared</Badge>
+                )}
+            </div>
+            <p className="text-muted-foreground">
+                {signed
+                    ? 'Scope, payments per milestone, IP, confidentiality and liability are agreed. Milestones can now be signed off.'
+                    : a.status === 'awaiting_signatures'
+                      ? 'The organisation and the venture each sign with a one-time code. Milestones are signed off once both have signed.'
+                      : isAdmin
+                        ? 'Add the milestones (with any payment for each), then prepare the agreement. It is filled in from the brief and the milestones.'
+                        : 'The organisation will prepare the agreement once the milestones are set.'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+                {a.id && (isAdmin || isParticipant) && (
+                    <Button asChild variant={signed ? 'outline' : 'default'} size="sm">
+                        <Link href={`/documents/legal/${a.id}`}>{signed ? 'Open the signed agreement' : 'Read and sign'}</Link>
+                    </Button>
+                )}
+                {isAdmin && open && a.status === 'none' && (
+                    <Button size="sm" disabled={!hasMilestones} onClick={() => router.post(route('ecosystem.pilots.agreement', pilot.id))}>
+                        Prepare the agreement
+                    </Button>
+                )}
+                {isAdmin && a.status === 'awaiting_signatures' && (
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => router.delete(route('ecosystem.pilots.agreement.withdraw', pilot.id), { preserveScroll: true })}
+                    >
+                        Withdraw the draft to change milestones
+                    </Button>
+                )}
+            </div>
+            <InputError message={errors.agreement} />
+        </section>
+    );
+}
+
 /** S5-D1 The pilot workspace shared by the organisation and the venture. */
 export default function PilotShow({ pilot, milestones, isAdmin, isParticipant, ventures, outcomes }: Props) {
-    const milestone = useForm({ title: '', due_on: '' });
+    const milestone = useForm({ title: '', due_on: '', payment: '' });
+    const agreed = !pilot.agreement.required || pilot.agreement.status === 'signed';
+    const locked = pilot.agreement.status !== 'none';
     const [ventureId, setVentureId] = useState<number | ''>(ventures[0]?.id ?? '');
     const running = pilot.status === 'running';
 
@@ -217,6 +289,7 @@ export default function PilotShow({ pilot, milestones, isAdmin, isParticipant, v
                     </section>
                 )}
                 {pilot.result && <PilotResultCard pilot={pilot.result} />}
+                <Agreement pilot={pilot} isAdmin={isAdmin} isParticipant={isParticipant} hasMilestones={milestones.length > 0} />
 
                 <section className="space-y-3">
                     <h2 className="font-semibold">Milestones</h2>
@@ -236,6 +309,7 @@ export default function PilotShow({ pilot, milestones, isAdmin, isParticipant, v
                                     <Circle className="text-muted-foreground size-4" />
                                 )}
                                 <p className="flex-1 font-medium">{m.title}</p>
+                                {m.payment !== null && m.payment > 0 && <span className="text-xs font-medium">{rand(m.payment)}</span>}
                                 {m.dueOn && <span className="text-muted-foreground text-xs">Due {m.dueOn}</span>}
                                 {m.signedOff ? (
                                     <Badge variant="success">Signed off</Badge>
@@ -255,10 +329,10 @@ export default function PilotShow({ pilot, milestones, isAdmin, isParticipant, v
                                     {m.note ? `: ${m.note}` : ''}
                                 </p>
                             )}
-                            {isParticipant && running && !m.signedOff && <Evidence pilotId={pilot.id} milestone={m} />}
+                            {isParticipant && running && agreed && !m.signedOff && <Evidence pilotId={pilot.id} milestone={m} />}
                             {isAdmin && running && !m.signedOff && (
                                 <div className="flex gap-2">
-                                    {m.submittedOn && (
+                                    {m.submittedOn && agreed && (
                                         <Button
                                             size="sm"
                                             onClick={() =>
@@ -272,20 +346,24 @@ export default function PilotShow({ pilot, milestones, isAdmin, isParticipant, v
                                             Sign off
                                         </Button>
                                     )}
-                                    <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() =>
-                                            router.delete(route('ecosystem.pilots.milestones.destroy', [pilot.id, m.id]), { preserveScroll: true })
-                                        }
-                                    >
-                                        Remove
-                                    </Button>
+                                    {!locked && (
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() =>
+                                                router.delete(route('ecosystem.pilots.milestones.destroy', [pilot.id, m.id]), {
+                                                    preserveScroll: true,
+                                                })
+                                            }
+                                        >
+                                            Remove
+                                        </Button>
+                                    )}
                                 </div>
                             )}
                         </article>
                     ))}
-                    {isAdmin && (running || pilot.status === 'invited') && (
+                    {isAdmin && !locked && (running || pilot.status === 'invited') && (
                         <div className="flex flex-wrap items-end gap-2">
                             <label className="min-w-48 flex-1 space-y-1 text-sm">
                                 <span>New milestone</span>
@@ -294,6 +372,16 @@ export default function PilotShow({ pilot, milestones, isAdmin, isParticipant, v
                             <label className="space-y-1 text-sm">
                                 <span>Due</span>
                                 <Input type="date" value={milestone.data.due_on} onChange={(e) => milestone.setData('due_on', e.target.value)} />
+                            </label>
+                            <label className="w-32 space-y-1 text-sm">
+                                <span>Payment (R)</span>
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    inputMode="numeric"
+                                    value={milestone.data.payment}
+                                    onChange={(e) => milestone.setData('payment', e.target.value)}
+                                />
                             </label>
                             <Button
                                 variant="outline"
