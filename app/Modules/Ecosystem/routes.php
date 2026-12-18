@@ -9,6 +9,7 @@ use App\Modules\Ecosystem\Http\Controllers\Admin\PageController as AdminPageCont
 use App\Modules\Ecosystem\Http\Controllers\Admin\PlatformGoalController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\SettingsController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\StoryAdminController;
+use App\Modules\Ecosystem\Http\Controllers\AmbassadorRewardsController;
 use App\Modules\Ecosystem\Http\Controllers\ChallengeAdminController;
 use App\Modules\Ecosystem\Http\Controllers\ChallengeController;
 use App\Modules\Ecosystem\Http\Controllers\ChapterController;
@@ -80,6 +81,15 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('organisations/{organisation}/chapter', [ChapterController::class, 'show'])->name('chapter.show');
     Route::post('organisations/{organisation}/ambassadors', [ChapterController::class, 'addAmbassador'])->name('chapter.ambassadors');
     Route::get('organisations/{organisation}/participation.csv', [ChapterController::class, 'export'])->name('chapter.export');
+    // S22.4 Sponsor-funded ambassador rewards.
+    Route::put('organisations/{organisation}/rewards', [AmbassadorRewardsController::class, 'settings'])->name('chapter.rewards');
+    Route::put('ambassador/payout-details', [AmbassadorRewardsController::class, 'details'])->middleware('throttle:10,1')->name('ambassador.payout-details');
+    Route::get('admin/ambassador-payouts', [AmbassadorRewardsController::class, 'index'])->name('admin.ambassador-payouts');
+    Route::post('admin/ambassador-payouts', [AmbassadorRewardsController::class, 'build'])->name('admin.ambassador-payouts.build');
+    Route::post('admin/ambassador-payouts/{run}/approve', [AmbassadorRewardsController::class, 'approve'])->name('admin.ambassador-payouts.approve');
+    Route::get('admin/ambassador-payouts/{run}/statement.xlsx', [AmbassadorRewardsController::class, 'statement'])->name('admin.ambassador-payouts.statement');
+    Route::post('admin/ambassador-payout-lines/{line}/hold', [AmbassadorRewardsController::class, 'hold'])->name('admin.ambassador-payouts.hold');
+    Route::post('admin/ambassador-payout-lines/{line}/paid', [AmbassadorRewardsController::class, 'paid'])->name('admin.ambassador-payouts.paid');
     Route::get('organisations/{organisation}/assist', [HubController::class, 'show'])->name('hub.show');
     Route::post('organisations/{organisation}/assist', [HubController::class, 'store'])->middleware('throttle:30,60')->name('hub.store');
     Route::post('organisations/{organisation}/assist/{person}/resend', [HubController::class, 'resend'])->middleware('throttle:10,60')->name('hub.resend');

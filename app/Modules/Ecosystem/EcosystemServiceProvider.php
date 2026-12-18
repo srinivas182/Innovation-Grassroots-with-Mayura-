@@ -3,12 +3,15 @@
 namespace App\Modules\Ecosystem;
 
 use App\Models\User;
+use App\Modules\Ecosystem\Console\BuildAmbassadorPayouts;
 use App\Modules\Ecosystem\Console\SendCheckins;
 use App\Modules\Ecosystem\Console\SendEventReminders;
 use App\Modules\Ecosystem\Console\SendFundingDeadlineAlerts;
 use App\Modules\Ecosystem\Console\SendOpportunityAlerts;
 use App\Modules\Ecosystem\Console\SendPilotReport;
 use App\Modules\Ecosystem\Console\SendSupplierExpiryReminders;
+use App\Modules\Ecosystem\Rewards\FakePayoutDriver;
+use App\Modules\Ecosystem\Rewards\PayoutDriver;
 use App\Modules\Ecosystem\Support\ImpactMetrics;
 use App\Modules\Ecosystem\Support\Referrals;
 use App\Modules\Identity\Enums\Role;
@@ -30,6 +33,8 @@ class EcosystemServiceProvider extends ModuleServiceProvider
 
     public function boot(): void
     {
+        // S22.4 Airtime and data payouts: the fake driver until the client chooses a provider.
+        $this->app->singletonIf(PayoutDriver::class, FakePayoutDriver::class);
         parent::boot();
 
         // Site-wide business settings (prices) are changed by administrators only.
@@ -48,7 +53,7 @@ class EcosystemServiceProvider extends ModuleServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SendFundingDeadlineAlerts::class, SendSupplierExpiryReminders::class, SendOpportunityAlerts::class, SendEventReminders::class, SendCheckins::class, SendPilotReport::class]);
+            $this->commands([SendFundingDeadlineAlerts::class, SendSupplierExpiryReminders::class, SendOpportunityAlerts::class, SendEventReminders::class, SendCheckins::class, SendPilotReport::class, BuildAmbassadorPayouts::class]);
         }
     }
 }

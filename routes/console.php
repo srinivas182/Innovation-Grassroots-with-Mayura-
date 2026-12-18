@@ -68,3 +68,6 @@ Schedule::command('mentor-offers:convert')->dailyAt('06:15')->timezone('Africa/J
 // S18.3 Only sends during the 14 days after go-live.
 Schedule::command('launch:daily-report')->dailyAt('07:30')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('popia:deadline-alerts')->dailyAt('07:45')->timezone('Africa/Johannesburg')->withoutOverlapping();
+
+// S22.4 Ambassador payout runs for last month, for staff to approve.
+Schedule::command('ambassadors:payout-runs')->monthlyOn(1, '06:30')->timezone('Africa/Johannesburg')->withoutOverlapping();

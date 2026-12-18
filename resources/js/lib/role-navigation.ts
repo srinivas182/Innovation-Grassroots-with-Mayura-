@@ -10,6 +10,7 @@ import {
     CalendarDays,
     CircleDollarSign,
     ClipboardCheck,
+    Coins,
     Compass,
     FileCheck,
     FileText,
@@ -279,6 +280,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         { title: 'Syndicates', url: '/admin/syndicates', icon: UsersRound },
                         { title: 'Idea deals', url: '/admin/idea-deals', icon: Lightbulb },
                         { title: 'Partner applications', url: '/admin/partner-applications', icon: Landmark },
+                        { title: 'Ambassador payouts', url: '/admin/ambassador-payouts', icon: Coins },
                         { title: 'Mentor investment', url: '/admin/mentor-investments', icon: HandCoins },
                         { title: 'Exits', url: '/admin/exits', icon: LineChart },
                         ...(admin
