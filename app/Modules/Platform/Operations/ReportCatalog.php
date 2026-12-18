@@ -8,7 +8,7 @@ namespace App\Modules\Platform\Operations;
  */
 final class ReportCatalog
 {
-    /** @return list<array{group: string, reports: list<array{title: string, shows: string, audience: string, url: string|null, export: string|null, formats: string, filters: string}>}> */
+    /** @return list<array{group: string, reports: list<array{title: string, shows: string, audience: string, url: string|null, export: string|null, formats: string, filters: string, where?: string}>}> */
     public static function all(): array
     {
         return [
@@ -20,29 +20,29 @@ final class ReportCatalog
                 ['title' => 'Public impact dashboard and platform goals', 'shows' => 'Mentors, teams, certificates, ventures funded, money raised, jobs, pilots and exits against targets',
                     'audience' => 'Public (totals); staff set targets', 'url' => '/impact', 'export' => null, 'formats' => 'Web page', 'filters' => 'Province, sector'],
                 ['title' => 'Campus chapter participation', 'shows' => 'Monthly sign-ups, verified, courses completed, teams joined and event attendance',
-                    'audience' => 'Chapter administrators and staff', 'url' => null, 'export' => '/organisations/{chapter}/participation.csv', 'formats' => 'CSV', 'filters' => 'Per chapter'],
+                    'audience' => 'Chapter administrators and staff', 'url' => null, 'export' => '/organisations/{chapter}/participation.csv', 'where' => 'Download it from the chapter\'s page.', 'formats' => 'CSV', 'filters' => 'Per chapter'],
             ]],
             ['group' => 'Programmes and impact', 'reports' => [
                 ['title' => 'Cohort impact report (SETA, ESD and B-BBEE columns)', 'shows' => 'Participants, certificates, teams, mentors, goals, ventures, jobs and pilots per cohort',
-                    'audience' => 'Organisation administrators and staff', 'url' => null, 'export' => '/cohorts/{cohort}/report.csv', 'formats' => 'CSV', 'filters' => 'Per cohort'],
+                    'audience' => 'Organisation administrators and staff', 'url' => null, 'export' => '/cohorts/{cohort}/report.csv', 'where' => 'Download it from each cohort\'s page.', 'formats' => 'CSV', 'filters' => 'Per cohort'],
                 ['title' => 'ESD and B-BBEE contributions', 'shows' => 'Spend by type and category, beneficiaries, jobs and pilots at beneficiaries, mentoring hours and outcomes',
-                    'audience' => 'Corporates, municipalities, ESD programmes and staff', 'url' => null, 'export' => '/organisations/{organisation}/esd.xlsx', 'formats' => 'Excel', 'filters' => 'Financial year'],
+                    'audience' => 'Corporates, municipalities, ESD programmes and staff', 'url' => null, 'export' => '/organisations/{organisation}/esd.xlsx', 'where' => 'Download it from the organisation\'s ESD and B-BBEE page.', 'formats' => 'Excel', 'filters' => 'Financial year'],
                 ['title' => 'Challenge results', 'shows' => 'Entries, weighted scores, judges, shortlist and winners with pathways',
-                    'audience' => 'The challenge owner and staff', 'url' => null, 'export' => '/challenges/{challenge}/results.csv', 'formats' => 'CSV', 'filters' => 'Per challenge'],
+                    'audience' => 'The challenge owner and staff', 'url' => null, 'export' => '/challenges/{challenge}/results.csv', 'where' => 'Download it from the challenge\'s results.', 'formats' => 'CSV', 'filters' => 'Per challenge'],
                 ['title' => 'Pilot cohort health', 'shows' => 'Invited, joined, active, goals, sessions, survey score and open problems, weekly',
                     'audience' => 'Staff', 'url' => '/admin/pilot', 'export' => '/admin/pilot/export', 'formats' => 'Excel', 'filters' => 'Pilot cohorts'],
             ]],
             ['group' => 'Investment and money', 'reports' => [
                 ['title' => 'SA Startup Funding Report', 'shows' => 'Rounds and money raised by province, sector and stage; no group under 5 ventures',
-                    'audience' => 'Public summary; paid edition; staff build it', 'url' => '/admin/funding-report', 'export' => '/funding-report/{quarter}.csv', 'formats' => 'Web, CSV', 'filters' => 'Quarter'],
+                    'audience' => 'Public summary; paid edition; staff build it', 'url' => '/admin/funding-report', 'export' => '/funding-report/{quarter}.csv', 'where' => 'The paid edition\'s CSV is on each quarter\'s report page.', 'formats' => 'Web, CSV', 'filters' => 'Quarter'],
                 ['title' => 'Escrow payments and reconciliation', 'shows' => 'Every payment by status with partner fee, success fee and net; mismatches with the partner first',
                     'audience' => 'Staff', 'url' => '/admin/escrow', 'export' => '/admin/escrow/export', 'formats' => 'Excel', 'filters' => 'Status'],
                 ['title' => 'Investor tax-year statements', 'shows' => 'Commitments, payments, refunds and holdings with base cost',
-                    'audience' => 'Each investor', 'url' => '/investor/statements', 'export' => '/investor/statements/{year}', 'formats' => 'PDF', 'filters' => 'Tax year'],
+                    'audience' => 'Each investor', 'url' => '/investor/statements', 'export' => '/investor/statements/{year}', 'where' => 'Each investor downloads their own.', 'formats' => 'PDF', 'filters' => 'Tax year'],
                 ['title' => 'Venture statement', 'shows' => 'Money raised per round, partner fees, success fees and net received',
-                    'audience' => 'Founders and staff', 'url' => null, 'export' => '/ventures/{venture}/statement', 'formats' => 'PDF', 'filters' => 'Per venture'],
+                    'audience' => 'Founders and staff', 'url' => null, 'export' => '/ventures/{venture}/statement', 'where' => 'Founders download it from their venture\'s investor page.', 'formats' => 'PDF', 'filters' => 'Per venture'],
                 ['title' => 'Ambassador payouts', 'shows' => 'Points, rand, cap, payout method and status per ambassador per month',
-                    'audience' => 'Staff, chapter administrators and sponsors', 'url' => '/admin/ambassador-payouts', 'export' => '/admin/ambassador-payouts/{run}/statement.xlsx', 'formats' => 'Excel', 'filters' => 'Chapter, month'],
+                    'audience' => 'Staff, chapter administrators and sponsors', 'url' => '/admin/ambassador-payouts', 'export' => '/admin/ambassador-payouts/{run}/statement.xlsx', 'where' => 'Download it from each monthly run.', 'formats' => 'Excel', 'filters' => 'Chapter, month'],
             ]],
             ['group' => 'Compliance and quality', 'reports' => [
                 ['title' => 'Audit log', 'shows' => 'Who did what, when, before and after values (never secrets)',

@@ -5,7 +5,16 @@ import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
 
-type Report = { title: string; shows: string; audience: string; url: string | null; export: string | null; formats: string; filters: string };
+type Report = {
+    title: string;
+    shows: string;
+    audience: string;
+    url: string | null;
+    export: string | null;
+    formats: string;
+    filters: string;
+    where?: string;
+};
 interface Props {
     groups: { group: string; reports: Report[] }[];
     certificates: { label: string; count: number }[];
@@ -60,7 +69,7 @@ export default function Reports({ groups, certificates }: Props) {
                                     <p>{r.shows}</p>
                                     <p className="text-muted-foreground text-xs">
                                         Who sees it: {r.audience} · Filters: {r.filters}
-                                        {generic(r.export) && ` · Export from each ${r.filters.toLowerCase().replace('per ', '')}'s page`}
+                                        {r.where && ` · ${r.where}`}
                                     </p>
                                 </li>
                             ))}
