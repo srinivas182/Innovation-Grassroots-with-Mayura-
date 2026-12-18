@@ -48,13 +48,13 @@
 
 ## S22.5 New certificates and the Reports centre
 
-- [ ] Certificates with public verification codes, like course certificates: mentor accreditation (vetting passed), pilot completion (all milestones signed off), challenge winner and shortlist, programme or cohort completion (marked by the organisation).
-- [ ] Admin → Reports: one page listing every management report with its owner, filters (period, province, organisation, cohort) and Excel or PDF export, linking to the existing reports (analytics, impact, ESD, funding report, escrow, pilot cohort, UAT) and the new demographics report.
+- [x] Certificates with public verification codes, like course certificates: mentor accreditation (vetting passed), pilot completion (all milestones signed off), challenge winner and shortlist, programme or cohort completion (marked by the organisation).
+- [x] Admin → Reports: one page listing every management report with its owner, filters (period, province, organisation, cohort) and Excel or PDF export, linking to the existing reports (analytics, impact, ESD, funding report, escrow, pilot cohort, UAT) and the new demographics report.
 
 ## S22.6 Outputs and reports catalogue
 
-- [ ] `docs/outputs-and-reports.md`: every process with its outputs, certificates and documents, who gets them, and where they are found; plus the management reports list.
-- [ ] The same as a PDF for the client; BRD, SRS and the role guides updated.
+- [x] `docs/outputs-and-reports.md`: every process with its outputs, certificates and documents, who gets them, and where they are found; plus the management reports list.
+- [x] The same as a PDF for the client; BRD, SRS and the role guides updated.
 
 ## Out of scope
 

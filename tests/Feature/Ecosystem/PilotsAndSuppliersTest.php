@@ -124,6 +124,8 @@ class PilotsAndSuppliersTest extends TestCase
         $pilot->milestones()->where('title', 'Report')->delete();
         $this->actingAs($this->admin)->post(route('ecosystem.pilots.milestones.sign-off', [$pilot, $milestone]), ['note' => 'Checked on site.'])->assertSessionHasNoErrors();
         $this->actingAs($this->admin)->post(route('ecosystem.pilots.complete', $pilot), $result)->assertSessionHasNoErrors();
+        // S22.5 Each founder gets a verifiable pilot completion certificate from the organisation.
+        $this->assertDatabaseHas('achievements', ['user_id' => $this->founder->id, 'type' => 'pilot_completion', 'issuer' => 'Eskom Distribution', 'subject_name' => 'Lima Water']);
 
         // Pilot results show on the venture listing: founders' preview and the investor pitch detail.
         $this->actingAs($this->founder)->get(route('ventures.preview', $this->venture))->assertInertia(fn ($p) => $p

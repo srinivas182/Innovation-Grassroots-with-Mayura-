@@ -80,7 +80,7 @@ export default function LearnerHome({ continue: next, courses, foundation, certi
                 </section>
 
                 {certificates.length > 0 && (
-                    <section className="space-y-3">
+                    <section id="certificates" className="scroll-mt-20 space-y-3">
                         <h2 className="text-lg font-semibold">My certificates</h2>
                         <ul className="grid gap-3 md:grid-cols-2">
                             {certificates.map((c) => (

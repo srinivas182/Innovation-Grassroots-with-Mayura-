@@ -1,6 +1,7 @@
 import { type NavItem } from '@/types';
 import {
     Activity,
+    Award,
     BadgeCheck,
     BarChart3,
     BookOpen,
@@ -12,6 +13,7 @@ import {
     ClipboardCheck,
     Coins,
     Compass,
+    FileBarChart,
     FileCheck,
     FileText,
     Flag,
@@ -83,6 +85,7 @@ const explore: NavItem[] = [
     { title: 'Events', url: '/events', icon: CalendarDays, module: 'events' },
     { title: 'Funding', url: '/funding', icon: HandCoins },
     { title: 'Invite people', url: '/referrals', icon: Gift },
+    { title: 'My certificates', url: '/learn#certificates', icon: Award },
 ];
 
 function roleGroups(ctx: NavContext): NavGroup[] {
@@ -253,6 +256,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         { title: 'Operations', url: '/admin', icon: Gauge },
                         { title: 'Cases', url: '/admin/cases', icon: ShieldAlert },
                         { title: 'Moderation', url: '/admin/moderation', icon: Flag },
+                        { title: 'Reports', url: '/admin/reports', icon: FileBarChart },
                         { title: 'Analytics', url: '/admin/analytics', icon: BarChart3 },
                         { title: 'Demographics', url: '/admin/reports/demographics', icon: PieChart },
                         { title: 'System status', url: '/admin/status', icon: Activity },

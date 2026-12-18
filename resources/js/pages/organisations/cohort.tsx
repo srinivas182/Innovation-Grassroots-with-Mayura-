@@ -18,7 +18,16 @@ import { type SharedData } from '@/types';
 interface Props {
     organisation: { slug: string; name: string };
     cohort: { id: number; name: string; programme: string; startsOn: string | null; endsOn: string | null; inviteLink: string };
-    participants: { id: number; name: string; email: string | null; mobile: string | null; status: string; certified: boolean }[];
+    participants: {
+        id: number;
+        name: string;
+        email: string | null;
+        mobile: string | null;
+        status: string;
+        certified: boolean;
+        completed: string | null;
+        hasAccount: boolean;
+    }[];
     teams: { id: number; slug: string; name: string; members: string[]; mentor: string | null }[];
     availableTeams: { id: number; name: string }[];
     mentors: { id: number; name: string; free: number }[];
@@ -186,6 +195,25 @@ export default function CohortPage({ organisation, cohort, participants, teams, 
                                     <span className="text-muted-foreground text-xs">{p.mobile ?? p.email}</span>
                                     {p.certified && <Badge variant="success">Certified</Badge>}
                                     <Badge variant={p.status === 'joined' ? 'info' : 'neutral'}>{p.status === 'joined' ? 'Joined' : 'Invited'}</Badge>
+                                    {p.completed ? (
+                                        <Badge variant="success">Completed {p.completed}</Badge>
+                                    ) : (
+                                        p.hasAccount && (
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                onClick={() =>
+                                                    router.post(
+                                                        route('ecosystem.cohorts.complete', cohort.id),
+                                                        { participants: [p.id] },
+                                                        { preserveScroll: true },
+                                                    )
+                                                }
+                                            >
+                                                Mark completed
+                                            </Button>
+                                        )
+                                    )}
                                 </li>
                             ))}
                         </ul>

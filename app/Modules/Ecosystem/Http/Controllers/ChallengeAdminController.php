@@ -9,6 +9,7 @@ use App\Modules\Ecosystem\Models\ChallengeSubmission;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\Pilot;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Platform\Achievements\Achievements;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
@@ -169,6 +170,11 @@ class ChallengeAdminController extends Controller
                 'title' => 'Pilot: '.$challenge->title, 'proposal' => $s->summary,
             ]) : null;
             foreach ($people as $person) {
+                // S22.5 Verifiable certificates for winners and the shortlist.
+                if (in_array($s->status, ['winner', 'shortlisted'], true)) {
+                    Achievements::issue($person, $s->status === 'winner' ? 'challenge_winner' : 'challenge_shortlist',
+                        ($s->status === 'winner' ? 'Winner: ' : 'Shortlisted: ').$challenge->title, $challenge->organisation->name, $s, $s->team->name ?? $s->title);
+                }
                 if ($s->status === 'winner') {
                     [$url, $label] = match ($s->pathway) {
                         'mentoring' => ['/mentors'.($s->team ? '?team='.$s->team->slug : ''), 'Find a mentor'],

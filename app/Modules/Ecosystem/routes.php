@@ -114,6 +114,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('cohorts/{cohort}/mentors', [CohortController::class, 'assignMentor'])->name('cohorts.mentors');
     Route::post('cohorts/{cohort}/goals', [CohortController::class, 'storeGoal'])->name('cohorts.goals');
     Route::get('cohorts/{cohort}/report.csv', [CohortController::class, 'export'])->name('cohorts.export');
+    Route::post('cohorts/{cohort}/complete', [CohortController::class, 'complete'])->name('cohorts.complete');
     Route::post('challenges/{challenge}/entries', [ChallengeController::class, 'submit'])->middleware('throttle:10,1')->name('challenges.submit');
     Route::post('challenges/{challenge}/nda', [ChallengeController::class, 'acceptNda'])->name('challenges.nda');
     Route::get('judging', [ChallengeController::class, 'judging'])->name('judging.index');
