@@ -7,6 +7,11 @@ use App\Models\User;
 use App\Modules\Ecosystem\Enums\OrganisationType;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\ReferralCode;
+use App\Modules\Ecosystem\Rewards\AmbassadorRewards;
+use App\Modules\Ecosystem\Rewards\ChapterReward;
+use App\Modules\Ecosystem\Rewards\PayoutDetail;
+use App\Modules\Ecosystem\Rewards\PayoutLine;
+use App\Modules\Ecosystem\Rewards\PayoutRun;
 use App\Modules\Ecosystem\Support\ChapterStats;
 use App\Modules\Ecosystem\Support\Referrals;
 use App\Modules\Identity\Enums\Role;
@@ -58,7 +63,42 @@ class ChapterController extends Controller
             'leaderboard' => ChapterStats::leaderboard($organisation),
             'participation' => $admin ? ChapterStats::participation($organisation) : [],
             'points' => ChapterStats::POINTS,
+            // S22.4 Sponsor-funded rewards.
+            'rewards' => self::rewards($organisation, $user, $admin, $ambassador),
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    private static function rewards(Organisation $organisation, User $user, bool $admin, ?ReferralCode $ambassador): array
+    {
+        $settings = AmbassadorRewards::settings($organisation);
+        $out = [
+            'enabled' => $settings->enabled, 'sponsor' => $settings->sponsor_name, 'randPerPoint' => $settings->cents_per_point / 100,
+            'cap' => $settings->monthly_cap, 'methods' => ChapterReward::METHODS,
+            'settings' => $admin ? ['enabled' => $settings->enabled, 'sponsor_name' => $settings->sponsor_name ?? '', 'sponsor_email' => $settings->sponsor_email ?? '',
+                'rand_per_point' => $settings->cents_per_point / 100, 'monthly_cap' => $settings->monthly_cap, 'default_method' => $settings->default_method] : null,
+            'runs' => $admin ? PayoutRun::where('organisation_id', $organisation->id)->latest('month')->limit(12)->get()
+                ->map(fn (PayoutRun $r): array => ['id' => $r->id, 'month' => $r->label(), 'status' => $r->status, 'total' => $r->total])->values() : [],
+            'mine' => null,
+        ];
+        if ($ambassador !== null) {
+            $now = now('Africa/Johannesburg');
+            $month = AmbassadorRewards::monthPoints($organisation, $user->id, $now->copy()->startOfMonth(), $now->copy()->endOfMonth());
+            [$amount, $capped] = AmbassadorRewards::amount($month['points'], $settings);
+            $detail = PayoutDetail::where('user_id', $user->id)->first();
+            $out['mine'] = [
+                'month' => $month + ['amount' => $amount, 'capped' => $capped],
+                'method' => $detail->method ?? $settings->default_method, 'account' => $detail?->maskedAccount(),
+                'holder' => $detail->bank['holder'] ?? '', 'bank' => $detail->bank['bank'] ?? '',
+                'statement' => PayoutLine::with('run')->where('user_id', $user->id)->whereHas('run', fn ($q) => $q->where('organisation_id', $organisation->id))
+                    ->latest('id')->limit(12)->get()->map(fn (PayoutLine $l): array => [
+                        'month' => $l->run->label(), 'points' => $l->points, 'amount' => $l->amount, 'capped' => $l->capped,
+                        'method' => ChapterReward::METHODS[$l->method] ?? $l->method, 'status' => PayoutLine::STATUSES[$l->status] ?? $l->status,
+                    ])->values(),
+            ];
+        }
+
+        return $out;
     }
 
     public function addAmbassador(Request $request, Organisation $organisation): RedirectResponse

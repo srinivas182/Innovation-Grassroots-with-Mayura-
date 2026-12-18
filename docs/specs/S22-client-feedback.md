@@ -41,10 +41,10 @@
 
 ## S22.4 Ambassador rewards and payouts
 
-- [ ] Chapter rewards settings (chapter admin or staff): sponsor name, rand per point, monthly cap per ambassador, payout method default (airtime, data, EFT), on or off.
-- [ ] Monthly payout run (1st of the month for the month before): points from verified actions only, times the rate, capped; staff approve or hold each line; flagged referrals never count.
-- [ ] Payout driver contract with a fake driver; airtime and data to the verified mobile number; EFT lines need bank details the ambassador entered, paid by the sponsor outside the platform and marked paid by staff.
-- [ ] Ambassadors see points, rand earned this month, the cap and a payout statement per month; sponsors get a monthly statement.
+- [x] Chapter rewards settings (chapter admin or staff): sponsor name, rand per point, monthly cap per ambassador, payout method default (airtime, data, EFT), on or off.
+- [x] Monthly payout run (1st of the month for the month before): points from verified actions only, times the rate, capped; staff approve or hold each line; flagged referrals never count.
+- [x] Payout driver contract with a fake driver; airtime and data to the verified mobile number; EFT lines need bank details the ambassador entered, paid by the sponsor outside the platform and marked paid by staff.
+- [x] Ambassadors see points, rand earned this month, the cap and a payout statement per month; sponsors get a monthly statement.
 
 ## S22.5 New certificates and the Reports centre
 

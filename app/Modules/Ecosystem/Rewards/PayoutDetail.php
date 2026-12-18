@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Modules\Ecosystem\Rewards;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * S22.4 How an ambassador wants to be paid. Bank details are encrypted and only ever shown masked.
+ *
+ * @property int $id
+ * @property int $user_id
+ * @property string $method
+ * @property array{holder?: string, bank?: string, account?: string, branch?: string}|null $bank
+ */
+class PayoutDetail extends Model
+{
+    protected $table = 'ambassador_payout_details';
+
+    protected $fillable = ['user_id', 'method', 'bank'];
+
+    protected $hidden = ['bank'];
+
+    protected function casts(): array
+    {
+        return ['bank' => 'encrypted:array'];
+    }
+
+    public function maskedAccount(): ?string
+    {
+        $account = (string) ($this->bank['account'] ?? '');
+
+        return $account === '' ? null : ($this->bank['bank'] ?? 'Bank').' ••••'.substr($account, -4);
+    }
+}
