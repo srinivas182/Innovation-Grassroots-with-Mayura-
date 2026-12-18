@@ -53,6 +53,8 @@ Schedule::command('backup:run --verify')->dailyAt('02:30')->timezone('Africa/Joh
 Schedule::command('data:prune')->dailyAt('03:15')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('clubs:close-votes')->hourly()->withoutOverlapping();
 Schedule::command('fica:reminders')->dailyAt('08:20')->timezone('Africa/Johannesburg')->withoutOverlapping();
+// S22.3 Partner contracts: 30 and 7 days before they end, and the day after.
+Schedule::command('partners:contract-reminders')->dailyAt('08:22')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('statements:annual')->yearlyOn(3, 1, '09:30')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('escrow:reconcile')->dailyAt('06:50')->timezone('Africa/Johannesburg')->withoutOverlapping();
 // S15.2/S15.3 Overdue milestone decisions, milestones at risk, and investor votes on missed milestones.

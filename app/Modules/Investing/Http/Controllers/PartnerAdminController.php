@@ -3,7 +3,9 @@
 namespace App\Modules\Investing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Investing\Partners\InvestmentPartner;
+use App\Modules\Investing\Partners\PartnerApplication;
 use App\Modules\Investing\Partners\Partners;
 use App\Modules\Investing\Partners\TradeSafeClient;
 use App\Modules\Platform\Actions\RecordAuditEvent;
@@ -38,9 +40,15 @@ class PartnerAdminController extends Controller
                 'callbackUrl' => $p->driver === 'tradesafe' ? route('investing.escrow.callback', $p->key) : null,
                 // S18.1 Checks before going live.
                 'checks' => ['licenceCheckedOn' => $p->licence_checked_on?->toDateString(), 'contractSignedOn' => $p->contract_signed_on?->toDateString(),
+                    'contractExpiresOn' => $p->contract_expires_on?->toDateString(),
                     'testPassedAt' => $p->test_passed_at?->toDateString(), 'missing' => $p->missingChecks(), 'statusNote' => $p->status_note],
             ]),
             'checksRequired' => (bool) config('launch.partner_checks'),
+            // S22.3 The partner's own staff who use the partner portal.
+            'portalUsers' => InvestmentPartner::with('users:id,name,email')->get()->mapWithKeys(fn (InvestmentPartner $p): array => [
+                $p->id => $p->users->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'email' => $u->email])->values(),
+            ]),
+            'applications' => PartnerApplication::whereIn('status', ['submitted', 'in_review', 'awaiting_approval'])->count(),
         ]);
     }
 
@@ -143,6 +151,7 @@ class PartnerAdminController extends Controller
             'licence_number' => ['nullable', 'string', 'max:80'],
             'licence_checked_on' => ['nullable', 'date', 'before_or_equal:today'],
             'contract_signed_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'contract_expires_on' => ['nullable', 'date', 'after:contract_signed_on'],
             'test_passed' => ['boolean'],
             'status_note' => ['nullable', 'string', 'max:2000'],
         ]);
@@ -152,14 +161,15 @@ class PartnerAdminController extends Controller
         if ($request->boolean('test_passed') && $partner->driver === 'tradesafe' && $partner->test_passed_at === null) {
             return back()->withErrors(['test_passed' => 'Use "Test the connection": it records the test when it passes.']);
         }
-        $before = $partner->only(['licence_number', 'licence_checked_on', 'contract_signed_on', 'test_passed_at', 'status_note']);
+        $before = $partner->only(['licence_number', 'licence_checked_on', 'contract_signed_on', 'contract_expires_on', 'test_passed_at', 'status_note']);
         $partner->forceFill([
             'licence_number' => $data['licence_number'] ?? $partner->licence_number,
             'licence_checked_on' => $data['licence_checked_on'] ?? null, 'contract_signed_on' => $data['contract_signed_on'] ?? null,
+            'contract_expires_on' => $data['contract_expires_on'] ?? null,
             'test_passed_at' => $partner->driver === 'tradesafe' ? $partner->test_passed_at : ($request->boolean('test_passed') ? ($partner->test_passed_at ?? now()) : null),
             'status_note' => $data['status_note'] ?? null, 'checks_by' => $request->user()?->getAuthIdentifier(),
         ])->save();
-        app(RecordAuditEvent::class)->handle('partner.checks', $partner, $before, $partner->only(['licence_number', 'licence_checked_on', 'contract_signed_on', 'test_passed_at', 'status_note']));
+        app(RecordAuditEvent::class)->handle('partner.checks', $partner, $before, $partner->only(['licence_number', 'licence_checked_on', 'contract_signed_on', 'contract_expires_on', 'test_passed_at', 'status_note']));
 
         return back()->with('status', 'partner-checks-saved');
     }

@@ -14,6 +14,7 @@ use App\Modules\Investing\Milestones\Milestones;
 use App\Modules\Investing\Milestones\MilestoneVote;
 use App\Modules\Investing\Milestones\MilestoneVotes;
 use App\Modules\Investing\Partners\InvestmentPartner;
+use App\Modules\Investing\Partners\PartnerReport;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\Models\Venture;
 use App\Support\Excel\XlsxWriter;
@@ -111,6 +112,8 @@ class EscrowController extends Controller
             // S13.3 Payments that do not match the partner come first, then those needing staff.
             ->orderByRaw("case when mismatch is not null then 0 when status = 'setup_failed' then 1 when status = 'refund_due' then 2 when status = 'release_due' then 3 else 4 end")->latest('id')->limit(200)->get();
 
+        $reports = PartnerReport::openFor('escrow_payment');
+
         return Inertia::render('admin/escrow', [
             'filters' => $filters,
             'statuses' => EscrowPayment::STATUSES,
@@ -121,6 +124,7 @@ class EscrowController extends Controller
                 'investor' => $p->commitment->user->name, 'venture' => $p->commitment->venture->name, 'note' => $p->note,
                 'created' => $p->created_at->toFormattedDateString(),
                 'mismatch' => $p->mismatch, 'reconciled' => $p->reconciled_at?->diffForHumans(),
+                'partnerReport' => $reports[$p->id] ?? null,
                 // S15.2 Milestone payments: released so far and the parts staff still have to make.
                 'staged' => $p->milestone_plan_id !== null, 'releasedSoFar' => $p->releasedAmount(),
                 'due' => $p->releases->where('status', 'due')->map(fn (EscrowRelease $r): string => ($r->kind === 'refund' ? 'Refund ' : 'Milestone '.$r->milestone?->position.': ').'R'.number_format($r->amount, 0, '.', ' '))->values()->all(),
@@ -163,6 +167,10 @@ class EscrowController extends Controller
         }
         if (in_array($data['action'], ['received', 'released'], true)) {
             $payment->update(['note' => $data['note']]);
+        }
+        // S22.3 Staff verified what the partner reported.
+        if (in_array($data['action'], ['received', 'released', 'refunded'], true)) {
+            PartnerReport::close('escrow_payment', $payment->id, $data['action'], $staff);
         }
 
         return back()->with('status', 'escrow-updated');

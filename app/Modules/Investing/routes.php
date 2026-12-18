@@ -18,6 +18,8 @@ use App\Modules\Investing\Http\Controllers\InvestorPortfolioController;
 use App\Modules\Investing\Http\Controllers\MilestoneController;
 use App\Modules\Investing\Http\Controllers\MilestoneReviewController;
 use App\Modules\Investing\Http\Controllers\PartnerAdminController;
+use App\Modules\Investing\Http\Controllers\PartnerOnboardingController;
+use App\Modules\Investing\Http\Controllers\PartnerPortalController;
 use App\Modules\Investing\Http\Controllers\PitchFeedController;
 use App\Modules\Investing\Http\Controllers\StatementController;
 use App\Modules\Investing\Http\Controllers\SyndicateController;
@@ -32,6 +34,10 @@ Route::get('diaspora/exchange-control', [DiasporaController::class, 'guidance'])
 
 // S12.2 Escrow partner callbacks (no session or CSRF token; the state is read back from the partner's API).
 Route::post('webhooks/escrow/{partner}', [EscrowController::class, 'callback'])->where('partner', '[a-z0-9_]+')->middleware('throttle:120,1,escrow-callback')->name('escrow.callback');
+
+// S22.3 Licensed partners apply to work with the platform.
+Route::get('partners/apply', [PartnerOnboardingController::class, 'create'])->name('partners.apply');
+Route::post('partners/apply', [PartnerOnboardingController::class, 'store'])->middleware('throttle:5,1')->name('partners.apply.store');
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('escrow/{reference}', [EscrowController::class, 'show'])->where('reference', 'GE-[A-Z0-9]{8}')->name('escrow.show');
@@ -141,6 +147,17 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::put('admin/partners/{partner}', [PartnerAdminController::class, 'update'])->name('admin.partners.update');
     Route::put('admin/partner-roles', [PartnerAdminController::class, 'assign'])->name('admin.partners.assign');
     Route::put('admin/partners/{partner}/checks', [PartnerAdminController::class, 'checks'])->name('admin.partners.checks');
+    // S22.3 Partner onboarding, portal users and the partner portal.
+    Route::get('admin/partner-applications', [PartnerOnboardingController::class, 'index'])->name('admin.partner-applications');
+    Route::get('admin/partner-applications/{application}', [PartnerOnboardingController::class, 'show'])->name('admin.partner-applications.show');
+    Route::put('admin/partner-applications/{application}/checks/{key}', [PartnerOnboardingController::class, 'check'])->name('admin.partner-applications.check');
+    Route::post('admin/partner-applications/{application}/contract', [PartnerOnboardingController::class, 'contract'])->name('admin.partner-applications.contract');
+    Route::post('admin/partner-applications/{application}/submit', [PartnerOnboardingController::class, 'submit'])->name('admin.partner-applications.submit');
+    Route::post('admin/partner-applications/{application}/decision', [PartnerOnboardingController::class, 'decide'])->name('admin.partner-applications.decide');
+    Route::post('admin/partners/{partner}/users', [PartnerOnboardingController::class, 'addUser'])->name('admin.partners.users.add');
+    Route::delete('admin/partners/{partner}/users/{user}', [PartnerOnboardingController::class, 'removeUser'])->name('admin.partners.users.remove');
+    Route::get('partner', [PartnerPortalController::class, 'index'])->name('partner.portal');
+    Route::post('partner/reports', [PartnerPortalController::class, 'report'])->middleware('throttle:30,1')->name('partner.report');
     Route::post('admin/partners/{partner}/test', [PartnerAdminController::class, 'test'])->middleware('throttle:10,1,partner-test')->name('admin.partners.test');
     Route::put('admin/deals/settings', [DealAdminController::class, 'updateSettings'])->name('admin.deals.settings');
     Route::put('admin/deals/templates/{template}', [DealAdminController::class, 'updateTemplate'])->name('admin.deals.template');

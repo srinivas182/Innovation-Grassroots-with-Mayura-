@@ -4,6 +4,7 @@ namespace App\Modules\Ventures\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Ecosystem\Support\SiteSettings;
+use App\Modules\Investing\Partners\PartnerReport;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
@@ -23,6 +24,7 @@ class IdeaDealsController extends Controller
     public function index(): Response
     {
         Gate::authorize('staff');
+        $reports = PartnerReport::openFor('idea_offer');
 
         return Inertia::render('admin/idea-deals', [
             'deals' => IdeaOffer::with(['idea:id,title,slug,owner_id', 'buyer:id,name', 'idea.owner:id,name'])->whereIn('status', ['concluded', 'transferred'])
@@ -30,6 +32,7 @@ class IdeaDealsController extends Controller
                     'id' => $o->id, 'idea' => $o->idea->title, 'innovator' => $o->idea->owner->name, 'buyer' => $o->buyer->name, 'deal' => Idea::DEALS[$o->deal] ?? $o->deal,
                     'amount' => $o->amount, 'commission' => (int) $o->commission_amount, 'reference' => $o->escrow_reference, 'status' => $o->status,
                     'received' => $o->funds_received_at?->toFormattedDateString(), 'released' => $o->released_at?->toFormattedDateString(), 'note' => $o->escrow_note,
+                    'partnerReport' => $reports[$o->id] ?? null,
                 ])->values(),
             'settings' => ['commission_percent' => IdeaBank::commissionPercent(), 'guidance' => collect(Idea::READINESS)->map(fn (string $l, string $k): array => IdeaBank::guidance($k))],
             'levels' => Idea::READINESS,
@@ -52,6 +55,7 @@ class IdeaDealsController extends Controller
                 'R'.number_format($offer->amount, 0, '.', ' ').' was released from escrow to you.', '/ideas/'.$offer->idea->slug, 'Open your idea');
         }
         app(RecordAuditEvent::class)->handle('idea.escrow_'.$data['action'], $offer, [], ['note' => $data['note']]);
+        PartnerReport::close('idea_offer', $offer->id, $data['action'], $request->user());
 
         return back();
     }

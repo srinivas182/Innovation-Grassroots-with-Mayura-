@@ -23,6 +23,7 @@ interface Deal {
     received: string | null;
     released: string | null;
     note: string | null;
+    partnerReport: { kind: string; reference: string; note: string | null; at: string } | null;
 }
 
 interface Props {
@@ -92,6 +93,12 @@ export default function IdeaDeals({ deals, settings, levels, isAdmin }: Props) {
                                 {d.released && ` · released ${d.released}`}
                                 {d.note && ` · ${d.note}`}
                             </p>
+                            {d.partnerReport && (
+                                <p className="rounded-md bg-sky-50 p-2 text-xs text-sky-900 dark:bg-sky-950 dark:text-sky-100">
+                                    Escrow partner reported {d.partnerReport.kind.toLowerCase()} ({d.partnerReport.at}), their reference{' '}
+                                    {d.partnerReport.reference}. Check it, then record it below.
+                                </p>
+                            )}
                             <Act deal={d} />
                         </li>
                     ))}

@@ -33,6 +33,7 @@ interface Payment {
     staged: boolean;
     releasedSoFar: number;
     due: string[];
+    partnerReport: { kind: string; reference: string; note: string | null; at: string } | null;
 }
 
 function Row({ p, statuses }: { p: Payment; statuses: Record<string, string> }) {
@@ -66,6 +67,12 @@ function Row({ p, statuses }: { p: Payment; statuses: Record<string, string> }) 
                 </p>
             )}
             {p.reconciled && <p className="text-muted-foreground text-xs">Checked with the partner {p.reconciled}</p>}
+            {p.partnerReport && (
+                <p className="rounded-md bg-sky-50 p-2 text-xs text-sky-900 dark:bg-sky-950 dark:text-sky-100">
+                    Partner reported {p.partnerReport.kind.toLowerCase()} ({p.partnerReport.at}), their reference {p.partnerReport.reference}
+                    {p.partnerReport.note ? `: ${p.partnerReport.note}` : ''}. Check it, then record it below.
+                </p>
+            )}
             <div className="flex flex-wrap items-center gap-2">
                 <Input
                     className="h-9 max-w-72"

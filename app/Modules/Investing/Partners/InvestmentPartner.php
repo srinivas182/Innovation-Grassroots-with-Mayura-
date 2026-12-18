@@ -2,7 +2,9 @@
 
 namespace App\Modules\Investing\Partners;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -30,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property int $sort
  * @property Carbon|null $licence_checked_on checked on the regulator's register (S18.1)
  * @property Carbon|null $contract_signed_on
+ * @property Carbon|null $contract_expires_on
  * @property Carbon|null $test_passed_at
  * @property int|null $checks_by
  * @property string|null $status_note
@@ -65,13 +68,13 @@ class InvestmentPartner extends Model
         ],
     ];
 
-    protected $fillable = ['key', 'name', 'driver', 'roles', 'enabled', 'mode', 'credentials', 'fee_percent', 'fee_minimum', 'fee_note', 'regulator', 'licence_number', 'website', 'contact_email', 'payment_instructions', 'notes', 'sort', 'licence_checked_on', 'contract_signed_on', 'test_passed_at', 'checks_by', 'status_note'];
+    protected $fillable = ['key', 'name', 'driver', 'roles', 'enabled', 'mode', 'credentials', 'fee_percent', 'fee_minimum', 'fee_note', 'regulator', 'licence_number', 'website', 'contact_email', 'payment_instructions', 'notes', 'sort', 'licence_checked_on', 'contract_signed_on', 'contract_expires_on', 'test_passed_at', 'checks_by', 'status_note'];
 
     protected $hidden = ['credentials'];
 
     protected function casts(): array
     {
-        return ['roles' => 'array', 'enabled' => 'boolean', 'credentials' => 'encrypted:array', 'fee_minimum' => 'integer', 'licence_checked_on' => 'date', 'contract_signed_on' => 'date', 'test_passed_at' => 'datetime'];
+        return ['roles' => 'array', 'enabled' => 'boolean', 'credentials' => 'encrypted:array', 'fee_minimum' => 'integer', 'licence_checked_on' => 'date', 'contract_signed_on' => 'date', 'contract_expires_on' => 'date', 'test_passed_at' => 'datetime'];
     }
 
     public function credential(string $name): string
@@ -118,8 +121,25 @@ class InvestmentPartner extends Model
         return array_values(array_filter([
             blank($this->licence_number) || $this->licence_checked_on === null ? 'Licence number checked on the regulator\'s register' : null,
             $this->contract_signed_on === null ? 'Contract signed' : null,
+            $this->contractExpired() ? 'Contract renewed (it expired on '.$this->contract_expires_on?->toFormattedDateString().')' : null,
             $this->test_passed_at === null ? ($this->driver === 'tradesafe' ? 'Connection test passed' : 'Test transaction completed in the partner\'s portal') : null,
         ]));
+    }
+
+    /** S22.3 An expired contract stops new payments through this partner. */
+    public function contractExpired(): bool
+    {
+        return $this->contract_expires_on !== null && $this->contract_expires_on->lt(today());
+    }
+
+    /**
+     * S22.3 The partner's own staff who use the partner portal.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'investment_partner_user')->withTimestamps();
     }
 
     public function readyForLive(): bool

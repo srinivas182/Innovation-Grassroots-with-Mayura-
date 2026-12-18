@@ -4,6 +4,7 @@ namespace App\Modules\Identity\Support;
 
 use App\Models\User;
 use App\Modules\Identity\Enums\Role;
+use Illuminate\Support\Facades\DB;
 
 /** Two-step login: required for roles that handle money, people or the platform; optional for others. */
 final class TwoStep
@@ -19,7 +20,8 @@ final class TwoStep
 
     public static function isRequiredFor(User $user): bool
     {
-        return $user->hasAnyRole(self::requiredRoles());
+        // S22.3 Staff of licensed partners see payments in the partner portal.
+        return $user->hasAnyRole(self::requiredRoles()) || DB::table('investment_partner_user')->where('user_id', $user->id)->exists();
     }
 
     public static function appliesTo(User $user): bool
