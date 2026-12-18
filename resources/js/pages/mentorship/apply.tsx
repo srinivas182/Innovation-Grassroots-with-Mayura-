@@ -188,6 +188,13 @@ export default function MentorApply({ conductAccepted, sectors }: { conductAccep
                         I agree to a criminal record and background check. I understand that mentors work with learners under 18.
                     </label>
                     <InputError message={errors.background_consent} />
+                    <p className="text-muted-foreground text-sm">
+                        Optional: add your gender, disability and population group in{' '}
+                        <a href="/settings/about-you" className="text-primary underline">
+                            Settings → About you
+                        </a>
+                        . It is never part of the vetting decision; reports show totals only.
+                    </p>
                     <Button type="submit" disabled={form.processing || !conductAccepted}>
                         Send application
                     </Button>

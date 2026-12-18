@@ -5,6 +5,7 @@
 use App\Modules\Identity\Http\Controllers\Admin\KycQueueController;
 use App\Modules\Identity\Http\Controllers\Admin\UserController;
 use App\Modules\Identity\Http\Controllers\ConsentController;
+use App\Modules\Identity\Http\Controllers\DemographicsController;
 use App\Modules\Identity\Http\Controllers\GuardianController;
 use App\Modules\Identity\Http\Controllers\GuardianInviteController;
 use App\Modules\Identity\Http\Controllers\IdentityVerificationController;
@@ -62,6 +63,14 @@ Route::middleware('auth')->group(function () {
         Route::patch('settings/consent', [ConsentController::class, 'updateConsent'])->name('settings.consent.update');
         Route::patch('settings/consent/privacy', [ConsentController::class, 'updatePrivacy'])->name('settings.privacy-fields');
         Route::post('settings/consent/conduct', [ConsentController::class, 'acceptConduct'])->name('settings.conduct');
+
+        // S22.1 Optional demographics and the totals-only report.
+        Route::get('settings/about-you', [DemographicsController::class, 'edit'])->name('settings.demographics');
+        Route::put('settings/about-you', [DemographicsController::class, 'update'])->middleware('throttle:20,1')->name('settings.demographics.update');
+        Route::delete('settings/about-you', [DemographicsController::class, 'destroy'])->name('settings.demographics.destroy');
+        Route::get('admin/reports/demographics', [DemographicsController::class, 'report'])->name('admin.demographics');
+        Route::get('admin/reports/demographics.xlsx', [DemographicsController::class, 'export'])->middleware('throttle:10,1')->name('admin.demographics.export');
+        Route::get('organisations/{organisation}/demographics', [DemographicsController::class, 'organisation'])->name('organisations.demographics');
 
         Route::get('verify-identity', [IdentityVerificationController::class, 'show'])->name('verification.show');
         Route::post('verify-identity', [IdentityVerificationController::class, 'store'])->middleware('throttle:5,1')->name('verification.store');
