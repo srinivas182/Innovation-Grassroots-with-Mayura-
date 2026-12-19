@@ -32,6 +32,7 @@ interface Props {
 interface Rewards {
     enabled: boolean;
     sponsor: string | null;
+    linkedSponsor: boolean;
     randPerPoint: number;
     cap: number;
     methods: Record<string, string>;
@@ -50,6 +51,7 @@ interface Rewards {
         account: string | null;
         holder: string;
         bank: string;
+        shareWithSponsor: boolean;
         statement: { month: string; points: number; amount: number; capped: boolean; method: string; status: string }[];
     } | null;
 }
@@ -59,7 +61,14 @@ const selectClass = 'border-input bg-background h-11 w-full rounded-md border px
 /** S22.4 What an ambassador earns this month, how they are paid, and their statement. */
 function MyRewards({ rewards }: { rewards: Rewards }) {
     const mine = rewards.mine!;
-    const form = useForm({ method: mine.method, holder: mine.holder, bank: mine.bank, account: '', branch: '' });
+    const form = useForm({
+        method: mine.method,
+        holder: mine.holder,
+        bank: mine.bank,
+        account: '',
+        branch: '',
+        share_with_sponsor: mine.shareWithSponsor,
+    });
 
     return (
         <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
@@ -113,6 +122,22 @@ function MyRewards({ rewards }: { rewards: Rewards }) {
                     </>
                 )}
             </div>
+            {rewards.linkedSponsor && (
+                <label className="flex items-start gap-2">
+                    <input
+                        type="checkbox"
+                        className="accent-primary mt-0.5 size-4"
+                        checked={form.data.share_with_sponsor}
+                        onChange={(e) => form.setData('share_with_sponsor', e.target.checked)}
+                    />
+                    <span>
+                        Share my name and results with {rewards.sponsor}
+                        <span className="text-muted-foreground block text-xs">
+                            Needed to be paid by the sponsor. They see your name, points and amounts paid, never your contact or bank details.
+                        </span>
+                    </span>
+                </label>
+            )}
             <Button
                 size="sm"
                 variant="outline"
@@ -142,6 +167,34 @@ function MyRewards({ rewards }: { rewards: Rewards }) {
 /** S22.4 The chapter's rewards: who funds them, the rate and the cap. */
 function RewardSettings({ slug, rewards }: { slug: string; rewards: Rewards }) {
     const form = useForm(rewards.settings!);
+    if (rewards.linkedSponsor) {
+        return (
+            <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
+                <h2 className="font-semibold">Ambassador rewards</h2>
+                <p className="text-muted-foreground">
+                    Funded by <strong className="text-foreground">{rewards.sponsor}</strong>: R{rewards.randPerPoint} a point, up to R{rewards.cap} an
+                    ambassador a month ({rewards.enabled ? 'funding on' : 'funding off'}). The sponsor sets these in its sponsor portal.
+                </p>
+                <label className="block max-w-xs space-y-1">
+                    <span>Default payout</span>
+                    <select className={selectClass} value={form.data.default_method} onChange={(e) => form.setData('default_method', e.target.value)}>
+                        {Object.entries(rewards.methods).map(([k, l]) => (
+                            <option key={k} value={k}>
+                                {l}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                <Button
+                    size="sm"
+                    disabled={form.processing}
+                    onClick={() => form.put(route('ecosystem.chapter.rewards', slug), { preserveScroll: true })}
+                >
+                    Save
+                </Button>
+            </section>
+        );
+    }
 
     return (
         <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">

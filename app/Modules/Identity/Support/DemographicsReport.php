@@ -29,33 +29,54 @@ class DemographicsReport
     {
         $out = [];
         foreach (self::GROUPS as $key => $label) {
-            $users = self::people($key, $filters)->with(['profile:id,user_id,province'])->get(['users.id', 'users.date_of_birth']);
-            $demo = DB::table('demographics')->whereIn('user_id', $users->pluck('id'))->get()->keyBy('user_id');
-            $counts = ['age' => [], 'gender' => [], 'disability' => [], 'population_group' => [], 'province' => []];
-            $answered = 0;
-            foreach ($users as $u) {
-                $d = $demo->get($u->id);
-                $answered += $d ? 1 : 0;
-                self::bump($counts['age'], Demographics::ageBand($u->date_of_birth));
-                self::bump($counts['gender'], $d->gender ?? 'not_given');
-                self::bump($counts['disability'], $d->disability ?? 'not_given');
-                self::bump($counts['population_group'], $d->population_group ?? 'not_given');
-                self::bump($counts['province'], $u->profile->province ?? 'not_given');
-            }
-            $total = $users->count();
-            $out[$key] = [
-                'label' => $label, 'total' => self::show($total), 'answered' => self::show($answered),
-                'dimensions' => [
-                    'age' => self::dimension('Age', Demographics::AGE_BANDS, $counts['age'], $total),
-                    'gender' => self::dimension('Gender', Demographics::GENDER, $counts['gender'], $total),
-                    'disability' => self::dimension('Disability', Demographics::DISABILITY, $counts['disability'], $total),
-                    'population_group' => self::dimension('Population group', Demographics::POPULATION_GROUP, $counts['population_group'], $total),
-                    'province' => self::dimension('Province', collect(Province::cases())->mapWithKeys(fn (Province $p): array => [$p->value => $p->label()])->all(), $counts['province'], $total),
-                ],
-            ];
+            $out[$key] = self::summarise(self::people($key, $filters), $label);
         }
 
         return $out;
+    }
+
+    /**
+     * S23.2 The same totals for any set of people, for example the members a chapter's ambassadors brought in.
+     *
+     * @param  iterable<int>  $userIds
+     * @return array{label: string, total: int|string, answered: int|string, dimensions: array<string, array{label: string, rows: list<array{label: string, count: int|string, percent: int|null}>}>}
+     */
+    public static function forUserIds(iterable $userIds, string $label): array
+    {
+        return self::summarise(User::query()->whereIn('users.id', collect($userIds)->all()), $label);
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return array{label: string, total: int|string, answered: int|string, dimensions: array<string, array{label: string, rows: list<array{label: string, count: int|string, percent: int|null}>}>}
+     */
+    private static function summarise(Builder $query, string $label): array
+    {
+        $users = $query->with(['profile:id,user_id,province'])->get(['users.id', 'users.date_of_birth']);
+        $demo = DB::table('demographics')->whereIn('user_id', $users->pluck('id'))->get()->keyBy('user_id');
+        $counts = ['age' => [], 'gender' => [], 'disability' => [], 'population_group' => [], 'province' => []];
+        $answered = 0;
+        foreach ($users as $u) {
+            $d = $demo->get($u->id);
+            $answered += $d ? 1 : 0;
+            self::bump($counts['age'], Demographics::ageBand($u->date_of_birth));
+            self::bump($counts['gender'], $d->gender ?? 'not_given');
+            self::bump($counts['disability'], $d->disability ?? 'not_given');
+            self::bump($counts['population_group'], $d->population_group ?? 'not_given');
+            self::bump($counts['province'], $u->profile->province ?? 'not_given');
+        }
+        $total = $users->count();
+
+        return [
+            'label' => $label, 'total' => self::show($total), 'answered' => self::show($answered),
+            'dimensions' => [
+                'age' => self::dimension('Age', Demographics::AGE_BANDS, $counts['age'], $total),
+                'gender' => self::dimension('Gender', Demographics::GENDER, $counts['gender'], $total),
+                'disability' => self::dimension('Disability', Demographics::DISABILITY, $counts['disability'], $total),
+                'population_group' => self::dimension('Population group', Demographics::POPULATION_GROUP, $counts['population_group'], $total),
+                'province' => self::dimension('Province', collect(Province::cases())->mapWithKeys(fn (Province $p): array => [$p->value => $p->label()])->all(), $counts['province'], $total),
+            ],
+        ];
     }
 
     /**

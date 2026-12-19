@@ -71,6 +71,7 @@ export interface NavContext {
     organisation: { slug: string; name: string; type: string } | null;
     chapter: { slug: string; name: string } | null;
     partnerPortal?: boolean;
+    sponsorPortal?: boolean;
 }
 
 const overview: NavItem = { title: 'Overview', url: '/dashboard', icon: LayoutDashboard };
@@ -362,9 +363,13 @@ export function navGroups(ctx: NavContext | null | undefined, modules: Record<st
     const partner: NavGroup[] = context.partnerPortal
         ? [{ label: 'Licensed partner', items: [{ title: 'Partner portal', url: '/partner', icon: Landmark }] }]
         : [];
+    const sponsor: NavGroup[] = context.sponsorPortal
+        ? [{ label: 'Sponsor', items: [{ title: 'Sponsor portal', url: '/sponsor', icon: HandCoins }] }]
+        : [];
     return [
         ...groups,
         ...partner,
+        ...sponsor,
         ...(rest.length ? [{ label: context.role === 'admin' || context.role === 'moderator' ? 'Platform pages' : 'Explore', items: rest }] : []),
     ].filter((g) => g.items.length > 0);
 }

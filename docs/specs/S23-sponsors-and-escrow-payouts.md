@@ -33,18 +33,18 @@
 
 ## S23.2 Sponsor organisations and the sponsor portal
 
-- [ ] New organisation types:
+- [x] New organisation types:
   - Government department or agency
   - Foundation or trust (beside Corporate, Municipality, SETA and NGO)
-- [ ] Any verified organisation can sponsor. Staff link a sponsor organisation to a chapter's rewards in Admin → Ambassador payouts. The sponsor's administrators see it in their portal and set the rand per point, the monthly cap and whether funding is on.
-- [ ] Sponsor profile (organisation settings): auto-approve monthly runs (off by default), a finance contact email for statements, and an optional monthly budget across all chapters, shown against what has been spent.
-- [ ] Ambassadors switching rewards on agree that their name and results are shared with the sponsor. Without this they cannot be paid by a linked sponsor. It is withdrawn by switching rewards off.
-- [ ] Sponsor portal at `/sponsor` for the administrators and members of sponsor organisations, with two-step sign-in:
+- [x] Any verified organisation can sponsor. Staff link a sponsor organisation to a chapter's rewards in Admin → Ambassador payouts. The sponsor's administrators see it in their portal and set the rand per point, the monthly cap and whether funding is on.
+- [x] Sponsor profile (organisation settings): auto-approve monthly runs (off by default), a finance contact email for statements, and an optional monthly budget across all chapters, shown against what has been spent.
+- [x] Ambassadors switching rewards on agree that their name and results are shared with the sponsor. Without this they cannot be paid by a linked sponsor. It is withdrawn by switching rewards off.
+- [x] Sponsor portal at `/sponsor` for the administrators and members of sponsor organisations, with two-step sign-in:
   - chapters funded;
   - ambassadors by name, with this month's points, estimate and amounts paid to date;
   - impact (verified sign-ups, courses finished, events attended, and B-BBEE and demographic totals of the people the ambassadors brought in, under 5 hidden);
   - monthly runs and statements (Excel).
-- [ ] Never shown to sponsors: ambassadors' contact details, bank details or any individual's demographic answers.
+- [x] Never shown to sponsors: ambassadors' contact details, bank details or any individual's demographic answers.
 
 ## S23.3 Two-key approval and escrow payouts
 

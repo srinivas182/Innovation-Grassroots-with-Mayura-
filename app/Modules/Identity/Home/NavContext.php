@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\QuoteRequest;
 use App\Modules\Ecosystem\Models\ReferralCode;
+use App\Modules\Ecosystem\Sponsors\Sponsors;
 use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\InvestorQuestion;
@@ -29,11 +30,13 @@ final class NavContext
         $role = Home::roleFor($user);
         $context = ['role' => $role, 'roleLabel' => Home::LABELS[$role] ?? 'Member', 'roles' => array_values(array_filter(
             array_map(fn (string $r): ?array => isset(Home::LABELS[$r]) ? ['value' => $r, 'label' => Home::LABELS[$r]] : null, $user->roleNames()),
-        )), 'counts' => [], 'venture' => null, 'organisation' => null, 'chapter' => null, 'partnerPortal' => false];
+        )), 'counts' => [], 'venture' => null, 'organisation' => null, 'chapter' => null, 'partnerPortal' => false, 'sponsorPortal' => false];
 
         try {
             // S22.3 Staff of licensed partners get the partner portal in their menu.
             $context['partnerPortal'] = DB::table('investment_partner_user')->where('user_id', $user->id)->exists();
+            // S23.2 Staff of sponsor organisations get the sponsor portal.
+            $context['sponsorPortal'] = Sponsors::isMember($user);
             $context = self::fill($user, $role, $context);
         } catch (Throwable $e) {
             // The menu must never break a page: counters are a convenience.
