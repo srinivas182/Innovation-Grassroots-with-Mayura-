@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Identity\Enums\AccountStatus;
 use App\Modules\Identity\Models\GuardianConsent;
 use App\Modules\Identity\Support\CodeGenerator;
+use App\Modules\Identity\Support\DataConsent;
 use App\Modules\Identity\Support\MobileNumber;
 use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Enrollment;
@@ -158,6 +159,8 @@ class GuardianController extends Controller
 
         $consent->update(['status' => GuardianConsent::CONSENTED, 'consented_at' => now(), 'withdrawn_at' => null]);
         $consent->minor->forceFill(['status' => AccountStatus::Active])->save();
+        // S24 POPIA section 35: the guardian's agreement is the permission to hold the child's information.
+        DataConsent::grant($consent->minor, 'guardian');
         app(RecordAuditEvent::class)->handle('guardian.consented', $consent);
 
         return back()->with('status', 'consented');

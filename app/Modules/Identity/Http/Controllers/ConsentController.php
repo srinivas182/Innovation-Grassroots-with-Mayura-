@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\Profile;
 use App\Modules\Identity\Support\Consents;
+use App\Modules\Identity\Support\DataConsent;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,6 +35,13 @@ class ConsentController extends Controller
                 'accepted' => Consents::hasAccepted($user, Consents::conductPurpose($r)),
             ])->values(),
             'version' => Consents::VERSION,
+            // S24 POPIA permission to hold their information, with when and which version.
+            'data' => [
+                'givenOn' => DataConsent::current($user)?->granted_at?->format('j M Y'),
+                'version' => DataConsent::VERSION,
+                'statement' => DataConsent::STATEMENT,
+                'byGuardian' => $user->date_of_birth !== null && $user->date_of_birth->age < 18,
+            ],
         ]);
     }
 

@@ -2,9 +2,11 @@
 
 // Identity module routes (Team A). Loaded with the "web" middleware and the "identity." name prefix.
 
+use App\Modules\Identity\Http\Controllers\Admin\ConsentRegisterController;
 use App\Modules\Identity\Http\Controllers\Admin\KycQueueController;
 use App\Modules\Identity\Http\Controllers\Admin\UserController;
 use App\Modules\Identity\Http\Controllers\ConsentController;
+use App\Modules\Identity\Http\Controllers\DataConsentController;
 use App\Modules\Identity\Http\Controllers\DemographicsController;
 use App\Modules\Identity\Http\Controllers\GuardianController;
 use App\Modules\Identity\Http\Controllers\GuardianInviteController;
@@ -38,6 +40,10 @@ Route::middleware('auth')->group(function () {
     Route::post('verify-mobile/send', [MobileVerificationController::class, 'send'])->middleware('throttle:5,1')->name('mobile.send');
     Route::get('guardian-consent-pending', [GuardianInviteController::class, 'show'])->name('guardian.pending');
     Route::post('guardian-consent-pending', [GuardianInviteController::class, 'store'])->middleware('throttle:5,1')->name('guardian.invite');
+    // S24 POPIA permission to hold personal information (outside account.ready, which sends people here).
+    Route::get('consent/data', [DataConsentController::class, 'show'])->name('data-consent.show');
+    Route::post('consent/data', [DataConsentController::class, 'store'])->name('data-consent.store');
+    Route::post('consent/data/withdraw', [DataConsentController::class, 'withdraw'])->middleware('throttle:5,1')->name('data-consent.withdraw');
 
     Route::middleware('account.ready')->group(function () {
         Route::get('profile/setup', [ProfileWizardController::class, 'show'])->name('profile.show');
@@ -88,6 +94,10 @@ Route::middleware('auth')->group(function () {
             Route::post('{user}/suspend', [UserController::class, 'suspend'])->name('suspend');
             Route::post('{user}/restore', [UserController::class, 'restore'])->name('restore');
         });
+
+        // S24 POPIA consent register.
+        Route::get('admin/consents', [ConsentRegisterController::class, 'index'])->name('admin.consents');
+        Route::get('admin/consents.csv', [ConsentRegisterController::class, 'export'])->middleware('throttle:10,1')->name('admin.consents.export');
 
         Route::prefix('admin/kyc')->name('admin.kyc.')->group(function () {
             Route::get('/', [KycQueueController::class, 'index'])->name('index');

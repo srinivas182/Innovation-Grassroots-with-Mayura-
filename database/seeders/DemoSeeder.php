@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\Story;
+use App\Modules\Identity\Support\DataConsent;
 use App\Modules\Investing\Escrow\EscrowPayment;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
@@ -116,5 +117,11 @@ class DemoSeeder extends Seeder
             'kind' => 'story', 'title' => 'How Lima Water reached 40 farms', 'summary' => 'A pump, a mentor and a co-op.', 'body' => "## The start\n\nIt began with one farm.",
             'venture_id' => $venture->id, 'published_at' => now()->subDays(3),
         ]);
+        // S24 POPIA permission for the demo people, so they can sign straight in.
+        foreach ($people as $person) {
+            if (DataConsent::needed($person)) {
+                DataConsent::grant($person, 'demo');
+            }
+        }
     }
 }

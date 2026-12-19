@@ -31,7 +31,7 @@ class RegistrationTest extends TestCase
             'password_confirmation' => 'password',
             'roles' => ['student', 'founder'],
             'preferred_channel' => 'whatsapp',
-            'accept_terms' => true,
+            'accept_terms' => true, 'accept_data' => true,
         ], $overrides);
     }
 

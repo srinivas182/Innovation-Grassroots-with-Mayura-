@@ -16,6 +16,7 @@ use App\Modules\Ecosystem\Support\SiteSettings;
 use App\Modules\Identity\Models\GuardianConsent;
 use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Identity\Support\Consents;
+use App\Modules\Identity\Support\DataConsent;
 use App\Modules\Investing\Fica\FicaCheck;
 use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Investing\Models\InvestorQuestion;
@@ -116,6 +117,12 @@ class DemoShowcaseSeeder extends Seeder
         $this->adminQueues($people);
         $this->homeDemo($people);
         $this->sponsorDemo($people);
+        // S24 Demo people have given POPIA permission (under-18s through their guardian), so they can sign straight in.
+        User::query()->each(function (User $u): void {
+            if (DataConsent::current($u) === null) {
+                DataConsent::grant($u, $u->date_of_birth !== null && $u->date_of_birth->age < 18 ? 'guardian' : 'demo');
+            }
+        });
     }
 
     /**

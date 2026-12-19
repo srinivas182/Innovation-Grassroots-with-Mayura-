@@ -107,7 +107,7 @@ class MentorOfferTest extends TestCase
         // An adult accepts the terms when applying.
         [$adult, $team] = $this->lead();
         $this->actingAs($adult)->post(route('mentorship.requests.store', [$team, $mentor]), ['pitch' => $pitch])->assertSessionHasErrors('accept_terms');
-        $this->actingAs($adult)->post(route('mentorship.requests.store', [$team, $mentor]), ['pitch' => $pitch, 'accept_terms' => true])->assertSessionHasNoErrors();
+        $this->actingAs($adult)->post(route('mentorship.requests.store', [$team, $mentor]), ['pitch' => $pitch, 'accept_terms' => true, 'accept_data' => true])->assertSessionHasNoErrors();
         $request = MentorshipRequest::latest('id')->firstOrFail();
         $this->assertEquals(8, $request->offer_terms['equityPercent'] ?? null);
         $this->assertFalse($request->guardian_required);
@@ -118,7 +118,7 @@ class MentorOfferTest extends TestCase
         $consent = GuardianConsent::create(['minor_id' => $minor->id, 'guardian_name' => 'Nomsa Dube', 'guardian_mobile' => '+27835551234', 'relationship' => 'mother',
             'token_hash' => hash('sha256', $token), 'status' => GuardianConsent::CONSENTED, 'invited_at' => now(), 'consented_at' => now()]);
         [$minor, $minorTeam] = $this->lead($minor);
-        $this->actingAs($minor)->post(route('mentorship.requests.store', [$minorTeam, $mentor]), ['pitch' => $pitch, 'accept_terms' => true])->assertSessionHasNoErrors();
+        $this->actingAs($minor)->post(route('mentorship.requests.store', [$minorTeam, $mentor]), ['pitch' => $pitch, 'accept_terms' => true, 'accept_data' => true])->assertSessionHasNoErrors();
         $minorRequest = MentorshipRequest::latest('id')->firstOrFail();
         $this->assertTrue($minorRequest->guardian_required);
         $this->actingAs($mentor->user)->post(route('mentorship.inbox.decide', $minorRequest), ['decision' => 'accept'])->assertSessionHasErrors('decision');
@@ -145,7 +145,7 @@ class MentorOfferTest extends TestCase
         $mentor = $this->mentor();
         $this->builderOffer($mentor)->assertSessionHasNoErrors();
         [$lead, $team] = $this->lead();
-        $this->actingAs($lead)->post(route('mentorship.requests.store', [$team, $mentor]), ['pitch' => str_repeat('Cold storage for farmers. ', 4), 'accept_terms' => true]);
+        $this->actingAs($lead)->post(route('mentorship.requests.store', [$team, $mentor]), ['pitch' => str_repeat('Cold storage for farmers. ', 4), 'accept_terms' => true, 'accept_data' => true]);
         $this->actingAs($mentor->user)->post(route('mentorship.inbox.decide', MentorshipRequest::latest('id')->firstOrFail()), ['decision' => 'accept'])->assertSessionHasNoErrors();
 
         // The mentor records spending; the team sees it; a stranger does not.

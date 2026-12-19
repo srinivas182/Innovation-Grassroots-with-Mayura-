@@ -55,7 +55,7 @@ class ChaptersHubsAdvisorsTest extends TestCase
         $this->get('/r/'.$code->code)->assertRedirect('/register')->assertCookie(ReferralCode::COOKIE);
         $this->withCookie(ReferralCode::COOKIE, $code->code)->post('/register', [
             'name' => 'Sipho Dube', 'email' => 'sipho@example.co.za', 'mobile' => '0821234567', 'date_of_birth' => now()->subYears(20)->toDateString(),
-            'password' => 'Str0ng!Passw0rd#2027', 'password_confirmation' => 'Str0ng!Passw0rd#2027', 'roles' => ['student'], 'accept_terms' => true,
+            'password' => 'Str0ng!Passw0rd#2027', 'password_confirmation' => 'Str0ng!Passw0rd#2027', 'roles' => ['student'], 'accept_terms' => true, 'accept_data' => true,
         ])->assertRedirect();
         $sipho = User::where('email', 'sipho@example.co.za')->firstOrFail();
         $this->assertSame([$ambassador->id, $chapter->id], [$sipho->referred_by, $sipho->referred_organisation_id]);
@@ -104,7 +104,7 @@ class ChaptersHubsAdvisorsTest extends TestCase
         auth()->logout();
         $this->get('/welcome/'.$thabo->id)->assertForbidden();
         $this->get($link)->assertInertia(fn ($p) => $p->component('auth/welcome')->where('name', 'Thabo'));
-        $this->post($link, ['password' => 'Thab0s-Own!Pass#9', 'password_confirmation' => 'Thab0s-Own!Pass#9', 'accept_terms' => true])->assertRedirect('/dashboard');
+        $this->post($link, ['password' => 'Thab0s-Own!Pass#9', 'password_confirmation' => 'Thab0s-Own!Pass#9', 'accept_terms' => true, 'accept_data' => true])->assertRedirect('/dashboard');
         $thabo->refresh();
         $this->assertTrue(Hash::check('Thab0s-Own!Pass#9', $thabo->password));
         $this->assertNotNull($thabo->password_set_at);
