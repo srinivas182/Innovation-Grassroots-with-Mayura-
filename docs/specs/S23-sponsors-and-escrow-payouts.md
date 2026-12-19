@@ -73,14 +73,14 @@
 
 ## S23.4 B-BBEE for reporting
 
-- [ ] The demographics report (staff and organisations) and the sponsor impact report show B-BBEE categories derived from the consented answers:
+- [x] The demographics report (staff and organisations) and the sponsor impact report show B-BBEE categories derived from the consented answers:
   - black people (African, Coloured and Indian, as in the B-BBEE Codes);
   - black women;
   - black youth (18–35);
   - black people with disabilities.
   - Totals only, under 5 hidden.
-- [ ] Optional B-BBEE fields on the venture profile: level (1–8 or non-compliant), and black, black-women and black-youth ownership in %. They are for reporting only and never shown publicly.
-- [ ] Admin → Reports → B-BBEE profile of ventures shows counts by level and ownership band, filtered by organisation and cohort, with an Excel export.
+- [x] Optional B-BBEE fields on the venture profile: level (1–8 or non-compliant), and black, black-women and black-youth ownership in %. They are for reporting only and never shown publicly.
+- [x] Admin → Reports → B-BBEE profile of ventures shows counts by level and ownership band, filtered by organisation and cohort, with an Excel export.
 
 ## S23.5 Documents and report
 

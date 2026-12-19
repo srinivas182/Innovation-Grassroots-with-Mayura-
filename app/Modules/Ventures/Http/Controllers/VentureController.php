@@ -91,6 +91,8 @@ class VentureController extends Controller
                 'legal_name' => $venture->legal_name, 'cipc_number' => $venture->cipc_number,
                 'founded_on' => $venture->founded_on?->toDateString(), 'website' => $venture->website,
                 'stage' => $venture->stage->value, 'sector' => $venture->sector, 'province' => $venture->province,
+                'bbbee_level' => $venture->bbbee_level, 'black_ownership' => $venture->black_ownership, 'black_women_ownership' => $venture->black_women_ownership,
+                'black_youth_ownership' => $venture->black_youth_ownership,
                 'status' => $venture->status->value, 'statusLabel' => $venture->status->label(),
                 'people' => $venture->people->map(fn (VenturePerson $p): array => [
                     'id' => $p->id, 'name' => $p->name, 'role' => $p->role->value, 'is_founder' => $p->is_founder,
@@ -201,7 +203,14 @@ class VentureController extends Controller
             'stage' => ['required', Rule::enum(VentureStage::class)],
             'sector' => ['nullable', Rule::in(ProfileWizardController::SECTORS)],
             'province' => ['nullable', Rule::enum(Province::class)],
+            // S23.4 Optional B-BBEE profile, for reporting only.
+            'bbbee_level' => ['nullable', Rule::in(array_keys(Venture::BBBEE_LEVELS))],
+            'black_ownership' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'black_women_ownership' => ['nullable', 'numeric', 'min:0', 'max:100', ...($request->filled('black_ownership') ? ['lte:black_ownership'] : [])],
+            'black_youth_ownership' => ['nullable', 'numeric', 'min:0', 'max:100', ...($request->filled('black_ownership') ? ['lte:black_ownership'] : [])],
         ], [
+            'black_women_ownership.lte' => 'Black women\'s ownership is part of black ownership, so it cannot be higher.',
+            'black_youth_ownership.lte' => 'Black youth ownership is part of black ownership, so it cannot be higher.',
             'cipc_number.regex' => 'Use the CIPC format YYYY/NNNNNN/NN, for example 2021/123456/07.',
             'team_id.required_if' => 'Choose the team this project belongs to.',
         ]);
@@ -223,6 +232,7 @@ class VentureController extends Controller
             'provinces' => Province::options(),
             'sectors' => ProfileWizardController::SECTORS,
             'stages' => array_map(fn (VentureStage $s): string => $s->value, VentureStage::cases()),
+            'bbbeeLevels' => Venture::BBBEE_LEVELS,
         ];
     }
 

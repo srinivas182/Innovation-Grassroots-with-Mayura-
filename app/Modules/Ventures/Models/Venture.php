@@ -42,6 +42,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $listing_fee_paid_at
  * @property Carbon|null $listing_fee_waived_at
  * @property string|null $escrow_token payout account at the escrow partner (S12.2)
+ * @property string|null $bbbee_level S23.4 reporting only
+ * @property float|null $black_ownership
+ * @property float|null $black_women_ownership
+ * @property float|null $black_youth_ownership
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -55,7 +59,15 @@ class Venture extends Model
     protected $fillable = [
         'team_id', 'created_by', 'kind', 'name', 'slug', 'tagline', 'description', 'legal_name', 'cipc_number',
         'founded_on', 'website', 'nda_required', 'nda_text', 'stage', 'sector', 'province', 'status', 'submitted_at', 'listed_at', 'listing_fee_paid_at', 'listing_fee_waived_at',
+        'bbbee_level', 'black_ownership', 'black_women_ownership', 'black_youth_ownership',
     ];
+
+    /** S23.4 Never serialised to the browser by accident: the B-BBEE profile is for reports only. */
+    protected $hidden = ['bbbee_level', 'black_ownership', 'black_women_ownership', 'black_youth_ownership'];
+
+    /** S23.4 B-BBEE levels a venture can give (reporting only, never shown publicly). */
+    public const BBBEE_LEVELS = ['1' => 'Level 1', '2' => 'Level 2', '3' => 'Level 3', '4' => 'Level 4', '5' => 'Level 5', '6' => 'Level 6', '7' => 'Level 7', '8' => 'Level 8',
+        'non_compliant' => 'Non-compliant', 'unknown' => 'Not sure yet'];
 
     protected function casts(): array
     {
@@ -65,6 +77,7 @@ class Venture extends Model
             'status' => VentureStatus::class,
             'founded_on' => 'date',
             'nda_required' => 'boolean',
+            'black_ownership' => 'float', 'black_women_ownership' => 'float', 'black_youth_ownership' => 'float',
             'submitted_at' => 'datetime',
             'listed_at' => 'datetime', 'listing_fee_paid_at' => 'datetime', 'listing_fee_waived_at' => 'datetime',
         ];
