@@ -73,7 +73,9 @@ class ChapterController extends Controller
     {
         $settings = AmbassadorRewards::settings($organisation);
         $out = [
-            'enabled' => $settings->enabled, 'sponsor' => $settings->sponsor_name, 'randPerPoint' => $settings->cents_per_point / 100,
+            'enabled' => $settings->enabled, 'sponsor' => $settings->sponsor->name ?? $settings->sponsor_name, 'randPerPoint' => $settings->cents_per_point / 100,
+            // S23.2 A linked sponsor organisation sets the rate and cap and sees the ambassadors who agreed.
+            'linkedSponsor' => $settings->sponsor_organisation_id !== null,
             'cap' => $settings->monthly_cap, 'methods' => ChapterReward::METHODS,
             'settings' => $admin ? ['enabled' => $settings->enabled, 'sponsor_name' => $settings->sponsor_name ?? '', 'sponsor_email' => $settings->sponsor_email ?? '',
                 'rand_per_point' => $settings->cents_per_point / 100, 'monthly_cap' => $settings->monthly_cap, 'default_method' => $settings->default_method] : null,
@@ -90,6 +92,7 @@ class ChapterController extends Controller
                 'month' => $month + ['amount' => $amount, 'capped' => $capped],
                 'method' => $detail->method ?? $settings->default_method, 'account' => $detail?->maskedAccount(),
                 'holder' => $detail->bank['holder'] ?? '', 'bank' => $detail->bank['bank'] ?? '',
+                'shareWithSponsor' => $detail?->share_with_sponsor_at !== null,
                 'statement' => PayoutLine::with('run')->where('user_id', $user->id)->whereHas('run', fn ($q) => $q->where('organisation_id', $organisation->id))
                     ->latest('id')->limit(12)->get()->map(fn (PayoutLine $l): array => [
                         'month' => $l->run->label(), 'points' => $l->points, 'amount' => $l->amount, 'capped' => $l->capped,

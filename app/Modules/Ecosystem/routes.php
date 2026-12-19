@@ -27,6 +27,7 @@ use App\Modules\Ecosystem\Http\Controllers\PilotController;
 use App\Modules\Ecosystem\Http\Controllers\ProviderController;
 use App\Modules\Ecosystem\Http\Controllers\PublicSiteController;
 use App\Modules\Ecosystem\Http\Controllers\ReferralController;
+use App\Modules\Ecosystem\Http\Controllers\SponsorController;
 use App\Modules\Ecosystem\Http\Controllers\StoryController;
 use App\Modules\Ecosystem\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
@@ -90,6 +91,11 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('admin/ambassador-payouts/{run}/statement.xlsx', [AmbassadorRewardsController::class, 'statement'])->name('admin.ambassador-payouts.statement');
     Route::post('admin/ambassador-payout-lines/{line}/hold', [AmbassadorRewardsController::class, 'hold'])->name('admin.ambassador-payouts.hold');
     Route::post('admin/ambassador-payout-lines/{line}/paid', [AmbassadorRewardsController::class, 'paid'])->name('admin.ambassador-payouts.paid');
+    // S23.2 Sponsor organisations and the sponsor portal.
+    Route::post('admin/ambassador-sponsors', [AmbassadorRewardsController::class, 'link'])->name('admin.ambassador-sponsors');
+    Route::get('sponsor', [SponsorController::class, 'index'])->name('sponsor.portal');
+    Route::put('sponsor/{organisation}/profile', [SponsorController::class, 'profile'])->name('sponsor.profile');
+    Route::put('sponsor/{organisation}/chapters/{chapter}', [SponsorController::class, 'chapter'])->name('sponsor.chapter');
     Route::get('organisations/{organisation}/assist', [HubController::class, 'show'])->name('hub.show');
     Route::post('organisations/{organisation}/assist', [HubController::class, 'store'])->middleware('throttle:30,60')->name('hub.store');
     Route::post('organisations/{organisation}/assist/{person}/resend', [HubController::class, 'resend'])->middleware('throttle:10,60')->name('hub.resend');

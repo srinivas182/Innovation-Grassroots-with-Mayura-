@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Modules\Ecosystem\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Ecosystem\Models\Organisation;
+use App\Modules\Ecosystem\Models\ReferralCode;
+use App\Modules\Ecosystem\Rewards\AmbassadorRewards;
+use App\Modules\Ecosystem\Rewards\ChapterReward;
+use App\Modules\Ecosystem\Rewards\PayoutDetail;
+use App\Modules\Ecosystem\Rewards\PayoutLine;
+use App\Modules\Ecosystem\Rewards\PayoutRun;
+use App\Modules\Ecosystem\Sponsors\Sponsors;
+use App\Modules\Identity\Support\DemographicsReport;
+use App\Modules\Platform\Actions\RecordAuditEvent;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * S23.2 The sponsor portal: a sponsor organisation (for example a government department) sees the chapters and the
+ * ambassadors it funds, by name for those who agreed, their results, the impact on the people they brought in (totals
+ * only, groups under 5 hidden) and the monthly runs. Its administrators set the rate, the cap and auto-approval.
+ * Never shown: contact details, bank details or anyone's own demographic answers.
+ */
+class SponsorController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $user = $this->user($request);
+        $mine = Sponsors::for($user);
+        $sponsor = $request->filled('o')
+            ? Organisation::where('slug', (string) $request->query('o'))->firstOrFail()
+            : $mine->first();
+        abort_if($sponsor === null, 403, 'The sponsor portal is for the staff of organisations that fund ambassadors.');
+        abort_unless($mine->contains('id', $sponsor->id) || $user->can('staff'), 403);
+        $isAdmin = $sponsor->isAdmin($user) || $user->can('admin');
+
+        $now = now('Africa/Johannesburg');
+        [$start, $end] = [$now->copy()->startOfMonth(), $now->copy()->endOfMonth()];
+        $settings = ChapterReward::with('chapter:id,slug,name')->where('sponsor_organisation_id', $sponsor->id)->get();
+        $referred = collect();
+        $estimate = 0;
+        $chapters = $settings->map(function (ChapterReward $s) use ($sponsor, $start, $end, &$referred, &$estimate): array {
+            $chapter = $s->chapter;
+            $since = Carbon::create(2000);
+            $ambassadors = ReferralCode::with('user:id,name')->where('organisation_id', $chapter->id)->get()->map(function (ReferralCode $code) use ($s, $sponsor, $chapter, $start, $end, $since, &$referred, &$estimate): array {
+                $agreed = PayoutDetail::where('user_id', $code->user_id)->whereNotNull('share_with_sponsor_at')->exists();
+                $month = AmbassadorRewards::monthPoints($chapter, $code->user_id, $start, $end);
+                [$amount] = AmbassadorRewards::amount($month['points'], $s);
+                $estimate += $s->enabled ? $amount : 0;
+                $toDate = AmbassadorRewards::monthPoints($chapter, $code->user_id, $since, now());
+                if ($agreed) {
+                    $referred = $referred->merge(User::where('referred_by', $code->user_id)->where('referred_organisation_id', $chapter->id)->whereNull('referral_flag')->pluck('id'));
+                }
+
+                return [
+                    // Names only for ambassadors who agreed to share them with the sponsor (decision 3).
+                    'name' => $agreed ? $code->user->name : null, 'agreed' => $agreed,
+                    'month' => $month + ['amount' => $s->enabled ? $amount : 0], 'toDate' => $toDate,
+                    'paid' => $agreed ? (int) PayoutLine::where('user_id', $code->user_id)->whereIn('status', ['sent', 'paid'])
+                        ->whereHas('run', fn ($q) => $q->where('sponsor_organisation_id', $sponsor->id)->where('organisation_id', $chapter->id))->sum('amount') : null,
+                ];
+            })->sortByDesc(fn (array $a): int => $a['month']['points'])->values();
+
+            return [
+                'slug' => $chapter->slug, 'name' => $chapter->name, 'enabled' => $s->enabled, 'randPerPoint' => $s->cents_per_point / 100, 'cap' => $s->monthly_cap,
+                'ambassadors' => $ambassadors,
+                'totals' => ['signups' => $ambassadors->sum('toDate.signups'), 'courses' => $ambassadors->sum('toDate.courses'), 'events' => $ambassadors->sum('toDate.events')],
+            ];
+        })->values();
+
+        $profile = Sponsors::profile($sponsor);
+        $runs = PayoutRun::with('organisation:id,name')->where('sponsor_organisation_id', $sponsor->id)->latest('month')->latest('id')->limit(36)->get();
+        $lastMonth = $now->copy()->subMonthNoOverflow()->format('Y-m');
+
+        return Inertia::render('sponsor/portal', [
+            'sponsor' => ['slug' => $sponsor->slug, 'name' => $sponsor->name, 'isAdmin' => $isAdmin],
+            'others' => $mine->where('id', '!=', $sponsor->id)->map(fn (Organisation $o): array => ['slug' => $o->slug, 'name' => $o->name])->values(),
+            'profile' => ['auto_approve' => $profile->auto_approve, 'finance_email' => $profile->finance_email ?? '', 'monthly_budget' => $profile->monthly_budget],
+            'budget' => ['budget' => $profile->monthly_budget, 'estimate' => $estimate, 'lastMonth' => (int) $runs->where('month', $lastMonth)->sum('total'), 'month' => $now->format('F Y')],
+            'chapters' => $chapters,
+            'impact' => DemographicsReport::forUserIds($referred->unique()->values(), 'People the ambassadors brought in'),
+            'runs' => $runs->map(fn (PayoutRun $r): array => ['id' => $r->id, 'chapter' => $r->organisation->name, 'month' => $r->label(), 'status' => $r->status,
+                'total' => $r->total, 'lines' => $r->lines()->count()])->values(),
+        ]);
+    }
+
+    public function profile(Request $request, Organisation $organisation): RedirectResponse
+    {
+        $user = $this->sponsorAdmin($request, $organisation);
+        $data = $request->validate([
+            'auto_approve' => ['required', 'boolean'], 'finance_email' => ['nullable', 'email', 'max:160'],
+            'monthly_budget' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+        ]);
+        $profile = Sponsors::profile($organisation);
+        $before = $profile->only(['auto_approve', 'finance_email', 'monthly_budget']);
+        $profile->fill($data + ['updated_by' => $user->id])->save();
+        app(RecordAuditEvent::class)->handle('sponsor.profile_updated', $organisation, $before, $profile->only(['auto_approve', 'finance_email', 'monthly_budget']));
+
+        return back()->with('status', 'Sponsor profile saved.');
+    }
+
+    /** The sponsor funds the chapter: switch, rand per point and the monthly cap per ambassador. */
+    public function chapter(Request $request, Organisation $organisation, Organisation $chapter): RedirectResponse
+    {
+        $user = $this->sponsorAdmin($request, $organisation);
+        $settings = ChapterReward::where('organisation_id', $chapter->id)->where('sponsor_organisation_id', $organisation->id)->firstOrFail();
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'], 'rand_per_point' => ['required', 'numeric', 'min:0', 'max:100'], 'monthly_cap' => ['required', 'integer', 'min:0', 'max:20000'],
+        ]);
+        $before = $settings->only(['enabled', 'cents_per_point', 'monthly_cap']);
+        $settings->fill(['enabled' => (bool) $data['enabled'], 'cents_per_point' => (int) round(((float) $data['rand_per_point']) * 100),
+            'monthly_cap' => (int) $data['monthly_cap'], 'updated_by' => $user->id])->save();
+        app(RecordAuditEvent::class)->handle('sponsor.chapter_updated', $chapter, $before, $settings->only(['enabled', 'cents_per_point', 'monthly_cap']));
+
+        return back()->with('status', 'Funding for '.$chapter->name.' saved.');
+    }
+
+    private function sponsorAdmin(Request $request, Organisation $organisation): User
+    {
+        $user = $this->user($request);
+        abort_unless(($organisation->isAdmin($user) && Sponsors::isSponsor($organisation)) || $user->can('admin'), 403);
+
+        return $user;
+    }
+
+    private function user(Request $request): User
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return $user;
+    }
+}

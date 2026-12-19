@@ -2,17 +2,16 @@ import { Head, router } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import { useState } from 'react';
 
+import { DemographicGroup, type DemographicGroupData } from '@/components/demographic-group';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
 
 type Option = { value: string; label: string };
-type Row = { label: string; count: number | string; percent: number | null };
-type Group = { label: string; total: number | string; answered: number | string; dimensions: Record<string, { label: string; rows: Row[] }> };
 
 interface Props {
-    report: Record<string, Group>;
+    report: Record<string, DemographicGroupData>;
     scope: { name: string; slug: string } | null;
     organisations: Option[];
     cohorts: Option[];
@@ -93,41 +92,7 @@ export default function DemographicsReport({ report, scope, organisations, cohor
                     </Button>
                 </div>
                 {Object.entries(report).map(([key, g]) => (
-                    <section key={key} className="space-y-3">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                            <h2 className="text-lg font-semibold">{g.label}</h2>
-                            <p className="text-muted-foreground text-sm">
-                                {g.total} people · {g.answered} answered the optional questions
-                            </p>
-                        </div>
-                        <div className="grid gap-4 md:grid-cols-2">
-                            {Object.entries(g.dimensions).map(([dk, d]) => (
-                                <div key={dk} className="rounded-xl border p-4">
-                                    <h3 className="mb-2 text-sm font-semibold">{d.label}</h3>
-                                    <ul className="space-y-2 text-sm">
-                                        {d.rows.map((r) => (
-                                            <li key={r.label} className="space-y-1">
-                                                <div className="flex justify-between gap-2">
-                                                    <span>{r.label}</span>
-                                                    <span className="font-medium tabular-nums">
-                                                        {r.count}
-                                                        {r.percent !== null && (
-                                                            <span className="text-muted-foreground font-normal"> ({r.percent}%)</span>
-                                                        )}
-                                                    </span>
-                                                </div>
-                                                {r.percent !== null && (
-                                                    <div className="bg-muted h-1.5 rounded-full" aria-hidden>
-                                                        <div className="bg-primary h-1.5 rounded-full" style={{ width: `${r.percent}%` }} />
-                                                    </div>
-                                                )}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            ))}
-                        </div>
-                    </section>
+                    <DemographicGroup key={key} group={g} />
                 ))}
             </div>
         </AppLayout>

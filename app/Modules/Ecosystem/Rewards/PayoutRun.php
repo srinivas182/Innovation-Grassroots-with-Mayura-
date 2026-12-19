@@ -14,6 +14,8 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $organisation_id
+ * @property-read Organisation|null $sponsor
+ * @property int|null $sponsor_organisation_id S23.2
  * @property string $month Y-m
  * @property string $status draft, approved or completed
  * @property int $total
@@ -27,7 +29,7 @@ use Illuminate\Support\Carbon;
  */
 class PayoutRun extends Model
 {
-    protected $fillable = ['organisation_id', 'month', 'status', 'total', 'sponsor_name', 'cents_per_point', 'monthly_cap', 'approved_by', 'approved_at'];
+    protected $fillable = ['organisation_id', 'sponsor_organisation_id', 'month', 'status', 'total', 'sponsor_name', 'cents_per_point', 'monthly_cap', 'approved_by', 'approved_at'];
 
     protected function casts(): array
     {
@@ -38,6 +40,12 @@ class PayoutRun extends Model
     public function organisation(): BelongsTo
     {
         return $this->belongsTo(Organisation::class);
+    }
+
+    /** @return BelongsTo<Organisation, $this> */
+    public function sponsor(): BelongsTo
+    {
+        return $this->belongsTo(Organisation::class, 'sponsor_organisation_id');
     }
 
     /** @return HasMany<PayoutLine, $this> */

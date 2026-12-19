@@ -8,6 +8,9 @@ use App\Modules\Ecosystem\Models\Event;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\ProviderProfile;
 use App\Modules\Ecosystem\Models\ReferralCode;
+use App\Modules\Ecosystem\Rewards\ChapterReward;
+use App\Modules\Ecosystem\Rewards\PayoutDetail;
+use App\Modules\Ecosystem\Sponsors\SponsorProfile;
 use App\Modules\Ecosystem\Support\SiteSettings;
 use App\Modules\Identity\Models\GuardianConsent;
 use App\Modules\Identity\Models\IdentityVerification;
@@ -108,6 +111,7 @@ class DemoShowcaseSeeder extends Seeder
         $this->everyRole($people);
         $this->adminQueues($people);
         $this->homeDemo($people);
+        $this->sponsorDemo($people);
     }
 
     /**
@@ -267,6 +271,9 @@ class DemoShowcaseSeeder extends Seeder
         'campus_ambassador' => ['Kamo Ambassador', 'ambassador@demo.grassroots.test', '+27820000012'],
     ];
 
+    /** S23.2 A government department that funds the demo chapter's ambassadors. Same password. */
+    public const SPONSOR = ['Sizakele Sponsor', 'sponsor@demo.grassroots.test', '+27820000014'];
+
     /** People who only exist to give the admin queues something to decide (admin test pack). */
     public const QUEUE_PEOPLE = [
         'admin' => ['Second Admin', 'admin2@demo.grassroots.test', '+27820000030'],
@@ -399,5 +406,43 @@ class DemoShowcaseSeeder extends Seeder
             'created_by' => $people['organisation_admin']->id, 'verified_at' => now(), 'province' => 'gauteng']);
         $chapter->members()->syncWithoutDetaching([$people['organisation_admin']->id => ['role' => 'admin'], $more['campus_ambassador']->id => ['role' => 'ambassador']]);
         ReferralCode::firstOrCreate(['user_id' => $more['campus_ambassador']->id, 'organisation_id' => $chapter->id], ['code' => 'demoamb1']);
+    }
+
+    /**
+     * S23.2 The sponsor portal demo: a department funds the demo chapter (R2 a point, up to R200 a month), the ambassador
+     * has agreed to share their name, and three of their sign-ups were verified last month.
+     *
+     * @param  Collection<string, User>  $people
+     */
+    private function sponsorDemo(Collection $people): void
+    {
+        [$name, $email, $mobile] = self::SPONSOR;
+        $officer = User::where('email', $email)->first() ?? User::forceCreate([
+            'name' => $name, 'email' => $email, 'email_verified_at' => now(), 'password' => Hash::make(DemoSeeder::PASSWORD), 'mobile' => $mobile,
+            'mobile_verified_at' => now(), 'date_of_birth' => now()->subYears(42)->toDateString(), 'status' => 'active', 'preferred_channel' => 'sms',
+            'terms_accepted_at' => now(), 'verified_at' => now(),
+        ]);
+        $officer->syncRoles(['organisation_admin']);
+        $department = Organisation::firstOrCreate(['slug' => 'demo-ded'], ['name' => 'Demo Department of Economic Development', 'type' => 'government_department',
+            'created_by' => $officer->id, 'verified_at' => now(), 'province' => 'gauteng']);
+        $department->members()->syncWithoutDetaching([$officer->id => ['role' => 'admin']]);
+        SponsorProfile::firstOrCreate(['organisation_id' => $department->id], ['auto_approve' => false, 'finance_email' => 'finance@demo.grassroots.test', 'monthly_budget' => 5000]);
+        $chapter = Organisation::where('slug', 'demo-uj-chapter')->first();
+        $ambassador = User::where('email', 'ambassador@demo.grassroots.test')->first();
+        if ($chapter === null || $ambassador === null) {
+            return;
+        }
+        ChapterReward::updateOrCreate(['organisation_id' => $chapter->id], ['sponsor_organisation_id' => $department->id, 'enabled' => true,
+            'sponsor_name' => $department->name, 'cents_per_point' => 200, 'monthly_cap' => 200, 'default_method' => 'eft']);
+        PayoutDetail::updateOrCreate(['user_id' => $ambassador->id], ['method' => 'eft', 'share_with_sponsor_at' => now(),
+            'bank' => ['holder' => 'K Ambassador', 'bank' => 'Capitec', 'account' => '1234567890', 'branch' => '470010']]);
+        foreach (range(1, 3) as $i) {
+            User::where('email', "signup{$i}@demo.grassroots.test")->first() ?? User::forceCreate([
+                'name' => "Demo Sign-up {$i}", 'email' => "signup{$i}@demo.grassroots.test", 'password' => Hash::make(DemoSeeder::PASSWORD),
+                'mobile' => '+2782000004'.$i, 'mobile_verified_at' => now()->subMonthNoOverflow()->startOfMonth()->addDays(4 + $i),
+                'date_of_birth' => now()->subYears(20 + $i)->toDateString(), 'status' => 'active', 'preferred_channel' => 'sms', 'terms_accepted_at' => now(),
+                'referred_by' => $ambassador->id, 'referred_organisation_id' => $chapter->id,
+            ]);
+        }
     }
 }

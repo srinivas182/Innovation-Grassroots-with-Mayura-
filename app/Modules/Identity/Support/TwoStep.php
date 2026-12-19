@@ -3,6 +3,7 @@
 namespace App\Modules\Identity\Support;
 
 use App\Models\User;
+use App\Modules\Ecosystem\Sponsors\Sponsors;
 use App\Modules\Identity\Enums\Role;
 use Illuminate\Support\Facades\DB;
 
@@ -21,7 +22,9 @@ final class TwoStep
     public static function isRequiredFor(User $user): bool
     {
         // S22.3 Staff of licensed partners see payments in the partner portal.
-        return $user->hasAnyRole(self::requiredRoles()) || DB::table('investment_partner_user')->where('user_id', $user->id)->exists();
+        // S23.2 Staff of sponsor organisations approve and pay for ambassador payouts.
+        return $user->hasAnyRole(self::requiredRoles()) || DB::table('investment_partner_user')->where('user_id', $user->id)->exists()
+            || Sponsors::isMember($user);
     }
 
     public static function appliesTo(User $user): bool

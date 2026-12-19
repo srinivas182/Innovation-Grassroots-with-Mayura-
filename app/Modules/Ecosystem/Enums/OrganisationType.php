@@ -21,6 +21,8 @@ enum OrganisationType: string
     case LivingLab = 'living_lab';
     case SciencePark = 'science_park';
     case TechTransfer = 'tech_transfer';
+    case GovernmentDepartment = 'government_department';
+    case Foundation = 'foundation';
 
     public function label(): string
     {
@@ -42,6 +44,8 @@ enum OrganisationType: string
             self::LivingLab => 'Living lab',
             self::SciencePark => 'Science or technology park',
             self::TechTransfer => 'Technology transfer office',
+            self::GovernmentDepartment => 'Government department or agency',
+            self::Foundation => 'Foundation or trust',
         };
     }
 

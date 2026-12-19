@@ -12,7 +12,10 @@ use App\Modules\Ecosystem\Rewards\ChapterReward;
 use App\Modules\Ecosystem\Rewards\PayoutDetail;
 use App\Modules\Ecosystem\Rewards\PayoutLine;
 use App\Modules\Ecosystem\Rewards\PayoutRun;
+use App\Modules\Ecosystem\Sponsors\Sponsors;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Notifications\Category;
+use App\Modules\Platform\Notifications\Notifier;
 use App\Support\Excel\XlsxWriter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,12 +31,20 @@ class AmbassadorRewardsController extends Controller
     public function settings(Request $request, Organisation $organisation): RedirectResponse
     {
         $user = $this->chapterAdmin($request, $organisation);
+        $settings = AmbassadorRewards::settings($organisation);
+        // S23.2 With a linked sponsor organisation, the sponsor sets the switch, rate and cap; the chapter keeps the default payout.
+        if ($settings->sponsor_organisation_id !== null) {
+            $data = $request->validate(['default_method' => ['required', Rule::in(array_keys(ChapterReward::METHODS))]]);
+            $settings->fill(['default_method' => $data['default_method'], 'updated_by' => $user->id])->save();
+            app(RecordAuditEvent::class)->handle('chapter.rewards_updated', $organisation, [], $settings->only(['default_method']));
+
+            return back()->with('status', 'rewards-saved');
+        }
         $data = $request->validate([
             'enabled' => ['required', 'boolean'], 'sponsor_name' => ['required_if:enabled,true', 'nullable', 'string', 'max:160'],
             'sponsor_email' => ['nullable', 'email', 'max:160'], 'rand_per_point' => ['required', 'numeric', 'min:0', 'max:100'],
             'monthly_cap' => ['required', 'integer', 'min:0', 'max:20000'], 'default_method' => ['required', Rule::in(array_keys(ChapterReward::METHODS))],
         ], ['sponsor_name.required_if' => 'Name who funds the rewards: the institution or a sponsor.']);
-        $settings = AmbassadorRewards::settings($organisation);
         $settings->fill([
             'enabled' => (bool) $data['enabled'], 'sponsor_name' => $data['sponsor_name'] ?? null, 'sponsor_email' => $data['sponsor_email'] ?? null,
             'cents_per_point' => (int) round(((float) $data['rand_per_point']) * 100), 'monthly_cap' => (int) $data['monthly_cap'],
@@ -52,6 +63,7 @@ class AmbassadorRewardsController extends Controller
             'method' => ['required', Rule::in(array_keys(ChapterReward::METHODS))],
             'holder' => ['required_if:method,eft', 'nullable', 'string', 'max:120'], 'bank' => ['required_if:method,eft', 'nullable', 'string', 'max:80'],
             'account' => ['nullable', 'regex:/^\d{6,16}$/'], 'branch' => ['nullable', 'regex:/^\d{6}$/'],
+            'share_with_sponsor' => ['sometimes', 'boolean'],
         ], ['account.regex' => 'Use 6 to 16 digits.', 'branch.regex' => 'Use the 6-digit branch code.']);
         $detail = PayoutDetail::firstOrNew(['user_id' => $user->id]);
         $bank = $detail->bank ?? [];
@@ -62,8 +74,10 @@ class AmbassadorRewardsController extends Controller
             // A masked number left untouched keeps the saved one.
             $bank = ['holder' => (string) $data['holder'], 'bank' => (string) $data['bank'], 'account' => blank($data['account'] ?? null) ? (string) ($bank['account'] ?? '') : (string) $data['account'], 'branch' => (string) ($data['branch'] ?? ($bank['branch'] ?? ''))];
         }
-        $detail->fill(['method' => $data['method'], 'bank' => $bank === [] ? null : $bank])->save();
-        app(RecordAuditEvent::class)->handle('ambassador.payout_details_updated', $user, [], ['method' => $data['method']]);
+        // S23.2 Agreeing to share name and results with the sponsor; unticking withdraws it.
+        $share = $request->has('share_with_sponsor') ? ($request->boolean('share_with_sponsor') ? ($detail->share_with_sponsor_at ?? now()) : null) : $detail->share_with_sponsor_at;
+        $detail->fill(['method' => $data['method'], 'bank' => $bank === [] ? null : $bank, 'share_with_sponsor_at' => $share])->save();
+        app(RecordAuditEvent::class)->handle('ambassador.payout_details_updated', $user, [], ['method' => $data['method'], 'shares_with_sponsor' => $share !== null]);
 
         return back()->with('status', 'payout-details-saved');
     }
@@ -87,6 +101,15 @@ class AmbassadorRewardsController extends Controller
                 ])->values(),
             ],
             'chapters' => Organisation::where('type', OrganisationType::CampusChapter)->whereIn('id', ChapterReward::where('enabled', true)->select('organisation_id'))->orderBy('name')->get(['slug', 'name']),
+            // S23.2 Which sponsor organisation funds each chapter.
+            'links' => Organisation::where('type', OrganisationType::CampusChapter)->orderBy('name')->get(['id', 'slug', 'name'])->map(function (Organisation $c): array {
+                $settings = ChapterReward::with('sponsor:id,slug,name')->where('organisation_id', $c->id)->first();
+
+                return ['slug' => $c->slug, 'name' => $c->name, 'sponsor' => $settings?->sponsor?->slug, 'sponsorName' => $settings?->sponsor->name ?? $settings?->sponsor_name,
+                    'enabled' => (bool) $settings?->enabled];
+            })->values(),
+            'sponsorOptions' => Organisation::whereNotNull('verified_at')->where('type', '!=', OrganisationType::CampusChapter->value)->orderBy('name')->get(['slug', 'name', 'type'])
+                ->map(fn (Organisation $o): array => ['slug' => $o->slug, 'name' => $o->name.' ('.$o->type->label().')'])->values(),
             'isAdmin' => $this->user($request)->can('admin'),
         ]);
     }
@@ -136,7 +159,7 @@ class AmbassadorRewardsController extends Controller
     public function statement(Request $request, PayoutRun $run): HttpResponse
     {
         $user = $this->user($request);
-        abort_unless($user->can('staff') || $run->organisation->isAdmin($user), 403);
+        abort_unless($user->can('staff') || $run->organisation->isAdmin($user) || ($run->sponsor !== null && Sponsors::for($user)->contains('id', $run->sponsor->id)), 403);
         $rows = $run->lines()->with('user:id,name')->get()->map(fn (PayoutLine $l): array => [
             $l->user->name, $l->signups, $l->courses, $l->events, $l->points, $l->amount, $l->capped ? 'Yes' : 'No', ChapterReward::METHODS[$l->method] ?? $l->method,
             PayoutLine::STATUSES[$l->status] ?? $l->status, $l->reference,
@@ -147,6 +170,29 @@ class AmbassadorRewardsController extends Controller
             ->download(str($run->organisation->name)->slug().'-ambassador-payouts-'.$run->month.'.xlsx');
 
         return response($bytes, 200, $headers);
+    }
+
+    /** S23.2 Links a sponsor organisation to a chapter's rewards (or unlinks it). Its administrators then fund it from the sponsor portal. */
+    public function link(Request $request): RedirectResponse
+    {
+        Gate::authorize('admin');
+        $data = $request->validate(['chapter' => ['required', 'string'], 'sponsor' => ['nullable', 'string']]);
+        $chapter = Organisation::where('slug', $data['chapter'])->where('type', OrganisationType::CampusChapter->value)->firstOrFail();
+        $sponsor = blank($data['sponsor'] ?? null) ? null : Organisation::where('slug', $data['sponsor'])->whereNotNull('verified_at')->firstOrFail();
+        abort_if($sponsor?->type === OrganisationType::CampusChapter, 422);
+        $settings = AmbassadorRewards::settings($chapter);
+        $before = ['sponsor' => $settings->sponsor_organisation_id];
+        $settings->fill(['sponsor_organisation_id' => $sponsor?->id, 'sponsor_name' => $sponsor !== null ? $sponsor->name : $settings->sponsor_name,
+            'updated_by' => $this->user($request)->id])->save();
+        app(RecordAuditEvent::class)->handle('chapter.sponsor_linked', $chapter, $before, ['sponsor' => $sponsor?->id]);
+        if ($sponsor !== null) {
+            foreach ($sponsor->members()->wherePivot('role', 'admin')->get() as $admin) {
+                app(Notifier::class)->send($admin, Category::Account, $sponsor->name.' now funds '.$chapter->name.'\'s ambassadors',
+                    'Set the rand per point and monthly cap, and switch funding on, in the sponsor portal.', '/sponsor?o='.$sponsor->slug, 'Open the sponsor portal');
+            }
+        }
+
+        return back()->with('status', $sponsor === null ? 'Sponsor removed.' : $sponsor->name.' linked to '.$chapter->name.'.');
     }
 
     private function chapterAdmin(Request $request, Organisation $organisation): User

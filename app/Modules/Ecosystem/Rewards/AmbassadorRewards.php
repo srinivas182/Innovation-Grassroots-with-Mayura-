@@ -66,8 +66,9 @@ class AmbassadorRewards
         $end = $start->copy()->endOfMonth();
 
         return DB::transaction(function () use ($chapter, $month, $settings, $start, $end): PayoutRun {
-            $run = PayoutRun::create(['organisation_id' => $chapter->id, 'month' => $month, 'status' => 'draft', 'sponsor_name' => $settings->sponsor_name,
-                'cents_per_point' => $settings->cents_per_point, 'monthly_cap' => $settings->monthly_cap]);
+            $sponsor = $settings->sponsor;
+            $run = PayoutRun::create(['organisation_id' => $chapter->id, 'sponsor_organisation_id' => $sponsor?->id, 'month' => $month, 'status' => 'draft',
+                'sponsor_name' => $sponsor !== null ? $sponsor->name : $settings->sponsor_name, 'cents_per_point' => $settings->cents_per_point, 'monthly_cap' => $settings->monthly_cap]);
             $total = 0;
             foreach (ReferralCode::where('organisation_id', $chapter->id)->get() as $code) {
                 $m = self::monthPoints($chapter, $code->user_id, $start, $end);
@@ -75,8 +76,12 @@ class AmbassadorRewards
                     continue;
                 }
                 [$amount, $capped] = self::amount($m['points'], $settings);
-                $method = PayoutDetail::where('user_id', $code->user_id)->value('method') ?? $settings->default_method;
-                $run->lines()->create($m + ['user_id' => $code->user_id, 'amount' => $amount, 'capped' => $capped, 'method' => $method, 'status' => 'pending']);
+                $detail = PayoutDetail::where('user_id', $code->user_id)->first();
+                $method = $detail !== null ? $detail->method : $settings->default_method;
+                // S23.2 A linked sponsor sees names, so only ambassadors who agreed to that can be paid by it.
+                $agreed = $sponsor === null || $detail?->share_with_sponsor_at !== null;
+                $run->lines()->create($m + ['user_id' => $code->user_id, 'amount' => $amount, 'capped' => $capped, 'method' => $method,
+                    'status' => $agreed ? 'pending' : 'held', 'note' => $agreed ? null : 'Has not agreed to share their name and results with the sponsor.']);
                 $total += $amount;
             }
             $run->update(['total' => $total]);

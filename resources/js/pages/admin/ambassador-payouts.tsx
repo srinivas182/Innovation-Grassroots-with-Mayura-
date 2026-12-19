@@ -42,6 +42,57 @@ interface Props {
     } | null;
     chapters: { slug: string; name: string }[];
     isAdmin: boolean;
+    links: { slug: string; name: string; sponsor: string | null; sponsorName: string | null; enabled: boolean }[];
+    sponsorOptions: { slug: string; name: string }[];
+}
+
+/** S23.2 Which sponsor organisation funds each chapter; its administrators then set the funding in the sponsor portal. */
+function SponsorLinks({ links, options }: { links: Props['links']; options: Props['sponsorOptions'] }) {
+    const [choice, setChoice] = useState<Record<string, string>>(Object.fromEntries(links.map((l) => [l.slug, l.sponsor ?? ''])));
+
+    return (
+        <section className="space-y-3 rounded-xl border p-4">
+            <h2 className="text-lg font-semibold">Sponsors</h2>
+            <p className="text-muted-foreground text-sm">
+                Link a verified organisation (for example a government department) to a chapter. Its staff then see the ambassadors in the sponsor
+                portal, set the rate and cap, and approve each run.
+            </p>
+            <ul className="divide-y rounded-lg border text-sm">
+                {links.map((l) => (
+                    <li key={l.slug} className="flex flex-wrap items-center gap-2 p-3">
+                        <span className="min-w-40 flex-1 font-medium">{l.name}</span>
+                        <select
+                            aria-label={`Sponsor of ${l.name}`}
+                            className={selectClass + ' max-w-full'}
+                            value={choice[l.slug] ?? ''}
+                            onChange={(e) => setChoice({ ...choice, [l.slug]: e.target.value })}
+                        >
+                            <option value="">No sponsor organisation{l.sponsorName && !l.sponsor ? ` (named: ${l.sponsorName})` : ''}</option>
+                            {options.map((o) => (
+                                <option key={o.slug} value={o.slug}>
+                                    {o.name}
+                                </option>
+                            ))}
+                        </select>
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={(choice[l.slug] ?? '') === (l.sponsor ?? '')}
+                            onClick={() =>
+                                router.post(
+                                    route('ecosystem.admin.ambassador-sponsors'),
+                                    { chapter: l.slug, sponsor: choice[l.slug] || null },
+                                    { preserveScroll: true },
+                                )
+                            }
+                        >
+                            Save
+                        </Button>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
 }
 
 const selectClass = 'border-input bg-background h-11 rounded-md border px-3 text-sm';
@@ -72,7 +123,7 @@ function Paid({ line }: { line: Line }) {
 }
 
 /** S22.4 Monthly ambassador payout runs: check each line, hold any doubtful one, approve to send. */
-export default function AmbassadorPayouts({ runs, run, chapters, isAdmin }: Props) {
+export default function AmbassadorPayouts({ runs, run, chapters, isAdmin, links, sponsorOptions }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const build = useForm({ organisation: chapters[0]?.slug ?? '', month: '' });
 
@@ -208,6 +259,7 @@ export default function AmbassadorPayouts({ runs, run, chapters, isAdmin }: Prop
                         <InputError message={build.errors.month ?? errors.month} className="w-full" />
                     </section>
                 )}
+                {isAdmin && links.length > 0 && <SponsorLinks links={links} options={sponsorOptions} />}
             </div>
         </AppLayout>
     );
