@@ -33,9 +33,9 @@ final class MentorshipHistory
 
         return [
             'mentor' => $mentorship?->mentor->name,
-            'since' => $mentorship?->started_at->toFormattedDateString(),
+            'since' => $mentorship?->started_at->format('j M Y'),
             'sessions' => $sessions->count(),
-            'lastSession' => $sessions->first()?->starts_at->toFormattedDateString(),
+            'lastSession' => $sessions->first()?->starts_at->format('j M Y'),
             'messages' => $messages,
             'approvedToPitch' => is_string($note),
             'approvalNote' => is_string($note) ? $note : null,

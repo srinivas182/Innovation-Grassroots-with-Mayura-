@@ -57,7 +57,7 @@ final class ProviderHome
                     ]],
                 ]],
                 ['widths' => [1.3, 1], 'panels' => [
-                    ['type' => 'list', 'title' => 'Leads', 'link' => ['label' => 'All leads', 'href' => '/provider'], 'items' => $leads->take(5)->map(fn (QuoteRequest $q): array => Home::item(
+                    ['type' => 'list', 'title' => 'Leads', 'link' => ['label' => 'All leads', 'href' => '/provider#leads'], 'items' => $leads->take(5)->map(fn (QuoteRequest $q): array => Home::item(
                         'brief', in_array($q->status, ['requested', 'open'], true) ? 'red' : ($q->status === 'accepted' ? 'green' : 'slate'),
                         ($q->user->name ?? 'Founder').($q->venture ? ' · '.$q->venture->name : ''), (self::STATUS[$q->status] ?? ucfirst($q->status)).($q->amount ? ' · '.Home::rand($q->amount) : ''),
                         Home::ago($q->created_at), '/provider'))->all(), 'empty' => 'No leads yet. Share your listing.'],

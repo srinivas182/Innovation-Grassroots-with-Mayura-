@@ -3,6 +3,7 @@ import { Award, GraduationCap, PlayCircle } from 'lucide-react';
 
 import { CourseCard } from '@/components/learning/course-card';
 import { type CourseCard as Course } from '@/components/learning/types';
+import { LowDataToggle } from '@/components/low-data-toggle';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
@@ -33,6 +34,9 @@ export default function LearnerHome({ continue: next, courses, foundation, certi
                         </Button>
                     }
                 />
+                <div className="max-w-sm">
+                    <LowDataToggle />
+                </div>
 
                 {next?.nextLesson && (
                     <section className="bg-navy rounded-2xl p-6 text-white">
@@ -79,15 +83,20 @@ export default function LearnerHome({ continue: next, courses, foundation, certi
                     )}
                 </section>
 
-                {certificates.length > 0 && (
-                    <section id="certificates" className="scroll-mt-20 space-y-3">
-                        <h2 className="text-lg font-semibold">My certificates</h2>
+                <section id="certificates" className="scroll-mt-20 space-y-3">
+                    <h2 className="text-lg font-semibold">My certificates</h2>
+                    {certificates.length === 0 ? (
+                        <p className="text-muted-foreground rounded-xl border border-dashed p-4 text-sm">
+                            No certificates yet. Finish a course, a programme or a challenge and your certificate appears here, with a code anyone can
+                            check.
+                        </p>
+                    ) : (
                         <ul className="grid gap-3 md:grid-cols-2">
                             {certificates.map((c) => (
-                                <li key={c.code} className="bg-card flex items-center gap-3 rounded-xl border p-4">
+                                <li key={c.code} className="bg-card flex min-w-0 items-center gap-3 rounded-xl border p-4">
                                     <Award className="text-amber size-8 shrink-0" aria-hidden />
                                     <div className="min-w-0 flex-1">
-                                        <div className="truncate font-medium">{c.course}</div>
+                                        <div className="font-medium">{c.course}</div>
                                         <div className="text-muted-foreground text-xs">
                                             {c.issuedAt} · {c.code}
                                         </div>
@@ -98,8 +107,8 @@ export default function LearnerHome({ continue: next, courses, foundation, certi
                                 </li>
                             ))}
                         </ul>
-                    </section>
-                )}
+                    )}
+                </section>
             </div>
         </AppLayout>
     );

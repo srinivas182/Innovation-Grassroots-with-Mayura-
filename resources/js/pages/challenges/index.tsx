@@ -48,7 +48,7 @@ function Cards({ items }: { items: Card[] }) {
 
 export default function Challenges({ open, past }: { open: Card[]; past: Card[] }) {
     return (
-        <PublicLayout>
+        <PublicLayout appShell={{ title: 'Challenges', href: '/challenges' }}>
             <Head title="Innovation challenges" />
             <div className="mx-auto max-w-5xl space-y-10 px-4 py-10 md:py-14">
                 <header className="max-w-2xl space-y-2">

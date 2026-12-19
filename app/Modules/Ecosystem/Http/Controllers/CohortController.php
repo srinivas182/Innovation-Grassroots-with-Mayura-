@@ -87,7 +87,7 @@ class CohortController extends Controller
             ],
             'participants' => $cohort->participants->map(fn (CohortParticipant $p): array => [
                 'id' => $p->id, 'name' => $p->name, 'email' => $p->email, 'mobile' => $p->mobile, 'status' => $p->status,
-                'completed' => $p->completed_at?->toFormattedDateString(), 'hasAccount' => $p->user_id !== null,
+                'completed' => $p->completed_at?->format('j M Y'), 'hasAccount' => $p->user_id !== null,
                 'certified' => $p->user !== null && LearningRecord::hasFoundationCertificate($p->user),
             ]),
             'teams' => $cohort->teams->map(fn (Team $t): array => [

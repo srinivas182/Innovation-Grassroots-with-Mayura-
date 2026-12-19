@@ -64,11 +64,11 @@ class IdeaOfferController extends Controller
                 // ★ Shown on every screen of the negotiation, before anyone signs.
                 'commission' => IdeaBank::commission($offer->amount), 'commissionPercent' => IdeaBank::commissionPercent(),
                 'terms' => $offer->terms, 'status' => $offer->status, 'statusLabel' => IdeaOffer::STATUSES[$offer->status] ?? $offer->status,
-                'document' => $offer->legal_document_id, 'concludedOn' => $offer->concluded_at?->toFormattedDateString(),
+                'document' => $offer->legal_document_id, 'concludedOn' => $offer->concluded_at?->format('j M Y'),
                 // S19.4 royalty terms and payment through escrow.
                 'royaltyPercent' => $offer->royalty_percent !== null ? (float) $offer->royalty_percent : null, 'royaltyYears' => $offer->royalty_years,
                 'escrow' => $offer->escrow_reference === null ? null : ['reference' => $offer->escrow_reference, 'toPay' => $offer->amount + (int) $offer->commission_amount,
-                    'received' => $offer->funds_received_at?->toFormattedDateString(), 'released' => $offer->released_at?->toFormattedDateString(),
+                    'received' => $offer->funds_received_at?->format('j M Y'), 'released' => $offer->released_at?->format('j M Y'),
                     'instructions' => Partners::active('escrow')?->payment_instructions],
             ],
             'protection' => IdeaBank::PROTECTION_NOTICE,

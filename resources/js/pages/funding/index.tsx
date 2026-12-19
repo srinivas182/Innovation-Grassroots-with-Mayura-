@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 import { type SharedData } from '@/types';
 
 type Option = { value: string; label: string };
@@ -51,7 +52,7 @@ interface Props {
 }
 
 const zar = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
-const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const pretty = (s: string) => label(s);
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
 
 const amount = (p: Programme) =>

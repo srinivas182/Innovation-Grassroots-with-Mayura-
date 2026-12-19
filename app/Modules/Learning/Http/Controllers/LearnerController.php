@@ -45,7 +45,7 @@ class LearnerController extends Controller
                 ? $this->courseCard($foundation->load('lessons:id,course_id'), $user)
                 : null,
             'certificates' => Certificate::with('course:id,title')->where('user_id', $user->id)->latest('issued_at')
-                ->get()->map(fn (Certificate $c): array => ['code' => $c->code, 'course' => $c->course->title, 'issuedAt' => $c->issued_at->toDateString()])
+                ->get()->map(fn (Certificate $c): array => ['code' => $c->code, 'course' => $c->course->title, 'issuedAt' => $c->issued_at->format('j M Y')])
                 // S22.5 Process certificates (mentor accreditation, pilots, challenges, programmes) sit beside course certificates.
                 ->concat(collect(Achievements::for($user))->map(fn (array $a): array => ['code' => $a['code'], 'course' => $a['title'], 'issuedAt' => $a['issuedAt']]))->values(),
         ]);

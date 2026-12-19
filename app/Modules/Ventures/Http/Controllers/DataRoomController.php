@@ -32,6 +32,7 @@ class DataRoomController extends Controller
     public function show(Venture $venture, DocumentStorage $storage): Response
     {
         Gate::authorize('update', $venture);
+        $venture->ensureDefaultFolders();
         $venture->load(['folders', 'documents.views.user:id,name']);
 
         return Inertia::render('ventures/data-room', [
@@ -50,9 +51,12 @@ class DataRoomController extends Controller
                 ]),
             ]),
             'checklist' => DataRoomChecklist::progress($venture),
+            'recentViews' => $venture->documents->flatMap(fn (Document $d) => $d->views->map(fn (DocumentView $v): array => ['name' => $v->user->name, 'document' => $d->original_name,
+                'at' => $v->viewed_at->toIso8601String(), 'ago' => $v->viewed_at->diffForHumans(), 'ts' => $v->viewed_at->timestamp]))
+                ->sortByDesc('ts')->take(15)->map(fn (array $v): array => array_diff_key($v, ['ts' => true]))->values(),
             // S22.2 Agreements signed in the app (pilot agreements, commitment letters, idea and advisor agreements).
             'agreements' => LegalDocument::where('venture_id', $venture->id)->where('status', 'signed')->latest('completed_at')->get()
-                ->map(fn (LegalDocument $d): array => ['id' => $d->id, 'title' => $d->title, 'signedOn' => $d->completed_at?->toFormattedDateString()])->values(),
+                ->map(fn (LegalDocument $d): array => ['id' => $d->id, 'title' => $d->title, 'signedOn' => $d->completed_at?->format('j M Y')])->values(),
             'limits' => ['maxMb' => DocumentStorage::MAX_KILOBYTES / 1024, 'extensions' => DocumentStorage::ALLOWED_EXTENSIONS],
         ]);
     }

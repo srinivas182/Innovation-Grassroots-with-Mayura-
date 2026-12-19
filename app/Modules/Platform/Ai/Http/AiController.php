@@ -70,7 +70,7 @@ class AiController extends Controller
                 $current = AiPrompts::current($key);
 
                 return ['key' => $key, 'label' => $p['label'], 'body' => $current->body ?? $p['default'], 'version' => $current->version ?? 0,
-                    'reviewed' => $current?->reviewed_at !== null, 'reviewedOn' => $current?->reviewed_at?->toFormattedDateString(), 'isDefault' => $current === null];
+                    'reviewed' => $current?->reviewed_at !== null, 'reviewedOn' => $current?->reviewed_at?->format('j M Y'), 'isDefault' => $current === null];
             })->values(),
             'stats' => $stats,
             'recent' => AiInteraction::with('user:id,name')->when($purpose !== '', fn ($q) => $q->where('purpose', 'like', $purpose.'%'))->latest('id')->limit(30)->get()

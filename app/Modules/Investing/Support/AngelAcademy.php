@@ -17,7 +17,7 @@ class AngelAcademy
         $certificate = Certificate::where('user_id', $user->id)->whereIn('course_id', Course::where('slug', self::SLUG)->select('id'))->latest('issued_at')->first();
 
         return $certificate === null ? null : [
-            'code' => $certificate->code, 'url' => route('learning.certificates.verify', $certificate->code), 'issuedOn' => $certificate->issued_at->toFormattedDateString(),
+            'code' => $certificate->code, 'url' => route('learning.certificates.verify', $certificate->code), 'issuedOn' => $certificate->issued_at->format('j M Y'),
         ];
     }
 

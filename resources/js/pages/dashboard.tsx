@@ -142,7 +142,9 @@ function Hero({ home }: { home: Home }) {
                             <Avatar initials={hero.initials ?? ''} t={hero.tone} size={60} className="shadow-lg" />
                             <div className="min-w-0">
                                 <p className="text-sm text-white/60">{hero.greeting}</p>
-                                <h1 className="font-display truncate text-2xl font-bold tracking-tight md:text-[28px]">{hero.title}</h1>
+                                <h1 className="font-display text-2xl font-bold tracking-tight text-balance break-words md:text-[28px]">
+                                    {hero.title}
+                                </h1>
                             </div>
                         </div>
                     ) : (
@@ -219,24 +221,27 @@ function Hero({ home }: { home: Home }) {
     );
 }
 
+/** QA GE-016, GE-023, GE-028 Figures are never cut off: the sparkline gives way first, and labels wrap instead of truncating. */
 function KpiTile({ k }: { k: Kpi }) {
     return (
         <div className="bg-card flex min-w-0 flex-col gap-1.5 rounded-2xl border p-4 shadow-[0_1px_2px_rgb(11_27_43/0.04)]">
-            <div className="text-muted-foreground flex items-center gap-2 text-xs">
+            <div className="text-muted-foreground flex items-start gap-2 text-xs">
                 <IconChip name={k.icon} t={k.tone} size="sm" />
-                <span className="truncate">{k.label}</span>
+                <span className="line-clamp-2 min-w-0">{k.label}</span>
             </div>
-            <div className="flex items-end justify-between gap-2">
-                <div className="font-display truncate text-[22px] font-bold tracking-tight md:text-[25px]">{k.value}</div>
+            <div className="flex min-w-0 items-end justify-between gap-2">
+                <div className="font-display shrink-0 text-[20px] font-bold tracking-tight whitespace-nowrap md:text-[23px] 2xl:text-[25px]">
+                    {k.value}
+                </div>
                 {k.trend && (
-                    <span className="hidden sm:block">
+                    <span className="hidden min-w-0 overflow-hidden sm:block">
                         <Sparkline values={k.trend} t={tone(k.tone)} />
                     </span>
                 )}
             </div>
             {typeof k.progress === 'number' && <Bar pct={k.progress} t={k.tone} />}
-            <div className="text-muted-foreground flex items-center justify-between gap-2 text-[11.5px]">
-                <span className="min-w-0 truncate">
+            <div className="text-muted-foreground flex items-start justify-between gap-2 text-[11.5px]">
+                <span className="line-clamp-2 min-w-0">
                     {k.delta && (
                         <span className={cn('mr-1 font-semibold', k.delta.up ? 'text-primary' : 'text-destructive')}>{k.delta.up ? '▲' : '▼'}</span>
                     )}
@@ -244,7 +249,7 @@ function KpiTile({ k }: { k: Kpi }) {
                 </span>
                 {k.chip && <Chip t={k.chip.tone}>{k.chip.text}</Chip>}
             </div>
-            {k.delta && k.sub && <div className="text-muted-foreground -mt-1 truncate text-[11.5px]">{k.sub}</div>}
+            {k.delta && k.sub && <div className="text-muted-foreground -mt-1 line-clamp-2 text-[11.5px]">{k.sub}</div>}
         </div>
     );
 }

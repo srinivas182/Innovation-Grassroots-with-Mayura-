@@ -14,6 +14,7 @@ use App\Modules\Investing\Models\PitchLinkAnswer;
 use App\Modules\Investing\Models\VentureUpdate;
 use App\Modules\Investing\Models\WatchlistItem;
 use App\Modules\Mentorship\Models\Meeting;
+use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Ventures\Enums\VentureStage;
@@ -21,6 +22,7 @@ use App\Modules\Ventures\Models\NdaAcceptance;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\PrototypeEvidence;
 use App\Modules\Ventures\Models\Venture;
+use App\Support\Labels;
 use Illuminate\Support\Collection;
 
 /** S21.2 Founder home: the journey from idea to funded, the venture's numbers, the raise and the week's work. */
@@ -59,7 +61,7 @@ final class FounderHome
             'hero' => [
                 'greeting' => Home::greeting($user),
                 'title' => $venture->name, 'initials' => Home::initials($venture->name), 'tone' => Home::tone($venture->name),
-                'subtitle' => trim(($venture->tagline ?? '').' · '.ucfirst(str_replace('_', ' ', (string) $venture->sector)).' · '.ucfirst(str_replace('_', ' ', (string) $venture->province)), ' ·'),
+                'subtitle' => trim(($venture->tagline ?? '').' · '.Labels::of($venture->sector).' · '.Labels::of($venture->province), ' ·'),
                 'badges' => [self::status($venture, $pitch)],
                 'actions' => [Home::action('Preview listing', $base.'/preview', true), Home::action('Edit pitch', $base.'/pitch')],
                 'switcher' => $ventures->count() > 1 ? $ventures->map(fn (Venture $v): array => ['name' => $v->name, 'href' => '/ventures/'.$v->slug.'/pitch'])->values()->all() : null,
@@ -72,7 +74,7 @@ final class FounderHome
                 Home::kpi('Paying customers', $latest ? (string) (int) $latest->customers : '–', 'users', 'blue',
                     $previous ? (($d = (int) $latest->customers - (int) $previous->customers) >= 0 ? '+' : '').$d.' since last update' : null,
                     ['trend' => $updates->take(-8)->pluck('customers')->map(fn ($v): float => (float) $v)->values()->all()]),
-                Home::kpi('Jobs created', $latest ? (string) (int) $latest->jobs : '–', 'brief', 'amber', $latest ? 'From your monthly update' : null),
+                Home::kpi('Jobs created', $latest ? (string) (int) $latest->jobs : '–', 'brief', 'amber', $latest ? 'Reported in your '.$latest->period->format('F').' update' : null),
                 Home::kpi('Cash in the bank', $latest ? Home::rand($latest->cash) : '–', 'clock', 'violet',
                     $target > 0 ? 'Raising '.Home::rand($target).' to grow' : null),
             ],
@@ -192,7 +194,7 @@ final class FounderHome
         if ($mentorship !== null) {
             $meeting = Meeting::where('team_id', $venture->team_id)->where('starts_at', '>', now())->orderBy('starts_at')->first();
             $items[] = Home::item('star', 'green', $mentorship->mentor->name.' · mentor', $meeting ? 'Next session '.$meeting->starts_at->copy()->setTimezone('Africa/Johannesburg')->format('D j M, H:i') : 'Since '.$mentorship->started_at->format('M Y'),
-                null, '/mentors/'.$mentorship->mentor_id);
+                null, MentorProfile::urlForUser($mentorship->mentor_id));
         }
         foreach (QuoteRequest::with('provider:id,business_name,slug')->where('user_id', $user->id)->latest('id')->limit(2)->get() as $q) {
             $items[] = Home::item('pen', 'amber', $q->provider->business_name ?? 'Service provider', ucfirst(str_replace('_', ' ', $q->status)).($q->amount ? ' · '.Home::rand($q->amount) : ''), null, '/quotes');

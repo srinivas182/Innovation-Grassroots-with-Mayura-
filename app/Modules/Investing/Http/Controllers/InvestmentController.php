@@ -54,7 +54,7 @@ class InvestmentController extends Controller
         $commitments = Commitment::where('venture_id', $venture->id)->where('user_id', $user->id)->where('status', 'closed')->get();
         $round = FundingRound::verified()->where('venture_id', $venture->id)->latest('closed_at')->first();
         $row = $round === null ? null : collect($round->cap_table)->firstWhere('investor_id', $user->id);
-        $position = $round === null || $row === null ? null : ['shares' => $row['total'], 'percent' => round((float) $row['percent'], 2), 'asOf' => $round->closed_at->toFormattedDateString()];
+        $position = $round === null || $row === null ? null : ['shares' => $row['total'], 'percent' => round((float) $row['percent'], 2), 'asOf' => $round->closed_at->format('j M Y')];
         $exit = VentureExit::where('venture_id', $venture->id)->where('status', 'checked')->first();
 
         return Inertia::render('investing/investment', [
@@ -68,7 +68,7 @@ class InvestmentController extends Controller
                 'highlights' => $u->highlights, 'asks' => $u->asks, 'onTime' => $u->onTime(),
             ])->values(),
             'planVsActual' => Updates::planVsActual($venture),
-            'exit' => $exit === null ? null : ['kind' => VentureExit::KINDS[$exit->kind] ?? $exit->kind, 'on' => $exit->exit_on->toFormattedDateString(), 'value' => $exit->value, 'details' => $exit->details],
+            'exit' => $exit === null ? null : ['kind' => VentureExit::KINDS[$exit->kind] ?? $exit->kind, 'on' => $exit->exit_on->format('j M Y'), 'value' => $exit->value, 'details' => $exit->details],
         ]);
     }
 

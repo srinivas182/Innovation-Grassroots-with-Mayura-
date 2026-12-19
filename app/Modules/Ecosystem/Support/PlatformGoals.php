@@ -12,9 +12,9 @@ use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Mentorship\Models\JobApplication;
 use App\Modules\Ventures\Models\Venture;
+use App\Support\Labels;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 
 /** S8-A1 Progress against platform goals, counted inside the goal's year or quarter. */
 class PlatformGoals
@@ -82,7 +82,7 @@ class PlatformGoals
             // On track when progress keeps pace with the time gone in the period.
             $elapsed = now()->lt($from) ? 0.0 : min(1.0, $from->diffInSeconds(now()) / max(1, $from->diffInSeconds($to)));
             $percent = $goal->target > 0 ? (int) min(999, round($actual / $goal->target * 100)) : 0;
-            $scope = array_filter([$goal->province === null ? null : (Province::tryFrom($goal->province)?->label() ?? $goal->province), $goal->sector === null ? null : Str::headline($goal->sector)]);
+            $scope = array_filter([$goal->province === null ? null : (Province::tryFrom($goal->province)?->label() ?? $goal->province), $goal->sector === null ? null : Labels::of($goal->sector)]);
             $rows[] = [
                 'id' => $goal->id, 'metric' => $goal->metric, 'label' => self::METRICS[$goal->metric][0] ?? $goal->metric,
                 'period' => $goal->period, 'periodLabel' => str_contains($goal->period, '-q') ? FundingReport::label($goal->period) : $goal->period,

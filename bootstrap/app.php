@@ -5,11 +5,16 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RecordActivityDay;
 use App\Http\Middleware\SecurityHeaders;
 use App\Modules\Identity\Http\Middleware\EnsureAccountReady;
+use App\Modules\Identity\Http\Middleware\RestrictModeratorAreas;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Sentry\Laravel\Integration;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -25,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             EnforceModuleSwitches::class,
             RecordActivityDay::class,
             SecurityHeaders::class,
+            RestrictModeratorAreas::class,
         ]);
 
         $middleware->alias([
@@ -48,4 +54,18 @@ return Application::configure(basePath: dirname(__DIR__))
         if (class_exists(Integration::class)) {
             Integration::handles($exceptions);
         }
+        // QA GE-035 Branded error pages with a way back, instead of the framework's bare "403 | This action is unauthorized".
+        $exceptions->respond(function (SymfonyResponse $response, Throwable $e, Request $request): SymfonyResponse {
+            $status = $response->getStatusCode();
+            $branded = [403, 404, 419, 429, 500, 503];
+            if ($request->is('api/*') || $request->expectsJson() || ! in_array($status, $branded, true)
+                || ($status >= 500 && config('app.debug'))) {
+                return $response;
+            }
+
+            $message = $e instanceof HttpExceptionInterface && $status < 500 && $e->getMessage() !== '' && strlen($e->getMessage()) <= 200
+                && $e->getMessage() !== 'This action is unauthorized.' ? $e->getMessage() : null;
+
+            return Inertia::render('error', ['status' => $status, 'message' => $message])->toResponse($request)->setStatusCode($status);
+        });
     })->create();

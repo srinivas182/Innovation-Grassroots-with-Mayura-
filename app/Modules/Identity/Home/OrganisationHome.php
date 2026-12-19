@@ -15,9 +15,10 @@ use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\Pilot;
 use App\Modules\Ecosystem\Support\Licences;
 use App\Modules\Learning\Models\Certificate;
-use App\Modules\Mentorship\Models\Meeting;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\OrganisationMentor;
+use App\Modules\Mentorship\Support\OrganisationMentorStats;
+use App\Support\Labels;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -43,19 +44,28 @@ final class OrganisationHome
         $mentored = Mentorship::whereIn('team_id', $teamIds)->where('status', 'active')->distinct()->count('team_id');
         $licence = Licences::get((string) $org->licence);
         $mentorIds = OrganisationMentor::where('organisation_id', $org->id)->where('status', OrganisationMentor::ACTIVE)->pluck('mentor_id');
-        $quiet = $mentorIds->filter(fn ($id): bool => ! Meeting::whereIn('mentorship_id', Mentorship::where('mentor_id', $id)->select('id'))->where('starts_at', '>=', now()->subDays(21))->where('starts_at', '<=', now())->exists())->count();
+        // QA GE-009 The same rule as the Mentors page: a mentor with teams and no completed session in 21 days needs attention.
+        $flagged = array_values(array_filter(OrganisationMentorStats::rows($org), fn (array $r): bool => ($r['alerts'] ?? []) !== []));
+        $quiet = count($flagged);
         $events = Event::where('organisation_id', $org->id)->where('starts_at', '>', now())->orderBy('starts_at')->limit(3)->get();
 
         $common = [
             'hero' => [
                 'greeting' => Home::greeting($user), 'title' => $org->name, 'initials' => Home::initials($org->name), 'tone' => Home::tone($org->name),
-                'subtitle' => $org->type->label().' · '.ucfirst(str_replace('_', ' ', (string) $org->province)),
+                'subtitle' => $org->type->label().' · '.Labels::of($org->province),
                 'badges' => [$org->verified_at ? 'Verified' : 'Waiting for verification', $licence['label'].' licence'],
                 'actions' => [Home::action('Organisation dashboard', $base, true), Home::action('Public page', '/o/'.$org->slug)],
             ],
         ];
 
-        return $common + ($corporate ? self::corporate($org, $base, $events) : self::support($org, $base, $participants, $cohortIds->all(), $teamIds->count(), $mentored, $licence, $mentorIds->count(), $quiet, $events));
+        if ($corporate) {
+            return $common + self::corporate($org, $base, $events);
+        }
+        $home = $common + self::support($org, $base, $participants, $cohortIds->all(), $teamIds->count(), $mentored, $licence, $mentorIds->count(), $quiet, $events);
+        // QA GE-009 Mentors who need attention are listed, as on the Mentors page.
+        $home['attention'] = array_map(fn (array $r): array => Home::item('shield', 'amber', $r['name'], implode(' · ', $r['alerts']), null, $base.'/mentors'), $flagged);
+
+        return $home;
     }
 
     /**
@@ -87,9 +97,9 @@ final class OrganisationHome
             },
             'kpis' => [
                 Home::kpi('Participants', $joined->count().($limit ? ' / '.$limit : ''), 'users', 'green', $invited.' invited, not joined yet', ['progress' => $limit ? min(100, (int) round($joined->count() / $limit * 100)) : null]),
-                Home::kpi('Teams with a mentor', $mentored.' / '.$teams, 'star', 'violet', $teams > 0 ? round($mentored / $teams * 100).'% of cohort teams' : 'Add teams to a cohort'),
+                Home::kpi('Cohort teams with a mentor', $mentored.' / '.$teams, 'star', 'violet', $teams > 0 ? round($mentored / $teams * 100).'% of cohort teams' : 'Add teams to a cohort'),
                 Home::kpi('Certified', (string) $certified, 'book', 'blue', 'Participants with a course certificate', ['trend' => array_slice($growth['values'], -8)]),
-                Home::kpi('Mentors', (string) $mentors, 'shield', 'amber', $quiet > 0 ? $quiet.' without a session in 21 days' : 'All active', ['chip' => $quiet > 0 ? ['text' => 'Check in', 'tone' => 'amber'] : null]),
+                Home::kpi('Mentors', (string) $mentors, 'shield', 'amber', $quiet > 0 ? $quiet.' '.($quiet === 1 ? 'needs' : 'need').' attention' : 'All active', ['chip' => $quiet > 0 ? ['text' => 'Check in', 'tone' => 'amber'] : null]),
             ],
             'rows' => [
                 ['widths' => [1.75, 1], 'panels' => [

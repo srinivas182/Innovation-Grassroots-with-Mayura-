@@ -18,7 +18,7 @@ class FoundationTrackSeeder extends Seeder
     public function run(): void
     {
         $this->course(
-            ['slug' => 'foundation-building-a-business-in-south-africa', 'title' => 'Foundation: Building a business in South Africa', 'summary' => 'Six short lessons on starting, registering, funding and pitching a business in South Africa. Required before you apply to a mentor.', 'track' => CourseTrack::Foundation, 'position' => 1],
+            ['slug' => 'foundation-building-a-business-in-south-africa', 'title' => 'Foundation: Building a business in South Africa', 'summary' => 'Short lessons on starting, registering, funding and pitching a business in South Africa. Required before you apply to a mentor.', 'track' => CourseTrack::Foundation, 'position' => 1],
             $this->foundationLessons(),
             $this->foundationQuiz(),
         );

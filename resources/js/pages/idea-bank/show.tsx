@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
+import { Fingerprint } from '@/components/fingerprint';
 import { ProtectionNotice } from '@/components/ideas/idea-bank-extras';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 
 interface Props {
     idea: {
@@ -60,11 +62,16 @@ export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offer
         >
             <Head title={idea.title} />
             <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
-                <PageHeader eyebrow={`${idea.sector} · ${idea.dealLabel}`} title={idea.title} description={idea.teaser} />
+                <PageHeader eyebrow={`${label(idea.sector)} · ${idea.dealLabel}`} title={idea.title} description={idea.teaser} />
                 <p className="text-muted-foreground text-xs">
                     Registered {idea.registeredOn}
-                    {idea.askingPrice !== null && ` · asking ${rand(idea.askingPrice)}`} · fingerprint{' '}
-                    <span className="font-mono break-all">{idea.fingerprint}</span>
+                    {idea.askingPrice !== null && ` · asking ${rand(idea.askingPrice)}`}
+                    {idea.fingerprint && (
+                        <>
+                            {' '}
+                            · Registration fingerprint <Fingerprint value={idea.fingerprint} />
+                        </>
+                    )}
                 </p>
                 {idea.readiness && (
                     <p className="text-sm">

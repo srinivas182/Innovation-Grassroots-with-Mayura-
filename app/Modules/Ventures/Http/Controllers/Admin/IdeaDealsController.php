@@ -31,7 +31,7 @@ class IdeaDealsController extends Controller
                 ->orderByRaw("status = 'transferred'")->latest('concluded_at')->limit(100)->get()->map(fn (IdeaOffer $o): array => [
                     'id' => $o->id, 'idea' => $o->idea->title, 'innovator' => $o->idea->owner->name, 'buyer' => $o->buyer->name, 'deal' => Idea::DEALS[$o->deal] ?? $o->deal,
                     'amount' => $o->amount, 'commission' => (int) $o->commission_amount, 'reference' => $o->escrow_reference, 'status' => $o->status,
-                    'received' => $o->funds_received_at?->toFormattedDateString(), 'released' => $o->released_at?->toFormattedDateString(), 'note' => $o->escrow_note,
+                    'received' => $o->funds_received_at?->format('j M Y'), 'released' => $o->released_at?->format('j M Y'), 'note' => $o->escrow_note,
                     'partnerReport' => $reports[$o->id] ?? null,
                 ])->values(),
             'settings' => ['commission_percent' => IdeaBank::commissionPercent(), 'guidance' => collect(Idea::READINESS)->map(fn (string $l, string $k): array => IdeaBank::guidance($k))],

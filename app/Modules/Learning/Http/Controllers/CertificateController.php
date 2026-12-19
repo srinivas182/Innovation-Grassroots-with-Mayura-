@@ -17,7 +17,7 @@ class CertificateController extends Controller
         $certificate = Certificate::with(['user:id,name', 'course:id,title'])->where('code', $code)->first();
         if ($certificate !== null) {
             return Inertia::render('learning/certificate', ['code' => $code, 'certificate' => [
-                'name' => $certificate->user->name, 'course' => $certificate->course->title, 'issuedAt' => $certificate->issued_at->toFormattedDateString(),
+                'name' => $certificate->user->name, 'course' => $certificate->course->title, 'issuedAt' => $certificate->issued_at->format('j M Y'),
                 'kind' => 'Course certificate', 'issuer' => 'Grassroots Enterprise Learning Academy', 'subject' => null, 'revoked' => false,
             ]]);
         }
@@ -25,7 +25,7 @@ class CertificateController extends Controller
         $achievement = Achievement::with('user:id,name')->where('code', $code)->first();
 
         return Inertia::render('learning/certificate', ['code' => $code, 'certificate' => $achievement === null ? null : [
-            'name' => $achievement->user->name, 'course' => $achievement->title, 'issuedAt' => $achievement->issued_at->toFormattedDateString(),
+            'name' => $achievement->user->name, 'course' => $achievement->title, 'issuedAt' => $achievement->issued_at->format('j M Y'),
             'kind' => Achievement::TYPES[$achievement->type] ?? 'Certificate', 'issuer' => $achievement->issuer, 'subject' => $achievement->subject_name,
             'revoked' => $achievement->revoked_at !== null,
         ]]);

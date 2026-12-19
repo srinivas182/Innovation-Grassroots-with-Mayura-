@@ -146,7 +146,7 @@ class CofounderController extends Controller
         return $intros->map(function (CofounderIntro $i) use ($profiles): array {
             $profile = $profiles->get($i->from_user_id);
 
-            return ['id' => $i->id, 'message' => $i->message, 'at' => $i->created_at?->toFormattedDateString()]
+            return ['id' => $i->id, 'message' => $i->message, 'at' => $i->created_at?->format('j M Y')]
                 + ($profile !== null ? $this->card($profile) : ['name' => Str::before($i->from->name, ' ')]);
         })->values()->all();
     }

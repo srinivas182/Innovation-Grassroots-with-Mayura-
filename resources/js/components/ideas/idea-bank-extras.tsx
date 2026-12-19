@@ -1,3 +1,4 @@
+import { keepAmounts } from '@/lib/labels';
 import { Link } from '@inertiajs/react';
 import { ShieldAlert, Trophy } from 'lucide-react';
 
@@ -28,7 +29,7 @@ export function OpenChallenges({ challenges }: { challenges: OpenChallenge[] }) 
                         <p className="text-muted-foreground text-xs">
                             {c.organisation ?? 'An organisation'} · closes {c.closes}
                         </p>
-                        {c.prize && <p className="mt-1 text-xs">{c.prize}</p>}
+                        {c.prize && <p className="mt-1 text-xs">{keepAmounts(c.prize)}</p>}
                     </li>
                 ))}
             </ul>

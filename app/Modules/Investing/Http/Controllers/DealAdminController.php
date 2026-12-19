@@ -43,13 +43,13 @@ class DealAdminController extends Controller
                 $v = $t->current();
 
                 return ['key' => $t->key, 'title' => $t->title, 'description' => $t->description, 'version' => $v->version, 'body' => $v->body,
-                    'reviewed' => $v->isReviewed(), 'reviewedBy' => $v->reviewer?->name, 'reviewedOn' => $v->reviewed_at?->toFormattedDateString(), 'reviewNote' => $v->review_note,
+                    'reviewed' => $v->isReviewed(), 'reviewedBy' => $v->reviewer?->name, 'reviewedOn' => $v->reviewed_at?->format('j M Y'), 'reviewNote' => $v->review_note,
                     'versions' => $t->versions()->count()];
             }),
             'placeholders' => LegalDefaults::PLACEHOLDERS,
             'rounds' => FundingRound::with('venture:id,name,slug')->latest('closed_at')->limit(50)->get()->map(fn (FundingRound $r): array => [
                 'id' => $r->id, 'venture' => $r->venture->name, 'slug' => $r->venture->slug, 'status' => $r->status, 'raised' => $r->total_raised,
-                'price' => (float) $r->price_per_share, 'capTable' => $r->cap_table, 'closedOn' => $r->closed_at->toFormattedDateString(), 'note' => $r->verification_note,
+                'price' => (float) $r->price_per_share, 'capTable' => $r->cap_table, 'closedOn' => $r->closed_at->format('j M Y'), 'note' => $r->verification_note,
             ]),
             'awaitingFee' => Venture::whereIn('id', Pitch::where('status', 'awaiting_fee')->select('venture_id'))->get(['id', 'name', 'slug'])
                 ->map(fn (Venture $v): array => ['id' => $v->id, 'name' => $v->name, 'slug' => $v->slug]),

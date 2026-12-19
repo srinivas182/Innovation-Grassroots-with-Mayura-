@@ -15,6 +15,7 @@ use App\Modules\Mentorship\Support\MentorCapacity;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\PrototypeEvidence;
 use App\Modules\Ventures\Models\Venture;
+use App\Support\Labels;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -38,7 +39,8 @@ final class MentorHome
         $meetings = Meeting::whereIn('mentorship_id', $everIds)->get();
         $week = now($tz)->startOfWeek();
         $thisWeek = $meetings->filter(fn (Meeting $m): bool => $m->starts_at->between($week, $week->copy()->endOfWeek()) && $m->status !== 'cancelled')->sortBy('starts_at');
-        $past = $meetings->filter(fn (Meeting $m): bool => $m->starts_at->isPast() && $m->status !== 'cancelled');
+        // QA GE-002 Held means completed, as on the portfolio and in the workspace.
+        $past = $meetings->filter(fn (Meeting $m): bool => $m->status === 'completed');
         $quarter = now($tz)->firstOfQuarter();
         $hours = round($past->filter(fn (Meeting $m): bool => $m->starts_at->gte($quarter))->sum('minutes') / 60, 1);
         $byMonth = Home::months($past->map(fn (Meeting $m): array => [$m->starts_at, $m->minutes / 60])->all(), false, 8);
@@ -60,14 +62,14 @@ final class MentorHome
                 'greeting' => Home::greeting($user),
                 'subtitle' => 'You have '.$thisWeek->count().' '.($thisWeek->count() === 1 ? 'session' : 'sessions').' this week and '.$requests->count().' '.($requests->count() === 1 ? 'team' : 'teams').' asking for your help.',
                 'badges' => array_values(array_filter([$rating !== null ? '★ '.$rating.' from '.$ratings->count().' ratings' : null, 'Vetted mentor'])),
-                'actions' => [Home::action('Review requests', '/mentor/inbox', true), Home::action('My public profile', '/mentors/'.$user->id)],
+                'actions' => [Home::action('Review requests', '/mentor/inbox', true), Home::action('My public profile', MentorProfile::urlForUser($user->id))],
             ],
             'next' => self::next($approvals, $requests, $thisWeek),
             'kpis' => [
                 Home::kpi('Teams you mentor', $active.' / '.$capacity, 'rocket', 'green', $capacity > $active ? ($capacity - $active).' place'.($capacity - $active === 1 ? '' : 's').' free' : 'You are full: new requests wait',
                     ['progress' => $capacity > 0 ? min(100, (int) round($active / $capacity * 100)) : 0]),
                 Home::kpi('Hours this quarter', $hours.' h', 'clock', 'blue', $past->count().' sessions in total', ['trend' => $byMonth['values']]),
-                Home::kpi('Team rating', $rating !== null ? (string) $rating : '–', 'star', 'amber', $rating !== null ? 'From '.$ratings->count().' monthly ratings' : 'Teams rate you once a month',
+                Home::kpi('Team rating', $rating !== null ? (string) $rating : '–', 'star', 'amber', $rating !== null ? 'From '.$ratings->count().' monthly rating'.($ratings->count() === 1 ? '' : 's') : 'Teams rate you once a month',
                     ['chip' => $rating !== null && $rating >= 4.5 ? ['text' => 'Excellent', 'tone' => 'green'] : null]),
                 Home::kpi('Pitches to approve', (string) $approvals->count(), 'check', 'violet', $approvals->isEmpty() ? 'Nothing waiting' : 'Investors see your approval'),
             ],
@@ -78,7 +80,7 @@ final class MentorHome
                     ['type' => 'requests', 'title' => 'Requests waiting', 'chip' => $requests->isEmpty() ? null : ['text' => $requests->count().' waiting', 'tone' => 'red'],
                         'items' => $requests->take(3)->map(fn (MentorshipRequest $r): array => [
                             'name' => $r->team->name, 'initials' => Home::initials($r->team->name), 'tone' => Home::tone($r->team->name),
-                            'text' => trim(ucfirst(str_replace('_', ' ', (string) $r->team->sector)).' · '.ucfirst(str_replace('_', ' ', (string) $r->team->province)).' · '.ucfirst((string) $r->team->stage).' stage', ' ·'),
+                            'text' => trim(Labels::of($r->team->sector).' · '.Labels::of($r->team->province).' · '.ucfirst((string) $r->team->stage).' stage', ' ·'),
                             'match' => $r->match_score, 'href' => '/mentor/inbox/'.$r->id,
                             'meta' => 'Reply in '.max(0, (int) now()->diffInDays($r->expires_at, false)).' days',
                         ])->values()->all(),
@@ -88,7 +90,7 @@ final class MentorHome
                 ['widths' => [1.4, 1], 'panels' => [
                     ['type' => 'health', 'title' => 'Team health', 'subtitle' => 'From goals, updates and sessions', 'rows' => $mentorships->map(fn (Mentorship $m): array => self::health($m, $meetings))->values()->all(),
                         'empty' => 'Teams you accept appear here.'],
-                    ['type' => 'stats', 'title' => 'Your impact', 'link' => ['label' => 'Public profile', 'href' => '/mentors/'.$user->id], 'items' => [
+                    ['type' => 'stats', 'title' => 'Your impact', 'link' => ['label' => 'Public profile', 'href' => MentorProfile::urlForUser($user->id)], 'items' => [
                         ['value' => (string) Mentorship::where('mentor_id', $user->id)->with('team.members:id')->get()->flatMap(fn (Mentorship $m) => $m->team->members->pluck('id'))->unique()->count(), 'label' => 'founders guided'],
                         ['value' => (string) PrototypeEvidence::whereIn('venture_id', $ventureIds)->where('level', '>=', 3)->whereNotNull('verified_at')->distinct()->count('venture_id'), 'label' => 'working prototypes'],
                         ['value' => (string) Pilot::whereIn('venture_id', $ventureIds)->whereIn('status', ['running', 'completed'])->count(), 'label' => 'paid pilots'],

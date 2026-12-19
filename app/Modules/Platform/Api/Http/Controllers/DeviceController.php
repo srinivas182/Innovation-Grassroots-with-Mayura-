@@ -23,7 +23,7 @@ class DeviceController extends Controller
             'devices' => DeviceToken::where('user_id', $user->id)->whereNull('revoked_at')->where('last_used_at', '>=', now()->subDays(DeviceToken::IDLE_DAYS))
                 ->latest('last_used_at')->get()->map(fn (DeviceToken $d): array => [
                     'id' => $d->id, 'name' => $d->name, 'platform' => $d->platform === 'ios' ? 'iPhone or iPad' : 'Android', 'version' => $d->app_version,
-                    'lastUsed' => $d->last_used_at?->diffForHumans(), 'since' => $d->created_at->toFormattedDateString(),
+                    'lastUsed' => $d->last_used_at?->diffForHumans(), 'since' => $d->created_at->format('j M Y'),
                 ])->values(),
         ]);
     }

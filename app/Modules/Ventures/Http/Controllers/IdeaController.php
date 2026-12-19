@@ -29,7 +29,7 @@ class IdeaController extends Controller
         return Inertia::render('ideas/index', [
             'ideas' => Idea::where('owner_id', $user->id)->latest('id')->get()->map(fn (Idea $i): array => [
                 'slug' => $i->slug, 'title' => $i->title, 'status' => $i->status, 'statusLabel' => Idea::STATUSES[$i->status] ?? $i->status,
-                'registeredOn' => $i->registered_at?->toFormattedDateString(),
+                'registeredOn' => $i->registered_at?->format('j M Y'),
                 'unlocks' => IdeaUnlock::where('idea_id', $i->id)->whereNotNull('signed_at')->count(),
                 'offers' => IdeaOffer::where('idea_id', $i->id)->whereIn('status', ['open', 'accepted'])->count(),
             ])->values(),

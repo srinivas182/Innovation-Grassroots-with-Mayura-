@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils';
 
 interface Report {
     id: number;
+    url: string | null;
+    posters: { name: string; href: string | null }[];
     type: string;
     summary: string;
     reason: string;
@@ -36,6 +38,32 @@ function Row({ r }: { r: Report }) {
                 <span className="text-muted-foreground text-xs">{r.at}</span>
             </div>
             <p className="bg-surface rounded p-2 whitespace-pre-line">{r.summary}</p>
+            {(r.url || r.posters.length > 0) && (
+                <p className="flex flex-wrap gap-x-3 text-xs">
+                    {r.url && (
+                        <a className="text-primary underline" href={r.url} target="_blank" rel="noreferrer">
+                            Open the {r.type.toLowerCase()}
+                        </a>
+                    )}
+                    {r.posters.length > 0 && (
+                        <span>
+                            Posted by{' '}
+                            {r.posters.map((p, i) => (
+                                <span key={i}>
+                                    {i > 0 && ', '}
+                                    {p.href ? (
+                                        <a className="text-primary underline" href={p.href}>
+                                            {p.name}
+                                        </a>
+                                    ) : (
+                                        p.name
+                                    )}
+                                </span>
+                            ))}
+                        </span>
+                    )}
+                </p>
+            )}
             {r.details && <p className="text-muted-foreground">Reporter says: {r.details}</p>}
             {r.note && <p className="text-xs">Decision: {r.note}</p>}
             <div className="flex flex-wrap items-center gap-2">
@@ -80,7 +108,7 @@ export default function Moderation({ status, reports, targetHours }: { status: s
             <Head title="Moderation" />
             <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
                 <PageHeader
-                    eyebrow="Back office"
+                    eyebrow="Staff"
                     title="Content moderation"
                     description={`Reports are handled within ${targetHours} hours. Reported messages go to Cases instead.`}
                 />

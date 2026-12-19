@@ -12,9 +12,9 @@ use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\IdeaBuyerProfile;
 use App\Modules\Ventures\Models\IdeaOffer;
 use App\Modules\Ventures\Models\IdeaUnlock;
+use App\Support\Labels;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -32,9 +32,11 @@ class IdeaBankController extends Controller
         $interests = is_array($interests) ? $interests : [];
         $unlocked = IdeaUnlock::where('buyer_id', $user->id)->pluck('signed_at', 'idea_id');
 
+        // QA GE-007 Every buyer deal type can be filtered; "Sale or licence" ideas show under both Sale and Licence.
+        // Ideas looking for a team are not for sale, so they stay in the team finder, not here.
         $ideas = ! $buyer ? collect() : Idea::where('status', 'listed')->where('owner_id', '!=', $user->id)->where('deal', '!=', 'team')
             ->when($filters['sector'] ?? null, fn ($q, $s) => $q->where('sector', $s))
-            ->when($filters['deal'] ?? null, fn ($q, $d) => $q->whereIn('deal', [$d, 'either']))
+            ->when($filters['deal'] ?? null, fn ($q, $d) => $q->whereIn('deal', in_array($d, ['sale', 'licence'], true) ? [$d, 'either'] : [$d]))
             ->latest('registered_at')->limit(100)->get()
             ->sortByDesc(fn (Idea $i): int => in_array($i->sector, $interests, true) ? 1 : 0)->values();
 
@@ -61,9 +63,9 @@ class IdeaBankController extends Controller
 
         return Inertia::render('idea-bank/show', [
             'idea' => [
-                'slug' => $idea->slug, 'title' => $idea->title, 'teaser' => $idea->teaser, 'sector' => Str::headline($idea->sector),
+                'slug' => $idea->slug, 'title' => $idea->title, 'teaser' => $idea->teaser, 'sector' => Labels::of($idea->sector),
                 'deal' => $idea->deal, 'dealLabel' => Idea::DEALS[$idea->deal] ?? $idea->deal, 'askingPrice' => $idea->asking_price, 'status' => $idea->status,
-                'registeredOn' => $idea->registered_at?->toFormattedDateString(), 'fingerprint' => $idea->fingerprint,
+                'registeredOn' => $idea->registered_at?->format('j M Y'), 'fingerprint' => $idea->fingerprint,
                 // ★ The full idea is only sent to the browser once the NDA is signed.
                 'body' => $full ? $idea->body : null,
                 // S19.4 self-declared readiness, with the guidance price for that level.
@@ -143,8 +145,8 @@ class IdeaBankController extends Controller
     private function card(Idea $i, array $interests, ?string $unlock): array
     {
         return [
-            'slug' => $i->slug, 'title' => $i->title, 'teaser' => $i->teaser, 'sector' => Str::headline($i->sector), 'deal' => Idea::DEALS[$i->deal] ?? $i->deal,
-            'askingPrice' => $i->asking_price, 'registeredOn' => $i->registered_at?->toFormattedDateString(), 'match' => in_array($i->sector, $interests, true), 'unlock' => $unlock,
+            'slug' => $i->slug, 'title' => $i->title, 'teaser' => $i->teaser, 'sector' => Labels::of($i->sector), 'deal' => Idea::DEALS[$i->deal] ?? $i->deal,
+            'askingPrice' => $i->asking_price, 'registeredOn' => $i->registered_at?->format('j M Y'), 'match' => in_array($i->sector, $interests, true), 'unlock' => $unlock,
             'readiness' => Idea::READINESS[$i->readiness] ?? $i->readiness,
         ];
     }

@@ -59,7 +59,7 @@ class FounderInvestorsController extends Controller
                 ->filter(fn (InvestorDecision $d): bool => ($latest[$d->user_id] ?? null) === 'pass')->unique('user_id')
                 ->map(fn (InvestorDecision $d): array => ['reason' => InvestorDecision::PASS_REASONS[(string) $d->reason] ?? 'Another reason', 'comment' => $d->comment])->values(),
             'questions' => InvestorQuestion::where('venture_id', $venture->id)->latest()->get()->map(fn (InvestorQuestion $q): array => [
-                'id' => $q->id, 'body' => $q->body, 'shared' => $q->shared, 'answer' => $q->answer, 'askedOn' => $q->created_at?->toFormattedDateString(),
+                'id' => $q->id, 'body' => $q->body, 'shared' => $q->shared, 'answer' => $q->answer, 'askedOn' => $q->created_at?->format('j M Y'),
             ]),
             'meetings' => InvestorMeeting::with('user:id,name')->where('venture_id', $venture->id)->latest()->get()->map(fn (InvestorMeeting $m): array => [
                 'id' => $m->id, 'investor' => $m->user->name, 'agenda' => $m->agenda, 'status' => $m->status,
@@ -80,7 +80,7 @@ class FounderInvestorsController extends Controller
             'milestonesRequired' => Milestones::required($venture),
             'round' => $round === null ? null : [
                 'status' => $round->status, 'totalRaised' => $round->total_raised, 'pricePerShare' => (float) $round->price_per_share,
-                'capTable' => $round->cap_table, 'closedOn' => $round->closed_at->toFormattedDateString(), 'verifiedOn' => $round->verified_at?->toFormattedDateString(),
+                'capTable' => $round->cap_table, 'closedOn' => $round->closed_at->format('j M Y'), 'verifiedOn' => $round->verified_at?->format('j M Y'),
             ],
             'escrow' => Commitment::escrowNote(),
         ]);

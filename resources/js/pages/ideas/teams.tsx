@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 
 interface Idea {
     slug: string;
@@ -97,7 +98,7 @@ export default function IdeaTeams({
                             <li key={i.slug} className="bg-card space-y-2 rounded-xl border p-4 text-sm">
                                 <p className="font-semibold">{i.title}</p>
                                 <p className="text-muted-foreground text-xs">
-                                    {i.sector} · {i.readiness} · by {i.owner}
+                                    {label(i.sector)} · {i.readiness} · by {i.owner}
                                 </p>
                                 <p>{i.teaser}</p>
                                 <Offer idea={i} roles={roles} isMentor={isMentor} />

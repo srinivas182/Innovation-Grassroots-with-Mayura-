@@ -102,8 +102,9 @@ export default function Cases({
                                     </span>
                                 </div>
                                 <p className="text-muted-foreground text-xs">
-                                    {c.reason}
-                                    {c.reporter && ` · from ${c.reporter}`}
+                                    {/* QA GE-038 The reason is not repeated when it is already the case's title. */}
+                                    {c.subject && c.subject !== c.reason ? c.reason : null}
+                                    {c.reporter && `${c.subject && c.subject !== c.reason ? ' · ' : ''}from ${c.reporter}`}
                                     {c.assignee ? ` · with ${c.assignee}` : ' · not assigned'}
                                 </p>
                                 {c.message && (

@@ -2,6 +2,7 @@ import { DashboardBriefing, type Briefing } from '@/components/ai/dashboard-brie
 import { useMoney } from '@/lib/money';
 import { Head, Link, router } from '@inertiajs/react';
 import { Lock } from 'lucide-react';
+import { type ReactNode } from 'react';
 
 import { AcademyBadge, type Academy } from '@/components/investing/academy-badge';
 import { PitchCard, type PitchCardData } from '@/components/investing/pitch-card';
@@ -85,7 +86,7 @@ function Portfolio({ portfolio, settings }: { portfolio: Props['portfolio']; set
     );
 }
 
-function Section({ title, pitches, empty }: { title: string; pitches: PitchCardData[]; empty: string }) {
+function Section({ title, pitches, empty }: { title: string; pitches: PitchCardData[]; empty: ReactNode }) {
     return (
         <section className="space-y-3">
             <h2 className="font-semibold">{title}</h2>
@@ -161,7 +162,14 @@ export default function InvestorDashboard({
                         <Section
                             title="Matches your preferences"
                             pitches={matches}
-                            empty="No listed venture meets all your preferences yet. You can change them in investor onboarding."
+                            empty={
+                                <>
+                                    No listed venture meets all your preferences yet.{' '}
+                                    <Link href="/investor/onboarding" className="text-primary underline">
+                                        Change your preferences
+                                    </Link>
+                                </>
+                            }
                         />
                         <Portfolio portfolio={portfolio} settings={portfolioSettings} />
                         <Section title="Your watchlist" pitches={watchlist} empty="Tap the star on a pitch to follow it." />

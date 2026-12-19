@@ -156,7 +156,7 @@ export default function Messaging(props: Props) {
             <Head title="Messaging" />
             <div className="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-6">
                 <PageHeader
-                    eyebrow="Back office"
+                    eyebrow="Staff"
                     title="Messaging"
                     description={`WhatsApp driver: ${props.driver}. ${
                         props.requiresApproval

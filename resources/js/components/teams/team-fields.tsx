@@ -3,11 +3,12 @@ import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { label } from '@/lib/labels';
 
 export type TeamForm = { name: string; description: string; sector: string; province: string; stage: string; languages: string[] };
 export type TeamOptions = { sectors: string[]; languages: string[]; provinces: { value: string; label: string }[]; stages: string[] };
 
-export const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+export const pretty = (s: string) => label(s);
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
 
 /** Team details, also used for mentor match scores. */

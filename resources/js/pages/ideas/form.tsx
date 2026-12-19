@@ -1,6 +1,7 @@
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { label } from '@/lib/labels';
 
 export interface IdeaFields {
     title: string;
@@ -52,7 +53,7 @@ export function IdeaForm({
                         <option value="">Choose</option>
                         {sectors.map((s) => (
                             <option key={s} value={s}>
-                                {s.replace(/_/g, ' ')}
+                                {label(s)}
                             </option>
                         ))}
                     </select>

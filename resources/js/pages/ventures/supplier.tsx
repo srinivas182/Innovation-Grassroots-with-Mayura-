@@ -4,6 +4,7 @@ import { AlertTriangle, BadgeCheck, CheckCircle2, Circle } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { VentureTabs } from '@/components/ventures/venture-tabs';
@@ -88,12 +89,12 @@ function ItemForm({ slug, item, link }: { slug: string; item: Item; link?: strin
                 )}
                 <label className="space-y-1">
                     <span>Issued on (optional)</span>
-                    <Input type="date" value={form.data.issued_on} onChange={(e) => form.setData('issued_on', e.target.value)} />
+                    <DateInput value={form.data.issued_on} onValue={(v) => form.setData('issued_on', v)} />
                     <InputError message={form.errors.issued_on} />
                 </label>
                 <label className="space-y-1">
                     <span>Expires on{item.expires ? '' : ' (optional)'}</span>
-                    <Input type="date" value={form.data.expires_on} onChange={(e) => form.setData('expires_on', e.target.value)} />
+                    <DateInput value={form.data.expires_on} onValue={(v) => form.setData('expires_on', v)} />
                     <InputError message={form.errors.expires_on} />
                 </label>
             </div>
@@ -102,7 +103,7 @@ function ItemForm({ slug, item, link }: { slug: string; item: Item; link?: strin
                 <input
                     type="file"
                     accept=".pdf,.png,.jpg,.jpeg"
-                    className="block text-sm"
+                    className="file:bg-muted block w-full text-sm file:mr-3 file:rounded-md file:border file:px-3 file:py-1.5 file:text-sm"
                     onChange={(e) => form.setData('file', e.target.files?.[0] ?? null)}
                 />
                 <InputError message={form.errors.file} />

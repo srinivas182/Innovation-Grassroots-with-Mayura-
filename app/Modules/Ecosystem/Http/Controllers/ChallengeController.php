@@ -27,7 +27,7 @@ class ChallengeController extends Controller
             ->whereHas('organisation', fn ($q) => $q->whereNotNull('verified_at'))->orderBy('closes_at')->get();
         $card = fn (Challenge $c): array => [
             'slug' => $c->slug, 'title' => $c->title, 'summary' => $c->summary, 'organisation' => $c->organisation->name, 'prize' => $c->prize_description,
-            'prizeValue' => $c->prize_value, 'phase' => $c->phase(), 'opens' => $c->opens_at->toFormattedDateString(), 'closes' => $c->closes_at->toFormattedDateString(),
+            'prizeValue' => $c->prize_value, 'phase' => $c->phase(), 'opens' => $c->opens_at->format('j M Y'), 'closes' => $c->closes_at->format('j M Y'),
         ];
 
         return Inertia::render('challenges/index', [
@@ -46,7 +46,7 @@ class ChallengeController extends Controller
         return Inertia::render('challenges/show', [
             'challenge' => $challenge->only(['slug', 'title', 'summary', 'brief', 'sector', 'prize_description', 'prize_value', 'criteria', 'nda_required']) + [
                 'organisation' => ['name' => $challenge->organisation->name, 'slug' => $challenge->organisation->slug, 'logoUrl' => $challenge->organisation->logoUrl()],
-                'phase' => $challenge->phase(), 'opens' => $challenge->opens_at->toFormattedDateString(), 'closes' => $challenge->closes_at->format('j M Y, H:i'),
+                'phase' => $challenge->phase(), 'opens' => $challenge->opens_at->format('j M Y'), 'closes' => $challenge->closes_at->format('j M Y, H:i'),
                 'pathways' => array_map(fn (string $p): string => Challenge::PATHWAYS[$p] ?? $p, $challenge->pathways),
             ],
             'winners' => $challenge->phase() === 'closed' ? $challenge->submissions()->with('team:id,name')->where('status', 'winner')->get()
@@ -111,7 +111,7 @@ class ChallengeController extends Controller
         return Inertia::render('challenges/judging/index', [
             'challenges' => Challenge::with('organisation:id,name')->whereHas('judges', fn ($q) => $q->where('users.id', $user->id))->latest('closes_at')->get()
                 ->map(fn (Challenge $c): array => [
-                    'slug' => $c->slug, 'title' => $c->title, 'organisation' => $c->organisation->name, 'phase' => $c->phase(), 'closes' => $c->closes_at->toFormattedDateString(),
+                    'slug' => $c->slug, 'title' => $c->title, 'organisation' => $c->organisation->name, 'phase' => $c->phase(), 'closes' => $c->closes_at->format('j M Y'),
                     'scored' => ChallengeScore::where('judge_id', $user->id)->whereIn('challenge_submission_id', $c->submissions()->pluck('id'))->count(),
                     'total' => $c->submissions()->count(),
                 ]),
@@ -128,7 +128,7 @@ class ChallengeController extends Controller
 
         return Inertia::render('challenges/judging/show', [
             'challenge' => ['slug' => $challenge->slug, 'title' => $challenge->title, 'phase' => $challenge->phase(), 'criteria' => $challenge->criteria,
-                'ndaRequired' => $challenge->nda_required, 'ndaText' => $challenge->nda_text, 'closes' => $challenge->closes_at->toFormattedDateString()],
+                'ndaRequired' => $challenge->nda_required, 'ndaText' => $challenge->nda_text, 'closes' => $challenge->closes_at->format('j M Y')],
             'ndaAccepted' => $ndaOk,
             // Judges see only their own scores, never each other's.
             'submissions' => $ndaOk ? $challenge->submissions()->get()->map(fn (ChallengeSubmission $s): array => [

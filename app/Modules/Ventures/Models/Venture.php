@@ -56,6 +56,17 @@ class Venture extends Model
     /** Folders every venture's data room starts with. */
     public const DEFAULT_FOLDERS = ['Company', 'Financial', 'Legal', 'Intellectual property', 'Team'];
 
+    /** QA GE-006 Every venture has the default data-room folders, however it was created (imports and demo data included). */
+    public function ensureDefaultFolders(): void
+    {
+        $existing = $this->folders()->pluck('name')->all();
+        foreach (self::DEFAULT_FOLDERS as $i => $name) {
+            if (! in_array($name, $existing, true)) {
+                $this->folders()->create(['name' => $name, 'position' => $i + 1, 'is_default' => true]);
+            }
+        }
+    }
+
     protected $fillable = [
         'team_id', 'created_by', 'kind', 'name', 'slug', 'tagline', 'description', 'legal_name', 'cipc_number',
         'founded_on', 'website', 'nda_required', 'nda_text', 'stage', 'sector', 'province', 'status', 'submitted_at', 'listed_at', 'listing_fee_paid_at', 'listing_fee_waived_at',

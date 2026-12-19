@@ -134,7 +134,7 @@ class Backups
             config(['database.connections.backup_verify' => ['driver' => 'sqlite', 'database' => $dump, 'prefix' => '', 'foreign_key_constraints' => false]]);
             $restored = DB::connection('backup_verify');
         } else {
-            $name = (string) config('launch.backup.verify_connection') ?: throw new RuntimeException('Set BACKUP_VERIFY_CONNECTION to an empty database for the restore test.');
+            $name = (string) config('launch.backup.verify_connection') ?: throw new RuntimeException('The restore test has no empty database to restore into. Ask your technical team to set one up (see the deployment guide).');
             $config = (array) config("database.connections.{$name}");
             $command = str_ends_with($dump, '.sql')
                 ? ['mysql', '-h', (string) $config['host'], '-P', (string) $config['port'], '-u', (string) $config['username'], (string) $config['database'], '-e', 'source '.$dump]

@@ -42,7 +42,7 @@ function Card({ e }: { e: EventCard }) {
 /** S6-D2 Events and demo days. */
 export default function Events({ upcoming, past, canManage }: { upcoming: EventCard[]; past: EventCard[]; canManage: boolean }) {
     return (
-        <PublicLayout>
+        <PublicLayout appShell={{ title: 'Events', href: '/events' }}>
             <Head title="Events and demo days" />
             <div className="mx-auto max-w-4xl space-y-8 px-4 py-10">
                 <div className="flex flex-wrap items-end gap-3">

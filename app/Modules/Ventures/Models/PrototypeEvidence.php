@@ -60,8 +60,8 @@ class PrototypeEvidence extends Model
         return [
             'id' => $this->id, 'level' => $this->level, 'label' => $this->label(), 'usersTested' => $this->users_tested,
             'summary' => $this->summary, 'mediaUrl' => $this->media_url, 'verified' => $this->verified_at !== null,
-            'verifiedOn' => $this->verified_at?->toFormattedDateString(), 'note' => $this->verification_note,
-            'date' => $this->created_at->toFormattedDateString(),
+            'verifiedOn' => $this->verified_at?->format('j M Y'), 'note' => $this->verification_note,
+            'date' => $this->created_at->format('j M Y'),
         ];
     }
 

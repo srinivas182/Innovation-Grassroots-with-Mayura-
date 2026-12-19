@@ -13,6 +13,7 @@ import {
     ClipboardCheck,
     Coins,
     Compass,
+    CreditCard,
     FileBarChart,
     FileCheck,
     FileText,
@@ -163,6 +164,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         { title: 'My teams', url: '/mentor/dashboard', icon: UsersRound },
                         { title: 'Sessions', url: '/mentor/sessions', icon: Video },
                         { title: 'Questions', url: '/mentor/questions', icon: MessagesSquare },
+                        { title: 'Milestone reviews', url: '/mentor/milestones', icon: Flag },
                     ],
                 },
                 {
@@ -170,6 +172,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                     items: [
                         { title: 'Profile', url: '/mentor/profile', icon: UserCheck },
                         { title: 'Offer and terms', url: '/mentor/offer', icon: HandCoins },
+                        { title: 'Investment ledger', url: '/mentor/investments', icon: Coins },
                         { title: 'Organisations', url: '/mentor/organisations', icon: Building2 },
                         { title: 'Judging', url: '/judging', icon: Flag, module: 'challenges' },
                     ],
@@ -217,8 +220,10 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                     label: 'My practice',
                     items: [
                         overview,
-                        { title: 'Leads and listing', url: '/provider', icon: Inbox },
-                        { title: 'Provider directory', url: '/providers', icon: Wrench },
+                        { title: 'Leads and quote requests', url: '/provider#leads', icon: Inbox },
+                        { title: 'My listing', url: '/provider', icon: Wrench },
+                        { title: 'Plan and billing', url: '/billing', icon: CreditCard },
+                        { title: 'Provider directory', url: '/providers', icon: Users },
                     ],
                 },
             ];
@@ -276,20 +281,21 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         { title: 'Referral checks', url: '/admin/referrals', icon: Gift },
                     ],
                 },
+                // QA GE-013 Moderators check deals, evidence and applications; money set-up and payouts are for administrators.
                 {
                     label: 'Money',
                     items: [
                         { title: 'Deals', url: '/admin/deals', icon: Handshake },
-                        { title: 'Escrow', url: '/admin/escrow', icon: Vault },
                         { title: 'Milestones', url: '/admin/milestones', icon: Target },
                         { title: 'Syndicates', url: '/admin/syndicates', icon: UsersRound },
                         { title: 'Idea deals', url: '/admin/idea-deals', icon: Lightbulb },
                         { title: 'Partner applications', url: '/admin/partner-applications', icon: Landmark },
-                        { title: 'Ambassador payouts', url: '/admin/ambassador-payouts', icon: Coins },
                         { title: 'Mentor investment', url: '/admin/mentor-investments', icon: HandCoins },
-                        { title: 'Exits', url: '/admin/exits', icon: LineChart },
                         ...(admin
                             ? [
+                                  { title: 'Escrow', url: '/admin/escrow', icon: Vault },
+                                  { title: 'Ambassador payouts', url: '/admin/ambassador-payouts', icon: Coins },
+                                  { title: 'Exits', url: '/admin/exits', icon: LineChart },
                                   { title: 'Billing', url: '/admin/billing', icon: CircleDollarSign },
                                   { title: 'Investment partners', url: '/admin/partners', icon: Landmark },
                               ]
@@ -304,8 +310,12 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         { title: 'Pages', url: '/admin/pages', icon: FileText },
                         { title: 'Stories', url: '/admin/stories', icon: Sparkles },
                         { title: 'Media', url: '/admin/media', icon: Image },
-                        { title: 'Funding report', url: '/admin/funding-report', icon: BarChart3 },
-                        { title: 'Diaspora and rates', url: '/admin/diaspora', icon: Globe },
+                        ...(admin
+                            ? [
+                                  { title: 'Funding report', url: '/admin/funding-report', icon: BarChart3 },
+                                  { title: 'Diaspora and rates', url: '/admin/diaspora', icon: Globe },
+                              ]
+                            : []),
                         { title: 'AI review', url: '/admin/ai', icon: Bot },
                     ],
                 },
@@ -319,14 +329,14 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                                   { title: 'Messaging', url: '/admin/messaging', icon: MessagesSquare },
                                   { title: 'Modules and audit', url: '/admin/modules', icon: Wrench },
                                   { title: 'Launch', url: '/admin/launch', icon: Rocket },
+                                  { title: 'Acceptance testing', url: '/admin/uat', icon: ClipboardCheck },
+                                  { title: 'Pilot cohort', url: '/admin/pilot', icon: Users },
                               ]
                             : []),
                         { title: 'Platform goals', url: '/admin/goals/platform', icon: Target },
-                        { title: 'Acceptance testing', url: '/admin/uat', icon: ClipboardCheck },
-                        { title: 'Pilot cohort', url: '/admin/pilot', icon: Users },
                     ],
                 },
-            ];
+            ].filter((g) => g.items.length > 0);
         }
         default:
             return [

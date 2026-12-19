@@ -15,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { VerifiedBadge } from '@/components/verified-badge';
 import AppLayout from '@/layouts/app-layout';
 import PublicLayout from '@/layouts/public-layout';
+import { label } from '@/lib/labels';
 
 interface Props {
     mentor: {
@@ -151,7 +152,7 @@ export default function Portfolio({ mentor, outcomes, reported, isOwn, signedIn,
                 <p className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
                     {mentor.province && (
                         <span className="inline-flex items-center gap-1">
-                            <MapPin className="size-4" aria-hidden /> {mentor.province}
+                            <MapPin className="size-4" aria-hidden /> {label(mentor.province)}
                         </span>
                     )}
                     <span>{mentor.languages.join(', ')}</span>

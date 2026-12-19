@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 
 type Option = { value: string; label: string };
@@ -41,7 +42,7 @@ interface Props {
 
 const STEP_LABELS: Record<string, string> = { basics: 'About you', role: 'Your focus' };
 const ORG_TYPES = ['incubator', 'university', 'tvet', 'school', 'ngo', 'government', 'corporate', 'municipality', 'service_provider', 'other'];
-const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const pretty = (s: string) => label(s);
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
 
 export default function ProfileWizard({ step, steps, completedSteps, profile, roleFields, provinces, languages, sectors }: Props) {

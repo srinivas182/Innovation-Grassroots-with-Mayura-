@@ -64,7 +64,7 @@ class Escrow
     {
         try {
             if ($payment->partner->contractExpired()) {
-                throw new RuntimeException('The contract with '.$payment->partner->name.' expired on '.$payment->partner->contract_expires_on?->toFormattedDateString().'. Renew it in Admin → Investment partners before new payments.');
+                throw new RuntimeException('The contract with '.$payment->partner->name.' expired on '.$payment->partner->contract_expires_on?->format('j M Y').'. Renew it in Admin → Investment partners before new payments.');
             }
             $this->driver($payment->partner)->open($payment);
             $payment->update(['status' => 'awaiting_payment', 'note' => null]);

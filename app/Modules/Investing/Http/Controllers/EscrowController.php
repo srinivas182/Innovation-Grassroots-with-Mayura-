@@ -47,7 +47,7 @@ class EscrowController extends Controller
                 'hostedCheckout' => $partner->driver !== 'manual',
                 'instructions' => $partner->driver === 'manual' ? str_replace('{reference}', $payment->reference, (string) $partner->payment_instructions) : null,
                 'ficaNeeded' => ! FicaCheck::current($this->user($request)),
-                'paidAt' => $payment->paid_at?->toFormattedDateString(), 'releasedAt' => $payment->released_at?->toFormattedDateString(), 'refundedAt' => $payment->refunded_at?->toFormattedDateString(),
+                'paidAt' => $payment->paid_at?->format('j M Y'), 'releasedAt' => $payment->released_at?->format('j M Y'), 'refundedAt' => $payment->refunded_at?->format('j M Y'),
                 'releasedSoFar' => $payment->releasedAmount(),
             ],
             // S15.2 The investor's milestone tracker: each stage and what was released from this payment.
@@ -122,7 +122,7 @@ class EscrowController extends Controller
                 'id' => $p->id, 'reference' => $p->reference, 'amount' => $p->amount, 'fee' => $p->fee, 'successFee' => $p->success_fee, 'net' => $p->net(), 'status' => $p->status,
                 'partner' => $p->partner->name, 'manual' => $p->partner->driver === 'manual', 'partnerState' => $p->partner_state,
                 'investor' => $p->commitment->user->name, 'venture' => $p->commitment->venture->name, 'note' => $p->note,
-                'created' => $p->created_at->toFormattedDateString(),
+                'created' => $p->created_at->format('j M Y'),
                 'mismatch' => $p->mismatch, 'reconciled' => $p->reconciled_at?->diffForHumans(),
                 'partnerReport' => $reports[$p->id] ?? null,
                 // S15.2 Milestone payments: released so far and the parts staff still have to make.
@@ -208,7 +208,7 @@ class EscrowController extends Controller
             return null;
         }
 
-        return ['milestoneId' => $m->id, 'position' => $m->position, 'title' => $m->title, 'closes' => $m->vote_closes_at?->toFormattedDateString(), 'ballot' => MilestoneVotes::ballot($m),
+        return ['milestoneId' => $m->id, 'position' => $m->position, 'title' => $m->title, 'closes' => $m->vote_closes_at?->format('j M Y'), 'ballot' => MilestoneVotes::ballot($m),
             'choice' => MilestoneVote::where(['milestone_id' => $m->id, 'user_id' => $payment->commitment->user_id, 'ballot' => MilestoneVotes::ballot($m)])->value('choice')];
     }
 

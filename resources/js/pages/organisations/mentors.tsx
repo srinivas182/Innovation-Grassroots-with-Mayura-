@@ -148,7 +148,9 @@ export default function OrganisationMentors({ organisation, mentors, quietDays }
                                                 {m.lastSession && <span className="text-muted-foreground block text-xs">last {m.lastSession}</span>}
                                             </td>
                                             <td className="p-2">{m.hours}</td>
-                                            <td className="p-2">{m.replyHours === null ? '–' : `${m.replyHours} hours`}</td>
+                                            <td className="p-2">
+                                                {m.replyHours === null ? '–' : `${m.replyHours} ${m.replyHours === 1 ? 'hour' : 'hours'}`}
+                                            </td>
                                             <td className="p-2">{m.rating === null ? '–' : `${m.rating} / 5 (${m.ratings})`}</td>
                                             <td className="p-2">
                                                 {m.prototypes} · {m.pilots} · {m.funded}

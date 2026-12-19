@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
 
@@ -17,8 +18,16 @@ export default function IdeaDeals({
             <Head title="My deals" />
             <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
                 <PageHeader eyebrow="Idea Bank" title="My deals" />
-                {deals.length === 0 && <p className="text-muted-foreground text-sm">No offers yet.</p>}
-                <ul className="divide-y rounded-xl border text-sm">
+                {deals.length === 0 && (
+                    <div className="space-y-3 rounded-xl border border-dashed p-6 text-center text-sm">
+                        <p className="font-medium">No deals yet</p>
+                        <p className="text-muted-foreground">Offers you make on ideas, and offers made on yours, show up here.</p>
+                        <Button asChild size="sm">
+                            <Link href="/idea-bank">Browse the Idea Bank</Link>
+                        </Button>
+                    </div>
+                )}
+                <ul className={deals.length === 0 ? 'hidden' : 'divide-y rounded-xl border text-sm'}>
                     {deals.map((d) => (
                         <li key={d.id} className="flex flex-wrap items-center gap-3 p-3">
                             <Link className="flex-1 font-medium underline" href={`/idea-offers/${d.id}`}>

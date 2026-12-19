@@ -3,6 +3,7 @@
 namespace App\Modules\Identity\Home;
 
 use App\Models\User;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Platform\Operations\OperationsOverview;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,12 @@ final class StaffHome
         $tones = ['green', 'blue', 'violet', 'amber', 'teal', 'rose'];
         /** @var Collection<string, int> $roleCounts */
         $roleCounts = $o['roles'];
-        $roles = $roleCounts->except(['admin', 'moderator'])->take(6);
+        // QA GE-017 Every role, labelled as on the Operations page; the small ones grouped so the chart stays readable.
+        $members = $roleCounts->except([Role::Admin->label(), Role::Moderator->label()]);
+        $roles = $members->take(6);
+        if ($members->count() > 6) {
+            $roles->put('Other roles', (int) $members->slice(6)->sum());
+        }
 
         return [
             'hero' => [
@@ -51,7 +57,7 @@ final class StaffHome
                     ['type' => 'chart', 'title' => 'People on the platform', 'subtitle' => 'Total accounts, last 12 months', 'format' => 'number', 'labels' => $growth['labels'],
                         'series' => [['name' => 'People', 'values' => $total, 'tone' => 'green']], 'link' => ['label' => 'Analytics', 'href' => '/admin/analytics']],
                     ['type' => 'donut', 'title' => 'People by role', 'parts' => self::roleParts($roles->all(), $tones),
-                        'center' => number_format($f['people']), 'sub' => 'people'],
+                        'center' => number_format($f['people']), 'sub' => 'people', 'note' => 'A person can hold more than one role.'],
                 ]],
                 ['panels' => [['type' => 'list', 'title' => 'Queues', 'link' => ['label' => 'Operations', 'href' => '/admin'], 'items' => array_map(fn (array $q): array => Home::item(
                     $q['queue'] === 'safeguarding' ? 'shield' : 'flag', $q['overdue'] > 0 ? 'red' : ($q['queue'] === 'safeguarding' ? 'amber' : 'blue'), $q['label'],
@@ -59,7 +65,7 @@ final class StaffHome
                     'empty' => 'Every queue is clear.']]],
             ],
             'attention' => array_map(fn (array $i): array => Home::item($i['safeguarding'] ? 'shield' : 'flag', $i['safeguarding'] ? 'red' : ($i['overdue'] ? 'red' : 'amber'), $i['title'],
-                $i['queueLabel'].($i['overdue'] ? ' · past target' : ' · due in '.self::hours($i['dueInHours'])), null, $i['url']), array_slice($attention, 0, 5)),
+                $i['queueLabel'].($i['overdue'] ? ' · past target' : ' · due in '.self::hours($i['dueInHours'])), null, $i['url']), array_slice($attention, 0, 10)),
         ];
     }
 
@@ -72,7 +78,7 @@ final class StaffHome
     {
         $parts = [];
         foreach ($roles as $role => $n) {
-            $parts[] = ['label' => Home::LABELS[$role] ?? ucfirst(str_replace('_', ' ', (string) $role)), 'value' => (int) $n, 'tone' => $tones[count($parts) % count($tones)]];
+            $parts[] = ['label' => (string) $role, 'value' => (int) $n, 'tone' => $tones[count($parts) % count($tones)]];
         }
 
         return $parts;

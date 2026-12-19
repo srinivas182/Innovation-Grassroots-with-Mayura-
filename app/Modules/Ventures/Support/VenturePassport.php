@@ -40,7 +40,7 @@ final class VenturePassport
         $backers = [];
         $add = function (?\DateTimeInterface $at, string $title, ?string $detail = null, bool $verified = true) use (&$events): void {
             if ($at !== null) {
-                $events[] = ['date' => Carbon::instance($at)->toFormattedDateString(), 'at' => $at->getTimestamp(), 'title' => $title, 'detail' => $detail, 'verified' => $verified];
+                $events[] = ['date' => Carbon::instance($at)->format('j M Y'), 'at' => $at->getTimestamp(), 'title' => $title, 'detail' => $detail, 'verified' => $verified];
             }
         };
 

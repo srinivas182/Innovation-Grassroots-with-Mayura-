@@ -25,7 +25,10 @@ class InvestorCheckController extends Controller
             'questions' => array_map(fn (array $q): array => ['prompt' => $q[0], 'options' => $q[1]], InvestorProtection::questions()),
             'saved' => [
                 'category' => $profile->investor_category, 'reasons' => $profile->category_reasons ?? [], 'netWorth' => $profile->net_worth,
-                'passedOn' => $profile->readiness_passed_at?->toFormattedDateString(),
+                'passedOn' => $profile->readiness_passed_at?->format('j M Y'),
+                // QA GE-030 Show the answers that were saved. A pass with nothing on file can only mean every answer was right.
+                'answers' => $profile->readiness_answers
+                    ?? ($profile->readiness_passed_at !== null ? array_map(fn (array $q): int => $q[2], InvestorProtection::questions()) : []),
             ],
             'limit' => InvestorProtection::limit($this->user($request)),
             'warnPercent' => InvestorProtection::WARN_PERCENT,

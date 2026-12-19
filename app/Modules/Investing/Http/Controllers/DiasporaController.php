@@ -13,10 +13,10 @@ use App\Modules\Investing\Support\PitchFeed;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\Venture;
+use App\Support\Labels;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -78,7 +78,7 @@ class DiasporaController extends Controller
 
         return Inertia::render('public/diaspora', [
             'ventures' => $ventures->map(fn (Venture $v): array => ['name' => $v->name, 'slug' => $v->slug, 'tagline' => $v->tagline,
-                'sector' => $v->sector === null ? null : Str::headline($v->sector), 'province' => $v->province === null ? null : Str::headline($v->province)])->values(),
+                'sector' => $v->sector === null ? null : Labels::of($v->sector), 'province' => $v->province === null ? null : Labels::of($v->province)])->values(),
             'currencies' => array_keys(Fx::CURRENCIES),
         ])->withViewData(['meta' => Seo::page('Invest in South African ventures from abroad',
             'Mentor-approved, checked South African ventures chosen for investors abroad, with amounts in your currency beside the rand.', [Seo::organization()])]);
@@ -93,7 +93,7 @@ class DiasporaController extends Controller
                 $latest = ExchangeRate::where('currency', $code)->latest('id')->first();
 
                 return ['currency' => $code, 'name' => $c[0], 'zarPerUnit' => $latest === null ? null : (float) $latest->zar_per_unit,
-                    'asOf' => $latest?->as_of->toFormattedDateString(), 'manual' => $latest->manual ?? false, 'source' => $latest?->source];
+                    'asOf' => $latest?->as_of->format('j M Y'), 'manual' => $latest->manual ?? false, 'source' => $latest?->source];
             })->values(),
             'ventures' => PitchFeed::listed()->with('pitch')->orderBy('name')->get()->map(fn (Venture $v): array => [
                 'id' => $v->id, 'name' => $v->name, 'showcase' => $v->pitch?->diaspora_showcase_at !== null,

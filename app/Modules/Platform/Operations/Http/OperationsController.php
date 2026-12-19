@@ -61,7 +61,7 @@ class OperationsController extends Controller
 
         return Inertia::render('admin/moderation', [
             'status' => $status,
-            'reports' => ContentReport::with('reporter:id,name')->where('status', $status)->oldest()->limit(100)->get()->map(function (ContentReport $r): array {
+            'reports' => ContentReport::with('reporter:id,name')->where('status', $status)->oldest()->limit(100)->get()->map(function (ContentReport $r) use ($request): array {
                 $content = Moderation::find($r->content_type, $r->content_id);
 
                 return [
@@ -69,6 +69,10 @@ class OperationsController extends Controller
                     'reason' => ContentReport::REASONS[$r->reason] ?? $r->reason, 'details' => $r->details, 'reporter' => $r->reporter?->name,
                     'at' => $r->created_at?->format('j M H:i'), 'overdue' => $r->status === 'open' && $r->created_at?->lt(now()->subHours(ContentReport::TARGET_HOURS)),
                     'reports' => ContentReport::where('content_type', $r->content_type)->where('content_id', $r->content_id)->count(), 'note' => $r->decision_note,
+                    // QA GE-013 Open the content and see who posted it before deciding.
+                    'url' => Moderation::url($r->content_type, $content),
+                    'posters' => $content === null ? [] : array_map(fn (User $u): array => ['name' => $u->name, 'href' => $request->user()?->hasRole('admin') ? '/admin/users/'.$u->id : null],
+                        Moderation::owners($r->content_type, $content)),
                 ];
             }),
             'targetHours' => ContentReport::TARGET_HOURS,

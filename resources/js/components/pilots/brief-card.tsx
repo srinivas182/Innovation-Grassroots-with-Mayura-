@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 
 import { Badge } from '@/components/ui/badge';
+import { label } from '@/lib/labels';
 
 export interface BriefCardData {
     slug: string;
@@ -15,7 +16,7 @@ export interface BriefCardData {
 }
 
 export const zar = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
-export const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+export const pretty = (s: string) => label(s);
 
 /** A pilot brief in a list. */
 export function BriefCard({ brief: b, extra }: { brief: BriefCardData; extra?: React.ReactNode }) {

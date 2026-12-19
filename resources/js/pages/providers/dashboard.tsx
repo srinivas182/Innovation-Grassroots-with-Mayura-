@@ -152,24 +152,41 @@ export default function ProviderDashboard({ profile, status, planUrl, planPrice,
                     </p>
                 )}
 
-                {leads.length > 0 && (
-                    <section className="space-y-2">
-                        <h2 className="font-semibold">Leads</h2>
-                        {leads.map((l) => (
-                            <article key={l.id} className="bg-card space-y-2 rounded-xl border p-4 text-sm">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="flex-1 font-medium">
-                                        {l.from}
-                                        {l.venture ? ` · ${l.venture}` : ''}
-                                    </span>
-                                    <Badge variant="neutral">{l.statusLabel}</Badge>
-                                </div>
-                                <p>{l.need}</p>
-                                {(l.status === 'requested' || l.status === 'quoted') && <QuoteForm lead={l} />}
-                            </article>
-                        ))}
-                    </section>
-                )}
+                {/* QA GE-008 Leads first, with an empty state, and the plan and billing link. */}
+                <div className="flex flex-wrap gap-2 text-sm">
+                    <Button asChild size="sm" variant="outline">
+                        <a href="#leads">Quote requests ({leads.filter((l) => l.status === 'requested').length} new)</a>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                        <Link href="/billing">Plan and billing</Link>
+                    </Button>
+                    {status === 'listed' && profile && (
+                        <Button asChild size="sm" variant="outline">
+                            <Link href={`/providers/${profile.slug}`}>View your public listing</Link>
+                        </Button>
+                    )}
+                </div>
+                <section id="leads" className="scroll-mt-20 space-y-2">
+                    <h2 className="font-semibold">Leads and quote requests</h2>
+                    {leads.length === 0 && (
+                        <p className="text-muted-foreground rounded-xl border border-dashed p-4 text-sm">
+                            No quote requests yet. When a founder asks you for a quote, it appears here and you are told by email and in the app.
+                        </p>
+                    )}
+                    {leads.map((l) => (
+                        <article key={l.id} className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="flex-1 font-medium">
+                                    {l.from}
+                                    {l.venture ? ` · ${l.venture}` : ''}
+                                </span>
+                                <Badge variant="neutral">{l.statusLabel}</Badge>
+                            </div>
+                            <p>{l.need}</p>
+                            {(l.status === 'requested' || l.status === 'quoted') && <QuoteForm lead={l} />}
+                        </article>
+                    ))}
+                </section>
 
                 <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
                     <h2 className="font-semibold">Your listing</h2>
@@ -266,9 +283,16 @@ export default function ProviderDashboard({ profile, status, planUrl, planPrice,
                             <InputError message={form.errors.website} />
                         </label>
                     </div>
-                    <label className="block space-y-1">
-                        <span>Proof of registration or membership (PDF or picture){profile?.proof && `, on file: ${profile.proof.name}`}</span>
-                        <input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => form.setData('proof', e.target.files?.[0] ?? null)} />
+                    <label className="block space-y-2">
+                        <span className="block">
+                            Proof of registration or membership (PDF or picture){profile?.proof && `, on file: ${profile.proof.name}`}
+                        </span>
+                        <input
+                            type="file"
+                            accept=".pdf,.png,.jpg,.jpeg"
+                            className="file:bg-muted block w-full text-sm file:mr-3 file:rounded-md file:border file:px-3 file:py-1.5 file:text-sm"
+                            onChange={(e) => form.setData('proof', e.target.files?.[0] ?? null)}
+                        />
                         <InputError message={form.errors.proof} />
                     </label>
                     <Button disabled={form.processing} onClick={save}>

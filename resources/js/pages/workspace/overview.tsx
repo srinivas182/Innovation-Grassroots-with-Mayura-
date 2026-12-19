@@ -125,11 +125,6 @@ export default function Overview(props: Props) {
             </section>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <StatTile label="Readiness" value={readiness ? `${readiness.score}` : '–'} hint={readiness ? readiness.venture : 'No venture yet'} />
-                {readiness && (
-                    <Link className="text-sm underline" href={`/ventures/${readiness.slug}/advisor`}>
-                        Advisor agreement (optional)
-                    </Link>
-                )}
                 <StatTile label="Sessions (30 days)" value={String(engagement.sessions)} />
                 <StatTile
                     label="Questions answered"
@@ -138,6 +133,15 @@ export default function Overview(props: Props) {
                 />
                 <StatTile label="Weekly updates" value={String(engagement.updates)} hint="last 30 days" />
             </div>
+            {/* QA GE-026 The optional advisor agreement sits under the figures, not inside their grid. */}
+            {readiness && (
+                <p className="text-muted-foreground -mt-2 text-sm">
+                    Want to formalise the mentor's role in {readiness.venture}?{' '}
+                    <Link className="text-primary underline" href={`/ventures/${readiness.slug}/advisor`}>
+                        Set up an advisor agreement (optional)
+                    </Link>
+                </p>
+            )}
             <section className="bg-card space-y-2 rounded-xl border p-4">
                 <h2 className="font-semibold">Latest session</h2>
                 {latestSummary ? (

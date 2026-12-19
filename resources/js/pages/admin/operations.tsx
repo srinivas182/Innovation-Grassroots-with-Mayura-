@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatTile } from '@/components/ui/stat-tile';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 
 interface Queue {
     queue: string;
@@ -40,7 +41,7 @@ interface Props {
 
 const zar = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
 const hours = (h: number) => (Math.abs(h) >= 48 ? `${Math.round(Math.abs(h) / 24)} days` : `${Math.abs(h)} h`);
-const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+const pretty = (s: string) => label(s);
 
 /** S7-A1 Operations dashboard (PT-01). */
 export default function Operations({ figures, roles, pipeline, queues, attention, briefing }: Props) {
@@ -49,7 +50,7 @@ export default function Operations({ figures, roles, pipeline, queues, attention
             <Head title="Operations" />
             <div className="mx-auto w-full max-w-6xl space-y-8 p-4 md:p-6">
                 <PageHeader
-                    eyebrow="Back office"
+                    eyebrow="Staff"
                     title="Operations"
                     description="What needs doing, in order: safeguarding first, then anything past its target."
                 />
@@ -141,7 +142,7 @@ export default function Operations({ figures, roles, pipeline, queues, attention
                             <ul className="divide-y rounded-xl border text-sm">
                                 {Object.entries(data as Record<string, number>).map(([k, v]) => (
                                     <li key={k} className="flex justify-between p-2">
-                                        <span>{pretty(k)}</span>
+                                        <span>{title === 'People by role' ? k : pretty(k)}</span>
                                         <span className="font-medium">{v}</span>
                                     </li>
                                 ))}

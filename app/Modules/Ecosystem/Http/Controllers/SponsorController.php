@@ -89,7 +89,7 @@ class SponsorController extends Controller
             'runs' => $runs->map(fn (PayoutRun $r): array => ['id' => $r->id, 'chapter' => $r->organisation->name, 'month' => $r->label(), 'status' => $r->status,
                 'total' => $r->total, 'lines' => $r->lines()->where('status', '!=', 'held')->count(), 'reference' => $r->escrow_reference, 'checkoutUrl' => $r->checkout_url,
                 'funding' => $r->funding, 'declinedReason' => $r->declined_reason,
-                'approval' => $r->sponsor_approved_at === null ? null : ($r->auto_approved ? 'Approved automatically' : 'Approved by '.User::find($r->sponsor_approved_by)?->name).' on '.$r->sponsor_approved_at->toFormattedDateString(),
+                'approval' => $r->sponsor_approved_at === null ? null : ($r->auto_approved ? 'Approved automatically' : 'Approved by '.User::find($r->sponsor_approved_by)?->name).' on '.$r->sponsor_approved_at->format('j M Y'),
                 'payees' => in_array($r->status, ['awaiting_sponsor'], true) ? $r->lines()->with('user:id,name')->where('status', 'pending')->get()
                     ->map(fn (PayoutLine $l): array => ['name' => $l->user->name, 'points' => $l->points, 'amount' => $l->amount])->values() : [],
             ])->values(),

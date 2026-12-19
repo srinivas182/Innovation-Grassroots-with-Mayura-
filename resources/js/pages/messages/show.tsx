@@ -9,6 +9,7 @@ import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 
+import { label } from '@/lib/labels';
 import { type ConversationSummary } from './index';
 
 interface Msg {
@@ -29,7 +30,7 @@ interface Props {
     reasons: string[];
 }
 
-const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const pretty = (s: string) => label(s);
 
 export default function Conversation({ conversation, messages, canDelete, blocked, reasons }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;

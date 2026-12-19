@@ -111,9 +111,7 @@ export default function VerifyIdentity({ required, verifiedAt, latest }: Props) 
                             </div>
                             {latest.reviewNote && <p>{latest.reviewNote}</p>}
                             {latest.status === 'submitted' && (
-                                <p className="text-muted-foreground">
-                                    Our team usually reviews within one working day. We will message you on WhatsApp.
-                                </p>
+                                <p className="text-muted-foreground">Our team reviews it within 2 days. We will message you on WhatsApp.</p>
                             )}
                         </div>
                     )}

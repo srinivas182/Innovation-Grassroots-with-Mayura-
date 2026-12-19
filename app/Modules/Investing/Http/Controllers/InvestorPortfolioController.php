@@ -41,8 +41,8 @@ class InvestorPortfolioController extends Controller
                     'venture' => $c->venture->name, 'slug' => $c->venture->slug, 'sector' => $c->venture->sector, 'amount' => $c->amount,
                     'percent' => $through !== null ? $through['percent'] : ($row === null ? null : round((float) $row['percent'], 2)),
                     'via' => $through['via'] ?? null, 'nomineeReference' => $through['nomineeReference'] ?? null,
-                    'closedOn' => $round?->closed_at->toFormattedDateString() ?? '', 'closedOnIso' => $round?->closed_at->toDateString() ?? '',
-                    'verifiedOn' => $round?->verified_at?->toFormattedDateString(),
+                    'closedOn' => $round?->closed_at->format('j M Y') ?? '', 'closedOnIso' => $round?->closed_at->toDateString() ?? '',
+                    'verifiedOn' => $round?->verified_at?->format('j M Y'),
                     'exit' => $exit === null ? null : (VentureExit::KINDS[$exit->kind] ?? $exit->kind).' '.$exit->exit_on->format('M Y'),
                     // S15.5 Shares bought in this round and an estimate at the latest verified round price (within 3 years).
                     'shares' => $shares = ($through !== null ? $through['shares'] : ($row === null ? null : (int) $row['new'])),

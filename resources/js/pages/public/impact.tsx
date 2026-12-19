@@ -6,6 +6,7 @@ import { formatCount, formatRand, type Impact } from '@/components/public/format
 import { Label } from '@/components/ui/label';
 import { StatTile } from '@/components/ui/stat-tile';
 import PublicLayout from '@/layouts/public-layout';
+import { label } from '@/lib/labels';
 
 type Option = { value: string; label: string };
 
@@ -19,7 +20,7 @@ interface Props {
 }
 
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
-const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const pretty = (s: string) => label(s);
 
 export default function ImpactDashboard({ impact, filters, provinces, sectors, updatedEvery, goals }: Props) {
     const apply = (next: Partial<Props['filters']>) =>

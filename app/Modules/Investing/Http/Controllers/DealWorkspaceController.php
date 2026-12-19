@@ -54,7 +54,7 @@ class DealWorkspaceController extends Controller
                 ->where(fn ($q) => $q->where('user_id', $user->id)->orWhere(fn ($s) => $s->where('shared', true)->whereNotNull('answer')))
                 ->latest()->get()->map(fn (InvestorQuestion $q): array => [
                     'id' => $q->id, 'body' => $q->body, 'shared' => $q->shared, 'mine' => $q->user_id === $user->id, 'answer' => $q->answer,
-                    'answeredOn' => $q->answered_at?->toFormattedDateString(),
+                    'answeredOn' => $q->answered_at?->format('j M Y'),
                 ]),
             'meetings' => InvestorMeeting::where('venture_id', $venture->id)->where('user_id', $user->id)->latest()->get()->map(fn (InvestorMeeting $m): array => [
                 'id' => $m->id, 'agenda' => $m->agenda, 'status' => $m->status, 'proposed' => $m->proposed_times,

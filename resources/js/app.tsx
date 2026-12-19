@@ -10,7 +10,8 @@ declare global {
     const route: typeof routeFn;
 }
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+// QA GE-014 The browser title always names the platform, even when the build has no VITE_APP_NAME.
+const appName = import.meta.env.VITE_APP_NAME || 'Grassroots Enterprise';
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,

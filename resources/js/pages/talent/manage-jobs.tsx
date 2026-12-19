@@ -91,7 +91,11 @@ export default function ManageJobs({ venture, jobs, hires, options }: Props) {
                     title="Jobs, internships and learnerships"
                     description="A hire counts as a job created in your impact figures once the person confirms it too."
                 />
-                <StatTile label="Jobs created (confirmed hires)" value={String(hires)} />
+                <StatTile
+                    label="Hires through Grassroots"
+                    value={String(hires)}
+                    hint="Confirmed on jobs posted here; total jobs come from your monthly update"
+                />
                 {jobs.map((j) => (
                     <section key={j.slug} className="space-y-2">
                         <JobCard job={j} />

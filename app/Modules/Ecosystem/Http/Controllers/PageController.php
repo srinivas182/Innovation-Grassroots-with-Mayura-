@@ -21,7 +21,7 @@ class PageController extends Controller
         return Inertia::render('public/page', [
             'page' => [
                 'title' => $page->title, 'html' => $page->html(), 'draft' => $page->published_at === null,
-                'updatedAt' => $page->updated_at?->toFormattedDateString(),
+                'updatedAt' => $page->updated_at?->format('j M Y'),
             ],
         ])->withViewData(['meta' => Seo::page($page->seo_title ?: $page->title, $page->seo_description)]);
     }

@@ -12,6 +12,7 @@ use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\IdeaBank\IdeaBank;
 use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\IdeaTeamInterest;
+use App\Support\Labels;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -33,7 +34,7 @@ class IdeaTeamController extends Controller
 
         return Inertia::render('ideas/teams', [
             'ideas' => Idea::with('owner:id,name')->where('status', 'listed')->where('deal', 'team')->where('owner_id', '!=', $user->id)->latest('registered_at')->limit(100)->get()
-                ->map(fn (Idea $i): array => ['slug' => $i->slug, 'title' => $i->title, 'teaser' => $i->teaser, 'sector' => Str::headline($i->sector),
+                ->map(fn (Idea $i): array => ['slug' => $i->slug, 'title' => $i->title, 'teaser' => $i->teaser, 'sector' => Labels::of($i->sector),
                     'owner' => Str::before($i->owner->name, ' '), 'readiness' => Idea::READINESS[$i->readiness] ?? $i->readiness, 'interest' => $mine[$i->id] ?? null])->values(),
             'roles' => IdeaTeamInterest::ROLES,
             'isMentor' => $user->hasRole('mentor'),

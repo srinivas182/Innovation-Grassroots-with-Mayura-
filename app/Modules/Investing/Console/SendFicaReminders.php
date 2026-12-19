@@ -19,7 +19,7 @@ class SendFicaReminders extends Command
         $checks = FicaCheck::with('user')->where('status', 'verified')->whereNull('expiry_reminded_at')
             ->whereBetween('expires_at', [now(), now()->addDays(30)])->get();
         foreach ($checks as $check) {
-            $notifier->send($check->user, Category::Funding, 'Renew your FICA check', 'It expires on '.$check->expires_at?->toFormattedDateString().'. You need a current check to pay into escrow.', '/investor/fica', 'Renew');
+            $notifier->send($check->user, Category::Funding, 'Renew your FICA check', 'It expires on '.$check->expires_at?->format('j M Y').'. You need a current check to pay into escrow.', '/investor/fica', 'Renew');
             $check->update(['expiry_reminded_at' => now()]);
         }
         $this->info("Reminded {$checks->count()} investors.");

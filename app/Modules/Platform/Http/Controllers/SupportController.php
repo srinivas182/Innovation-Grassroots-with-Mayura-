@@ -27,8 +27,8 @@ class SupportController extends Controller
             'cases' => SafeguardingCase::where('reporter_id', $user->id)->whereIn('kind', ['dispute', 'popia'])->latest('id')->get()
                 ->map(fn (SafeguardingCase $c): array => [
                     'id' => $c->id, 'kind' => SafeguardingCase::KINDS[$c->kind], 'reason' => $c->reasonLabel(), 'subject' => $c->subject,
-                    'status' => $c->status, 'resolution' => $c->resolution, 'created' => $c->created_at->toFormattedDateString(),
-                    'due' => $c->due_at?->toFormattedDateString(), 'download' => $c->export_path !== null,
+                    'status' => $c->status, 'resolution' => $c->resolution, 'created' => $c->created_at->format('j M Y'),
+                    'due' => $c->due_at?->format('j M Y'), 'download' => $c->export_path !== null,
                 ]),
             'disputeReasons' => SafeguardingCase::DISPUTE_REASONS,
             'popiaReasons' => SafeguardingCase::POPIA_REASONS,

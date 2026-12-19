@@ -98,8 +98,8 @@ class AmbassadorRewardsController extends Controller
                 'sponsor' => $selected->sponsor_name, 'rate' => $selected->cents_per_point / 100, 'cap' => $selected->monthly_cap,
                 'statusLabel' => PayoutRun::STATUSES[$selected->status] ?? $selected->status, 'linked' => $selected->sponsor_organisation_id !== null,
                 'funding' => $selected->funding, 'escrowReference' => $selected->escrow_reference, 'declinedReason' => $selected->declined_reason,
-                'approvedBySponsor' => $selected->sponsor_approved_at === null ? null : ($selected->auto_approved ? 'Approved automatically' : 'Approved by '.User::find($selected->sponsor_approved_by)?->name).' on '.$selected->sponsor_approved_at->toFormattedDateString(),
-                'fundedAt' => $selected->funded_at?->toFormattedDateString(),
+                'approvedBySponsor' => $selected->sponsor_approved_at === null ? null : ($selected->auto_approved ? 'Approved automatically' : 'Approved by '.User::find($selected->sponsor_approved_by)?->name).' on '.$selected->sponsor_approved_at->format('j M Y'),
+                'fundedAt' => $selected->funded_at?->format('j M Y'),
                 'lines' => $selected->lines->map(fn (PayoutLine $l): array => [
                     'id' => $l->id, 'name' => $l->user->name, 'signups' => $l->signups, 'courses' => $l->courses, 'events' => $l->events, 'points' => $l->points,
                     'amount' => $l->amount, 'capped' => $l->capped, 'method' => ChapterReward::METHODS[$l->method] ?? $l->method, 'status' => $l->status,

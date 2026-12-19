@@ -1,4 +1,5 @@
 import AppLogoIcon from '@/components/app-logo-icon';
+import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { Menu, X } from 'lucide-react';
@@ -13,10 +14,17 @@ const NAV = [
     { label: 'Impact', href: '/impact' },
 ];
 
-/** Layout for public pages (landing, portfolios, impact): header, content, footer. */
-export default function PublicLayout({ children }: { children: ReactNode }) {
+/**
+ * Layout for public pages (landing, portfolios, impact): header, content, footer.
+ * QA GE-020, GE-031 Pages people also reach from inside the app pass `appShell` with a breadcrumb title,
+ * so a signed-in person keeps their sidebar instead of being dropped onto the marketing header.
+ */
+export default function PublicLayout({ children, appShell }: { children: ReactNode; appShell?: { title: string; href: string } }) {
     const { auth } = usePage<SharedData>().props;
     const [open, setOpen] = useState(false);
+    if (appShell && auth?.user) {
+        return <AppLayout breadcrumbs={[appShell]}>{children}</AppLayout>;
+    }
 
     return (
         <div className="bg-background min-h-screen">

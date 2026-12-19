@@ -57,7 +57,7 @@ class Fx
         $rate = self::latest()[$currency] ?? null;
 
         return $rate === null ? null : ['currency' => $currency, 'symbol' => self::CURRENCIES[$currency][1], 'zarPerUnit' => (float) $rate->zar_per_unit,
-            'asOf' => $rate->as_of->toFormattedDateString(), 'manual' => $rate->manual];
+            'asOf' => $rate->as_of->format('j M Y'), 'manual' => $rate->manual];
     }
 
     public static function convert(int $rands, string $currency): ?float

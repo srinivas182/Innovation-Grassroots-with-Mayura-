@@ -10,6 +10,8 @@ x-app: &app
   environment:
     DB_HOST: mysql
     REDIS_HOST: redis
+    # QA GE-011 The nightly restore test overwrites this empty database (scripts/deploy/docker.sh creates it).
+    BACKUP_VERIFY_CONNECTION: ${BACKUP_VERIFY_CONNECTION:-restore_test}
   volumes:
     - storage:/app/storage/app
     - logs:/app/storage/logs

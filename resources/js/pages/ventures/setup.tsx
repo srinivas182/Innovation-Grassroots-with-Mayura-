@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import { VentureTabs } from '@/components/ventures/venture-tabs';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 
 type Option = { value: string; label: string };
@@ -79,7 +80,7 @@ const ROLE_LABELS: Record<Person['role'], string> = {
     team_member: 'Team member',
 };
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
-const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const pretty = (s: string) => label(s);
 const fileSize = (b: number) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
 function CompanyStep({ venture, teams, canMarketReady, provinces, sectors, stages, bbbeeLevels }: Props) {

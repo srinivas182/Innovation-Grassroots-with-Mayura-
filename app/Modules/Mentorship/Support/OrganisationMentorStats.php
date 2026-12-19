@@ -32,7 +32,7 @@ final class OrganisationMentorStats
         $rows = [];
         foreach ($members as $member) {
             $rows[] = ['membershipId' => $member->id, 'name' => $member->mentor->name, 'email' => $member->mentor->email, 'status' => $member->status,
-                'joined' => $member->joined_at?->toFormattedDateString()] + ($member->status === OrganisationMentor::ACTIVE ? self::stats($member->mentor_id) : []);
+                'joined' => $member->joined_at?->format('j M Y')] + ($member->status === OrganisationMentor::ACTIVE ? self::stats($member->mentor_id) : []);
         }
 
         return $rows;
@@ -57,7 +57,7 @@ final class OrganisationMentorStats
             'activeTeams' => $active, 'capacity' => $capacity,
             'sessions30' => (clone $completed)->where('starts_at', '>=', now()->subDays(30))->count(),
             'hours' => round((int) (clone $completed)->sum('minutes') / 60, 1),
-            'lastSession' => $lastSession !== null ? Carbon::parse($lastSession)->toFormattedDateString() : null,
+            'lastSession' => $lastSession !== null ? Carbon::parse($lastSession)->format('j M Y') : null,
             'replyHours' => $responses->isEmpty() ? null : (int) round($responses->avg(fn ($r): float => $r->submitted_at->diffInMinutes($r->responded_at) / 60)),
             'rating' => ($avg = MentorRating::whereIn('mentorship_id', $ids)->avg('score')) !== null ? round((float) $avg, 1) : null,
             'ratings' => MentorRating::whereIn('mentorship_id', $ids)->count(),

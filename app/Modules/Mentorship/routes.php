@@ -12,6 +12,7 @@ use App\Modules\Mentorship\Http\Controllers\MentorOfferController;
 use App\Modules\Mentorship\Http\Controllers\MentorPortfolioController;
 use App\Modules\Mentorship\Http\Controllers\MentorProfileController;
 use App\Modules\Mentorship\Http\Controllers\MentorshipRequestController;
+use App\Modules\Mentorship\Http\Controllers\MentorWorkController;
 use App\Modules\Mentorship\Http\Controllers\OrganisationMentorController;
 use App\Modules\Mentorship\Http\Controllers\Talent\CofounderController;
 use App\Modules\Mentorship\Http\Controllers\Talent\JobController;
@@ -116,6 +117,9 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('mentor/offer', [MentorOfferController::class, 'edit'])->name('offer');
     Route::put('mentor/offer', [MentorOfferController::class, 'save'])->name('offer.save');
     Route::get('mentors/compare', [MentorOfferController::class, 'compare'])->name('compare');
+    // QA GE-012 Mentor menu entries for the ledger and milestone recommendations.
+    Route::get('mentor/investments', [MentorWorkController::class, 'ledger'])->name('mentor.investments');
+    Route::get('mentor/milestones', [MentorWorkController::class, 'milestones'])->name('mentor.milestones');
     Route::get('teams/{team}/mentor-investment', [MentorOfferController::class, 'ledger'])->name('ledger');
     Route::post('teams/{team}/mentor-investment', [MentorOfferController::class, 'record'])->middleware('throttle:30,1')->name('ledger.record');
     Route::delete('teams/{team}/mentor-investment/{investment}', [MentorOfferController::class, 'forget'])->name('ledger.forget');

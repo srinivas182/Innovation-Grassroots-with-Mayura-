@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatTile } from '@/components/ui/stat-tile';
 import AppLayout from '@/layouts/app-layout';
+import { plural } from '@/lib/labels';
 
 interface Props {
     briefing: Briefing;
@@ -48,7 +49,7 @@ export default function MentorDashboard({ capacity, active, waiting, waitlisted,
                     <StatTile
                         label="Teams"
                         value={`${active} of ${capacity}`}
-                        hint={active >= capacity ? 'At capacity' : `${capacity - active} places free`}
+                        hint={active >= capacity ? 'At capacity' : `${plural(capacity - active, 'place')} free`}
                     />
                     <StatTile label="Waiting for reply" value={String(waiting)} />
                     <StatTile label="Waitlisted" value={String(waitlisted)} />

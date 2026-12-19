@@ -59,6 +59,11 @@ Route::middleware('auth')->group(function () {
 
         Route::redirect('settings/billing', '/billing')->name('settings.billing');
 
+        // QA GE-010 A signed-in guardian opens each child's page from the dashboard.
+        Route::get('my-children/{consent}', [GuardianController::class, 'mine'])->name('guardian.mine');
+        Route::post('my-children/{consent}/consent', [GuardianController::class, 'consentMine'])->name('guardian.mine.consent');
+        Route::post('my-children/{consent}/withdraw', [GuardianController::class, 'withdrawMine'])->name('guardian.mine.withdraw');
+        Route::post('my-children/{consent}/offers/{mentorshipRequest}', [GuardianOfferController::class, 'decideMine'])->name('guardian.mine.offers');
         Route::get('settings/consent', [ConsentController::class, 'edit'])->name('settings.consent');
         Route::patch('settings/consent', [ConsentController::class, 'updateConsent'])->name('settings.consent.update');
         Route::patch('settings/consent/privacy', [ConsentController::class, 'updatePrivacy'])->name('settings.privacy-fields');

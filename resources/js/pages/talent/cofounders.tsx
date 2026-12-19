@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 import { type SharedData } from '@/types';
 
 interface Card {
@@ -58,7 +59,7 @@ interface Props {
 }
 
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
-const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+const pretty = (s: string) => label(s);
 
 function Chips({
     value,

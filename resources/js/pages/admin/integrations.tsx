@@ -149,7 +149,7 @@ export default function Integrations({ cards, groups, builtIn, history, result }
                                         key={c.key}
                                         type="button"
                                         onClick={() => setOpen(c.key)}
-                                        className="bg-card hover:border-primary/50 flex min-w-0 flex-col gap-3 rounded-2xl border p-4 text-left transition hover:shadow-md"
+                                        className="bg-card hover:border-primary/50 flex h-full min-w-0 flex-col gap-3 rounded-2xl border p-4 text-left transition hover:shadow-md"
                                     >
                                         <div className="flex items-center gap-3">
                                             <Avatar initials={c.initials} t={c.tone} size={38} />
@@ -159,7 +159,7 @@ export default function Integrations({ cards, groups, builtIn, history, result }
                                             </div>
                                             <Chip t={c.status.tone}>{c.status.text}</Chip>
                                         </div>
-                                        <div className="text-muted-foreground flex items-center gap-2 border-t border-dashed pt-2.5 text-xs">
+                                        <div className="text-muted-foreground mt-auto flex items-center gap-2 border-t border-dashed pt-2.5 text-xs">
                                             {c.lastTest ? (
                                                 <>
                                                     {c.lastTest.ok === false ? (
@@ -224,7 +224,11 @@ export default function Integrations({ cards, groups, builtIn, history, result }
             </div>
 
             <Sheet open={current !== null} onOpenChange={(o) => !o && setOpen(null)}>
-                <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-lg">
+                <SheetContent
+                    side="right"
+                    className="w-full gap-0 overflow-y-auto p-0 sm:max-w-lg"
+                    closeClassName="top-5 right-4 inline-flex size-9 items-center justify-center rounded-md text-white opacity-90 hover:bg-white/10 [&_svg]:size-5"
+                >
                     {current && <Panel card={current} result={result && result.key === current.key ? result : null} />}
                 </SheetContent>
             </Sheet>

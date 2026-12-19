@@ -37,21 +37,24 @@ export default function FounderUpdates(props: Props) {
             <Head title="Monthly updates" />
             <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
                 <VentureTabs slug={venture.slug} current="updates" />
-                {!props.funded ? (
-                    <PageHeader
-                        eyebrow="After funding"
-                        title="Monthly updates"
-                        description="Once your round closes and our team checks it, you send investors a short update each month."
-                    />
-                ) : (
-                    <Funded {...props} flash={flash?.status ?? undefined} />
-                )}
+                <Funded {...props} flash={flash?.status ?? undefined} />
             </div>
         </AppLayout>
     );
 }
 
-function Funded({ venture, period, current, streak = 0, history = [], plan = [], planVsActual = [], metrics, flash }: Props & { flash?: string }) {
+function Funded({
+    venture,
+    funded,
+    period,
+    current,
+    streak = 0,
+    history = [],
+    plan = [],
+    planVsActual = [],
+    metrics,
+    flash,
+}: Props & { flash?: string }) {
     const form = useForm({
         period: period?.value ?? '',
         revenue: String(current?.revenue ?? ''),
@@ -82,9 +85,13 @@ function Funded({ venture, period, current, streak = 0, history = [], plan = [],
     return (
         <>
             <PageHeader
-                eyebrow="After funding"
+                eyebrow={funded ? 'After funding' : 'Before funding (optional)'}
                 title="Monthly updates"
-                description={`Your investors and mentor read these. The ${period?.label} update is due by ${period?.due}.`}
+                description={
+                    funded
+                        ? `Your investors and mentor read these. The ${period?.label} update is due by ${period?.due}.`
+                        : 'Optional until your round closes: investors and your mentor see your traction month by month. After funding, an update is due by the 10th of each month.'
+                }
             />
             <div className="grid gap-3 sm:grid-cols-3">
                 <StatTile label="On-time streak" value={`${streak} month${streak === 1 ? '' : 's'}`} hint="Months in a row sent by the 10th" />
@@ -129,58 +136,64 @@ function Funded({ venture, period, current, streak = 0, history = [], plan = [],
                     </Button>
                 </section>
             )}
-            <section className="space-y-2">
-                <h2 className="font-semibold">Plan against actual</h2>
-                <PlanVsActual rows={planVsActual} metrics={labels} />
-            </section>
-            <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
-                <h2 className="font-semibold">Your plan for the first 12 months</h2>
-                <p className="text-muted-foreground">
-                    Monthly targets. If an actual result is more than 25% behind, your investors and mentor are told so they can help.
-                </p>
-                <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
-                    <table className="w-full text-left">
-                        <thead className="text-muted-foreground text-xs">
-                            <tr>
-                                <th className="p-1">Month</th>
-                                {(['revenue', 'customers', 'jobs'] as Metric[]).map((m) => (
-                                    <th key={m} className="p-1">
-                                        {labels[m]}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rows.map((r, i) => (
-                                <tr key={r.period}>
-                                    <td className="p-1 whitespace-nowrap">{r.label}</td>
-                                    {(['revenue', 'customers', 'jobs'] as Metric[]).map((m) => (
-                                        <td key={m} className="p-1">
-                                            <Input
-                                                type="number"
-                                                min={0}
-                                                aria-label={`${labels[m]} ${r.label}`}
-                                                value={r[m] ?? ''}
-                                                onChange={(e) =>
-                                                    setRows(
-                                                        rows.map((row, j) =>
-                                                            j === i ? { ...row, [m]: e.target.value === '' ? null : Number(e.target.value) } : row,
-                                                        ),
-                                                    )
-                                                }
-                                            />
-                                        </td>
+            {funded && (
+                <>
+                    <section className="space-y-2">
+                        <h2 className="font-semibold">Plan against actual</h2>
+                        <PlanVsActual rows={planVsActual} metrics={labels} />
+                    </section>
+                    <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
+                        <h2 className="font-semibold">Your plan for the first 12 months</h2>
+                        <p className="text-muted-foreground">
+                            Monthly targets. If an actual result is more than 25% behind, your investors and mentor are told so they can help.
+                        </p>
+                        <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto">
+                            <table className="w-full text-left">
+                                <thead className="text-muted-foreground text-xs">
+                                    <tr>
+                                        <th className="p-1">Month</th>
+                                        {(['revenue', 'customers', 'jobs'] as Metric[]).map((m) => (
+                                            <th key={m} className="p-1">
+                                                {labels[m]}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {rows.map((r, i) => (
+                                        <tr key={r.period}>
+                                            <td className="p-1 whitespace-nowrap">{r.label}</td>
+                                            {(['revenue', 'customers', 'jobs'] as Metric[]).map((m) => (
+                                                <td key={m} className="p-1">
+                                                    <Input
+                                                        type="number"
+                                                        min={0}
+                                                        aria-label={`${labels[m]} ${r.label}`}
+                                                        value={r[m] ?? ''}
+                                                        onChange={(e) =>
+                                                            setRows(
+                                                                rows.map((row, j) =>
+                                                                    j === i
+                                                                        ? { ...row, [m]: e.target.value === '' ? null : Number(e.target.value) }
+                                                                        : row,
+                                                                ),
+                                                            )
+                                                        }
+                                                    />
+                                                </td>
+                                            ))}
+                                        </tr>
                                     ))}
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-                {flash === 'plan-saved' && <p className="text-green-700">Plan saved.</p>}
-                <Button variant="outline" onClick={savePlan}>
-                    Save the plan
-                </Button>
-            </section>
+                                </tbody>
+                            </table>
+                        </div>
+                        {flash === 'plan-saved' && <p className="text-green-700">Plan saved.</p>}
+                        <Button variant="outline" onClick={savePlan}>
+                            Save the plan
+                        </Button>
+                    </section>
+                </>
+            )}
             <section className="space-y-2">
                 <h2 className="font-semibold">Updates you sent</h2>
                 <UpdateList updates={history} />

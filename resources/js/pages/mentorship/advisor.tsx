@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
+import { plural } from '@/lib/labels';
 
 interface Props {
     venture: { slug: string; name: string };
@@ -46,7 +47,8 @@ export default function Advisor({ venture, isMentor, agreements }: Props) {
                             {a.conflict && <Badge variant="danger">Conflict declared</Badge>}
                         </div>
                         <p>
-                            {a.hours} hours a month for {a.months} months · {a.equity > 0 ? `${a.equity}% advisory shares` : 'no shares'}
+                            {plural(a.hours, 'hour')} a month for {plural(a.months, 'month')} ·{' '}
+                            {a.equity > 0 ? `${a.equity}% advisory shares` : 'no shares'}
                         </p>
                         {a.document && <Link href={`/documents/legal/${a.document}`}>Open the agreement</Link>}
                     </article>

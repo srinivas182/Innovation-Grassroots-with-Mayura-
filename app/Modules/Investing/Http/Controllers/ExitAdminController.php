@@ -27,7 +27,7 @@ class ExitAdminController extends Controller
             'exits' => VentureExit::with(['venture:id,name,slug', 'recorder:id,name'])->orderByRaw("case when status = 'pending' then 0 else 1 end")->latest('id')->limit(100)->get()
                 ->map(fn (VentureExit $e): array => [
                     'id' => $e->id, 'venture' => $e->venture->name, 'slug' => $e->venture->slug, 'kind' => VentureExit::KINDS[$e->kind] ?? $e->kind,
-                    'on' => $e->exit_on->toFormattedDateString(), 'value' => $e->value, 'details' => $e->details, 'status' => $e->status,
+                    'on' => $e->exit_on->format('j M Y'), 'value' => $e->value, 'details' => $e->details, 'status' => $e->status,
                     'recordedBy' => $e->recorder->name ?? null, 'note' => $e->check_note,
                 ])->values(),
         ]);
@@ -53,7 +53,7 @@ class ExitAdminController extends Controller
         }
 
         foreach (Updates::investors($venture) as $investor) {
-            $notifier->send($investor, Category::Funding, $venture->name.': exit confirmed', (VentureExit::KINDS[$exit->kind] ?? $exit->kind).' on '.$exit->exit_on->toFormattedDateString().'.',
+            $notifier->send($investor, Category::Funding, $venture->name.': exit confirmed', (VentureExit::KINDS[$exit->kind] ?? $exit->kind).' on '.$exit->exit_on->format('j M Y').'.',
                 '/investor/portfolio/'.$venture->slug, 'Open the investment');
         }
         // ★ Alumni invitation: founders who have exited are the mentors and angels the next founders need.

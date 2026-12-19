@@ -12,6 +12,8 @@ import { type SharedData } from '@/types';
 
 interface Props {
     token: string;
+    /** QA GE-010 Where actions post: the private link, or the signed-in guardian's own page. */
+    base: string;
     guardianName: string;
     learnerFirstName: string;
     status: 'invited' | 'consented' | 'withdrawn' | 'declined';
@@ -28,7 +30,7 @@ interface Props {
 }
 
 export default function GuardianPage({
-    token,
+    base,
     guardianName,
     learnerFirstName,
     status,
@@ -44,7 +46,7 @@ export default function GuardianPage({
     const opts = { preserveScroll: true };
     const verify: FormEventHandler = (e) => {
         e.preventDefault();
-        code.post(route('identity.guardian.verify', token), opts);
+        code.post(`${base}/verify`, opts);
     };
 
     return (
@@ -72,7 +74,7 @@ export default function GuardianPage({
                             First, confirm it is you
                         </h2>
                         <p className="text-muted-foreground text-sm">We will send a code by SMS to {maskedMobile}.</p>
-                        <Button variant="outline" onClick={() => router.post(route('identity.guardian.code', token), {}, opts)}>
+                        <Button variant="outline" onClick={() => router.post(`${base}/code`, {}, opts)}>
                             Send me a code
                         </Button>
                         {flash?.status === 'code-sent' && <p className="text-sm text-green-700">Code sent.</p>}
@@ -100,7 +102,7 @@ export default function GuardianPage({
                             {learnerFirstName}&apos;s parent or legal guardian and I agree to their account under the terms of use and privacy notice.
                         </label>
                         <InputError message={errors.agree} />
-                        <Button disabled={!agree} onClick={() => router.post(route('identity.guardian.consent', token), { agree: true }, opts)}>
+                        <Button disabled={!agree} onClick={() => router.post(`${base}/consent`, { agree: true }, opts)}>
                             I agree
                         </Button>
                     </section>
@@ -127,11 +129,7 @@ export default function GuardianPage({
                                             <Button
                                                 size="sm"
                                                 onClick={() =>
-                                                    router.post(
-                                                        `/guardian/${token}/offers/${a.id}`,
-                                                        { decision: 'approve' },
-                                                        { preserveScroll: true },
-                                                    )
+                                                    router.post(`${base}/offers/${a.id}`, { decision: 'approve' }, { preserveScroll: true })
                                                 }
                                             >
                                                 Approve
@@ -140,11 +138,7 @@ export default function GuardianPage({
                                                 size="sm"
                                                 variant="outline"
                                                 onClick={() =>
-                                                    router.post(
-                                                        `/guardian/${token}/offers/${a.id}`,
-                                                        { decision: 'decline' },
-                                                        { preserveScroll: true },
-                                                    )
+                                                    router.post(`${base}/offers/${a.id}`, { decision: 'decline' }, { preserveScroll: true })
                                                 }
                                             >
                                                 Decline
@@ -187,10 +181,7 @@ export default function GuardianPage({
                             </p>
                             <Button
                                 variant="destructive"
-                                onClick={() =>
-                                    window.confirm('Withdraw consent and pause the account?') &&
-                                    router.post(route('identity.guardian.withdraw', token), {}, opts)
-                                }
+                                onClick={() => window.confirm('Withdraw consent and pause the account?') && router.post(`${base}/withdraw`, {}, opts)}
                             >
                                 Withdraw consent
                             </Button>

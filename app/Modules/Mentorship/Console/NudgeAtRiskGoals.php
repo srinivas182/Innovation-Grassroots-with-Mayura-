@@ -26,7 +26,7 @@ class NudgeAtRiskGoals extends Command
                     }
                     foreach ($goal->team->members as $member) {
                         $notifier->send($member, Category::Mentoring, 'Goal at risk: '.$goal->title,
-                            $goal->progress().'% done, due '.$goal->due_on?->toFormattedDateString().'. Update progress or ask your mentor for help.',
+                            $goal->progress().'% done, due '.$goal->due_on?->format('j M Y').'. Update progress or ask your mentor for help.',
                             '/teams/'.$goal->team->slug, 'Update', urgent: true);
                     }
                     $goal->update(['at_risk_notified_at' => now()]);

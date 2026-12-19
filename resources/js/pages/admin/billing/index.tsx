@@ -429,7 +429,7 @@ export default function BillingAdmin(props: Props) {
                                 hint={props.pastDue ? `${props.pastDue} overdue` : undefined}
                             />
                             <StatTile label="EFTs to confirm" value={String(props.awaitingEft ?? 0)} />
-                            <StatTile label="Payment methods on" value={String(props.methodsOn ?? 0)} />
+                            <StatTile label="Payment methods switched on" value={String(props.methodsOn ?? 0)} hint="Ways people can pay you" />
                         </div>
                         <section className="space-y-2">
                             <h2 className="font-semibold">Failed payments (30 days)</h2>

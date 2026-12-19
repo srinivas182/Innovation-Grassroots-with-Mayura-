@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 
 type Option = { value: string; label: string };
 interface Mentor {
@@ -36,7 +37,7 @@ interface Props {
     provinces: Option[];
 }
 
-const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const pretty = (s: string) => label(s);
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
 
 export default function MentorDirectory({ mentors, filters, team, myTeams, sectors, languages, provinces }: Props) {
@@ -55,11 +56,19 @@ export default function MentorDirectory({ mentors, filters, team, myTeams, secto
             <Head title="Mentors" />
             <div className="space-y-6 p-4 md:p-6">
                 <PageHeader title="Vetted mentors" description="Every mentor here is identity-checked, background-checked, referenced and trained." />
+                {myTeams.length === 0 && (
+                    <p className="text-muted-foreground text-sm">
+                        Each mentor gets a match score out of 100 for your team once you are in one.{' '}
+                        <Link href="/teams" className="text-primary underline">
+                            Find or start a team
+                        </Link>
+                    </p>
+                )}
                 {myTeams.length > 0 && (
                     <div className="grid gap-1.5 md:max-w-xs">
                         <Label htmlFor="team">Match mentors to my team</Label>
                         <select id="team" className={selectClass} value={filters.team} onChange={(e) => apply({ team: e.target.value })}>
-                            <option value="">Choose a team</option>
+                            <option value="none">No team (hide match scores)</option>
                             {myTeams.map((t) => (
                                 <option key={t.slug} value={t.slug}>
                                     {t.name}
@@ -135,12 +144,13 @@ export default function MentorDirectory({ mentors, filters, team, myTeams, secto
                                     <div className="text-muted-foreground mt-auto flex flex-wrap gap-x-4 gap-y-1 text-xs">
                                         {m.province && (
                                             <span className="inline-flex items-center gap-1">
-                                                <MapPin className="size-3.5" aria-hidden /> {m.province}
+                                                <MapPin className="size-3.5" aria-hidden /> {label(m.province)}
                                             </span>
                                         )}
                                         <span>{m.languages.join(', ')}</span>
                                         <span className="inline-flex items-center gap-1">
-                                            <CalendarDays className="size-3.5" aria-hidden /> {m.days.length} days a week
+                                            <CalendarDays className="size-3.5" aria-hidden /> {m.days.length} {m.days.length === 1 ? 'day' : 'days'} a
+                                            week
                                         </span>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-2">

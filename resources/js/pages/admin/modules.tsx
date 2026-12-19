@@ -37,7 +37,7 @@ export default function Modules({ modules, audit, filters }: Props) {
             <Head title="Modules and audit" />
             <div className="mx-auto w-full max-w-5xl space-y-8 p-4 md:p-6">
                 <PageHeader
-                    eyebrow="Back office"
+                    eyebrow="Staff"
                     title="Modules and audit"
                     description="Switch parts of the platform on or off, and see every change made."
                 />

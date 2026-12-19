@@ -154,7 +154,7 @@ class PartnerOnboardingTest extends TestCase
 
         // An expired contract stops new payments and staff are told why.
         $partner->update(['contract_expires_on' => now()->subDay()]);
-        $this->assertContains('Contract renewed (it expired on '.now()->subDay()->toFormattedDateString().')', $partner->fresh()?->missingChecks() ?? []);
+        $this->assertContains('Contract renewed (it expired on '.now()->subDay()->format('j M Y').')', $partner->fresh()?->missingChecks() ?? []);
         $next = $commit();
         $this->assertSame('setup_failed', $next->status);
         $this->assertStringContainsString('expired', (string) $next->note);

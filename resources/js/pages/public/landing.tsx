@@ -26,6 +26,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { formatCount, formatRand, type Impact } from '@/components/public/format';
 import PublicLayout from '@/layouts/public-layout';
+import { plural } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 
 interface StoryCard {
@@ -370,7 +371,7 @@ function CommunityMock() {
                     ].map(([n, teams, state]) => (
                         <li key={n as string} className="flex items-center gap-3 rounded-lg border border-slate-100 px-3 py-2">
                             <span className="font-medium">{n}</span>
-                            <span className="text-xs text-slate-500">{teams} teams</span>
+                            <span className="text-xs text-slate-500">{plural(Number(teams), 'team')}</span>
                             <span className={cn('ml-auto text-xs', state === 'On track' ? 'text-emerald-700' : 'text-amber-700')}>{state}</span>
                         </li>
                     ))}

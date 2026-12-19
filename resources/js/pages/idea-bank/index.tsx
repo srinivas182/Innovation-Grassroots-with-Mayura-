@@ -1,10 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 
 import { type OpenChallenge, OpenChallenges } from '@/components/ideas/idea-bank-extras';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 
 interface Card {
     slug: string;
@@ -36,11 +38,17 @@ const rand = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
 
 /** S8-C2 Browse the Idea Bank (IB-03). Ideas matching the buyer's interests come first. */
 export default function IdeaBankIndex({ buyer, plan, unlocksLeft, ideas, filters, sectors, deals, hasProfile, challenges = [] }: Props) {
-    const apply = (next: Partial<Props['filters']>) =>
-        router.get('/idea-bank', Object.fromEntries(Object.entries({ ...filters, ...next }).filter(([, v]) => v !== '')), {
+    // QA GE-007 The chosen filters stay shown while the list reloads.
+    const [sector, setSector] = useState(filters.sector);
+    const [deal, setDeal] = useState(filters.deal);
+    const apply = (next: Partial<Props['filters']>) => {
+        if (next.sector !== undefined) setSector(next.sector);
+        if (next.deal !== undefined) setDeal(next.deal);
+        router.get('/idea-bank', Object.fromEntries(Object.entries({ sector, deal, ...next }).filter(([, v]) => v !== '')), {
             preserveScroll: true,
             replace: true,
         });
+    };
 
     return (
         <AppLayout breadcrumbs={[{ title: 'Idea Bank', href: '/idea-bank' }]}>
@@ -79,23 +87,23 @@ export default function IdeaBankIndex({ buyer, plan, unlocksLeft, ideas, filters
                             <Link className="underline" href="/idea-bank/profile">
                                 {hasProfile ? 'Your interests' : 'Tell us your interests'}
                             </Link>
-                            <select
-                                aria-label="Sector"
-                                className={selectClass}
-                                value={filters.sector}
-                                onChange={(e) => apply({ sector: e.target.value })}
-                            >
+                            <select aria-label="Sector" className={selectClass} value={sector} onChange={(e) => apply({ sector: e.target.value })}>
                                 <option value="">All sectors</option>
                                 {sectors.map((s) => (
                                     <option key={s} value={s}>
-                                        {s.replace(/_/g, ' ')}
+                                        {label(s)}
                                     </option>
                                 ))}
                             </select>
-                            <select aria-label="Deal" className={selectClass} value={filters.deal} onChange={(e) => apply({ deal: e.target.value })}>
-                                <option value="">Sale or licence</option>
-                                <option value="sale">{deals.sale}</option>
-                                <option value="licence">{deals.licence}</option>
+                            <select aria-label="Deal" className={selectClass} value={deal} onChange={(e) => apply({ deal: e.target.value })}>
+                                <option value="">All deal types</option>
+                                {Object.entries(deals)
+                                    .filter(([k]) => k !== 'either' && k !== 'team')
+                                    .map(([k, l]) => (
+                                        <option key={k} value={k}>
+                                            {l}
+                                        </option>
+                                    ))}
                             </select>
                         </div>
                         {ideas.length === 0 && <p className="text-muted-foreground text-sm">No ideas match yet.</p>}
@@ -111,7 +119,7 @@ export default function IdeaBankIndex({ buyer, plan, unlocksLeft, ideas, filters
                                     </div>
                                     <p className="text-muted-foreground">{i.teaser}</p>
                                     <p className="text-xs">
-                                        {i.sector} · {i.deal}
+                                        {label(i.sector)} · {i.deal}
                                         {i.readiness && ` · ${i.readiness}`}
                                         {i.askingPrice !== null && ` · asking ${rand(i.askingPrice)}`} · registered {i.registeredOn}
                                     </p>

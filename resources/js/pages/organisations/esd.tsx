@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatTile } from '@/components/ui/stat-tile';
 import AppLayout from '@/layouts/app-layout';
+import { plural } from '@/lib/labels';
 import { type SharedData } from '@/types';
 
 interface Row {
@@ -160,8 +161,8 @@ export default function Esd({ organisation, year, endMonth, report, elements, ca
                         </p>
                         {report.mentoring && report.mentoring.mentors > 0 && (
                             <p>
-                                Your {report.mentoring.mentors} mentors gave {report.mentoring.hours} hours to {report.mentoring.teams} teams;{' '}
-                                {report.mentoring.prototypes} reached a working prototype in the period.
+                                Your {plural(report.mentoring.mentors, 'mentor')} gave {plural(report.mentoring.hours, 'hour')} to{' '}
+                                {plural(report.mentoring.teams, 'team')}; {report.mentoring.prototypes} reached a working prototype in the period.
                             </p>
                         )}
                     </section>

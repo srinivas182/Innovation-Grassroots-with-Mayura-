@@ -4,6 +4,7 @@ namespace App\Modules\Platform\Operations;
 
 use App\Models\User;
 use App\Modules\Ecosystem\Models\ProviderProfile;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Enums\VerificationStatus;
 use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Investing\Models\FundingRound;
@@ -14,6 +15,7 @@ use App\Modules\Ventures\Enums\VentureStatus;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Models\VentureReview;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -48,8 +50,8 @@ final class OperationsOverview
                 'revenueThisMonth' => (int) Invoice::where('status', 'paid')->where('paid_at', '>=', now()->startOfMonth())->sum('total_cents'),
                 'popiaOnTime' => $popiaClosed->isEmpty() ? null : (int) round($onTime / $popiaClosed->count() * 100),
             ],
-            'roles' => DB::table('model_has_roles')->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
-                ->selectRaw('roles.name as role, count(*) as total')->groupBy('roles.name')->orderByDesc('total')->pluck('total', 'role'),
+            // QA GE-017 One set of figures for both staff views: people per role (a person can hold several), plus those with none yet.
+            'roles' => self::roleCounts(),
             'pipeline' => [
                 'ventures' => Venture::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
                 'reviews' => VentureReview::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
@@ -98,5 +100,21 @@ final class OperationsOverview
         }
 
         return $items;
+    }
+
+    /**
+     * People per role, by the role's name as people read it, with "No role yet" for accounts without one.
+     *
+     * @return Collection<string, int>
+     */
+    public static function roleCounts(): Collection
+    {
+        $counts = DB::table('model_has_roles')->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->where('model_has_roles.model_type', (new User)->getMorphClass())
+            ->selectRaw('roles.name as role, count(distinct model_has_roles.model_id) as total')->groupBy('roles.name')->orderByDesc('total')->pluck('total', 'role')
+            ->mapWithKeys(fn ($n, $role): array => [Role::tryFrom((string) $role)?->label() ?? ucfirst(str_replace('_', ' ', (string) $role)) => (int) $n]);
+        $none = User::whereNotIn('id', DB::table('model_has_roles')->where('model_type', (new User)->getMorphClass())->select('model_id'))->count();
+
+        return $none > 0 ? $counts->put('No role yet', $none) : $counts;
     }
 }

@@ -31,7 +31,7 @@ final class SupplierReadiness
                 $state = $doc->isCurrent() ? 'current' : 'expired';
                 if ($state === 'current' && $doc->expires_on !== null && $doc->expires_on->lte(today()->addDays(30))) {
                     $state = 'expiring';
-                    $soon[] = ['label' => $meta['label'], 'expiresOn' => $doc->expires_on->toFormattedDateString()];
+                    $soon[] = ['label' => $meta['label'], 'expiresOn' => $doc->expires_on->format('j M Y')];
                 }
             }
             $items[] = [

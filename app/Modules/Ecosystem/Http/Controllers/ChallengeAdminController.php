@@ -33,7 +33,7 @@ class ChallengeAdminController extends Controller
         return Inertia::render('challenges/admin/index', [
             'organisation' => ['slug' => $organisation->slug, 'name' => $organisation->name, 'verified' => $organisation->verified_at !== null],
             'challenges' => Challenge::where('organisation_id', $organisation->id)->withCount('submissions')->latest('id')->get()->map(fn (Challenge $c): array => [
-                'slug' => $c->slug, 'title' => $c->title, 'phase' => $c->phase(), 'closes' => $c->closes_at->toFormattedDateString(), 'submissions' => $c->submissions_count,
+                'slug' => $c->slug, 'title' => $c->title, 'phase' => $c->phase(), 'closes' => $c->closes_at->format('j M Y'), 'submissions' => $c->submissions_count,
             ]),
             'options' => $this->options(),
         ]);
@@ -118,7 +118,7 @@ class ChallengeAdminController extends Controller
         $data = $request->validate(['email' => ['required', 'email', Rule::exists('users', 'email')]], ['email.exists' => 'Ask the judge to create a free account first.']);
         $judge = User::where('email', $data['email'])->firstOrFail();
         $challenge->judges()->syncWithoutDetaching([$judge->id]);
-        app(Notifier::class)->send($judge, Category::Applications, 'You are a judge for '.$challenge->title, 'Scoring opens when entries close on '.$challenge->closes_at->toFormattedDateString().'.', '/judging/'.$challenge->slug, 'Open');
+        app(Notifier::class)->send($judge, Category::Applications, 'You are a judge for '.$challenge->title, 'Scoring opens when entries close on '.$challenge->closes_at->format('j M Y').'.', '/judging/'.$challenge->slug, 'Open');
 
         return back();
     }

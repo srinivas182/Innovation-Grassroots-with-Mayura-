@@ -50,6 +50,22 @@ class GuardianOfferController extends Controller
         $consent = GuardianConsent::findByToken($token);
         abort_if($consent === null || $consent->status !== GuardianConsent::CONSENTED, 404);
         abort_unless(GuardianController::verifiedInSession($request, $consent), 403);
+
+        return $this->decideFor($request, $consent, $mentorshipRequest);
+    }
+
+    /** QA GE-010 The same decision from the signed-in guardian's own page. */
+    public function decideMine(Request $request, GuardianConsent $consent, MentorshipRequest $mentorshipRequest): RedirectResponse
+    {
+        /** @var User|null $user */
+        $user = $request->user();
+        abort_unless($consent->status === GuardianConsent::CONSENTED && GuardianController::isOwnGuardian($user, $consent), 403);
+
+        return $this->decideFor($request, $consent, $mentorshipRequest);
+    }
+
+    private function decideFor(Request $request, GuardianConsent $consent, MentorshipRequest $mentorshipRequest): RedirectResponse
+    {
         abort_unless($mentorshipRequest->submitted_by === $consent->minor_id && $mentorshipRequest->guardian_required && $mentorshipRequest->guardian_approved_at === null, 404);
         $data = $request->validate(['decision' => ['required', Rule::in(['approve', 'decline'])]]);
 

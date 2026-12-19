@@ -182,7 +182,7 @@ class Billing
         ]);
         $invoice->update(['number' => $settings['invoice_prefix'].'-'.now()->format('Y').'-'.str_pad((string) $invoice->id, 6, '0', STR_PAD_LEFT)]);
         app(RecordAuditEvent::class)->handle('billing.invoice_issued', $invoice, [], ['kind' => $kind, 'total' => $invoice->total_cents]);
-        $this->notifier->send($user, Category::Account, 'New invoice: '.$invoice->description, 'Invoice '.$invoice->number.' · R'.number_format($invoice->total_cents / 100, 2).' due '.$invoice->due_at->toFormattedDateString(), '/billing/invoices/'.$invoice->reference, 'View and pay');
+        $this->notifier->send($user, Category::Account, 'New invoice: '.$invoice->description, 'Invoice '.$invoice->number.' · R'.number_format($invoice->total_cents / 100, 2).' due '.$invoice->due_at->format('j M Y'), '/billing/invoices/'.$invoice->reference, 'View and pay');
 
         return $invoice;
     }
@@ -198,7 +198,7 @@ class Billing
         $invoice = Invoice::create([
             'reference' => strtoupper(Str::random(16)), 'user_id' => $user->id, 'organisation_id' => $organisation?->id, 'subscription_id' => $subscription->id,
             'plan_id' => $plan->id, 'coupon_id' => $coupon?->id, 'kind' => $kind,
-            'description' => $plan->name.($end !== null ? ' · '.$start->toFormattedDateString().' to '.$end->toFormattedDateString() : ''),
+            'description' => $plan->name.($end !== null ? ' · '.$start->format('j M Y').' to '.$end->format('j M Y') : ''),
             'price_cents' => $plan->price_cents, 'discount_cents' => $discount, 'subtotal_cents' => $amounts['subtotal'], 'vat_cents' => $amounts['vat'],
             'total_cents' => $amounts['total'], 'vat_rate' => BillingSettings::vatRate(), 'vat_registered' => (bool) $settings['vat_registered'],
             'seller' => array_intersect_key($settings, array_flip(['legal_name', 'registration_number', 'address', 'email', 'phone', 'vat_number'])),

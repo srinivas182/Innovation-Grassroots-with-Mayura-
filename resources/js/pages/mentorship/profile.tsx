@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 
@@ -38,7 +39,7 @@ interface Props {
 }
 
 const DAY = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' } as Record<string, string>;
-const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const pretty = (s: string) => label(s);
 
 export default function MentorProfile({ profile, listed, days, slots, languages, sectors, provinces, stages }: Props) {
     const { flash } = usePage<SharedData>().props;

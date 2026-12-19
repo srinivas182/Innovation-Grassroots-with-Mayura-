@@ -40,7 +40,7 @@ final class GuardianHome
                 'greeting' => Home::greeting($user),
                 'subtitle' => $children->isEmpty() ? 'When your child adds your mobile number, they appear here.' : 'Your child learns business skills with checked mentors. Sessions with under-18s are logged.',
                 'badges' => ['POPIA: you are in control'],
-                'actions' => [Home::action('How we keep children safe', '/support', true)],
+                'actions' => [Home::action('How we keep children safe', '/p/child-safety', true), Home::action('Report a concern', '/support')],
             ],
             'next' => $pending->isNotEmpty()
                 ? ['label' => 'Needs you', 'title' => 'Give consent for '.strtok($pending->first()->minor->name, ' '), 'text' => 'Open the private link in the WhatsApp or SMS we sent you. You confirm it is you with a code.',
@@ -57,7 +57,7 @@ final class GuardianHome
                 'type' => 'list', 'title' => 'Your children', 'items' => $children->map(fn (array $c): array => Home::item('heart',
                     $c['consent']->status === GuardianConsent::CONSENTED ? 'green' : 'amber', $c['child']->name,
                     ucfirst((string) $c['consent']->status).' · '.$c['courses'].' courses ('.$c['finished'].' finished) · '.$c['certificates'].' certificates'.($c['team'] ? ' · team '.$c['team']->name : ''),
-                    $c['consent']->consented_at ? 'Consent '.$c['consent']->consented_at->format('M j, Y') : null))->values()->all(),
+                    $c['consent']->consented_at ? 'Consent '.$c['consent']->consented_at->format('M j, Y') : null, '/my-children/'.$c['consent']->id))->values()->all(),
                 'empty' => 'No child has linked your number yet.',
             ]]]],
             'attention' => $pending->map(fn (GuardianConsent $c): array => Home::item('shield', 'red', strtok($c->minor->name, ' ').'’s account waits for your consent',

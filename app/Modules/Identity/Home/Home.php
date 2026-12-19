@@ -70,7 +70,11 @@ final class Home
         $hour = (int) now('Africa/Johannesburg')->format('G');
         $part = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 
-        return $part.', '.strtok($user->name, ' ');
+        // QA GE-038 First names only for people; an account named like "Platform Admin" is greeted by its whole name.
+        $first = (string) strtok($user->name, ' ');
+        $name = in_array(strtolower($first), ['platform', 'demo', 'team', 'the', 'admin', 'support'], true) ? $user->name : $first;
+
+        return $part.', '.$name;
     }
 
     /**

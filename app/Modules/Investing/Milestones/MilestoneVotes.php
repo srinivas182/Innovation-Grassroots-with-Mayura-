@@ -63,7 +63,7 @@ class MilestoneVotes
             $venture = $milestone->plan->venture;
             foreach ($stakes as $s) {
                 app(Notifier::class)->send($s['user'], Category::Funding, 'Vote: '.$venture->name.' missed milestone '.$milestone->position,
-                    'Extend the target date by '.self::EXTENSION_DAYS.' days, or refund the R'.number_format($s['held'], 0, '.', ' ').' still in escrow. Votes count by money in escrow; voting closes on '.$milestone->vote_closes_at?->toFormattedDateString().'.',
+                    'Extend the target date by '.self::EXTENSION_DAYS.' days, or refund the R'.number_format($s['held'], 0, '.', ' ').' still in escrow. Votes count by money in escrow; voting closes on '.$milestone->vote_closes_at?->format('j M Y').'.',
                     '/escrow/'.$s['payment']->reference, 'Vote', urgent: true);
             }
             foreach (ReviewNotifications::founders($venture) as $founder) {
@@ -123,7 +123,7 @@ class MilestoneVotes
         $due = ($milestone->due_on ?? now())->copy()->addDays(self::EXTENSION_DAYS);
         $milestone->update(['status' => 'pending', 'due_on' => $due, 'extended' => true, 'vote_result' => 'extend', 'at_risk_alerted_at' => null]);
         app(RecordAuditEvent::class)->handle('milestones.extended', $milestone, [], [...$tally, 'due_on' => $due->toDateString()]);
-        $this->tell($milestone, 'Milestone '.$milestone->position.' of '.$milestone->plan->venture->name.' extended to '.$due->toFormattedDateString(),
+        $this->tell($milestone, 'Milestone '.$milestone->position.' of '.$milestone->plan->venture->name.' extended to '.$due->format('j M Y'),
             $this->summary($tally).' The money stays in escrow. If it is missed again, investors vote again and a tie then refunds.');
     }
 

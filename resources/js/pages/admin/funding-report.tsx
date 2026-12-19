@@ -35,7 +35,7 @@ export default function AdminFundingReport({ quarter, quarters, preview, edition
             <Head title="Funding report" />
             <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
                 <PageHeader
-                    eyebrow="Back office"
+                    eyebrow="Staff"
                     title="SA Startup Funding Report"
                     description={`Built from checked rounds. ${verifiedRounds} rounds checked so far; the premium edition goes on sale at ${onSaleAfter}.`}
                 />

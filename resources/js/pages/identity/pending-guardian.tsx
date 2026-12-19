@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
+import { label } from '@/lib/labels';
 import { type SharedData } from '@/types';
 
 interface Props {
@@ -15,7 +16,7 @@ interface Props {
     relationships: string[];
 }
 
-const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const pretty = (s: string) => label(s);
 
 export default function PendingGuardian({ invitation, relationships }: Props) {
     const { flash } = usePage<SharedData>().props;

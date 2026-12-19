@@ -42,8 +42,8 @@ class DueDiligenceController extends Controller
         $staff = $this->user($request);
         $row = fn (VentureReview $r): array => [
             'id' => $r->id, 'venture' => $r->venture->name, 'round' => $r->round, 'status' => $r->status, 'assignee' => $r->assignee?->name,
-            'waiting' => $r->submitted_at->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE), 'due' => $r->due_at->toFormattedDateString(),
-            'late' => $r->isLate(), 'conflicted' => ConflictCheck::conflicted($staff, $r->venture), 'decided' => $r->decided_at?->toFormattedDateString(),
+            'waiting' => $r->submitted_at->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE), 'due' => $r->due_at->format('j M Y'),
+            'late' => $r->isLate(), 'conflicted' => ConflictCheck::conflicted($staff, $r->venture), 'decided' => $r->decided_at?->format('j M Y'),
         ];
 
         return Inertia::render('admin/reviews/index', [
@@ -64,7 +64,7 @@ class DueDiligenceController extends Controller
             'review' => [
                 'id' => $review->id, 'round' => $review->round, 'status' => $review->status, 'active' => $review->isActive(),
                 'assignee' => $review->assignee?->name, 'mine' => $review->assigned_to === $staff->id, 'grade' => $review->risk_grade, 'thesis' => $review->thesis,
-                'submitted' => $review->submitted_at->toDayDateTimeString(), 'due' => $review->due_at->toFormattedDateString(), 'late' => $review->isLate(),
+                'submitted' => $review->submitted_at->toDayDateTimeString(), 'due' => $review->due_at->format('j M Y'), 'late' => $review->isLate(),
                 'note' => $review->decision_note,
             ],
             'listing' => ListingView::for($review->venture),

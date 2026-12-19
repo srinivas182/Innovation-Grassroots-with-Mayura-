@@ -37,13 +37,13 @@ class PartnerPortalController extends Controller
 
         return Inertia::render('partner/portal', [
             'partner' => ['name' => $partner->name, 'manual' => $partner->driver === 'manual', 'roles' => $partner->roles,
-                'contractExpiresOn' => $partner->contract_expires_on?->toFormattedDateString()],
+                'contractExpiresOn' => $partner->contract_expires_on?->format('j M Y')],
             'others' => $this->user($request)->can('staff') ? [] : $this->partners($request)->where('id', '!=', $partner->id)->map(fn (InvestmentPartner $p): array => ['id' => $p->id, 'name' => $p->name])->values(),
             'totals' => collect(EscrowPayment::HELD)->mapWithKeys(fn (string $s): array => [$s => (int) $payments->where('status', $s)->sum('amount')])->all(),
             'statuses' => EscrowPayment::STATUSES,
             'payments' => $payments->map(fn (EscrowPayment $p): array => [
                 'id' => $p->id, 'reference' => $p->reference, 'amount' => $p->amount, 'fee' => $p->fee, 'status' => $p->status,
-                'investor' => $p->commitment->user->name, 'venture' => $p->commitment->venture->name, 'created' => $p->created_at->toFormattedDateString(),
+                'investor' => $p->commitment->user->name, 'venture' => $p->commitment->venture->name, 'created' => $p->created_at->format('j M Y'),
                 'due' => $p->releases->where('status', 'due')->map(fn (EscrowRelease $r): array => ['kind' => $r->kind, 'amount' => $r->amount])->values(),
                 'mismatch' => $p->mismatch,
                 'reported' => isset($reports['escrow_payment:'.$p->id]) ? $reports['escrow_payment:'.$p->id]->map(fn (PartnerReport $r): string => PartnerReport::KINDS[$r->kind])->values() : [],

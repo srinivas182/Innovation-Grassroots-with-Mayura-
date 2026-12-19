@@ -25,6 +25,6 @@ final class Valuation
         }
         $price = (float) $round->price_per_share;
 
-        return ['value' => (int) round($shares * $price), 'price' => $price, 'roundOn' => $round->closed_at->toFormattedDateString()];
+        return ['value' => (int) round($shares * $price), 'price' => $price, 'roundOn' => $round->closed_at->format('j M Y')];
     }
 }

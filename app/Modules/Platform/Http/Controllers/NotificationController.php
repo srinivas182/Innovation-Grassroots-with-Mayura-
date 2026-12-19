@@ -28,7 +28,7 @@ class NotificationController extends Controller
             ->latest('id')->limit(200)->get();
 
         return Inertia::render('notifications/index', [
-            'groups' => $items->groupBy(fn (UserNotification $n): string => $n->created_at->isToday() ? 'Today' : ($n->created_at->isYesterday() ? 'Yesterday' : $n->created_at->toFormattedDateString()))
+            'groups' => $items->groupBy(fn (UserNotification $n): string => $n->created_at->isToday() ? 'Today' : ($n->created_at->isYesterday() ? 'Yesterday' : $n->created_at->format('j M Y')))
                 ->map(fn ($group, string $label): array => ['label' => $label, 'items' => $group->map(fn (UserNotification $n): array => [
                     'id' => $n->id, 'category' => $n->category->value, 'title' => $n->title, 'body' => $n->body,
                     'actionUrl' => $n->action_url, 'actionLabel' => $n->action_label, 'urgent' => $n->urgent,
