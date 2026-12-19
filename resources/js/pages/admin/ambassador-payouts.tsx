@@ -28,7 +28,8 @@ type Line = {
     bank: string | null;
 };
 interface Props {
-    runs: { id: number; chapter: string; month: string; status: string; total: number; sponsor: string | null }[];
+    runs: { id: number; chapter: string; month: string; status: string; statusLabel: string; total: number; sponsor: string | null }[];
+    escrow: string | null;
     run: {
         id: number;
         chapter: string;
@@ -38,6 +39,13 @@ interface Props {
         sponsor: string | null;
         rate: number;
         cap: number;
+        statusLabel: string;
+        linked: boolean;
+        funding: 'escrow' | 'direct' | null;
+        escrowReference: string | null;
+        declinedReason: string | null;
+        approvedBySponsor: string | null;
+        fundedAt: string | null;
         lines: Line[];
     } | null;
     chapters: { slug: string; name: string }[];
@@ -123,7 +131,7 @@ function Paid({ line }: { line: Line }) {
 }
 
 /** S22.4 Monthly ambassador payout runs: check each line, hold any doubtful one, approve to send. */
-export default function AmbassadorPayouts({ runs, run, chapters, isAdmin, links, sponsorOptions }: Props) {
+export default function AmbassadorPayouts({ runs, run, chapters, isAdmin, links, sponsorOptions, escrow }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const build = useForm({ organisation: chapters[0]?.slug ?? '', month: '' });
 
@@ -143,7 +151,7 @@ export default function AmbassadorPayouts({ runs, run, chapters, isAdmin, links,
                             <h2 className="flex-1 text-lg font-semibold">
                                 {run.chapter}: {run.month}
                             </h2>
-                            <Badge variant={run.status === 'completed' ? 'success' : 'warning'}>{run.status}</Badge>
+                            <Badge variant={run.status === 'completed' ? 'success' : 'warning'}>{run.statusLabel}</Badge>
                             <Button asChild size="sm" variant="outline">
                                 <a href={`/admin/ambassador-payouts/${run.id}/statement.xlsx`}>
                                     <Download className="size-4" /> Statement
@@ -193,13 +201,47 @@ export default function AmbassadorPayouts({ runs, run, chapters, isAdmin, links,
                                 </li>
                             ))}
                         </ul>
+                        {run.linked && (
+                            <ol className="text-muted-foreground list-inside list-decimal space-y-0.5 text-xs">
+                                <li>Our team checks the lines{run.status !== 'draft' && ' ✓'}</li>
+                                <li>The sponsor approves{run.approvedBySponsor && ` ✓ ${run.approvedBySponsor}`}</li>
+                                {run.funding !== 'direct' && (
+                                    <>
+                                        <li>
+                                            The sponsor pays the run into escrow ({escrow ?? 'no escrow partner switched on'}
+                                            {run.escrowReference && `, reference ${run.escrowReference}`}){run.fundedAt && ` ✓ ${run.fundedAt}`}
+                                        </li>
+                                        <li>Our team releases it to the ambassadors{run.status === 'completed' && ' ✓'}</li>
+                                    </>
+                                )}
+                            </ol>
+                        )}
+                        {run.declinedReason && run.status === 'sponsor_declined' && (
+                            <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">The sponsor declined: {run.declinedReason}</p>
+                        )}
                         {isAdmin && run.status === 'draft' && (
                             <Button
                                 onClick={() => router.post(route('ecosystem.admin.ambassador-payouts.approve', run.id), {}, { preserveScroll: true })}
                             >
-                                Approve and send
+                                {run.linked ? 'Checked: send to the sponsor' : 'Approve and send'}
                             </Button>
                         )}
+                        {isAdmin && run.status === 'funded' && (
+                            <Button
+                                onClick={() => router.post(route('ecosystem.admin.ambassador-payouts.release', run.id), {}, { preserveScroll: true })}
+                            >
+                                Release R{run.total} to the ambassadors
+                            </Button>
+                        )}
+                        {isAdmin && run.status === 'sponsor_declined' && (
+                            <Button
+                                variant="outline"
+                                onClick={() => router.post(route('ecosystem.admin.ambassador-payouts.reopen', run.id), {}, { preserveScroll: true })}
+                            >
+                                Reopen as a draft
+                            </Button>
+                        )}
+                        <InputError message={errors.run} />
                     </section>
                 )}
                 <section className="space-y-2">
@@ -222,7 +264,7 @@ export default function AmbassadorPayouts({ runs, run, chapters, isAdmin, links,
                                             {r.chapter}: {r.month}
                                         </span>
                                         <span>R{r.total}</span>
-                                        <Badge variant={r.status === 'completed' ? 'success' : 'warning'}>{r.status}</Badge>
+                                        <Badge variant={r.status === 'completed' ? 'success' : 'warning'}>{r.statusLabel}</Badge>
                                     </Link>
                                 </li>
                             ))}

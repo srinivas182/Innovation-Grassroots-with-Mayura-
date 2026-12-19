@@ -4,6 +4,7 @@ namespace App\Modules\Ecosystem;
 
 use App\Models\User;
 use App\Modules\Ecosystem\Console\BuildAmbassadorPayouts;
+use App\Modules\Ecosystem\Console\CheckAmbassadorPayoutPayments;
 use App\Modules\Ecosystem\Console\SendCheckins;
 use App\Modules\Ecosystem\Console\SendEventReminders;
 use App\Modules\Ecosystem\Console\SendFundingDeadlineAlerts;
@@ -53,7 +54,7 @@ class EcosystemServiceProvider extends ModuleServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SendFundingDeadlineAlerts::class, SendSupplierExpiryReminders::class, SendOpportunityAlerts::class, SendEventReminders::class, SendCheckins::class, SendPilotReport::class, BuildAmbassadorPayouts::class]);
+            $this->commands([SendFundingDeadlineAlerts::class, SendSupplierExpiryReminders::class, SendOpportunityAlerts::class, SendEventReminders::class, SendCheckins::class, SendPilotReport::class, BuildAmbassadorPayouts::class, CheckAmbassadorPayoutPayments::class]);
         }
     }
 }

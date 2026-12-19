@@ -7,6 +7,9 @@ use App\Modules\Ecosystem\Models\Event;
 use App\Modules\Ecosystem\Models\EventRegistration;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\ReferralCode;
+use App\Modules\Ecosystem\Rewards\Escrow\PayoutEscrows;
+use App\Modules\Ecosystem\Rewards\Escrow\TradeSafePayoutEscrow;
+use App\Modules\Ecosystem\Sponsors\Sponsors;
 use App\Modules\Ecosystem\Support\ChapterStats;
 use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Platform\Actions\RecordAuditEvent;
@@ -14,6 +17,7 @@ use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -94,7 +98,7 @@ class AmbassadorRewards
     /** Staff approve: airtime and data are sent now; EFT lines wait for the sponsor's payment. Held lines are skipped. */
     public static function approve(PayoutRun $run, User $staff): void
     {
-        abort_unless($run->status === 'draft', 409);
+        abort_unless(in_array($run->status, ['draft', 'awaiting_sponsor'], true), 409);
         $driver = app(PayoutDriver::class);
         foreach ($run->lines()->with('user')->where('status', 'pending')->get() as $line) {
             if ($line->amount === 0) {
@@ -122,6 +126,139 @@ class AmbassadorRewards
         $run->update(['status' => 'approved', 'approved_by' => $staff->id, 'approved_at' => now()]);
         self::completeIfDone($run);
         app(RecordAuditEvent::class)->handle('ambassador_payouts.approved', $run, [], ['total' => $run->total]);
+    }
+
+    /**
+     * S23.3 Staff have checked a sponsor's run (first key). Through escrow every paid line needs bank details; lines
+     * without them are held now, before the sponsor sees the total. Auto-approval sends it straight on.
+     */
+    public static function check(PayoutRun $run, User $staff): void
+    {
+        abort_unless($run->status === 'draft' && $run->sponsor !== null, 409);
+        $escrow = PayoutEscrows::driver();
+        if ($escrow !== null) {
+            foreach ($run->lines()->with('user')->where('status', 'pending')->where('amount', '>', 0)->get() as $line) {
+                $bank = PayoutDetail::where('user_id', $line->user_id)->first()?->bank;
+                $problem = match (true) {
+                    blank($bank['account'] ?? null) => 'Escrow pays by bank transfer: the ambassador must add bank details.',
+                    $escrow instanceof TradeSafePayoutEscrow && TradeSafePayoutEscrow::bankCode((string) ($bank['bank'] ?? '')) === null => 'The escrow partner does not pay into '.($bank['bank'] ?? 'this bank').'.',
+                    default => null,
+                };
+                $line->update($problem === null ? ['method' => 'eft'] : ['status' => 'held', 'note' => $problem]);
+            }
+        }
+        $payable = (int) $run->lines()->where('status', 'pending')->sum('amount');
+        $run->update(['status' => 'awaiting_sponsor', 'funding' => $escrow !== null ? 'escrow' : 'direct', 'checked_by' => $staff->id, 'checked_at' => now(),
+            'total' => $payable, 'escrow_reference' => 'GE-AMB-'.str_pad((string) $run->id, 6, '0', STR_PAD_LEFT), 'declined_reason' => null]);
+        app(RecordAuditEvent::class)->handle('ambassador_payouts.checked', $run, [], ['total' => $payable, 'funding' => $run->funding]);
+
+        $sponsor = $run->sponsor;
+        if (Sponsors::profile($sponsor)->auto_approve) {
+            try {
+                self::sponsorApprove($run->fresh() ?? $run, $staff, auto: true);
+
+                return;
+            } catch (ValidationException) {
+                // The escrow could not be set up: the sponsor approves by hand once it can.
+            }
+        }
+        foreach ($sponsor->members()->wherePivot('role', 'admin')->get() as $admin) {
+            app(Notifier::class)->send($admin, Category::Funding, 'Approve '.$run->organisation->name.'\'s ambassador rewards for '.$run->label(),
+                'R'.$payable.' for '.($n = $run->lines()->where('status', 'pending')->count()).' '.str('ambassador')->plural($n).', checked by our team.', '/sponsor?o='.$sponsor->slug, 'Review and approve');
+        }
+    }
+
+    /** S23.3 The sponsor's key: approve (or auto-approval). Escrow runs then ask for one payment; direct runs are paid as before. */
+    public static function sponsorApprove(PayoutRun $run, User $by, bool $auto = false): void
+    {
+        abort_unless($run->status === 'awaiting_sponsor', 409);
+        $run->update(['sponsor_approved_by' => $auto ? null : $by->id, 'sponsor_approved_at' => now(), 'auto_approved' => $auto]);
+        app(RecordAuditEvent::class)->handle('ambassador_payouts.sponsor_approved', $run, [], ['auto' => $auto, 'total' => $run->total]);
+        if ($run->funding !== 'escrow') {
+            self::approve($run, User::find($run->checked_by) ?? $by);
+
+            return;
+        }
+        $escrow = PayoutEscrows::driver();
+        abort_if($escrow === null, 409, 'No escrow partner is switched on for payouts.');
+        if ($run->total === 0) {
+            $run->update(['status' => 'completed']);
+
+            return;
+        }
+        try {
+            $opened = $escrow->open($run, $by);
+        } catch (Throwable $e) {
+            $run->update(['sponsor_approved_by' => null, 'sponsor_approved_at' => null, 'auto_approved' => false]);
+            report($e);
+            throw ValidationException::withMessages(['run' => 'The escrow partner could not set up the payment: '.mb_strimwidth($e->getMessage(), 0, 200, '…').' Our team has been told; try again later.']);
+        }
+        $run->update(['status' => 'awaiting_funds', 'escrow_partner_id' => PayoutEscrows::partner()?->id, 'escrow_external_id' => $opened['external_id'],
+            'checkout_url' => $opened['checkout_url']]);
+        $sponsor = $run->sponsor;
+        foreach ($sponsor->members()->wherePivot('role', 'admin')->get() as $admin) {
+            app(Notifier::class)->send($admin, Category::Funding, 'Pay R'.$run->total.' into escrow for '.$run->organisation->name.'\'s ambassadors',
+                'One payment for '.$run->label().' to '.$escrow->name().', reference '.$run->escrow_reference.'. The ambassadors are paid after our team confirms.',
+                '/sponsor?o='.$sponsor->slug, 'Pay into escrow');
+        }
+        self::tellStaff($sponsor->name.' approved '.$run->organisation->name.'\'s run for '.$run->label(), 'Waiting for its payment into escrow.', $run);
+    }
+
+    public static function decline(PayoutRun $run, User $by, string $reason): void
+    {
+        abort_unless($run->status === 'awaiting_sponsor', 409);
+        $run->update(['status' => 'sponsor_declined', 'declined_reason' => $reason]);
+        app(RecordAuditEvent::class)->handle('ambassador_payouts.sponsor_declined', $run, [], ['by' => $by->id]);
+        self::tellStaff(($run->sponsor !== null ? $run->sponsor->name : 'The sponsor').' declined '.$run->organisation->name.'\'s run for '.$run->label(), $reason, $run);
+    }
+
+    /** Staff reopen a declined run to change it and check it again. */
+    public static function reopen(PayoutRun $run, User $staff): void
+    {
+        abort_unless($run->status === 'sponsor_declined', 409);
+        $run->update(['status' => 'draft', 'checked_by' => null, 'checked_at' => null, 'sponsor_approved_by' => null, 'sponsor_approved_at' => null, 'auto_approved' => false]);
+        $run->update(['total' => (int) $run->lines()->sum('amount')]);
+        app(RecordAuditEvent::class)->handle('ambassador_payouts.reopened', $run, [], ['by' => $staff->id]);
+    }
+
+    /** Asks the escrow partner whether the sponsor's payment arrived. */
+    public static function refreshPayment(PayoutRun $run): string
+    {
+        if ($run->status !== 'awaiting_funds') {
+            return $run->status;
+        }
+        $state = PayoutEscrows::driver()?->status($run);
+        if ($state === 'funded' || $state === 'released') {
+            $run->update(['status' => 'funded', 'funded_at' => now()]);
+            app(RecordAuditEvent::class)->handle('ambassador_payouts.funded', $run, [], ['total' => $run->total]);
+            self::tellStaff(($run->sponsor !== null ? $run->sponsor->name : 'The sponsor').' paid R'.$run->total.' into escrow', 'Release '.$run->organisation->name.'\'s run for '.$run->label().' to the ambassadors.', $run);
+        }
+
+        return $run->status;
+    }
+
+    /** Staff confirm: the escrow partner pays every pending line, and the ambassadors are told. */
+    public static function release(PayoutRun $run, User $staff): void
+    {
+        abort_unless($run->status === 'funded', 409);
+        $escrow = PayoutEscrows::driver();
+        abort_if($escrow === null, 409, 'No escrow partner is switched on for payouts.');
+        $escrow->release($run);
+        foreach ($run->lines()->with('user')->where('status', 'pending')->get() as $line) {
+            $line->update(['status' => 'paid', 'reference' => $run->escrow_reference, 'paid_at' => now()]);
+            app(Notifier::class)->send($line->user, Category::Account, 'Your ambassador reward: R'.$line->amount.' paid',
+                'For '.$line->points.' points in '.$run->label().', paid to your bank account by '.$escrow->name().'. Thank you from '.($run->sponsor_name ?? $run->organisation->name).'.',
+                '/organisations/'.$run->organisation->slug.'/chapter', 'See your statement');
+        }
+        $run->update(['status' => 'completed', 'released_by' => $staff->id, 'released_at' => now()]);
+        app(RecordAuditEvent::class)->handle('ambassador_payouts.released', $run, [], ['total' => $run->total]);
+    }
+
+    private static function tellStaff(string $title, string $body, PayoutRun $run): void
+    {
+        foreach (User::role('admin')->get() as $admin) {
+            app(Notifier::class)->send($admin, Category::Funding, $title, $body, '/admin/ambassador-payouts?run='.$run->id, 'Open the run');
+        }
     }
 
     public static function markPaid(PayoutLine $line, string $reference, User $staff): void

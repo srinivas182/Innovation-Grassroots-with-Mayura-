@@ -1,5 +1,6 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
+import { useState } from 'react';
 
 import { DemographicGroup, type DemographicGroupData } from '@/components/demographic-group';
 import InputError from '@/components/input-error';
@@ -23,7 +24,20 @@ type Chapter = {
     ambassadors: Ambassador[];
     totals: { signups: number; courses: number; events: number };
 };
-type Run = { id: number; chapter: string; month: string; status: string; total: number; lines: number };
+type Run = {
+    id: number;
+    chapter: string;
+    month: string;
+    status: string;
+    total: number;
+    lines: number;
+    reference: string | null;
+    checkoutUrl: string | null;
+    funding: 'escrow' | 'direct' | null;
+    declinedReason: string | null;
+    approval: string | null;
+    payees: { name: string; points: number; amount: number }[];
+};
 
 export interface SponsorPortalProps {
     sponsor: { slug: string; name: string; isAdmin: boolean };
@@ -33,8 +47,9 @@ export interface SponsorPortalProps {
     chapters: Chapter[];
     impact: DemographicGroupData;
     runs: Run[];
-    /** S23.3 run actions; absent until escrow payouts are switched on. */
-    statuses?: Record<string, string>;
+    statuses: Record<string, string>;
+    escrow: string | null;
+    testPayments: boolean;
 }
 
 const zar = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
@@ -129,6 +144,121 @@ function Profile({ sponsor, profile }: { sponsor: string; profile: SponsorPortal
                 Save profile
             </Button>
         </section>
+    );
+}
+
+/** S23.3 One monthly run: the sponsor approves or declines it, then pays it into escrow with one payment. */
+function RunCard({
+    run,
+    isAdmin,
+    statuses,
+    escrow,
+    testPayments,
+}: {
+    run: Run;
+    isAdmin: boolean;
+    statuses: Record<string, string>;
+    escrow: string | null;
+    testPayments: boolean;
+}) {
+    const [declining, setDeclining] = useState(false);
+    const decline = useForm({ reason: '' });
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const post = (name: string) => router.post(route(name, run.id), {}, { preserveScroll: true });
+
+    return (
+        <li className="space-y-2 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+                <span className="min-w-40 flex-1 font-medium">
+                    {run.month} · {run.chapter}
+                </span>
+                <span className="tabular-nums">
+                    {run.lines} {run.lines === 1 ? 'ambassador' : 'ambassadors'} · {zar(run.total)}
+                </span>
+                <Badge variant={run.status === 'completed' ? 'success' : run.status === 'sponsor_declined' ? 'danger' : 'warning'}>
+                    {statuses[run.status] ?? run.status}
+                </Badge>
+                <a className="text-primary inline-flex items-center gap-1 underline" href={`/admin/ambassador-payouts/${run.id}/statement.xlsx`}>
+                    <Download className="size-3.5" aria-hidden /> Statement
+                </a>
+            </div>
+            {run.approval && <p className="text-muted-foreground text-xs">{run.approval}</p>}
+            {run.status === 'sponsor_declined' && run.declinedReason && (
+                <p className="text-muted-foreground text-xs">You declined: {run.declinedReason}</p>
+            )}
+            {run.status === 'awaiting_sponsor' && (
+                <div className="bg-muted/40 space-y-2 rounded-lg p-3">
+                    <p className="text-xs font-semibold">Checked by our team. To be paid:</p>
+                    <ul className="text-xs">
+                        {run.payees.map((p) => (
+                            <li key={p.name} className="flex justify-between gap-2">
+                                <span>{p.name}</span>
+                                <span className="tabular-nums">
+                                    {p.points} pts · {zar(p.amount)}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                    {isAdmin ? (
+                        <div className="flex flex-wrap gap-2">
+                            <Button size="sm" onClick={() => post('ecosystem.sponsor.runs.approve')}>
+                                Approve {zar(run.total)}
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => setDeclining(!declining)}>
+                                Decline
+                            </Button>
+                        </div>
+                    ) : (
+                        <p className="text-muted-foreground text-xs">An administrator of your organisation approves it.</p>
+                    )}
+                    {declining && (
+                        <div className="space-y-2">
+                            <Input
+                                aria-label="Why you decline"
+                                placeholder="Why, so our team can fix it"
+                                value={decline.data.reason}
+                                onChange={(e) => decline.setData('reason', e.target.value)}
+                            />
+                            <InputError message={decline.errors.reason} />
+                            <Button
+                                size="sm"
+                                variant="destructive"
+                                disabled={decline.processing}
+                                onClick={() => decline.post(route('ecosystem.sponsor.runs.decline', run.id), { preserveScroll: true })}
+                            >
+                                Decline this run
+                            </Button>
+                        </div>
+                    )}
+                    <InputError message={errors.run} />
+                </div>
+            )}
+            {run.status === 'awaiting_funds' && (
+                <div className="bg-muted/40 space-y-2 rounded-lg p-3 text-sm">
+                    <p>
+                        Pay <strong>{zar(run.total)}</strong> into escrow with {escrow ?? 'the escrow partner'}, reference{' '}
+                        <strong>{run.reference}</strong>. The ambassadors are paid after our team confirms.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                        {run.checkoutUrl && (
+                            <Button asChild size="sm">
+                                <a href={run.checkoutUrl} target="_blank" rel="noreferrer">
+                                    Pay into escrow
+                                </a>
+                            </Button>
+                        )}
+                        <Button size="sm" variant="outline" onClick={() => post('ecosystem.sponsor.runs.check-payment')}>
+                            Check payment
+                        </Button>
+                        {testPayments && isAdmin && (
+                            <Button size="sm" variant="outline" onClick={() => post('ecosystem.sponsor.runs.test-payment')}>
+                                Record a test payment (no money moves)
+                            </Button>
+                        )}
+                    </div>
+                </div>
+            )}
+        </li>
     );
 }
 
@@ -257,21 +387,14 @@ export default function SponsorPortal(props: SponsorPortalProps) {
                     ) : (
                         <ul className="bg-card divide-y rounded-xl border text-sm">
                             {runs.map((r) => (
-                                <li key={r.id} className="flex flex-wrap items-center gap-2 p-3">
-                                    <span className="min-w-40 flex-1">
-                                        {r.month} · {r.chapter}
-                                    </span>
-                                    <span className="tabular-nums">
-                                        {r.lines} ambassadors · {zar(r.total)}
-                                    </span>
-                                    <Badge variant={r.status === 'completed' ? 'success' : 'warning'}>{props.statuses?.[r.status] ?? r.status}</Badge>
-                                    <a
-                                        className="text-primary inline-flex items-center gap-1 underline"
-                                        href={`/admin/ambassador-payouts/${r.id}/statement.xlsx`}
-                                    >
-                                        <Download className="size-3.5" aria-hidden /> Statement
-                                    </a>
-                                </li>
+                                <RunCard
+                                    key={r.id}
+                                    run={r}
+                                    isAdmin={sponsor.isAdmin}
+                                    statuses={props.statuses}
+                                    escrow={props.escrow}
+                                    testPayments={props.testPayments}
+                                />
                             ))}
                         </ul>
                     )}

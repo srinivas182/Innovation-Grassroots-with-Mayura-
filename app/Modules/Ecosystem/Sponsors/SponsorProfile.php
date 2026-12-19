@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $finance_email
  * @property int|null $monthly_budget
  * @property int|null $updated_by
+ * @property string|null $escrow_token S23.3 the sponsor's token with the escrow partner
  */
 class SponsorProfile extends Model
 {

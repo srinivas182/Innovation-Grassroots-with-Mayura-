@@ -9,6 +9,7 @@ use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Ecosystem\Rewards\AmbassadorRewards;
 use App\Modules\Ecosystem\Rewards\ChapterReward;
+use App\Modules\Ecosystem\Rewards\Escrow\PayoutEscrows;
 use App\Modules\Ecosystem\Rewards\PayoutDetail;
 use App\Modules\Ecosystem\Rewards\PayoutLine;
 use App\Modules\Ecosystem\Rewards\PayoutRun;
@@ -89,10 +90,16 @@ class AmbassadorRewardsController extends Controller
         $selected = $request->integer('run') > 0 ? PayoutRun::with(['organisation:id,name,slug', 'lines.user:id,name,mobile'])->find($request->integer('run')) : null;
 
         return Inertia::render('admin/ambassador-payouts', [
-            'runs' => $runs->map(fn (PayoutRun $r): array => ['id' => $r->id, 'chapter' => $r->organisation->name, 'month' => $r->label(), 'status' => $r->status, 'total' => $r->total, 'sponsor' => $r->sponsor_name]),
+            'runs' => $runs->map(fn (PayoutRun $r): array => ['id' => $r->id, 'chapter' => $r->organisation->name, 'month' => $r->label(), 'status' => $r->status,
+                'statusLabel' => PayoutRun::STATUSES[$r->status] ?? $r->status, 'total' => $r->total, 'sponsor' => $r->sponsor_name]),
+            'escrow' => PayoutEscrows::driver()?->name(),
             'run' => $selected === null ? null : [
                 'id' => $selected->id, 'chapter' => $selected->organisation->name, 'month' => $selected->label(), 'status' => $selected->status, 'total' => $selected->total,
                 'sponsor' => $selected->sponsor_name, 'rate' => $selected->cents_per_point / 100, 'cap' => $selected->monthly_cap,
+                'statusLabel' => PayoutRun::STATUSES[$selected->status] ?? $selected->status, 'linked' => $selected->sponsor_organisation_id !== null,
+                'funding' => $selected->funding, 'escrowReference' => $selected->escrow_reference, 'declinedReason' => $selected->declined_reason,
+                'approvedBySponsor' => $selected->sponsor_approved_at === null ? null : ($selected->auto_approved ? 'Approved automatically' : 'Approved by '.User::find($selected->sponsor_approved_by)?->name).' on '.$selected->sponsor_approved_at->toFormattedDateString(),
+                'fundedAt' => $selected->funded_at?->toFormattedDateString(),
                 'lines' => $selected->lines->map(fn (PayoutLine $l): array => [
                     'id' => $l->id, 'name' => $l->user->name, 'signups' => $l->signups, 'courses' => $l->courses, 'events' => $l->events, 'points' => $l->points,
                     'amount' => $l->amount, 'capped' => $l->capped, 'method' => ChapterReward::METHODS[$l->method] ?? $l->method, 'status' => $l->status,
@@ -141,9 +148,37 @@ class AmbassadorRewardsController extends Controller
     public function approve(Request $request, PayoutRun $run): RedirectResponse
     {
         Gate::authorize('admin');
+        // S23.3 A sponsor organisation's run needs its approval too: staff check it, then it goes to the sponsor.
+        if ($run->sponsor_organisation_id !== null) {
+            AmbassadorRewards::check($run, $this->user($request));
+            $run->refresh();
+
+            return back()->with('status', match ($run->status) {
+                'awaiting_funds' => 'Checked and approved automatically by the sponsor. Waiting for its payment into escrow.',
+                'approved', 'completed' => 'Checked and approved automatically by the sponsor.',
+                default => 'Checked. Sent to the sponsor for approval.',
+            });
+        }
         AmbassadorRewards::approve($run, $this->user($request));
 
         return back()->with('status', 'Approved. Airtime and data are sent; EFT lines wait for the sponsor\'s payment.');
+    }
+
+    /** S23.3 Staff release a funded escrow run to the ambassadors. */
+    public function release(Request $request, PayoutRun $run): RedirectResponse
+    {
+        Gate::authorize('admin');
+        AmbassadorRewards::release($run, $this->user($request));
+
+        return back()->with('status', 'Released. The escrow partner pays each ambassador; they have been told.');
+    }
+
+    public function reopen(Request $request, PayoutRun $run): RedirectResponse
+    {
+        Gate::authorize('admin');
+        AmbassadorRewards::reopen($run, $this->user($request));
+
+        return back()->with('status', 'Reopened as a draft. Change it and check it again.');
     }
 
     public function paid(Request $request, PayoutLine $line): RedirectResponse

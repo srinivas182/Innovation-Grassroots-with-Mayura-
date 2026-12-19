@@ -71,3 +71,5 @@ Schedule::command('popia:deadline-alerts')->dailyAt('07:45')->timezone('Africa/J
 
 // S22.4 Ambassador payout runs for last month, for staff to approve.
 Schedule::command('ambassadors:payout-runs')->monthlyOn(1, '06:30')->timezone('Africa/Johannesburg')->withoutOverlapping();
+// S23.3 Sponsors' payments into escrow for approved ambassador payout runs.
+Schedule::command('ambassadors:payout-status')->everyFifteenMinutes()->withoutOverlapping();
