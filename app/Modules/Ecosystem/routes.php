@@ -93,6 +93,13 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('admin/ambassador-payout-lines/{line}/paid', [AmbassadorRewardsController::class, 'paid'])->name('admin.ambassador-payouts.paid');
     // S23.2 Sponsor organisations and the sponsor portal.
     Route::post('admin/ambassador-sponsors', [AmbassadorRewardsController::class, 'link'])->name('admin.ambassador-sponsors');
+    // S23.3 Two keys and escrow payouts.
+    Route::post('admin/ambassador-payouts/{run}/release', [AmbassadorRewardsController::class, 'release'])->name('admin.ambassador-payouts.release');
+    Route::post('admin/ambassador-payouts/{run}/reopen', [AmbassadorRewardsController::class, 'reopen'])->name('admin.ambassador-payouts.reopen');
+    Route::post('sponsor/runs/{run}/approve', [SponsorController::class, 'approve'])->middleware('throttle:10,1')->name('sponsor.runs.approve');
+    Route::post('sponsor/runs/{run}/decline', [SponsorController::class, 'decline'])->name('sponsor.runs.decline');
+    Route::post('sponsor/runs/{run}/check-payment', [SponsorController::class, 'checkPayment'])->middleware('throttle:20,1')->name('sponsor.runs.check-payment');
+    Route::post('sponsor/runs/{run}/test-payment', [SponsorController::class, 'testPayment'])->name('sponsor.runs.test-payment');
     Route::get('sponsor', [SponsorController::class, 'index'])->name('sponsor.portal');
     Route::put('sponsor/{organisation}/profile', [SponsorController::class, 'profile'])->name('sponsor.profile');
     Route::put('sponsor/{organisation}/chapters/{chapter}', [SponsorController::class, 'chapter'])->name('sponsor.chapter');

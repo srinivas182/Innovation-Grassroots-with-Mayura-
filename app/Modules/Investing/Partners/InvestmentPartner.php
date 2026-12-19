@@ -66,6 +66,10 @@ class InvestmentPartner extends Model
             'milestone_workflow' => ['Milestone workflow value (default MILESTONE)', false, true],
             'agent_fee_type' => ['Agent fee type (default PERCENT)', false, true],
             'agent_fee_allocation' => ['Who pays the agent fee (default SELLER)', false, true],
+            // S23.3 Ambassador payouts: each ambassador is a beneficiary with a fixed amount.
+            'payout_beneficiary_role' => ['Payout beneficiary role (default BENEFICIARY_SUB_AGENT)', false, true],
+            'payout_fee_type' => ['Payout fee type for a fixed amount (default FLAT)', false, true],
+            'payout_fee_allocation' => ['Who pays the escrow fee on payouts (default BUYER, the sponsor)', false, true],
         ],
     ];
 

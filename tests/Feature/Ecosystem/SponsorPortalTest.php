@@ -12,8 +12,14 @@ use App\Modules\Ecosystem\Rewards\PayoutDriver;
 use App\Modules\Ecosystem\Rewards\PayoutRun;
 use App\Modules\Ecosystem\Sponsors\SponsorProfile;
 use App\Modules\Identity\Support\TwoStep;
+use App\Modules\Investing\Partners\InvestmentPartner;
+use App\Modules\Investing\Partners\Partners;
+use App\Modules\Investing\Partners\TradeSafeClient;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /** S23.2 Sponsor organisations: linked by staff, fund chapters, see ambassadors who agreed, and set their profile. */
@@ -111,5 +117,138 @@ class SponsorPortalTest extends TestCase
         $this->actingAs($other)->get('/sponsor?o=gauteng-ded')->assertForbidden();
         $this->actingAs($other)->put('/sponsor/gauteng-ded/profile', ['auto_approve' => false])->assertForbidden();
         $this->actingAs($other)->get('/admin/ambassador-payouts/'.$run->id.'/statement.xlsx')->assertForbidden();
+    }
+
+    /** A linked, funded chapter with one ambassador who agreed and gave bank details, and last month's run drafted. */
+    private function fundedRun(string $bank = 'Capitec', bool $autoApprove = false): PayoutRun
+    {
+        $this->actingAs($this->admin)->post('/admin/ambassador-sponsors', ['chapter' => 'wits-enactus', 'sponsor' => 'gauteng-ded']);
+        $this->actingAs($this->officer)->put('/sponsor/gauteng-ded/chapters/wits-enactus', ['enabled' => true, 'rand_per_point' => 2, 'monthly_cap' => 100]);
+        $this->actingAs($this->officer)->put('/sponsor/gauteng-ded/profile', ['auto_approve' => $autoApprove, 'finance_email' => 'finance@ded.gov.za']);
+        $kamo = $this->ambassador('Kamo Agreed', 3);
+        $this->actingAs($kamo)->put('/ambassador/payout-details', ['method' => 'airtime', 'share_with_sponsor' => true]);
+        $this->actingAs($kamo)->put('/ambassador/payout-details', ['method' => 'eft', 'holder' => 'K M', 'bank' => $bank, 'account' => '62000000001', 'branch' => '250655']);
+        $this->ambassador('Sipho NoBank', 2);
+        PayoutDetail::updateOrCreate(['user_id' => User::where('name', 'Sipho NoBank')->value('id')], ['method' => 'airtime', 'share_with_sponsor_at' => now()]);
+        $this->artisan('ambassadors:payout-runs')->assertSuccessful();
+
+        return PayoutRun::sole();
+    }
+
+    public function test_staff_check_the_sponsor_approves_pays_into_escrow_and_staff_release(): void
+    {
+        $run = $this->fundedRun();
+        // First key: staff. Escrow pays by bank transfer, so the ambassador without bank details is held now.
+        $this->actingAs($this->admin)->post('/admin/ambassador-payouts/'.$run->id.'/approve')->assertSessionHasNoErrors();
+        $run->refresh();
+        $this->assertSame(['awaiting_sponsor', 'escrow', 60], [$run->status, $run->funding, $run->total]);
+        $lines = $run->lines()->with('user')->get()->keyBy(fn ($l) => $l->user->name);
+        $this->assertSame(['pending', 'eft'], [$lines['Kamo Agreed']->status, $lines['Kamo Agreed']->method]);
+        $this->assertSame('held', $lines['Sipho NoBank']->status);
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $this->officer->id, 'action_url' => '/sponsor?o=gauteng-ded']);
+
+        // Second key: only the sponsor's administrators, never platform staff or the chapter.
+        $this->actingAs($this->admin)->post('/sponsor/runs/'.$run->id.'/approve')->assertForbidden();
+        $this->actingAs($this->chair)->post('/sponsor/runs/'.$run->id.'/approve')->assertForbidden();
+        $this->actingAs($this->officer)->get('/sponsor')->assertInertia(fn ($page) => $page->where('runs.0.payees.0.name', 'Kamo Agreed')->where('runs.0.payees.0.amount', 60));
+        $this->actingAs($this->officer)->post('/sponsor/runs/'.$run->id.'/approve')->assertSessionHasNoErrors();
+        $run->refresh();
+        $this->assertSame(['awaiting_funds', $this->officer->id], [$run->status, $run->sponsor_approved_by]);
+        $this->assertStringStartsWith('FAKE-', (string) $run->escrow_external_id);
+        $this->assertSame('GE-AMB-'.str_pad((string) $run->id, 6, '0', STR_PAD_LEFT), $run->escrow_reference);
+
+        // No payment yet; then the test payment (outside production only) and the scheduled check.
+        $this->actingAs($this->officer)->post('/sponsor/runs/'.$run->id.'/check-payment')->assertSessionHas('status', fn ($m) => str_contains($m, 'not received'));
+        $this->actingAs($this->admin)->post('/admin/ambassador-payouts/'.$run->id.'/release')->assertStatus(409);
+        $this->actingAs($this->officer)->post('/sponsor/runs/'.$run->id.'/test-payment')->assertSessionHasNoErrors();
+        $this->assertSame('funded', $run->fresh()?->status);
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $this->admin->id, 'title' => 'Gauteng Department of Economic Development paid R60 into escrow']);
+
+        $this->actingAs($this->admin)->post('/admin/ambassador-payouts/'.$run->id.'/release')->assertSessionHasNoErrors();
+        $run->refresh();
+        $this->assertSame(['completed', $this->admin->id], [$run->status, $run->released_by]);
+        $this->assertSame(['paid', $run->escrow_reference], [$lines['Kamo Agreed']->fresh()?->status, $lines['Kamo Agreed']->fresh()?->reference]);
+        $this->assertSame('held', $lines['Sipho NoBank']->fresh()?->status);
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $lines['Kamo Agreed']->user_id, 'title' => 'Your ambassador reward: R60 paid']);
+        $this->assertSame(4, DB::table('audit_events')->where('subject_id', $run->id)->whereIn('action', ['ambassador_payouts.checked', 'ambassador_payouts.sponsor_approved', 'ambassador_payouts.funded', 'ambassador_payouts.released'])->count());
+    }
+
+    public function test_the_sponsor_declines_staff_reopen_and_auto_approval_skips_the_wait(): void
+    {
+        $run = $this->fundedRun();
+        $this->actingAs($this->admin)->post('/admin/ambassador-payouts/'.$run->id.'/approve');
+        $this->actingAs($this->officer)->post('/sponsor/runs/'.$run->id.'/decline', ['reason' => ''])->assertSessionHasErrors('reason');
+        $this->actingAs($this->officer)->post('/sponsor/runs/'.$run->id.'/decline', ['reason' => 'Kamo is also paid by another bursary'])->assertSessionHasNoErrors();
+        $this->assertSame(['sponsor_declined', 'Kamo is also paid by another bursary'], [$run->fresh()?->status, $run->fresh()?->declined_reason]);
+        $this->actingAs($this->admin)->post('/admin/ambassador-payouts/'.$run->id.'/reopen')->assertSessionHasNoErrors();
+        $this->assertSame('draft', $run->fresh()?->status);
+
+        $this->actingAs($this->officer)->put('/sponsor/gauteng-ded/profile', ['auto_approve' => true]);
+        $this->actingAs($this->admin)->post('/admin/ambassador-payouts/'.$run->id.'/approve')->assertSessionHas('status', fn ($m) => str_contains($m, 'automatically'));
+        $run->refresh();
+        $this->assertSame(['awaiting_funds', true, null], [$run->status, $run->auto_approved, $run->sponsor_approved_by]);
+    }
+
+    public function test_tradesafe_holds_the_sponsors_payment_and_pays_each_ambassador_a_fixed_amount(): void
+    {
+        $partner = InvestmentPartner::where('key', 'tradesafe')->firstOrFail();
+        $partner->credentials = ['client_id' => 'cid', 'client_secret' => 'secret', 'agent_token' => 'tok-platform'];
+        $partner->forceFill(['enabled' => true])->save();
+        Partners::assign('payouts', $partner);
+        Http::fake(function (HttpRequest $request) {
+            if ($request->url() === TradeSafeClient::AUTH_URL) {
+                return Http::response(['access_token' => 'oauth']);
+            }
+            $query = (string) ($request->data()['query'] ?? '');
+
+            return Http::response(['data' => match (true) {
+                str_contains($query, 'tokenCreate') => ['tokenCreate' => ['id' => isset(json_decode($request->body(), true)['variables']['input']['bankAccount']) ? 'tok-kamo' : 'tok-ded']],
+                str_contains($query, 'transactionCreate') => ['transactionCreate' => ['id' => 'tx-1', 'state' => 'CREATED', 'allocations' => [['id' => 'al-1']]]],
+                str_contains($query, 'checkoutLink') => ['checkoutLink' => 'https://pay.tradesafe.dev/tx-1'],
+                str_contains($query, 'allocations { id }') => ['transaction' => ['id' => 'tx-1', 'allocations' => [['id' => 'al-1']]]],
+                str_contains($query, 'transaction(id') => ['transaction' => ['id' => 'tx-1', 'state' => 'FUNDS_RECEIVED']],
+                default => ['allocationAcceptDelivery' => ['id' => 'al-1', 'state' => 'ACCEPTED']],
+            }]);
+        });
+
+        $run = $this->fundedRun();
+        $this->actingAs($this->admin)->post('/admin/ambassador-payouts/'.$run->id.'/approve');
+        $this->actingAs($this->officer)->post('/sponsor/runs/'.$run->id.'/approve')->assertSessionHasNoErrors();
+        $run->refresh();
+        $this->assertSame(['awaiting_funds', 'tx-1', 'https://pay.tradesafe.dev/tx-1', $partner->id], [$run->status, $run->escrow_external_id, $run->checkout_url, $run->escrow_partner_id]);
+        Http::assertSent(function (HttpRequest $r): bool {
+            if (! str_contains((string) ($r->data()['query'] ?? ''), 'transactionCreate')) {
+                return false;
+            }
+            $input = json_decode($r->body(), true)['variables']['input'];
+            $parties = collect($input['parties']['create']);
+
+            return (float) $input['allocations']['create'][0]['value'] === 60.0 && $input['feeAllocation'] === 'BUYER'
+                && $parties->firstWhere('role', 'BUYER')['token'] === 'tok-ded' && $parties->firstWhere('role', 'SELLER')['token'] === 'tok-platform'
+                && (float) $parties->firstWhere('token', 'tok-kamo')['fee'] === 60.0 && $parties->firstWhere('token', 'tok-kamo')['feeType'] === 'FLAT';
+        });
+        // Bank details reach TradeSafe's token, never our logs; the token is kept for next month.
+        $this->assertSame('tok-kamo', PayoutDetail::whereNotNull('escrow_token')->value('escrow_token'));
+
+        $this->artisan('ambassadors:payout-status')->assertSuccessful();
+        $this->assertSame('funded', $run->fresh()?->status);
+        $this->actingAs($this->admin)->post('/admin/ambassador-payouts/'.$run->id.'/release')->assertSessionHasNoErrors();
+        $this->assertSame('completed', $run->fresh()?->status);
+        Http::assertSent(fn (HttpRequest $r): bool => str_contains((string) ($r->data()['query'] ?? ''), 'allocationAcceptDelivery'));
+        // No test payments with a real partner.
+        $this->actingAs($this->officer)->post('/sponsor/runs/'.$run->id.'/test-payment')->assertNotFound();
+    }
+
+    public function test_a_bank_the_escrow_partner_does_not_pay_into_is_held_before_the_sponsor_sees_the_total(): void
+    {
+        $partner = InvestmentPartner::where('key', 'tradesafe')->firstOrFail();
+        $partner->credentials = ['client_id' => 'cid', 'client_secret' => 'secret', 'agent_token' => 'tok-platform'];
+        $partner->forceFill(['enabled' => true])->save();
+        Partners::assign('payouts', $partner);
+        $run = $this->fundedRun(bank: 'Mutual Savings Co-op');
+        $this->actingAs($this->admin)->post('/admin/ambassador-payouts/'.$run->id.'/approve');
+        $run->refresh();
+        $this->assertSame(0, $run->total);
+        $this->assertStringContainsString('does not pay into Mutual Savings Co-op', (string) $run->lines()->whereHas('user', fn ($q) => $q->where('name', 'Kamo Agreed'))->value('note'));
     }
 }

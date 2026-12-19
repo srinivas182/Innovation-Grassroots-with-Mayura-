@@ -48,8 +48,8 @@
 
 ## S23.3 Two-key approval and escrow payouts
 
-- [ ] Each chapter's rewards are paid either **through escrow** (a linked sponsor and an enabled partner with the payouts role) or **direct** (as in S22.4).
-- [ ] The run follows this order:
+- [x] Each chapter's rewards are paid either **through escrow** (a linked sponsor and an enabled partner with the payouts role) or **direct** (as in S22.4).
+- [x] The run follows this order:
   1. Draft.
   2. Staff check: lines held or kept.
   3. Waiting for sponsor approval, unless auto-approve is on.
@@ -58,18 +58,18 @@
   6. Funds received.
   7. Released to ambassadors.
   8. Completed.
-- [ ] Escrow runs pay by bank transfer only. Every paid line needs bank details, and lines without them are held before the run goes to the sponsor.
+- [x] Escrow runs pay by bank transfer only. Every paid line needs bank details, and lines without them are held before the run goes to the sponsor.
   - Each ambassador gets a TradeSafe token with their bank details, made only when it is needed. Tokens can't change bank details, so a new token is made when the details change.
-- [ ] `PayoutEscrow` contract with a fake driver (tests and demo) and a TradeSafe driver:
+- [x] `PayoutEscrow` contract with a fake driver (tests and demo) and a TradeSafe driver:
   - one transaction per run, with the sponsor organisation as buyer and each ambassador as a beneficiary with a fixed amount;
   - release when staff confirm.
   - The party roles and fee settings are editable, to be confirmed in TradeSafe's sandbox.
-- [ ] `ambassadors:payout-status` runs every 15 minutes and moves runs that are waiting for funds. The sponsor can also press "Check payment".
-- [ ] Notifications go to:
+- [x] `ambassadors:payout-status` runs every 15 minutes and moves runs that are waiting for funds. The sponsor can also press "Check payment".
+- [x] Notifications go to:
   - sponsor administrators when a run waits for them;
   - staff when the sponsor approves, declines or pays;
   - ambassadors when they are paid.
-- [ ] Audit entries are kept for every step.
+- [x] Audit entries are kept for every step.
 
 ## S23.4 B-BBEE for reporting
 

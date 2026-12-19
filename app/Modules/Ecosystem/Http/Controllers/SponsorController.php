@@ -8,6 +8,8 @@ use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Ecosystem\Rewards\AmbassadorRewards;
 use App\Modules\Ecosystem\Rewards\ChapterReward;
+use App\Modules\Ecosystem\Rewards\Escrow\FakePayoutEscrow;
+use App\Modules\Ecosystem\Rewards\Escrow\PayoutEscrows;
 use App\Modules\Ecosystem\Rewards\PayoutDetail;
 use App\Modules\Ecosystem\Rewards\PayoutLine;
 use App\Modules\Ecosystem\Rewards\PayoutRun;
@@ -85,7 +87,15 @@ class SponsorController extends Controller
             'chapters' => $chapters,
             'impact' => DemographicsReport::forUserIds($referred->unique()->values(), 'People the ambassadors brought in'),
             'runs' => $runs->map(fn (PayoutRun $r): array => ['id' => $r->id, 'chapter' => $r->organisation->name, 'month' => $r->label(), 'status' => $r->status,
-                'total' => $r->total, 'lines' => $r->lines()->count()])->values(),
+                'total' => $r->total, 'lines' => $r->lines()->where('status', '!=', 'held')->count(), 'reference' => $r->escrow_reference, 'checkoutUrl' => $r->checkout_url,
+                'funding' => $r->funding, 'declinedReason' => $r->declined_reason,
+                'approval' => $r->sponsor_approved_at === null ? null : ($r->auto_approved ? 'Approved automatically' : 'Approved by '.User::find($r->sponsor_approved_by)?->name).' on '.$r->sponsor_approved_at->toFormattedDateString(),
+                'payees' => in_array($r->status, ['awaiting_sponsor'], true) ? $r->lines()->with('user:id,name')->where('status', 'pending')->get()
+                    ->map(fn (PayoutLine $l): array => ['name' => $l->user->name, 'points' => $l->points, 'amount' => $l->amount])->values() : [],
+            ])->values(),
+            'statuses' => PayoutRun::STATUSES,
+            'escrow' => PayoutEscrows::driver()?->name(),
+            'testPayments' => ! app()->isProduction() && PayoutEscrows::driver() instanceof FakePayoutEscrow,
         ]);
     }
 
@@ -118,6 +128,63 @@ class SponsorController extends Controller
         app(RecordAuditEvent::class)->handle('sponsor.chapter_updated', $chapter, $before, $settings->only(['enabled', 'cents_per_point', 'monthly_cap']));
 
         return back()->with('status', 'Funding for '.$chapter->name.' saved.');
+    }
+
+    /** S23.3 The sponsor's key: an administrator of the sponsor organisation approves the run (never platform staff). */
+    public function approve(Request $request, PayoutRun $run): RedirectResponse
+    {
+        $user = $this->runAdmin($request, $run);
+        AmbassadorRewards::sponsorApprove($run, $user);
+        $run->refresh();
+
+        return back()->with('status', $run->status === 'awaiting_funds'
+            ? 'Approved. Pay R'.$run->total.' into escrow with reference '.$run->escrow_reference.'.'
+            : 'Approved. The ambassadors are being paid.');
+    }
+
+    public function decline(Request $request, PayoutRun $run): RedirectResponse
+    {
+        $user = $this->runAdmin($request, $run);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']], ['reason.required' => 'Say why, so our team can fix the run.']);
+        AmbassadorRewards::decline($run, $user, $data['reason']);
+
+        return back()->with('status', 'Declined. Our team has been told why.');
+    }
+
+    public function checkPayment(Request $request, PayoutRun $run): RedirectResponse
+    {
+        $this->runMember($request, $run);
+        $status = AmbassadorRewards::refreshPayment($run);
+
+        return back()->with('status', $status === 'funded' ? 'Payment received by the escrow partner. Our team releases it to the ambassadors.' : 'The escrow partner has not received the payment yet.');
+    }
+
+    /** Outside production, with the test escrow only: pretend the sponsor paid, so the whole flow can be tried. */
+    public function testPayment(Request $request, PayoutRun $run): RedirectResponse
+    {
+        abort_if(app()->isProduction() || ! PayoutEscrows::driver() instanceof FakePayoutEscrow, 404);
+        $this->runAdmin($request, $run);
+        abort_unless($run->status === 'awaiting_funds', 409);
+        $run->update(['escrow_state' => 'FUNDS_RECEIVED']);
+        AmbassadorRewards::refreshPayment($run);
+
+        return back()->with('status', 'Test payment recorded (no money moved). Our team releases it to the ambassadors.');
+    }
+
+    private function runAdmin(Request $request, PayoutRun $run): User
+    {
+        $user = $this->user($request);
+        abort_unless($run->sponsor !== null && $run->sponsor->isAdmin($user), 403);
+
+        return $user;
+    }
+
+    private function runMember(Request $request, PayoutRun $run): User
+    {
+        $user = $this->user($request);
+        abort_unless(($run->sponsor !== null && Sponsors::for($user)->contains('id', $run->sponsor->id)) || $user->can('staff'), 403);
+
+        return $user;
     }
 
     private function sponsorAdmin(Request $request, Organisation $organisation): User

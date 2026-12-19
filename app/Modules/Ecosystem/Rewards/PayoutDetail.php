@@ -12,6 +12,8 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property string $method
  * @property array{holder?: string, bank?: string, account?: string, branch?: string}|null $bank
+ * @property string|null $escrow_token S23.3 the ambassador's token with the escrow partner (it holds the bank details)
+ * @property string|null $escrow_token_for hash of the bank details the token was made with
  * @property Carbon|null $share_with_sponsor_at S23.2 agreed to share name and results with the sponsor
  */
 class PayoutDetail extends Model
