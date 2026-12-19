@@ -3,6 +3,8 @@
 namespace Tests\Feature\Platform;
 
 use App\Models\User;
+use App\Modules\Investing\Partners\InvestmentPartner;
+use App\Modules\Investing\Partners\TradeSafeClient;
 use App\Modules\Platform\Ai\AiAssistant;
 use App\Modules\Platform\Ai\AiInteraction;
 use App\Modules\Platform\Billing\Models\PaymentMethod;
@@ -119,5 +121,38 @@ class IntegrationsTest extends TestCase
         $this->assertStringContainsString('IP allow-list', Tester::explain(403, '{"message":"unrecognised IP"}'));
         $this->assertStringContainsString('unrecognised IP', Tester::explain(403, '{"message":"unrecognised IP"}'));
         $this->assertStringContainsString('Try again later', Tester::explain(503, ''));
+    }
+
+    public function test_tradesafe_is_connected_and_tested_from_integrations(): void
+    {
+        $partner = InvestmentPartner::where('key', 'tradesafe')->firstOrFail();
+        $this->assertTrue($partner->offers('payouts'));
+        $this->actingAs($this->admin)->get('/admin/integrations')->assertInertia(fn ($page) => $page
+            ->where('groups.escrow', 'Escrow and payouts')
+            ->where('cards', fn ($cards) => collect($cards)->firstWhere('key', 'tradesafe')['kind'] === 'escrow'));
+
+        // Keys first, then switching on; live mode waits for the partner's checks.
+        $this->actingAs($this->admin)->put('/admin/integrations/escrow/tradesafe', ['enabled' => true, 'mode' => 'sandbox', 'credentials' => ['client_id' => 'cid']])
+            ->assertSessionHasErrors('values');
+        $this->actingAs($this->admin)->put('/admin/integrations/escrow/tradesafe', ['enabled' => true, 'mode' => 'sandbox',
+            'credentials' => ['client_id' => 'cid', 'client_secret' => 'very-secret-9876', 'agent_token' => 'tok-platform']])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->put('/admin/integrations/escrow/tradesafe', ['enabled' => true, 'mode' => 'live',
+            'credentials' => ['client_id' => 'cid', 'client_secret' => '••••9876', 'agent_token' => 'tok-platform']])->assertSessionHasErrors('values');
+        $partner->refresh();
+        $this->assertSame('very-secret-9876', $partner->credential('client_secret'));
+        $this->assertSame('sandbox', $partner->mode);
+        $this->assertStringNotContainsString('very-secret', (string) DB::table('audit_events')->where('action', 'partner.updated')->value('after'));
+        $this->actingAs($this->admin)->get('/admin/integrations')->assertInertia(fn ($page) => $page
+            ->where('cards', fn ($cards) => collect(collect($cards)->firstWhere('key', 'tradesafe')['fields'])->firstWhere('name', 'client_secret')['value'] === '••••9876'));
+
+        Http::fake([TradeSafeClient::AUTH_URL => Http::response(['access_token' => 'oauth']), TradeSafeClient::SANDBOX_URL => Http::response(['data' => ['tokens' => ['data' => [['id' => 'tok-platform']]]]])]);
+        $this->actingAs($this->admin)->post('/admin/integrations/tradesafe/test')->assertSessionHas('integrationTest', fn ($r) => $r['ok'] === true
+            && str_contains($r['message'], 'sandbox'));
+        $this->assertNotNull($partner->fresh()?->test_passed_at);
+        $this->assertSame(1, DB::table('integration_tests')->where('key', 'tradesafe')->where('ok', true)->count());
+
+        $moderator = User::factory()->create();
+        $moderator->assignRole('moderator');
+        $this->actingAs($moderator)->put('/admin/integrations/escrow/tradesafe', ['enabled' => false, 'mode' => 'sandbox'])->assertForbidden();
     }
 }

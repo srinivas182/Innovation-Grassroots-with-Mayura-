@@ -28,7 +28,8 @@ interface IntegrationCard {
     tone: string;
     docs: string;
     enabled: boolean;
-    kind: 'setting' | 'payment';
+    kind: 'setting' | 'payment' | 'escrow';
+    missingChecks?: string[];
     mode?: 'sandbox' | 'live';
     fields: Field[];
     status: { text: string; tone: string };
@@ -50,7 +51,15 @@ interface Props {
     result: TestResult | null;
 }
 
-const GROUP_ICON: Record<string, string> = { email: 'msg', payments: 'coin', ai: 'spark', messaging: 'msg', signin: 'key', video: 'calendar' };
+const GROUP_ICON: Record<string, string> = {
+    email: 'msg',
+    payments: 'coin',
+    escrow: 'shield',
+    ai: 'spark',
+    messaging: 'msg',
+    signin: 'key',
+    video: 'calendar',
+};
 
 /** S21.4 Admin → Integrations: connect, switch on and test every outside service, and see their health. */
 export default function Integrations({ cards, groups, builtIn, history, result }: Props) {
@@ -128,6 +137,11 @@ export default function Integrations({ cards, groups, builtIn, history, result }
                                         memberships, licences and listings (never investment money)
                                     </span>
                                 )}
+                                {group === 'escrow' && (
+                                    <span className="text-muted-foreground text-xs font-normal">
+                                        the licensed partner holds the money, never the platform
+                                    </span>
+                                )}
                             </h2>
                             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                                 {list.map((c) => (
@@ -135,7 +149,7 @@ export default function Integrations({ cards, groups, builtIn, history, result }
                                         key={c.key}
                                         type="button"
                                         onClick={() => setOpen(c.key)}
-                                        className="bg-card hover:border-primary/50 flex flex-col gap-3 rounded-2xl border p-4 text-left transition hover:shadow-md"
+                                        className="bg-card hover:border-primary/50 flex min-w-0 flex-col gap-3 rounded-2xl border p-4 text-left transition hover:shadow-md"
                                     >
                                         <div className="flex items-center gap-3">
                                             <Avatar initials={c.initials} t={c.tone} size={38} />
@@ -269,7 +283,9 @@ function Panel({ card, result }: { card: IntegrationCard; result: TestResult | n
     }, [result]);
 
     const save = () => {
-        if (card.kind === 'payment') {
+        if (card.kind === 'escrow') {
+            payment.put(`/admin/integrations/escrow/${card.key}`, { preserveScroll: true });
+        } else if (card.kind === 'payment') {
             payment.put(`/admin/billing/methods/${card.key}`, { preserveScroll: true });
         } else {
             setting.put(`/admin/integrations/${card.key}`, { preserveScroll: true });
@@ -279,11 +295,12 @@ function Panel({ card, result }: { card: IntegrationCard; result: TestResult | n
         setTesting(true);
         router.post(`/admin/integrations/${card.key}/test`, { to }, { preserveScroll: true, onFinish: () => setTesting(false) });
     };
-    const form = card.kind === 'payment' ? payment : setting;
+    const usesPayment = card.kind === 'payment' || card.kind === 'escrow';
+    const form = usesPayment ? payment : setting;
     const enabled = form.data.enabled;
-    const fieldValue = (name: string) => (card.kind === 'payment' ? payment.data.credentials[name] : setting.data.values[name]) ?? '';
+    const fieldValue = (name: string) => (usesPayment ? payment.data.credentials[name] : setting.data.values[name]) ?? '';
     const setField = (name: string, v: string) =>
-        card.kind === 'payment'
+        usesPayment
             ? payment.setData('credentials', { ...payment.data.credentials, [name]: v })
             : setting.setData('values', { ...setting.data.values, [name]: v });
 
@@ -292,22 +309,32 @@ function Panel({ card, result }: { card: IntegrationCard; result: TestResult | n
             <label className="flex items-center justify-between gap-3 rounded-xl border p-3">
                 <span>
                     <span className="block text-sm font-semibold">
-                        {card.kind === 'payment' ? `Offer ${card.label} at checkout` : `Use ${card.label} for the platform`}
+                        {card.kind === 'payment'
+                            ? `Offer ${card.label} at checkout`
+                            : card.kind === 'escrow'
+                              ? `Use ${card.label} for escrow and payouts`
+                              : `Use ${card.label} for the platform`}
                     </span>
-                    <span className="text-muted-foreground text-xs">{enabled ? 'Switched on' : 'Off: the server settings stay in charge'}</span>
+                    <span className="text-muted-foreground text-xs">
+                        {enabled
+                            ? 'Switched on'
+                            : card.kind === 'escrow'
+                              ? 'Off: no new escrow payments or payouts go through it'
+                              : 'Off: the server settings stay in charge'}
+                    </span>
                 </span>
                 <button
                     type="button"
                     role="switch"
                     aria-checked={enabled}
                     aria-label={`Switch ${card.label} on or off`}
-                    onClick={() => (card.kind === 'payment' ? payment.setData('enabled', !enabled) : setting.setData('enabled', !enabled))}
+                    onClick={() => (usesPayment ? payment.setData('enabled', !enabled) : setting.setData('enabled', !enabled))}
                     className={cn('relative h-6 w-11 shrink-0 rounded-full transition', enabled ? 'bg-primary' : 'bg-input')}
                 >
                     <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow transition', enabled ? 'left-[22px]' : 'left-0.5')} />
                 </button>
             </label>
-            {card.kind === 'payment' && (
+            {usesPayment && (
                 <div className="flex items-center justify-between gap-3">
                     <span className="text-sm font-semibold">Mode</span>
                     <div className="inline-flex overflow-hidden rounded-lg border text-xs font-semibold" role="radiogroup" aria-label="Mode">
@@ -325,6 +352,11 @@ function Panel({ card, result }: { card: IntegrationCard; result: TestResult | n
                         ))}
                     </div>
                 </div>
+            )}
+            {card.kind === 'escrow' && (card.missingChecks?.length ?? 0) > 0 && (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                    Live mode needs: {card.missingChecks?.join('; ')}. Record these in Admin → Investment partners.
+                </p>
             )}
             {card.fields.map((f) => (
                 <div key={f.name}>

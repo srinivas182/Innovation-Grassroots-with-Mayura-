@@ -45,6 +45,7 @@ class InvestmentPartner extends Model
         'nominee' => 'Nominee or SPV for syndicates and pooled clubs',
         'custody' => 'Custody of investors\' shares',
         'fica' => 'Investor FICA checks',
+        'payouts' => 'Payouts: holds a sponsor\'s funds and pays ambassadors',
     ];
 
     public const DRIVERS = ['manual' => 'Manual (staff record each step)', 'tradesafe' => 'TradeSafe API'];
