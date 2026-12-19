@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 
 type Option = { value: string; label: string };
@@ -59,8 +60,7 @@ interface Props {
 
 const LABELS: Record<string, string> = { type: 'Investor type', checks: 'Checks', preferences: 'Preferences' };
 const pretty = (s: string) =>
-    s
-        .replace(/_/g, ' ')
+    label(s)
         .replace(/(\d)k/g, '$1 000')
         .replace(/(\d)m/g, '$1 million')
         .replace(/^./, (c) => c.toUpperCase());

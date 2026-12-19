@@ -47,7 +47,7 @@ class UatController extends Controller
             'scripts' => $scripts,
             'reports' => UatReport::where('user_id', $user->id)->latest('id')->limit(50)->get()->map(fn (UatReport $r): array => [
                 'id' => $r->id, 'title' => $r->title, 'severity' => UatReport::SEVERITIES[$r->severity], 'status' => UatReport::STATUSES[$r->status],
-                'note' => $r->staff_note, 'created' => $r->created_at->toFormattedDateString(),
+                'note' => $r->staff_note, 'created' => $r->created_at->format('j M Y'),
             ]),
         ]);
     }

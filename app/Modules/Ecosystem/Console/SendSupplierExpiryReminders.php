@@ -31,7 +31,7 @@ class SendSupplierExpiryReminders extends Command
                     continue;
                 }
                 $label = SupplierDocument::KINDS[$document->kind]['label'] ?? $document->kind;
-                $when = $document->expires_on?->toFormattedDateString();
+                $when = $document->expires_on?->format('j M Y');
                 foreach (ReviewNotifications::founders($document->venture) as $founder) {
                     $notifier->send($founder, Category::Ventures, $label.' expires '.$when,
                         'Upload the new one so '.$document->venture->name.' keeps its supplier-ready badge.',

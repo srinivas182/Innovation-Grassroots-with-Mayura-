@@ -35,7 +35,7 @@ class WatchMilestones extends Command
             $m->update(['overdue_alerted_at' => now()]);
             foreach (MilestoneReviews::staff($m->status === 'appealed' ? $m->decided_by : null) as $person) {
                 $notifier->send($person, Category::Funding, 'Overdue: milestone '.$m->position.' of '.$m->plan->venture->name,
-                    'The decision was due on '.MilestoneReviews::decideBy($m)->toFormattedDateString().'. The money stays in escrow until someone decides.', '/milestones/'.$m->id, 'Decide now', urgent: true);
+                    'The decision was due on '.MilestoneReviews::decideBy($m)->format('j M Y').'. The money stays in escrow until someone decides.', '/milestones/'.$m->id, 'Decide now', urgent: true);
             }
             $overdue++;
         }

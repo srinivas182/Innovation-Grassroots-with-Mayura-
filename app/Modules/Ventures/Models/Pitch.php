@@ -48,6 +48,9 @@ class Pitch extends Model
         'traction' => 'Traction',
     ];
 
+    /** QA GE-043 Headings as investors and other readers see a listing ("Your story" is how founders are asked for it). */
+    public const READER_LABELS = ['story' => 'The founders\' story'];
+
     public const MAX_VIDEOS = 3;
 
     protected $fillable = [

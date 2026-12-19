@@ -193,7 +193,7 @@ export default function Deals(props: Props) {
             <Head title="Deals" />
             <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
                 <PageHeader
-                    eyebrow="Back office"
+                    eyebrow="Staff"
                     title="Deals"
                     description="No money moves through the platform. Escrow with a licensed partner is Phase 2."
                 />

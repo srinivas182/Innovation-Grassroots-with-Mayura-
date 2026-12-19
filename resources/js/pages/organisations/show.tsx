@@ -3,6 +3,7 @@ import { BadgeCheck, Globe, Mail, MapPin } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import PublicLayout from '@/layouts/public-layout';
+import { label } from '@/lib/labels';
 
 interface Props {
     organisation: {
@@ -40,7 +41,7 @@ export default function OrganisationPage({ organisation: o, programmes }: Props)
                 <ul className="text-muted-foreground flex flex-wrap gap-4 text-sm">
                     {o.province && (
                         <li className="flex items-center gap-1">
-                            <MapPin className="size-4" /> {o.province}
+                            <MapPin className="size-4" /> {label(o.province)}
                         </li>
                     )}
                     {o.website && (

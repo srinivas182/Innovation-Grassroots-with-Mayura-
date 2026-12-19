@@ -10,6 +10,7 @@ use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\VentureExit;
 use App\Modules\Ventures\Enums\VentureStatus;
 use App\Modules\Ventures\Models\Venture;
+use App\Support\Labels;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -50,7 +51,7 @@ class StoryController extends Controller
             'story' => [
                 'kind' => $story->kind, 'kindLabel' => Story::KINDS[$story->kind] ?? $story->kind, 'title' => $story->title, 'summary' => $story->summary,
                 'html' => $story->html(), 'audioUrl' => $story->audio_url, 'minutes' => $story->duration_minutes, 'faqs' => $faqs, 'people' => $people,
-                'publishedOn' => $story->published_at?->toFormattedDateString(), 'draft' => $story->published_at === null,
+                'publishedOn' => $story->published_at?->format('j M Y'), 'draft' => $story->published_at === null,
             ],
             'venture' => $venture === null ? null : ['name' => $venture->name, 'slug' => $venture->slug, 'tagline' => $venture->tagline],
             'related' => Story::whereNotNull('published_at')->where('id', '!=', $story->id)->latest('published_at')->limit(3)->get()->map(fn (Story $s): array => self::card($s))->values(),
@@ -61,7 +62,7 @@ class StoryController extends Controller
     {
         return Inertia::render('public/startups', [
             'ventures' => Venture::where('status', VentureStatus::Live->value)->orderBy('name')->get(['id', 'name', 'slug', 'tagline', 'sector', 'province'])
-                ->map(fn (Venture $v): array => ['name' => $v->name, 'slug' => $v->slug, 'tagline' => $v->tagline, 'sector' => $v->sector === null ? null : Str::headline($v->sector)])->values(),
+                ->map(fn (Venture $v): array => ['name' => $v->name, 'slug' => $v->slug, 'tagline' => $v->tagline, 'sector' => $v->sector === null ? null : Labels::of($v->sector)])->values(),
         ])->withViewData(['meta' => Seo::page('South African startups', 'Live ventures on Grassroots Enterprise, guided by vetted mentors.', [Seo::organization()])]);
     }
 
@@ -76,8 +77,8 @@ class StoryController extends Controller
         return Inertia::render('public/startup', [
             'venture' => [
                 'name' => $venture->name, 'tagline' => $venture->tagline, 'description' => $venture->description,
-                'sector' => $venture->sector === null ? null : Str::headline($venture->sector),
-                'province' => $venture->province === null ? null : Str::headline($venture->province),
+                'sector' => $venture->sector === null ? null : Labels::of($venture->sector),
+                'province' => $venture->province === null ? null : Labels::of($venture->province),
                 'stage' => Str::headline($venture->stage->value), 'founded' => $venture->founded_on?->year, 'website' => $venture->website,
                 'checkedRounds' => FundingRound::verified()->where('venture_id', $venture->id)->count(),
                 'exit' => $exit === null ? null : (VentureExit::KINDS[$exit->kind] ?? $exit->kind).' in '.$exit->exit_on->format('F Y'),
@@ -106,7 +107,7 @@ class StoryController extends Controller
     {
         return [
             'slug' => $s->slug, 'kind' => $s->kind, 'kindLabel' => Story::KINDS[$s->kind] ?? $s->kind, 'title' => $s->title, 'summary' => $s->summary,
-            'publishedOn' => $s->published_at?->toFormattedDateString(), 'venture' => $s->venture?->name,
+            'publishedOn' => $s->published_at?->format('j M Y'), 'venture' => $s->venture?->name,
         ];
     }
 

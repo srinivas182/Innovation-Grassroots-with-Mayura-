@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pager, type Paginated } from '@/components/ui/pager';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 
 type Filters = Partial<Record<'sector' | 'stage' | 'province' | 'deal_type' | 'raise' | 'watching' | 'showcase', string>>;
 
@@ -23,7 +24,6 @@ interface Props {
 }
 
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
-const label = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 /** S5-C1 Pitch feed: listed ventures with filters and a watchlist. */
 export default function Feed({ pitches, filters, options }: Props) {

@@ -57,7 +57,7 @@ class PartnerOnboardingController extends Controller
             'applications' => PartnerApplication::latest()->get()->map(fn (PartnerApplication $a): array => [
                 'id' => $a->id, 'company' => $a->company_name, 'roles' => array_map(fn (string $r): string => ucfirst($r), $a->roles),
                 'status' => $a->status, 'statusLabel' => PartnerApplication::STATUSES[$a->status] ?? $a->status,
-                'missing' => count(Onboarding::missing($a)), 'received' => $a->created_at->toFormattedDateString(),
+                'missing' => count(Onboarding::missing($a)), 'received' => $a->created_at->format('j M Y'),
             ]),
         ]);
     }
@@ -76,7 +76,7 @@ class PartnerOnboardingController extends Controller
                 'website' => $application->website, 'contact' => $application->contact_name, 'email' => $application->contact_email,
                 'mobile' => $application->contact_mobile, 'technical' => $application->technical_email, 'message' => $application->message,
                 'status' => $application->status, 'statusLabel' => PartnerApplication::STATUSES[$application->status] ?? $application->status,
-                'received' => $application->created_at->toFormattedDateString(),
+                'received' => $application->created_at->format('j M Y'),
                 'contract' => $application->contract === null ? null : ['name' => $application->contract->original_name, 'url' => $storage->temporaryLink($application->contract)],
                 'contractSignedOn' => $application->contract_signed_on?->toDateString(), 'contractExpiresOn' => $application->contract_expires_on?->toDateString(),
                 'submittedBy' => $application->submitter?->name, 'decisionNote' => $application->decision_note,

@@ -42,14 +42,20 @@ export function ReportProblem() {
 
     return (
         <>
+            {/* QA GE-040, GE-047 A small round button that opens out on hover or focus, so it does not sit over form fields and cards. */}
             <Button
                 type="button"
                 size="sm"
                 variant="outline"
-                className="bg-background fixed right-4 bottom-24 z-40 shadow-md md:bottom-4"
+                aria-label="Report a problem"
+                title="Report a problem"
+                className="bg-background group fixed right-3 bottom-24 z-40 h-10 gap-0 rounded-full px-3 opacity-90 shadow-md hover:gap-2 hover:opacity-100 focus-visible:gap-2 md:bottom-3"
                 onClick={() => setOpen(true)}
             >
-                <Bug className="size-4" aria-hidden /> Report a problem
+                <Bug className="size-4" aria-hidden />
+                <span className="max-w-0 overflow-hidden whitespace-nowrap transition-all group-hover:max-w-40 group-focus-visible:max-w-40">
+                    Report a problem
+                </span>
             </Button>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent>

@@ -168,6 +168,7 @@ export function PanelView({ panel: p }: { panel: Panel }) {
         }
         case 'donut': {
             const total = p.parts.reduce((a, x) => a + x.value, 0);
+            const shares = wholePercents(p.parts.map((x) => x.value));
             return (
                 <Card title={p.title} subtitle={p.subtitle} link={p.link}>
                     {p.parts.length === 0 ? (
@@ -176,11 +177,11 @@ export function PanelView({ panel: p }: { panel: Panel }) {
                         <div className="flex flex-wrap items-center gap-5">
                             <Donut parts={p.parts} center={p.center} sub={p.sub} />
                             <ul className="min-w-40 flex-1 space-y-2 text-xs">
-                                {p.parts.map((x) => (
+                                {p.parts.map((x, i) => (
                                     <li key={x.label} className="flex items-center gap-2">
                                         <i className="size-2.5 rounded-[3px]" style={{ background: SOLID[tone(x.tone)] }} />
                                         <span className="flex-1">{x.label}</span>
-                                        <b>{Math.round((x.value / (total || 1)) * 100)}%</b>
+                                        <b title={`${x.value} of ${total}`}>{shares[i]}%</b>
                                     </li>
                                 ))}
                             </ul>
@@ -429,32 +430,38 @@ export function PanelView({ panel: p }: { panel: Panel }) {
                     {p.rows.length === 0 ? (
                         <Empty text={p.empty ?? 'Nothing yet.'} />
                     ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[520px] text-[13px]">
+                        // QA GE-042 Fits the card: Stage and Last session fold under the team name when the card is narrow, so there is no sideways scroll bar.
+                        <div className="@container">
+                            <table className="w-full text-[13px]">
                                 <thead>
                                     <tr className="text-muted-foreground text-left text-[11px] font-semibold tracking-wide">
                                         <th className="pb-2 font-semibold">Team</th>
-                                        <th className="pb-2 font-semibold">Stage</th>
+                                        <th className="hidden pb-2 font-semibold @xl:table-cell">Stage</th>
                                         <th className="pb-2 font-semibold">Goals</th>
-                                        <th className="pb-2 font-semibold">Last session</th>
+                                        <th className="hidden pb-2 font-semibold @xl:table-cell">Last session</th>
                                         <th className="pb-2 font-semibold">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {p.rows.map((r) => (
-                                        <tr key={r.href} className="border-t">
-                                            <td className="py-2.5">
+                                        <tr key={r.href} className="border-t align-middle">
+                                            <td className="py-2.5 pr-3">
                                                 <Link href={r.href} className="flex items-center gap-2.5 font-semibold hover:underline">
                                                     <Avatar initials={r.initials} t={r.tone} size={28} />
-                                                    {r.name}
+                                                    <span className="min-w-0">
+                                                        {r.name}
+                                                        <span className="text-muted-foreground block text-[11px] font-normal @xl:hidden">
+                                                            {r.stage} · {r.last}
+                                                        </span>
+                                                    </span>
                                                 </Link>
                                             </td>
-                                            <td>{r.stage}</td>
-                                            <td className="w-36 pr-4">
+                                            <td className="hidden @xl:table-cell">{r.stage}</td>
+                                            <td className="w-28 pr-3 @xl:w-36">
                                                 <Bar pct={r.progress} t={r.progress >= 50 ? 'green' : 'amber'} />
                                                 <span className="text-muted-foreground text-[11px]">{r.progressText}</span>
                                             </td>
-                                            <td className="text-muted-foreground">{r.last}</td>
+                                            <td className="text-muted-foreground hidden @xl:table-cell">{r.last}</td>
                                             <td>{r.chip && <Chip t={r.chip.tone}>{r.chip.text}</Chip>}</td>
                                         </tr>
                                     ))}
@@ -600,4 +607,22 @@ function DealCardView({ card: c }: { card: DealCard }) {
             </div>
         </Link>
     );
+}
+
+/** QA GE-017 Whole percentages that always add up to 100 (largest remainder), so a chart never shows 99%. */
+function wholePercents(values: number[]): number[] {
+    const total = values.reduce((a, v) => a + v, 0);
+    if (total === 0) return values.map(() => 0);
+    const raw = values.map((v) => (v / total) * 100);
+    const out = raw.map(Math.floor);
+    let left = 100 - out.reduce((a, v) => a + v, 0);
+    raw.map((r, i) => [r - Math.floor(r), i] as const)
+        .sort((a, b) => b[0] - a[0])
+        .forEach(([, i]) => {
+            if (left > 0) {
+                out[i] += 1;
+                left -= 1;
+            }
+        });
+    return out;
 }

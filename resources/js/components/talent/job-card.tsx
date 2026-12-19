@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 
 import { Badge } from '@/components/ui/badge';
+import { label } from '@/lib/labels';
 
 export interface JobCardData {
     slug: string;
@@ -18,7 +19,7 @@ export interface JobCardData {
 }
 
 export const zar = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
-export const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+export const pretty = (s: string) => label(s);
 
 /** A job, internship or learnership in a list. Pay always shows. */
 export function JobCard({ job: j, link = true }: { job: JobCardData; link?: boolean }) {

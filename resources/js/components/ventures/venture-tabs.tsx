@@ -24,14 +24,15 @@ export function VentureTabs({
     ];
 
     return (
-        <nav aria-label="Venture sections" className="flex gap-1 overflow-x-auto border-b">
+        // QA GE-024 Tabs wrap onto a second line instead of hiding behind a sideways scroll bar.
+        <nav aria-label="Venture sections" className="flex flex-wrap gap-x-1 border-b">
             {tabs.map((t) => (
                 <Link
                     key={t.key}
                     href={t.href}
                     aria-current={t.key === current ? 'page' : undefined}
                     className={cn(
-                        'inline-flex min-h-11 items-center border-b-2 px-4 text-sm font-medium whitespace-nowrap',
+                        '-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap',
                         t.key === current ? 'border-primary text-primary' : 'text-muted-foreground border-transparent',
                     )}
                 >

@@ -51,7 +51,7 @@ class MentorApprovalController extends Controller
             'venture' => ['slug' => $venture->slug, 'name' => $venture->name],
             'listing' => ListingView::for($venture),
             'pitchStatus' => $pitch->status,
-            'approved' => $pitch->mentor_approved_at?->toFormattedDateString(),
+            'approved' => $pitch->mentor_approved_at?->format('j M Y'),
             'note' => $pitch->mentor_note,
             'conflict' => ConflictCheck::declared($mentor, $venture),
         ]);

@@ -53,7 +53,7 @@ class PitchController extends Controller
                 : ['id' => $gaps->id, 'output' => $gaps->final_output ?? $gaps->output, 'kept' => $gaps->status === AiInteraction::APPROVED, 'mine' => $gaps->user_id === auth()->id()],
             'prototype' => PrototypeEvidence::where('venture_id', $venture->id)->orderBy('level')->get()->map(fn (PrototypeEvidence $p): array => $p->toCard())->values(),
             'prototypeLevels' => PrototypeEvidence::LEVELS,
-            'approval' => ['approved' => $pitch->mentor_approved_at?->toFormattedDateString(), 'requested' => $pitch->approval_requested_at?->toFormattedDateString()],
+            'approval' => ['approved' => $pitch->mentor_approved_at?->format('j M Y'), 'requested' => $pitch->approval_requested_at?->format('j M Y')],
         ]);
     }
 

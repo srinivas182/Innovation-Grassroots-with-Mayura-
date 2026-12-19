@@ -50,7 +50,7 @@ class MentorInvestment extends Model
     public function toRow(): array
     {
         return ['id' => $this->id, 'category' => self::CATEGORIES[$this->category] ?? $this->category, 'amount' => $this->amount,
-            'spentOn' => $this->spent_on->toFormattedDateString(), 'description' => $this->description, 'hasReceipt' => $this->receipt_path !== null,
+            'spentOn' => $this->spent_on->format('j M Y'), 'description' => $this->description, 'hasReceipt' => $this->receipt_path !== null,
             'verified' => $this->verified_at !== null];
     }
 }

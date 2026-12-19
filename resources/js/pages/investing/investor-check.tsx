@@ -10,7 +10,7 @@ interface Props {
     categories: Record<string, string>;
     reasons: Record<string, string>;
     questions: { prompt: string; options: string[] }[];
-    saved: { category: string | null; reasons: string[]; netWorth: number | null; passedOn: string | null };
+    saved: { category: string | null; reasons: string[]; netWorth: number | null; passedOn: string | null; answers: number[] };
     limit: number | null;
     warnPercent: number;
     results: { correct: boolean; explanation: string }[] | null;
@@ -25,7 +25,7 @@ export default function InvestorCheck({ categories, reasons, questions, saved, l
         category: saved.category ?? '',
         reasons: saved.reasons,
         net_worth: saved.netWorth === null ? '' : String(saved.netWorth),
-        answers: questions.map(() => null),
+        answers: questions.map((_, i) => saved.answers[i] ?? null),
         back,
     });
     const toggle = (key: string) =>

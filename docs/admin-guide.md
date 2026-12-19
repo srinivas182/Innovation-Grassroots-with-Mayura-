@@ -15,7 +15,7 @@ For the Platform Team running Grassroots Enterprise day to day. Everything here 
 | Safeguarding cases involving a minor | Admin → Cases | Same day |
 | Content reports | Admin → Moderation | 24 hours |
 | Mentor applications and checks | Admin → Mentors | 5 working days |
-| Identity checks | Admin → Identity checks | 2 working days |
+| Identity checks | Admin → Identity checks | 2 days (48 hours) |
 | POPIA requests (access, correction, deletion) | Admin → Cases | 30 days by law; alert at 27 |
 | Disputes | Admin → Cases | 5 working days |
 | EFT payments to confirm | Admin → Billing | 1 working day |

@@ -102,8 +102,8 @@ export default function MentorOfferPage({ offer, preview, rules, kinds, services
                         </div>
                         {form.data.kind === 'builder' && (
                             <>
-                                <div className="grid gap-1.5">
-                                    <Label htmlFor="cash-min">Money towards the prototype, from (R)</Label>
+                                <div className="grid content-start gap-1.5">
+                                    <Label htmlFor="cash-min">Prototype money, from (R)</Label>
                                     <Input
                                         id="cash-min"
                                         type="number"
@@ -112,8 +112,8 @@ export default function MentorOfferPage({ offer, preview, rules, kinds, services
                                         onChange={(e) => form.setData('cash_min', e.target.value)}
                                     />
                                 </div>
-                                <div className="grid gap-1.5">
-                                    <Label htmlFor="cash-max">to (R)</Label>
+                                <div className="grid content-start gap-1.5">
+                                    <Label htmlFor="cash-max">Prototype money, up to (R)</Label>
                                     <Input
                                         id="cash-max"
                                         type="number"

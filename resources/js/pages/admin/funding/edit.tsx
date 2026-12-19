@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 
 type Option = { value: string; label: string };
 type ProgrammeForm = {
@@ -51,7 +52,7 @@ interface Props {
     stages: string[];
 }
 
-const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const pretty = (s: string) => label(s);
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
 
 export default function FundingEdit({ programme: p, types, provinces, sectors, stages }: Props) {

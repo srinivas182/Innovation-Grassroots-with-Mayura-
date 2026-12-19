@@ -120,7 +120,7 @@ class SyndicateController extends Controller
             'mine' => $mine === null ? null : ['id' => $mine->id, 'amount' => $mine->amount, 'status' => Commitment::STATUSES[$mine->status], 'active' => $mine->isActive(), 'document' => $mine->legal_document_id],
             // Updates are for the lead and backers only.
             'updates' => $syndicate->lead_id === $user->id || $mine !== null ? $syndicate->updates()->limit(20)->get()
-                ->map(fn ($u): array => ['title' => $u->title, 'body' => $u->body, 'at' => $u->created_at->toFormattedDateString()])->values() : [],
+                ->map(fn ($u): array => ['title' => $u->title, 'body' => $u->body, 'at' => $u->created_at->format('j M Y')])->values() : [],
             'backers' => $syndicate->lead_id === $user->id ? $syndicate->backings()->with('user:id,name')->whereIn('status', [...Syndicates::ACTIVE_BACKING, 'closed'])->get()
                 ->map(fn (Commitment $c): array => ['name' => $c->user->name, 'amount' => $c->amount, 'status' => Commitment::STATUSES[$c->status]])->values() : [],
         ]);
@@ -229,7 +229,7 @@ class SyndicateController extends Controller
         return [
             'id' => $s->id, 'slug' => $s->slug, 'name' => $s->name, 'venture' => $s->venture->name, 'ventureSlug' => $s->venture->slug, 'lead' => $s->lead->name,
             'target' => $s->target, 'minimum' => $s->minimum_ticket, 'carry' => $s->carry(), 'status' => $s->status, 'statusLabel' => Syndicate::STATUSES[$s->status],
-            'closesAt' => $s->closes_at?->toFormattedDateString(), 'fromClub' => $s->club_proposal_id !== null, ...Syndicates::progress($s),
+            'closesAt' => $s->closes_at?->format('j M Y'), 'fromClub' => $s->club_proposal_id !== null, ...Syndicates::progress($s),
         ];
     }
 

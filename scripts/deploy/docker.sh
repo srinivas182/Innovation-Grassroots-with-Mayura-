@@ -46,8 +46,16 @@ build() {
   ok "Built grassroots:$1"
 }
 
+# QA GE-011 The nightly backup restore test needs its own empty database; make sure it exists (safe to repeat).
+restore_db() {
+  local db; db="$(getenv DB_DATABASE)"; db="${db:-grassroots}_restore_test"
+  run "$1" exec -T mysql sh -c "mysql -uroot -p\"\$MYSQL_ROOT_PASSWORD\" -e \"CREATE DATABASE IF NOT EXISTS \\\`$db\\\`; GRANT ALL ON \\\`$db\\\`.* TO '\$MYSQL_USER'@'%';\"" >/dev/null 2>&1 \
+    || say "Could not prepare the restore test database $db (the nightly restore test will report it)"
+}
+
 start() {
   run "$1" up -d --remove-orphans >/dev/null
+  restore_db "$1"
   run "$1" exec -T app php artisan migrate --force
   run "$1" exec -T app php artisan optimize >/dev/null
   run "$1" restart worker scheduler >/dev/null

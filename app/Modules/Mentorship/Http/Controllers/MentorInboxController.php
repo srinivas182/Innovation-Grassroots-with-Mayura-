@@ -40,7 +40,7 @@ class MentorInboxController extends Controller
             'goals' => GoalRollup::for(Mentorship::where('mentor_id', $mentor->id)->where('status', 'active')->pluck('team_id')),
             'teams' => Mentorship::with(['team.members:id,name', 'team.ventures:id,team_id,name,slug'])->where('mentor_id', $mentor->id)->where('status', 'active')->get()
                 ->map(fn (Mentorship $m): array => [
-                    'slug' => $m->team->slug, 'name' => $m->team->name, 'since' => $m->started_at->toFormattedDateString(),
+                    'slug' => $m->team->slug, 'name' => $m->team->name, 'since' => $m->started_at->format('j M Y'),
                     'members' => $m->team->members->pluck('name'), 'venture' => $m->team->ventures->first()?->name,
                     'lastMessageAt' => DB::table('conversations')->join('conversation_participants', 'conversations.id', '=', 'conversation_participants.conversation_id')
                         ->where('conversation_participants.user_id', $mentor->id)->whereIn('conversations.id', DB::table('conversation_participants')->whereIn('user_id', $m->team->members->pluck('id'))->select('conversation_id'))
@@ -78,7 +78,7 @@ class MentorInboxController extends Controller
                 'id' => $mentorshipRequest->id, 'status' => $mentorshipRequest->status, 'pitch' => $mentorshipRequest->pitch,
                 'videoUrl' => $mentorshipRequest->video_url, 'match' => $mentorshipRequest->match_score,
                 'question' => $mentorshipRequest->question, 'answer' => $mentorshipRequest->answer,
-                'submittedAt' => $mentorshipRequest->submitted_at->toFormattedDateString(), 'expiresAt' => $mentorshipRequest->expires_at->toFormattedDateString(),
+                'submittedAt' => $mentorshipRequest->submitted_at->format('j M Y'), 'expiresAt' => $mentorshipRequest->expires_at->format('j M Y'),
                 // S19.2 the terms the team accepted, and whether a guardian still has to approve them.
                 'terms' => $mentorshipRequest->offer_terms['summary'] ?? null,
                 'waitingForGuardian' => $mentorshipRequest->guardian_required && $mentorshipRequest->guardian_approved_at === null,

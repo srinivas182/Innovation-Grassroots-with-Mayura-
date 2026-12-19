@@ -97,7 +97,7 @@ class TeamworkController extends Controller
 
         return Inertia::render('workspace/files', $this->frame($team, $user) + [
             'files' => $documents->map(fn (Document $d): array => [
-                'id' => $d->id, 'name' => $d->original_name, 'size' => $d->size, 'by' => $d->uploader?->name, 'at' => $d->created_at->toFormattedDateString(),
+                'id' => $d->id, 'name' => $d->original_name, 'size' => $d->size, 'by' => $d->uploader?->name, 'at' => $d->created_at->format('j M Y'),
                 'url' => $storage->temporaryLink($d), 'feedback' => $feedback->where('document_id', $d->id)->values()->map($item),
             ]),
             'goals' => $team->goals()->get()->map(fn (TeamGoal $g): array => [
@@ -141,10 +141,10 @@ class TeamworkController extends Controller
 
         return Inertia::render('workspace/updates', $this->frame($team, $user) + [
             'updates' => WeeklyUpdate::with('author:id,name')->where('team_id', $team->id)->orderByDesc('week_of')->limit(26)->get()->map(fn (WeeklyUpdate $u): array => [
-                'id' => $u->id, 'weekOf' => $u->week_of->toFormattedDateString(), 'wins' => $u->wins, 'blockers' => $u->blockers, 'asks' => $u->asks,
+                'id' => $u->id, 'weekOf' => $u->week_of->format('j M Y'), 'wins' => $u->wins, 'blockers' => $u->blockers, 'asks' => $u->asks,
                 'author' => $u->author->name, 'confirmed' => $u->confirmed_at !== null, 'mentorNote' => $u->mentor_note,
             ]),
-            'thisWeek' => now()->startOfWeek()->toFormattedDateString(),
+            'thisWeek' => now()->startOfWeek()->format('j M Y'),
             'doneThisWeek' => WeeklyUpdate::where('team_id', $team->id)->whereDate('week_of', now()->startOfWeek()->toDateString())->exists(),
         ]);
     }

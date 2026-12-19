@@ -37,7 +37,7 @@ class PortfolioAndLeadsTest extends TestCase
         $thandi = $this->investor('Thandi Mokoena');
         $first = $this->round(10, 5000, now()->subYears(2), ['cap_table' => [['name' => 'Thandi Mokoena', 'before' => 0, 'new' => 5000, 'total' => 5000, 'percent' => 5.0, 'investor_id' => $thandi->id, 'amount' => 50000]]]);
         Commitment::create(['venture_id' => $this->venture->id, 'user_id' => $thandi->id, 'amount' => 50000, 'status' => 'closed', 'round_id' => $first->id]);
-        $this->assertSame(['value' => 50000, 'price' => 10.0, 'roundOn' => now()->subYears(2)->toFormattedDateString()], Valuation::estimate($this->venture->id, 5000));
+        $this->assertSame(['value' => 50000, 'price' => 10.0, 'roundOn' => now()->subYears(2)->format('j M Y')], Valuation::estimate($this->venture->id, 5000));
 
         // A later round at R25 a share lifts the estimate; the investor sees it marked as an estimate.
         $this->round(25, 4000, now()->subMonth());

@@ -26,7 +26,7 @@ class ConflictController extends Controller
             'declarations' => ConflictDeclaration::where('user_id', $user->id)->latest('id')->get()->map(fn (ConflictDeclaration $d): array => [
                 'id' => $d->id, 'subjectType' => ConflictDeclaration::SUBJECTS[$d->subject_type] ?? $d->subject_type, 'subject' => $d->subject_label,
                 'matched' => $d->subject_id !== null, 'relationship' => ConflictDeclaration::RELATIONSHIPS[$d->relationship] ?? $d->relationship,
-                'details' => $d->details, 'declared' => $d->created_at->toFormattedDateString(), 'withdrawn' => $d->withdrawn_at?->toFormattedDateString(),
+                'details' => $d->details, 'declared' => $d->created_at->format('j M Y'), 'withdrawn' => $d->withdrawn_at?->format('j M Y'),
             ]),
             'subjects' => ConflictDeclaration::SUBJECTS,
             'relationships' => ConflictDeclaration::RELATIONSHIPS,

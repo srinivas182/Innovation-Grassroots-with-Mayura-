@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
+import { plural } from '@/lib/labels';
 
 interface Props {
     teams: { slug: string; name: string; members: number; role: string | null; mentor: string | null }[];
@@ -65,7 +66,7 @@ export default function Teams({ teams, options, code }: Props) {
                                     <span className="flex-1">
                                         <span className="block font-medium">{t.name}</span>
                                         <span className="text-muted-foreground text-xs">
-                                            {t.members} members · {t.mentor ? `Mentor: ${t.mentor}` : 'No mentor yet'}
+                                            {plural(t.members, 'member')} · {t.mentor ? `Mentor: ${t.mentor}` : 'No mentor yet'}
                                         </span>
                                     </span>
                                     {t.role === 'lead' && <Badge variant="info">Lead</Badge>}

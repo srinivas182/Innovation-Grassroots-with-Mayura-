@@ -44,7 +44,7 @@ export default function Provider({ provider, reviews, ventures, open, own, speci
         >
             <Head title={provider.businessName} />
             <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
-                <ProviderCard provider={provider} specialisms={specialisms} />
+                <ProviderCard provider={provider} specialisms={specialisms} showSummary={false} />
                 <section className="space-y-2 text-sm">
                     <p className="whitespace-pre-line">{provider.summary}</p>
                     <p>Services: {provider.services.join(', ')}</p>

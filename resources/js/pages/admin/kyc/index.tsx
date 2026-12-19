@@ -27,7 +27,11 @@ export default function KycQueue({ queue, decidedToday }: { queue: Row[]; decide
         <AppLayout breadcrumbs={[{ title: 'Identity checks', href: '/admin/kyc' }]}>
             <Head title="Identity checks" />
             <div className="space-y-6 p-4 md:p-6">
-                <PageHeader eyebrow="Staff" title="Identity checks" description="Oldest first. Aim to decide within one working day." />
+                <PageHeader
+                    eyebrow="Staff"
+                    title="Identity checks"
+                    description="Oldest first. Aim to decide within 2 days (48 hours) of a submission, the same target the Operations queue uses."
+                />
                 <div className="grid grid-cols-3 gap-3 md:max-w-xl">
                     <StatTile label="Waiting" value={String(queue.length)} />
                     <StatTile label="Oldest" value={oldest} />

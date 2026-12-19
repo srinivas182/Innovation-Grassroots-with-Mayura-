@@ -30,18 +30,17 @@ class FounderUpdatesController extends Controller
     {
         Gate::authorize('update', $venture);
         $funded = Updates::fundedOn($venture);
-        if ($funded === null) {
-            return Inertia::render('investing/founder-updates', ['venture' => ['slug' => $venture->slug, 'name' => $venture->name], 'funded' => false]);
-        }
+        // QA GE-006 Before funding, updates are voluntary but still kept and shown, so the dashboard and this page agree.
         $period = Updates::currentPeriod();
         $current = VentureUpdate::where('venture_id', $venture->id)->whereDate('period', $period)->first();
         $existing = VenturePlan::where('venture_id', $venture->id)->get()->mapWithKeys(fn (VenturePlan $p): array => [$p->period->format('Y-m').'|'.$p->metric => $p->target]);
-        $months = collect(range(0, 11))->map(fn (int $i): Carbon => $funded->copy()->startOfMonth()->addMonths($i));
+        $months = $funded === null ? collect() : collect(range(0, 11))->map(fn (int $i): Carbon => $funded->copy()->startOfMonth()->addMonths($i));
 
         return Inertia::render('investing/founder-updates', [
             'venture' => ['slug' => $venture->slug, 'name' => $venture->name],
-            'funded' => true,
-            'period' => ['value' => $period->format('Y-m'), 'label' => $period->format('F Y'), 'due' => Updates::due($period)->toFormattedDateString(), 'owed' => Updates::owes($venture, $period)],
+            'funded' => $funded !== null,
+            'period' => ['value' => $period->format('Y-m'), 'label' => $period->format('F Y'), 'due' => Updates::due($period)->format('j M Y'),
+                'owed' => $funded === null || Updates::owes($venture, $period)],
             'current' => $current === null ? null : $current->only(['revenue', 'customers', 'jobs', 'cash', 'highlights', 'asks']),
             'streak' => Updates::streak($venture),
             'history' => VentureUpdate::where('venture_id', $venture->id)->orderByDesc('period')->limit(12)->get()->map(fn (VentureUpdate $u): array => [
@@ -60,14 +59,15 @@ class FounderUpdatesController extends Controller
     public function store(Request $request, Venture $venture): RedirectResponse
     {
         Gate::authorize('update', $venture);
-        abort_if(Updates::fundedOn($venture) === null, 404);
+        $funded = Updates::fundedOn($venture);
         $data = $request->validate([
             'period' => ['required', 'date_format:Y-m'],
             'revenue' => ['required', 'integer', 'min:0'], 'customers' => ['required', 'integer', 'min:0'], 'jobs' => ['required', 'integer', 'min:0'],
             'cash' => ['required', 'integer'], 'highlights' => ['required', 'string', 'min:20', 'max:3000'], 'asks' => ['nullable', 'string', 'max:2000'],
         ]);
         $period = Carbon::parse($data['period'].'-01', 'Africa/Johannesburg')->startOfDay();
-        if ($period->gt(now('Africa/Johannesburg')->startOfMonth()) || ! Updates::owes($venture, $period)) {
+        $allowed = $funded === null ? $period->gte(now('Africa/Johannesburg')->startOfMonth()->subMonths(11)) : Updates::owes($venture, $period);
+        if ($period->gt(now('Africa/Johannesburg')->startOfMonth()) || ! $allowed) {
             throw ValidationException::withMessages(['period' => 'Choose a month after your round closed, up to this month.']);
         }
         /** @var User $user */
@@ -96,7 +96,7 @@ class FounderUpdatesController extends Controller
     public function plan(Request $request, Venture $venture): RedirectResponse
     {
         Gate::authorize('update', $venture);
-        abort_if(Updates::fundedOn($venture) === null, 404);
+        $funded = Updates::fundedOn($venture);
         $data = $request->validate([
             'plan' => ['required', 'array', 'max:36'],
             'plan.*.period' => ['required', 'date_format:Y-m'],
@@ -135,12 +135,12 @@ class FounderUpdatesController extends Controller
         return Inertia::render('investing/cap-table', [
             'venture' => ['slug' => $venture->slug, 'name' => $venture->name],
             'rounds' => FundingRound::where('venture_id', $venture->id)->latest('closed_at')->get()->map(fn (FundingRound $r): array => [
-                'id' => $r->id, 'closedOn' => $r->closed_at->toFormattedDateString(), 'verified' => $r->status === 'verified', 'raised' => $r->total_raised,
+                'id' => $r->id, 'closedOn' => $r->closed_at->format('j M Y'), 'verified' => $r->status === 'verified', 'raised' => $r->total_raised,
                 'pricePerShare' => (float) $r->price_per_share,
                 'rows' => array_map(fn (array $row): array => ['name' => $row['name'], 'before' => $row['before'], 'new' => $row['new'], 'total' => $row['total'], 'percent' => round((float) $row['percent'], 2)], $r->cap_table),
             ])->values(),
             'exits' => VentureExit::where('venture_id', $venture->id)->latest('id')->get()->map(fn (VentureExit $e): array => [
-                'id' => $e->id, 'kind' => VentureExit::KINDS[$e->kind] ?? $e->kind, 'on' => $e->exit_on->toFormattedDateString(), 'value' => $e->value, 'status' => $e->status, 'note' => $e->check_note,
+                'id' => $e->id, 'kind' => VentureExit::KINDS[$e->kind] ?? $e->kind, 'on' => $e->exit_on->format('j M Y'), 'value' => $e->value, 'status' => $e->status, 'note' => $e->check_note,
             ])->values(),
             'kinds' => VentureExit::KINDS,
             // S19.2 advisory shares agreed with mentors (signed agreements only).
@@ -153,7 +153,7 @@ class FounderUpdatesController extends Controller
     public function recordExit(Request $request, Venture $venture): RedirectResponse
     {
         Gate::authorize('update', $venture);
-        abort_if(Updates::fundedOn($venture) === null, 404);
+        $funded = Updates::fundedOn($venture);
         $data = $request->validate([
             'kind' => ['required', Rule::in(array_keys(VentureExit::KINDS))], 'exit_on' => ['required', 'date', 'before_or_equal:today'],
             'value' => ['nullable', 'integer', 'min:0'], 'details' => ['required', 'string', 'min:20', 'max:3000'],

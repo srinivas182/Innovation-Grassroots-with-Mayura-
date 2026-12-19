@@ -38,7 +38,7 @@ class ReferralController extends Controller
             'points' => $verified * Referrals::POINTS_PER_VERIFIED,
             'badges' => Referrals::badges($verified),
             'alumni' => Referrals::isAlumni($user),
-            'reward' => ['at' => Referrals::REWARD_AT, 'coupon' => $coupon === null ? null : ['code' => $coupon->code, 'used' => $coupon->redemptions >= (int) $coupon->max_redemptions, 'expires' => $coupon->expires_at?->toFormattedDateString()]],
+            'reward' => ['at' => Referrals::REWARD_AT, 'coupon' => $coupon === null ? null : ['code' => $coupon->code, 'used' => $coupon->redemptions >= (int) $coupon->max_redemptions, 'expires' => $coupon->expires_at?->format('j M Y')]],
             'leaderboard' => Referrals::leaderboard(),
         ]);
     }
@@ -51,7 +51,7 @@ class ReferralController extends Controller
             'flagged' => User::whereNotNull('referral_flag')->with('referrer:id,name')->latest('id')->limit(200)->get(['id', 'name', 'referred_by', 'referral_flag', 'created_at', 'mobile_verified_at'])
                 ->map(fn (User $u): array => [
                     'id' => $u->id, 'name' => $u->name, 'referrer' => $u->referrer->name ?? null, 'reason' => $u->referral_flag,
-                    'joined' => $u->created_at?->toFormattedDateString(), 'verified' => $u->mobile_verified_at !== null,
+                    'joined' => $u->created_at?->format('j M Y'), 'verified' => $u->mobile_verified_at !== null,
                 ])->values(),
         ]);
     }

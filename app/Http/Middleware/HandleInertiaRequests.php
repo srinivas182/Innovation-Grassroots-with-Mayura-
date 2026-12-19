@@ -54,7 +54,8 @@ class HandleInertiaRequests extends Middleware
                 'activeRole' => $request->user()?->active_role,
                 'isStaff' => $request->user()?->can('staff') ?? false,
             ],
-            'counts' => function () use ($request): ?array {
+            // QA GE-037 Named so no page's own "counts" prop can replace it (the bell badge vanished on /admin/cases).
+            'unread' => function () use ($request): ?array {
                 $user = $request->user();
 
                 return $user === null ? null : ['notifications' => UserNotification::where('user_id', $user->id)->whereNull('read_at')->count()];

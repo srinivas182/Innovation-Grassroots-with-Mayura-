@@ -37,13 +37,13 @@ class ReviewController extends Controller
             'pitchStatus' => $pitch->status,
             'canSubmit' => $this->blocker($venture, $pitch) === null,
             'blocker' => $this->blocker($venture, $pitch),
-            'approval' => ['approved' => $pitch->mentor_approved_at?->toFormattedDateString(), 'requested' => $pitch->approval_requested_at?->toFormattedDateString(),
+            'approval' => ['approved' => $pitch->mentor_approved_at?->format('j M Y'), 'requested' => $pitch->approval_requested_at?->format('j M Y'),
                 'hasMentor' => ReviewNotifications::mentorship($venture) !== null, 'note' => $pitch->mentor_note],
             'targetDays' => (int) config('ventures.review.target_days'),
             'review' => $review === null ? null : [
                 'id' => $review->id, 'round' => $review->round, 'status' => $review->status,
-                'submitted' => $review->submitted_at->toFormattedDateString(), 'due' => $review->due_at->toFormattedDateString(),
-                'decided' => $review->decided_at?->toFormattedDateString(), 'note' => $review->decision_note,
+                'submitted' => $review->submitted_at->format('j M Y'), 'due' => $review->due_at->format('j M Y'),
+                'decided' => $review->decided_at?->format('j M Y'), 'note' => $review->decision_note,
                 'grade' => $decided ? $review->risk_grade : null,
                 // Item feedback is shown once a decision is made, so founders see a complete, checked picture.
                 'items' => $decided ? $review->items->map(fn (ReviewItem $i): array => [
@@ -53,7 +53,7 @@ class ReviewController extends Controller
                     'id' => $m->id, 'body' => $m->body, 'fromStaff' => $m->from_staff, 'by' => $m->from_staff ? 'Review team' : $m->user?->name, 'at' => $m->created_at->diffForHumans(),
                 ]),
             ],
-            'history' => $venture->reviews()->offset(1)->limit(20)->get()->map(fn (VentureReview $r): array => ['round' => $r->round, 'status' => $r->status, 'decided' => $r->decided_at?->toFormattedDateString()]),
+            'history' => $venture->reviews()->offset(1)->limit(20)->get()->map(fn (VentureReview $r): array => ['round' => $r->round, 'status' => $r->status, 'decided' => $r->decided_at?->format('j M Y')]),
         ]);
     }
 
@@ -128,7 +128,7 @@ class ReviewController extends Controller
             }
             $retryFrom = ($latest->decided_at ?? now())->copy()->addDays(90);
             if ($latest->status === 'rejected' && $retryFrom->isFuture()) {
-                return 'This pitch was not accepted. You can submit again after '.$retryFrom->toFormattedDateString().'.';
+                return 'This pitch was not accepted. You can submit again after '.$retryFrom->format('j M Y').'.';
             }
         }
 

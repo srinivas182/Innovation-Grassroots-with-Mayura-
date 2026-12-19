@@ -4,6 +4,7 @@ import { BadgeCheck, Star } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { label } from '@/lib/labels';
 
 export interface PitchCardData {
     slug: string;
@@ -22,8 +23,6 @@ export interface PitchCardData {
     watching: boolean;
     match: { met: number; of: number } | null;
 }
-
-const label = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 /** A listed venture in the investor feed. Only ventures that passed due diligence are shown. */
 export function PitchCard({ pitch }: { pitch: PitchCardData }) {

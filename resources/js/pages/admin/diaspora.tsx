@@ -72,7 +72,7 @@ export default function AdminDiaspora({
             <Head title="Diaspora and rates" />
             <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
                 <PageHeader
-                    eyebrow="Back office"
+                    eyebrow="Staff"
                     title="Diaspora investors and exchange rates"
                     description={`${nonResidents} non-resident investors. Rates refresh daily at 06:40 from the European Central Bank reference rates.`}
                 />

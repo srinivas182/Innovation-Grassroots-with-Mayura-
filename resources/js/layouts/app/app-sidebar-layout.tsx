@@ -22,7 +22,7 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: { child
                     </p>
                 ) : null}
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
-                <div className="pb-20 md:pb-0">{children}</div>
+                <div className="pb-20 md:pb-16">{children}</div>
             </AppContent>
             <ReportProblem />
             <MobileTabBar items={tabItems(nav, modules)} />

@@ -71,7 +71,7 @@ class Uat
                 'failed' => count($latest) - $passed, 'blocking' => $blocking,
                 'open' => UatReport::where('role', $role)->whereIn('status', UatReport::UNRESOLVED)->count(),
                 'canSignOff' => $passed === count($script['steps']) && $blocking === 0,
-                'signoff' => $signoff === null ? null : ['by' => $signoff->signed_by, 'at' => $signoff->signed_at->toFormattedDateString(), 'notes' => $signoff->notes],
+                'signoff' => $signoff === null ? null : ['by' => $signoff->signed_by, 'at' => $signoff->signed_at->format('j M Y'), 'notes' => $signoff->notes],
             ];
         }
 

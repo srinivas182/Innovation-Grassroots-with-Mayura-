@@ -49,7 +49,7 @@ export default function ChallengePage({ challenge: c, winners, mine, teams, canM
     });
 
     return (
-        <PublicLayout>
+        <PublicLayout appShell={{ title: 'Challenges', href: '/challenges' }}>
             <Head title={c.title} />
             <article className="mx-auto max-w-3xl space-y-8 px-4 py-10 md:py-14">
                 {(canManage || isJudge) && (

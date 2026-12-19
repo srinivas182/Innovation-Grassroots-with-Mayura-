@@ -55,7 +55,7 @@ class ProviderController extends Controller
             'provider' => $this->card($provider) + ['summary' => $provider->summary, 'services' => $provider->services, 'website' => $provider->website,
                 'professionalBody' => $provider->professional_body, 'membershipNumber' => $provider->membership_number],
             'reviews' => $provider->reviews()->with('user:id,name')->latest()->limit(20)->get()->map(fn (ProviderReview $r): array => [
-                'id' => $r->id, 'rating' => $r->rating, 'body' => $r->body, 'by' => Str::before($r->user->name, ' '), 'on' => $r->created_at?->toFormattedDateString(),
+                'id' => $r->id, 'rating' => $r->rating, 'body' => $r->body, 'by' => Str::before($r->user->name, ' '), 'on' => $r->created_at?->format('j M Y'),
             ]),
             'ventures' => $this->ventures($user)->map(fn (Venture $v): array => ['id' => $v->id, 'name' => $v->name])->values(),
             'open' => QuoteRequest::where('provider_profile_id', $provider->id)->where('user_id', $user->id)->whereIn('status', ['requested', 'quoted'])->exists(),
@@ -250,7 +250,7 @@ class ProviderController extends Controller
     {
         return [
             'id' => $q->id, 'need' => $q->need, 'status' => $q->status, 'statusLabel' => QuoteRequest::STATUSES[$q->status], 'amount' => $q->amount, 'note' => $q->quote_note,
-            'validUntil' => $q->valid_until?->toFormattedDateString(), 'requestedOn' => $q->created_at?->toFormattedDateString(),
+            'validUntil' => $q->valid_until?->format('j M Y'), 'requestedOn' => $q->created_at?->format('j M Y'),
         ];
     }
 

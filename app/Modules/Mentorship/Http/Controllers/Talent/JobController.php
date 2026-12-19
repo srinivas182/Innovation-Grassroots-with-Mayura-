@@ -11,6 +11,7 @@ use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Messaging\MessagingRules;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
+use App\Modules\Platform\Operations\ContentReport;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Support\ReviewNotifications;
@@ -35,7 +36,9 @@ class JobController extends Controller
         $filters = $request->validate([
             'kind' => ['nullable', Rule::in(array_keys(VentureJob::KINDS))], 'province' => ['nullable', 'string', 'max:40'], 'remote' => ['nullable', 'boolean'],
         ]);
+        // QA GE-022 A job reported as a scam leaves the public board while a moderator looks at it.
         $jobs = VentureJob::open()->with('venture:id,name,slug')
+            ->whereNotIn('id', ContentReport::where('content_type', 'job')->where('reason', 'scam')->where('status', 'open')->select('content_id'))
             ->when($filters['kind'] ?? null, fn ($q, $k) => $q->where('kind', $k))
             ->when($filters['province'] ?? null, fn ($q, $p) => $q->where(fn ($w) => $w->where('province', $p)->orWhere('remote', true)))
             ->when(! empty($filters['remote']), fn ($q) => $q->where('remote', true))
@@ -56,6 +59,8 @@ class JobController extends Controller
     public function show(Request $request, VentureJob $job): Response
     {
         $user = $this->user($request);
+        $underReview = ContentReport::where('content_type', 'job')->where('content_id', $job->id)->where('reason', 'scam')->where('status', 'open')->exists();
+        abort_if($underReview && ! $user->can('staff') && ! $job->venture->isFounder($user), 404);
 
         return Inertia::render('talent/job', [
             'job' => $this->card($job) + ['id' => $job->id, 'description' => $job->description, 'open' => $job->isOpen()],
@@ -98,7 +103,7 @@ class JobController extends Controller
             'jobs' => $jobs->map(fn (VentureJob $j): array => $this->card($j) + [
                 'status' => $j->status,
                 'applications' => $j->applications->map(fn (JobApplication $a): array => [
-                    'id' => $a->id, 'name' => $a->user->name, 'note' => $a->note, 'stage' => $a->stage, 'appliedOn' => $a->created_at?->toFormattedDateString(),
+                    'id' => $a->id, 'name' => $a->user->name, 'note' => $a->note, 'stage' => $a->stage, 'appliedOn' => $a->created_at?->format('j M Y'),
                     'cv' => $a->cv === null ? null : $storage->temporaryLink($a->cv),
                     'confirmedByVenture' => $a->hire_confirmed_by_venture_at !== null, 'confirmedByPerson' => $a->hire_confirmed_by_person_at !== null,
                 ]),
@@ -172,7 +177,7 @@ class JobController extends Controller
         return [
             'slug' => $j->slug, 'title' => $j->title, 'kind' => $j->kind, 'kindLabel' => VentureJob::KINDS[$j->kind], 'venture' => $j->venture->name,
             'payAmount' => $j->pay_amount, 'payPeriod' => VentureJob::PERIODS[$j->pay_period], 'province' => $j->province, 'remote' => $j->remote,
-            'skills' => $j->skills ?? [], 'seta' => $j->seta, 'closesOn' => $j->closes_on->toFormattedDateString(),
+            'skills' => $j->skills ?? [], 'seta' => $j->seta, 'closesOn' => $j->closes_on->format('j M Y'),
         ];
     }
 

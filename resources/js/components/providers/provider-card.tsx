@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { BadgeCheck, Star } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
+import { label } from '@/lib/labels';
 
 export interface ProviderCardData {
     slug: string;
@@ -18,7 +19,15 @@ export interface ProviderCardData {
 }
 
 /** A provider in the marketplace. */
-export function ProviderCard({ provider: p, specialisms }: { provider: ProviderCardData; specialisms: Record<string, string> }) {
+export function ProviderCard({
+    provider: p,
+    specialisms,
+    showSummary = true,
+}: {
+    provider: ProviderCardData;
+    specialisms: Record<string, string>;
+    showSummary?: boolean;
+}) {
     return (
         <article className="bg-card space-y-2 rounded-xl border p-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
@@ -31,11 +40,17 @@ export function ProviderCard({ provider: p, specialisms }: { provider: ProviderC
                     </span>
                 )}
             </div>
-            <p className="text-muted-foreground">{p.summary}</p>
+            {showSummary && <p className="text-muted-foreground">{p.summary}</p>}
             <div className="flex flex-wrap gap-1.5 text-xs">
                 {p.specialisms.map((s) => (
                     <Badge key={s} variant="secondary">
                         {specialisms[s] ?? s}
+                    </Badge>
+                ))}
+                {/* QA GE-032 Where they work, not only whether they work remotely. */}
+                {p.provinces.map((pr) => (
+                    <Badge key={pr} variant="neutral">
+                        {label(pr)}
                     </Badge>
                 ))}
                 {p.remote && <Badge variant="neutral">Works remotely</Badge>}

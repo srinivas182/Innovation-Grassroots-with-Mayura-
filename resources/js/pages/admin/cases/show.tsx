@@ -37,7 +37,7 @@ export default function CaseShow({ case: c }: { case: CaseDetail }) {
             <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
                 <PageHeader eyebrow={c.kindLabel} title={`#${c.id} ${c.subject ?? c.reason}`} description={c.reason} />
                 <div className="flex flex-wrap gap-2">
-                    <Badge variant={active ? 'info' : 'neutral'}>{c.status.replace('_', ' ')}</Badge>
+                    <Badge variant={active ? 'info' : 'neutral'}>{c.status.charAt(0).toUpperCase() + c.status.slice(1).replace('_', ' ')}</Badge>
                     {c.involvesMinor && <Badge variant="danger">Under-18</Badge>}
                     {c.overdue && <Badge variant="danger">Overdue</Badge>}
                     <Badge variant="neutral">{c.assignee ? `With ${c.assignee}` : 'Not assigned'}</Badge>

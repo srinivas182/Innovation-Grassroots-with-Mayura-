@@ -54,6 +54,20 @@ final class Moderation
         }, 300);
     }
 
+    /** QA GE-013 Where staff open the reported content itself, when it has its own page. */
+    public static function url(string $type, ?Model $content): ?string
+    {
+        if ($content === null) {
+            return null;
+        }
+
+        return match ($type) {
+            'job' => '/jobs/'.$content->getAttribute('slug'),
+            'event' => '/events/'.$content->getAttribute('slug'),
+            default => null,
+        };
+    }
+
     /** @return list<User> the people told when their content is removed */
     public static function owners(string $type, Model $content): array
     {

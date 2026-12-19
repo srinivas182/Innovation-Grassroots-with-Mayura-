@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 
 type Reference = { name: string; relationship: string; email: string; mobile: string };
 type ApplyForm = {
@@ -23,7 +24,7 @@ type ApplyForm = {
     background_consent: boolean;
 };
 
-const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const pretty = (s: string) => label(s);
 
 export default function MentorApply({ conductAccepted, sectors }: { conductAccepted: boolean; sectors: string[] }) {
     const form = useForm<ApplyForm>({

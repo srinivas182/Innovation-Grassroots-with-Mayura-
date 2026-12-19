@@ -27,7 +27,7 @@ export default function Statements({
                     description="One statement per tax year: your commitments, escrow payments, and the base cost of your holdings for capital gains tax. We tell you each 1 March when last year's is ready."
                 />
                 {current && (
-                    <section className="grid gap-3 sm:grid-cols-4">
+                    <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                         <StatTile label="Committed this tax year" value={money(current.committed)} />
                         <StatTile label="Paid into escrow" value={money(current.paidIn)} />
                         <StatTile label="Refunded" value={money(current.refunded)} />

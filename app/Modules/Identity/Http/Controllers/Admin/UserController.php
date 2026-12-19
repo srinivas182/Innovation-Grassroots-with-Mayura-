@@ -60,7 +60,7 @@ class UserController extends Controller
         return Inertia::render('admin/users/show', [
             'person' => [
                 'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'mobile' => $user->mobile, 'roles' => $user->roleNames(),
-                'status' => $user->status->value, 'verified' => $user->verified_at !== null, 'joined' => $user->created_at?->toFormattedDateString(),
+                'status' => $user->status->value, 'verified' => $user->verified_at !== null, 'joined' => $user->created_at?->format('j M Y'),
                 'suspensionReason' => $user->suspension_reason, 'isSelf' => $user->is($request->user()),
             ],
             'roles' => array_map(fn (Role $r): string => $r->value, Role::cases()),

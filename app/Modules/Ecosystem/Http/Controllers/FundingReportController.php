@@ -58,7 +58,7 @@ class FundingReportController extends Controller
             'quarters' => $quarters,
             'preview' => FundingReport::build($quarter),
             'editions' => FundingReportEdition::latest('quarter')->get(['quarter', 'published_at'])->map(fn (FundingReportEdition $e): array => [
-                'quarter' => $e->quarter, 'label' => FundingReport::label($e->quarter), 'publishedOn' => $e->published_at->toFormattedDateString(),
+                'quarter' => $e->quarter, 'label' => FundingReport::label($e->quarter), 'publishedOn' => $e->published_at->format('j M Y'),
             ])->values(),
             'commentary' => FundingReportEdition::where('quarter', $quarter)->value('commentary'),
             'verifiedRounds' => FundingRound::verified()->count(),
@@ -88,7 +88,7 @@ class FundingReportController extends Controller
         $title = $edition === null ? 'SA Startup Funding Report' : 'SA Startup Funding Report '.FundingReport::label($edition->quarter);
 
         return Inertia::render('public/funding-report', [
-            'edition' => $data === null ? null : $data + ['commentary' => $edition->commentary, 'publishedOn' => $edition->published_at->toFormattedDateString()],
+            'edition' => $data === null ? null : $data + ['commentary' => $edition->commentary, 'publishedOn' => $edition->published_at->format('j M Y')],
             'editions' => FundingReportEdition::latest('quarter')->pluck('quarter')->map(fn (string $q): array => ['quarter' => $q, 'label' => FundingReport::label($q)])->values(),
             'premium' => $premium,
             'onSale' => FundingReport::onSale() && $plan !== null,

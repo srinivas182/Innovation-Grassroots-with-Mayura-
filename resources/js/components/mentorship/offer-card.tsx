@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import { plural } from '@/lib/labels';
 import { useMoney } from '@/lib/money';
 
 export interface Track {
@@ -45,7 +46,7 @@ export function OfferCard({ offer, title = 'What this mentor offers' }: { offer:
                 <div>
                     <dt className="text-muted-foreground text-xs">Puts in</dt>
                     <dd>
-                        {offer.hoursPerMonth} hours a month
+                        {plural(offer.hoursPerMonth, 'hour')} a month
                         {offer.cashMax ? (
                             <>
                                 <br />

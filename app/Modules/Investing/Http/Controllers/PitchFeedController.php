@@ -79,7 +79,7 @@ TXT;
             'academy' => ['certificate' => AngelAcademy::certificate($user), 'courseUrl' => AngelAcademy::courseUrl()],
             'briefing' => DashboardCopilot::state($user, 'investor'),
             'recentRooms' => NdaAcceptance::with('venture:id,slug,name')->where('user_id', $user->id)->latest('accepted_at')->limit(5)->get()
-                ->map(fn (NdaAcceptance $n): array => ['slug' => $n->venture->slug, 'name' => $n->venture->name, 'acceptedOn' => $n->accepted_at->toFormattedDateString()])
+                ->map(fn (NdaAcceptance $n): array => ['slug' => $n->venture->slug, 'name' => $n->venture->name, 'acceptedOn' => $n->accepted_at->format('j M Y')])
                 ->unique('slug')->values(),
         ]);
     }
@@ -168,7 +168,7 @@ TXT;
             'folders' => $venture->folders->map(fn (DataRoomFolder $f): array => [
                 'name' => $f->name,
                 'documents' => $venture->documents->where('folder_id', $f->id)->values()->map(fn (Document $d): array => [
-                    'id' => $d->id, 'name' => $d->original_name, 'size' => $d->size, 'uploadedAt' => $d->created_at->toFormattedDateString(),
+                    'id' => $d->id, 'name' => $d->original_name, 'size' => $d->size, 'uploadedAt' => $d->created_at->format('j M Y'),
                     'url' => $storage->temporaryLink($d),
                     'stamped' => in_array(strtolower(pathinfo($d->original_name, PATHINFO_EXTENSION)), ['pdf', 'png', 'jpg', 'jpeg'], true),
                 ]),

@@ -30,8 +30,11 @@ class MentorDirectoryController extends Controller
         ]);
         /** @var User $user */
         $user = $request->user();
-        $team = isset($filters['team']) ? $user->teams()->where('slug', $filters['team'])->first() : null;
         $myTeams = $user->teams()->get(['teams.id', 'slug', 'name']);
+        // QA GE-019 Scores show straight away for someone in a team: their first team is used until they pick another (or "no team").
+        $team = $request->has('team')
+            ? (filled($filters['team'] ?? null) && $filters['team'] !== 'none' ? $user->teams()->where('slug', $filters['team'])->first() : null)
+            : $myTeams->first();
 
         $mentors = MentorVetting::listed()->with('user:id,name,verified_at')
             ->when($filters['sector'] ?? null, fn ($q, $s) => $q->whereJsonContains('sectors', $s))
@@ -57,7 +60,7 @@ class MentorDirectoryController extends Controller
             'mentors' => $cards->values(),
             'team' => $team === null ? null : ['slug' => $team->slug, 'name' => $team->name],
             'myTeams' => $myTeams->map(fn (Team $t): array => ['slug' => $t->slug, 'name' => $t->name]),
-            'filters' => ['sector' => $filters['sector'] ?? '', 'province' => $filters['province'] ?? '', 'language' => $filters['language'] ?? '', 'team' => $filters['team'] ?? ''],
+            'filters' => ['sector' => $filters['sector'] ?? '', 'province' => $filters['province'] ?? '', 'language' => $filters['language'] ?? '', 'team' => $team !== null ? $team->slug : ($request->has('team') ? 'none' : '')],
             'sectors' => ProfileWizardController::SECTORS, 'languages' => ProfileWizardController::LANGUAGES, 'provinces' => Province::options(),
         ]);
     }

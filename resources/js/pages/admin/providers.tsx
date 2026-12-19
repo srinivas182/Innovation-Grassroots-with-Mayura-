@@ -65,7 +65,7 @@ export default function AdminProviders({ pending, listed }: { pending: Pending[]
         <AppLayout breadcrumbs={[{ title: 'Providers', href: '/admin/providers' }]}>
             <Head title="Provider checks" />
             <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
-                <PageHeader eyebrow="Back office" title="Provider checks" description={`${pending.length} waiting · ${listed} checked`} />
+                <PageHeader eyebrow="Staff" title="Provider checks" description={`${pending.length} waiting · ${listed} checked`} />
                 {pending.length === 0 && <p className="text-muted-foreground text-sm">Nothing waiting.</p>}
                 {pending.map((p) => (
                     <Row key={p.slug} p={p} />

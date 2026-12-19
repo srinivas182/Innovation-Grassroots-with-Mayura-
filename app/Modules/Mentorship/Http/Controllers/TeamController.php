@@ -66,7 +66,7 @@ class TeamController extends Controller
                 'isLead' => $team->isLead($user), 'isMember' => $team->isMember($user),
             ],
             'members' => $team->members->map(fn (User $m): array => ['id' => $m->id, 'name' => $m->name, 'role' => $m->getRelationValue('pivot')?->role]),
-            'mentor' => $mentorship === null ? null : ['name' => $mentorship->mentor->name, 'since' => $mentorship->started_at->toFormattedDateString(), 'id' => $mentorship->mentor_id],
+            'mentor' => $mentorship === null ? null : ['name' => $mentorship->mentor->name, 'since' => $mentorship->started_at->format('j M Y'), 'id' => $mentorship->mentor_id],
             'requests' => $team->requests()->with('mentor:id,name')->latest('id')->get()->map(fn (MentorshipRequest $r): array => [
                 'id' => $r->id, 'mentor' => $r->mentor->name, 'status' => $r->status, 'submittedAt' => $r->submitted_at->toDateString(),
                 'expiresAt' => $r->expires_at->toDateString(), 'question' => $r->question, 'answer' => $r->answer,

@@ -37,14 +37,14 @@ class MilestoneReviewController extends Controller
             'plan' => Milestones::present($milestone->plan->load('milestones')),
             'milestone' => [
                 'id' => $milestone->id, 'position' => $milestone->position, 'title' => $milestone->title, 'evidenceRequired' => $milestone->evidence_required,
-                'percent' => (float) $milestone->percent, 'dueOn' => $milestone->due_on?->toFormattedDateString(), 'status' => $milestone->status,
+                'percent' => (float) $milestone->percent, 'dueOn' => $milestone->due_on?->format('j M Y'), 'status' => $milestone->status,
                 'statusLabel' => Milestone::STATUSES[$milestone->status] ?? $milestone->status,
                 'evidence' => $milestone->evidence_text, 'file' => $milestone->evidence_document_id !== null, 'summary' => $milestone->evidence_summary,
-                'submittedAt' => $milestone->submitted_at?->toFormattedDateString(),
+                'submittedAt' => $milestone->submitted_at?->format('j M Y'),
                 'mentor' => $names[$milestone->mentor_id] ?? null, 'mentorRecommends' => $milestone->mentor_recommends, 'mentorNote' => $milestone->mentor_note,
-                'decidedBy' => $names[$milestone->decided_by] ?? null, 'decisionNote' => $milestone->decision_note, 'decidedAt' => $milestone->decided_at?->toFormattedDateString(),
+                'decidedBy' => $names[$milestone->decided_by] ?? null, 'decisionNote' => $milestone->decision_note, 'decidedAt' => $milestone->decided_at?->format('j M Y'),
                 'appealReason' => $milestone->appeal_reason, 'appealed' => $milestone->appealed_at !== null, 'appealDecidedBy' => $names[$milestone->appeal_decided_by] ?? null,
-                'decideBy' => in_array($milestone->status, Milestone::UNDER_REVIEW, true) ? MilestoneReviews::decideBy($milestone)->toFormattedDateString() : null,
+                'decideBy' => in_array($milestone->status, Milestone::UNDER_REVIEW, true) ? MilestoneReviews::decideBy($milestone)->format('j M Y') : null,
                 'overdue' => in_array($milestone->status, Milestone::UNDER_REVIEW, true) && now()->gt(MilestoneReviews::decideBy($milestone)),
                 'inEscrow' => (int) $payments->sum(fn (EscrowPayment $p): int => $p->amount) - (int) $payments->sum(fn (EscrowPayment $p): int => $p->releasedAmount()),
                 'releases' => (int) round($payments->sum(fn (EscrowPayment $p): int => $milestone->shareOf($p->amount))),
@@ -120,11 +120,11 @@ class MilestoneReviewController extends Controller
             'waiting' => $waiting->map(fn (Milestone $m): array => [
                 'id' => $m->id, 'venture' => $m->plan->venture->name, 'position' => $m->position, 'title' => $m->title, 'percent' => (float) $m->percent,
                 'status' => $m->status, 'statusLabel' => Milestone::STATUSES[$m->status], 'mentorRecommends' => $m->mentor_recommends,
-                'decideBy' => MilestoneReviews::decideBy($m)->toFormattedDateString(), 'overdue' => now()->gt(MilestoneReviews::decideBy($m)),
+                'decideBy' => MilestoneReviews::decideBy($m)->format('j M Y'), 'overdue' => now()->gt(MilestoneReviews::decideBy($m)),
             ])->all(),
             'recent' => Milestone::with('plan.venture')->whereNotNull('decided_at')->where('position', '>', 1)->latest('decided_at')->limit(20)->get()->map(fn (Milestone $m): array => [
                 'id' => $m->id, 'venture' => $m->plan->venture->name, 'position' => $m->position, 'title' => $m->title, 'statusLabel' => Milestone::STATUSES[$m->status],
-                'decidedAt' => $m->decided_at?->toFormattedDateString(),
+                'decidedAt' => $m->decided_at?->format('j M Y'),
             ])->all(),
         ]);
     }

@@ -58,7 +58,7 @@ class MilestoneReviews
             app(Notifier::class)->send($mentor, Category::Funding, $venture->name.' submitted evidence for milestone '.$milestone->position,
                 'Please recommend whether to release it. Our team decides within '.self::DECISION_WORKING_DAYS.' working days.', $url, 'Review the evidence', urgent: true);
         }
-        $this->tellStaff($venture->name.' submitted evidence for milestone '.$milestone->position, 'Decide by '.self::decideBy($milestone)->toFormattedDateString().'.', $url);
+        $this->tellStaff($venture->name.' submitted evidence for milestone '.$milestone->position, 'Decide by '.self::decideBy($milestone)->format('j M Y').'.', $url);
     }
 
     public function recommend(Milestone $milestone, User $mentor, bool $recommends, string $note): void
@@ -105,7 +105,7 @@ class MilestoneReviews
         $this->guard($milestone->appealed_at === null, 'This milestone has already been appealed once.');
         $milestone->update(['status' => 'appealed', 'appeal_reason' => $reason, 'appealed_at' => now(), 'overdue_alerted_at' => null]);
         app(RecordAuditEvent::class)->handle('milestones.appealed', $milestone, [], ['by' => $founder->id]);
-        $this->tellStaff('Appeal: milestone '.$milestone->position.' of '.$milestone->plan->venture->name, 'A team member other than the one who decided must review it by '.self::decideBy($milestone)->toFormattedDateString().'.',
+        $this->tellStaff('Appeal: milestone '.$milestone->position.' of '.$milestone->plan->venture->name, 'A team member other than the one who decided must review it by '.self::decideBy($milestone)->format('j M Y').'.',
             '/milestones/'.$milestone->id, except: $milestone->decided_by);
     }
 

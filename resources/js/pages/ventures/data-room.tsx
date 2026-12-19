@@ -29,9 +29,10 @@ interface Props {
     checklist: { done: number; total: number; items: { key: string; label: string; folder: string; hint: string; done: boolean }[] };
     limits: { maxMb: number; extensions: string[] };
     agreements: { id: number; title: string; signedOn: string | null }[];
+    recentViews: { name: string; document: string; ago: string; at: string }[];
 }
 
-export default function DataRoom({ venture, folders, checklist, limits, agreements }: Props) {
+export default function DataRoom({ venture, folders, checklist, limits, agreements, recentViews }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const opts = { preserveScroll: true };
     const folderForm = useForm({ name: '' });
@@ -164,6 +165,29 @@ export default function DataRoom({ venture, folders, checklist, limits, agreemen
                         <InputError message={folderForm.errors.name} />
                     </div>
                     <aside className="space-y-4">
+                        {/* QA GE-006 The view log across the whole data room, so it is visible before anyone opens a document. */}
+                        <section className="bg-card space-y-3 rounded-xl border p-4" aria-labelledby="views-h">
+                            <h2 id="views-h" className="font-semibold">
+                                Who opened what
+                            </h2>
+                            {recentViews.length === 0 ? (
+                                <p className="text-muted-foreground text-sm">
+                                    Nobody has opened a document yet. Each time an investor opens one, their name and the time appear here and on the
+                                    document.
+                                </p>
+                            ) : (
+                                <ul className="space-y-2 text-sm">
+                                    {recentViews.map((v, i) => (
+                                        <li key={i}>
+                                            <span className="font-medium">{v.name}</span> opened {v.document}{' '}
+                                            <time className="text-muted-foreground text-xs" dateTime={v.at}>
+                                                {v.ago}
+                                            </time>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </section>
                         <section className="bg-card space-y-3 rounded-xl border p-4" aria-labelledby="checklist-h">
                             <h2 id="checklist-h" className="font-semibold">
                                 Required documents

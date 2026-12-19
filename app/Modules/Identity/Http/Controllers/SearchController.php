@@ -41,7 +41,7 @@ class SearchController extends Controller
         foreach (MentorVetting::listed()->with('user:id,name')->where(fn ($w) => $w->whereHas('user', fn ($u) => $u->where('name', 'like', $like))
             ->orWhere('headline', 'like', $like))->limit(5)->get() as $m) {
             /** @var MentorProfile $m */
-            $results[] = ['group' => 'Mentors', 'title' => $m->user->name, 'text' => $m->headline, 'href' => '/mentors/'.$m->user_id, 'icon' => 'star'];
+            $results[] = ['group' => 'Mentors', 'title' => $m->user->name, 'text' => $m->headline, 'href' => '/mentors/'.$m->id, 'icon' => 'star'];
         }
         foreach (Course::whereNotNull('published_at')->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('summary', 'like', $like))->limit(4)->get() as $c) {
             $results[] = ['group' => 'Courses', 'title' => $c->title, 'text' => $c->summary, 'href' => '/learn/courses/'.$c->slug, 'icon' => 'book'];

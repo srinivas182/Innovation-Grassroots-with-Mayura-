@@ -3,6 +3,7 @@
 namespace App\Modules\Identity\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Identity\Enums\AccountStatus;
 use App\Modules\Identity\Models\GuardianConsent;
 use App\Modules\Identity\Support\CodeGenerator;
@@ -32,17 +33,61 @@ class GuardianController extends Controller
     public function show(Request $request, string $token): Response
     {
         $consent = $this->find($token);
-        $verified = self::verifiedInSession($request, $consent);
+
+        return $this->page($consent, '/guardian/'.$token, self::verifiedInSession($request, $consent));
+    }
+
+    /**
+     * QA GE-010 A signed-in guardian whose verified mobile is the one the child gave opens the same page from
+     * their dashboard, without the private link: the account sign-in is the check.
+     */
+    public function mine(Request $request, GuardianConsent $consent): Response
+    {
+        $this->ownGuardian($request, $consent);
+
+        return $this->page($consent, '/my-children/'.$consent->id, true);
+    }
+
+    public function consentMine(Request $request, GuardianConsent $consent): RedirectResponse
+    {
+        $this->ownGuardian($request, $consent);
+
+        return $this->giveConsent($request, $consent);
+    }
+
+    public function withdrawMine(Request $request, GuardianConsent $consent): RedirectResponse
+    {
+        $this->ownGuardian($request, $consent);
+
+        return $this->withdrawConsent($consent);
+    }
+
+    /** The signed-in person is this child's guardian: their verified mobile is the one the child gave. */
+    public static function isOwnGuardian(?User $user, GuardianConsent $consent): bool
+    {
+        return $user !== null && $user->mobile !== null && $user->mobile_verified_at !== null
+            && MobileNumber::normalise((string) $user->mobile) === $consent->guardian_mobile;
+    }
+
+    private function ownGuardian(Request $request, GuardianConsent $consent): void
+    {
+        /** @var User|null $user */
+        $user = $request->user();
+        abort_unless(self::isOwnGuardian($user, $consent), 403);
+    }
+
+    private function page(GuardianConsent $consent, string $base, bool $verified): Response
+    {
         $minor = $consent->minor;
 
         return Inertia::render('guardian/show', [
-            'token' => $token,
+            'base' => $base,
             'guardianName' => $consent->guardian_name,
             'learnerFirstName' => Str::before($minor->name, ' '),
             'status' => $consent->status,
             'maskedMobile' => MobileNumber::mask($consent->guardian_mobile),
             'verified' => $verified,
-            'consentedAt' => $consent->consented_at?->toFormattedDateString(),
+            'consentedAt' => $consent->consented_at?->format('j M Y'),
             // S19.2 mentoring terms that ask for shares or revenue wait for the guardian.
             'approvals' => $verified && $consent->status === GuardianConsent::CONSENTED ? GuardianOfferController::pending($minor->id) : [],
             // PG-03: only shown once the guardian has confirmed their mobile in this visit.
@@ -101,6 +146,12 @@ class GuardianController extends Controller
     {
         $consent = $this->find($token);
         abort_unless(self::verifiedInSession($request, $consent), 403);
+
+        return $this->giveConsent($request, $consent);
+    }
+
+    private function giveConsent(Request $request, GuardianConsent $consent): RedirectResponse
+    {
         abort_if($consent->status === GuardianConsent::DECLINED, 410);
 
         $request->validate(['agree' => ['accepted']], ['agree.accepted' => 'Please tick the box to agree.']);
@@ -116,6 +167,12 @@ class GuardianController extends Controller
     {
         $consent = $this->find($token);
         abort_unless(self::verifiedInSession($request, $consent), 403);
+
+        return $this->withdrawConsent($consent);
+    }
+
+    private function withdrawConsent(GuardianConsent $consent): RedirectResponse
+    {
         abort_unless($consent->status === GuardianConsent::CONSENTED, 409);
 
         $consent->update(['status' => GuardianConsent::WITHDRAWN, 'withdrawn_at' => now()]);

@@ -12,6 +12,7 @@ use App\Modules\Learning\Models\Lesson;
 use App\Modules\Learning\Models\LessonProgress;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\Team;
+use App\Modules\Platform\Achievements\Achievement;
 use App\Modules\Ventures\Models\Idea;
 use Illuminate\Support\Carbon;
 
@@ -24,13 +25,15 @@ final class LearnerHome
         $enrollments = Enrollment::with('course:id,slug,title,minutes,track')->where('user_id', $user->id)->latest('updated_at')->get();
         $done = LessonProgress::where('user_id', $user->id)->whereNotNull('completed_at')->get(['lesson_id', 'completed_at']);
         $doneIds = $done->pluck('lesson_id')->all();
-        $certificates = Certificate::where('user_id', $user->id)->count();
+        // QA GE-003 Course and process certificates together, as listed under Learn → My certificates.
+        $certificates = Certificate::where('user_id', $user->id)->count() + Achievement::where('user_id', $user->id)->whereNull('revoked_at')->count();
         $streak = self::streak($done->pluck('completed_at')->filter()->all());
         $week = $done->filter(fn ($p): bool => $p->completed_at !== null && $p->completed_at->gte(now()->startOfWeek()))->count();
         $courses = $enrollments->map(function (Enrollment $e) use ($doneIds): array {
             $lessons = Lesson::where('course_id', $e->course_id)->pluck('id');
             $finished = $lessons->intersect($doneIds)->count();
-            $pct = $e->completed_at !== null ? 100 : ($lessons->isEmpty() ? 0 : (int) round($finished / $lessons->count() * 100));
+            // QA GE-003 A course is finished (100%) only once it is completed, as the journey and certificates count it.
+            $pct = $e->completed_at !== null ? 100 : ($lessons->isEmpty() ? 0 : min(99, (int) round($finished / $lessons->count() * 100)));
 
             return ['title' => $e->course->title, 'href' => '/learn/courses/'.$e->course->slug, 'pct' => $pct,
                 'text' => $e->completed_at !== null ? 'Finished '.$e->completed_at->format('M j') : $finished.' of '.$lessons->count().' lessons · about '.$e->course->minutes.' min',

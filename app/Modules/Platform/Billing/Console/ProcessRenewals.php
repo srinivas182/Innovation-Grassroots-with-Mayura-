@@ -52,7 +52,7 @@ class ProcessRenewals extends Command
             if ($end->isFuture()) {
                 if ($isNew) {
                     $notifier->send($s->user, Category::Account, 'Renewal due: '.$s->plan->name,
-                        'R'.number_format($invoice->total_cents / 100, 2).' on '.$end->toFormattedDateString().($s->gateway_token ? '. We will charge your saved card.' : '.'),
+                        'R'.number_format($invoice->total_cents / 100, 2).' on '.$end->format('j M Y').($s->gateway_token ? '. We will charge your saved card.' : '.'),
                         '/billing/invoices/'.$invoice->reference, 'View', urgent: $s->gateway_token === null);
                 }
 
@@ -91,7 +91,7 @@ class ProcessRenewals extends Command
             }
             $s->update(['status' => 'past_due', 'failed_attempts' => $attempts, 'next_retry_at' => $end->copy()->addDays(Subscription::RETRY_DAYS[$attempts])]);
             $notifier->send($s->user, Category::Account, 'Please renew '.$s->plan->name,
-                'Your renewal is unpaid. We will try again on '.$end->copy()->addDays(Subscription::RETRY_DAYS[$attempts])->toFormattedDateString().'; access stops after the last try.',
+                'Your renewal is unpaid. We will try again on '.$end->copy()->addDays(Subscription::RETRY_DAYS[$attempts])->format('j M Y').'; access stops after the last try.',
                 '/billing/invoices/'.$invoice->reference, 'Pay now', urgent: true);
         }
         $this->info('Renewals processed.');

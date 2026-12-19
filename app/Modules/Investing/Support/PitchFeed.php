@@ -83,7 +83,7 @@ final class PitchFeed
             'slug' => $venture->slug, 'name' => $venture->name, 'tagline' => $venture->tagline,
             'sector' => $venture->sector, 'stage' => $venture->stage->value, 'province' => $venture->province,
             'dealType' => $pitch?->deal_type?->label(), 'amount' => $pitch?->amount, 'showcase' => $pitch?->diaspora_showcase_at !== null,
-            'grade' => $review?->risk_grade, 'listedOn' => $venture->listed_at?->toFormattedDateString(),
+            'grade' => $review?->risk_grade, 'listedOn' => $venture->listed_at?->format('j M Y'),
             'mentorApproved' => $pitch?->mentor_approved_at !== null,
             // S19.1 one line from the venture passport.
             'passport' => VenturePassport::line($venture),

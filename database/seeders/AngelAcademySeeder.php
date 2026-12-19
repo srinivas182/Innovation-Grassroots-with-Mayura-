@@ -16,7 +16,7 @@ class AngelAcademySeeder extends FoundationTrackSeeder
     public function run(): void
     {
         $this->course(
-            ['slug' => self::SLUG, 'title' => 'Angel Investor Academy', 'summary' => 'Six short lessons on investing in early-stage South African ventures: the risks, deal terms, due diligence, the rules and how to help founders. Optional; the certificate shows on your investor profile.', 'track' => CourseTrack::Investor, 'position' => 1],
+            ['slug' => self::SLUG, 'title' => 'Angel Investor Academy', 'summary' => 'Short lessons on investing in early-stage South African ventures: the risks, deal terms, due diligence, the rules and how to help founders. Optional; the certificate shows on your investor profile.', 'track' => CourseTrack::Investor, 'position' => 1],
             $this->lessons(),
             $this->quiz(),
         );

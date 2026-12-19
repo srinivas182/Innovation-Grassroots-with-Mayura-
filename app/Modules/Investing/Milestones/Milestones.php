@@ -110,14 +110,14 @@ class Milestones
         }
 
         return [
-            'status' => $plan->status, 'publishedOn' => $plan->published_at?->toFormattedDateString(),
+            'status' => $plan->status, 'publishedOn' => $plan->published_at?->format('j M Y'),
             'milestones' => $plan->milestones->map(fn (Milestone $m): array => [
                 'id' => $m->id, 'position' => $m->position, 'title' => $m->title, 'evidence' => $m->evidence_required, 'percent' => (float) $m->percent,
-                'dueOn' => $m->due_on?->toFormattedDateString(), 'status' => $m->status, 'statusLabel' => Milestone::STATUSES[$m->status] ?? $m->status,
+                'dueOn' => $m->due_on?->format('j M Y'), 'status' => $m->status, 'statusLabel' => Milestone::STATUSES[$m->status] ?? $m->status,
                 // S15.2 Tracker: at risk while the monthly update is late; when staff must decide; when it was released.
                 'atRisk' => $plan->status === 'published' && MilestoneReviews::atRisk($m),
-                'decideBy' => in_array($m->status, Milestone::UNDER_REVIEW, true) ? MilestoneReviews::decideBy($m)->toFormattedDateString() : null,
-                'releasedOn' => $m->released_at?->toFormattedDateString(),
+                'decideBy' => in_array($m->status, Milestone::UNDER_REVIEW, true) ? MilestoneReviews::decideBy($m)->format('j M Y') : null,
+                'releasedOn' => $m->released_at?->format('j M Y'),
             ])->values()->all(),
         ];
     }

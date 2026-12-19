@@ -78,7 +78,7 @@ export default function AdminAi({ prompts, stats, recent, purpose, driver }: Pro
             <Head title="AI review" />
             <div className="mx-auto w-full max-w-5xl space-y-8 p-4 md:p-6">
                 <PageHeader
-                    eyebrow="Back office"
+                    eyebrow="Staff"
                     title="AI instructions and outputs"
                     description={`Driver: ${driver}. Every AI output starts as a labelled draft that a person edits and keeps, or discards.`}
                 />

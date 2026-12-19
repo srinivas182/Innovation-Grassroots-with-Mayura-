@@ -41,7 +41,7 @@ class BillingController extends Controller
             'subscriptions' => Subscription::with(['plan', 'organisation:id,name'])->where('user_id', $user->id)->whereIn('status', ['active', 'past_due', 'pending'])->latest('id')->get()
                 ->map(fn (Subscription $s): array => [
                     'id' => $s->id, 'plan' => $s->plan->name, 'organisation' => $s->organisation?->name, 'status' => $s->status, 'method' => $s->payment_method,
-                    'ends' => $s->current_period_end?->toFormattedDateString(), 'cancelling' => $s->cancel_at_period_end, 'recurring' => $s->plan->isRecurring(),
+                    'ends' => $s->current_period_end?->format('j M Y'), 'cancelling' => $s->cancel_at_period_end, 'recurring' => $s->plan->isRecurring(),
                     'savedCard' => $s->gateway_token !== null,
                 ]),
             'invoices' => Invoice::where('user_id', $user->id)->latest('id')->limit(50)->get()->map(fn (Invoice $i): array => $this->invoiceRow($i)),
@@ -114,7 +114,7 @@ class BillingController extends Controller
             'invoice' => $this->invoiceRow($invoice) + [
                 'seller' => $invoice->seller, 'buyer' => $invoice->buyer, 'vatRegistered' => $invoice->vat_registered, 'vatRate' => (float) $invoice->vat_rate,
                 'price' => $invoice->price_cents, 'discount' => $invoice->discount_cents, 'subtotal' => $invoice->subtotal_cents, 'vat' => $invoice->vat_cents,
-                'date' => $invoice->created_at->toFormattedDateString(), 'due' => $invoice->due_at->toFormattedDateString(), 'paid' => $invoice->paid_at?->toFormattedDateString(),
+                'date' => $invoice->created_at->format('j M Y'), 'due' => $invoice->due_at->format('j M Y'), 'paid' => $invoice->paid_at?->format('j M Y'),
                 'proof' => $invoice->proof_document_id !== null,
             ],
             'bank' => array_intersect_key(BillingSettings::all(), array_flip(['bank_name', 'account_name', 'account_number', 'branch_code', 'account_type'])),
@@ -246,7 +246,7 @@ class BillingController extends Controller
     private function invoiceRow(Invoice $i): array
     {
         return ['reference' => $i->reference, 'number' => $i->number, 'description' => $i->description, 'total' => $i->total_cents, 'status' => $i->status,
-            'method' => $i->payment_method, 'kind' => $i->kind, 'created' => $i->created_at->toFormattedDateString()];
+            'method' => $i->payment_method, 'kind' => $i->kind, 'created' => $i->created_at->format('j M Y')];
     }
 
     private function owner(Request $request, Invoice $invoice): User

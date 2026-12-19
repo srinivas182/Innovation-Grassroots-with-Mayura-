@@ -126,7 +126,7 @@ class InvestmentPartner extends Model
         return array_values(array_filter([
             blank($this->licence_number) || $this->licence_checked_on === null ? 'Licence number checked on the regulator\'s register' : null,
             $this->contract_signed_on === null ? 'Contract signed' : null,
-            $this->contractExpired() ? 'Contract renewed (it expired on '.$this->contract_expires_on?->toFormattedDateString().')' : null,
+            $this->contractExpired() ? 'Contract renewed (it expired on '.$this->contract_expires_on?->format('j M Y').')' : null,
             $this->test_passed_at === null ? ($this->driver === 'tradesafe' ? 'Connection test passed' : 'Test transaction completed in the partner\'s portal') : null,
         ]));
     }

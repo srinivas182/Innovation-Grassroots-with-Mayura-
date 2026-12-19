@@ -54,7 +54,7 @@ class BillingAdminController extends Controller
             'invoices' => ['invoices' => Invoice::with('user:id,name,email')->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))->latest('id')->limit(200)->get()
                 ->map(fn (Invoice $i): array => [
                     'reference' => $i->reference, 'number' => $i->number, 'description' => $i->description, 'total' => $i->total_cents, 'status' => $i->status,
-                    'method' => $i->payment_method, 'customer' => $i->user->name, 'email' => $i->user->email, 'created' => $i->created_at->toFormattedDateString(),
+                    'method' => $i->payment_method, 'customer' => $i->user->name, 'email' => $i->user->email, 'created' => $i->created_at->format('j M Y'),
                     'proofUrl' => ($doc = $i->proof_document_id !== null ? Document::find($i->proof_document_id) : null) !== null ? $storage->temporaryLink($doc) : null,
                 ]), 'status' => $request->query('status')],
             'settings' => ['settings' => BillingSettings::all(), 'note' => SiteSettings::get('pricing')['note'] ?? ''],

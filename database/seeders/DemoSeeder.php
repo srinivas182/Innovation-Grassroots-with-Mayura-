@@ -5,11 +5,13 @@ namespace Database\Seeders;
 use App\Models\User;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\Story;
+use App\Modules\Investing\Escrow\EscrowPayment;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Investing\Models\PitchLinkAnswer;
 use App\Modules\Investing\Models\VentureUpdate;
+use App\Modules\Investing\Partners\InvestmentPartner;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\Team;
@@ -58,8 +60,8 @@ class DemoSeeder extends Seeder
         // Founder's team, mentored, with a live, listed and funded venture.
         $team = Team::firstOrCreate(['slug' => 'demo-lima'], ['name' => 'Lima Water team', 'created_by' => $people['founder']->id, 'invite_code' => 'DEMO01']);
         $team->members()->syncWithoutDetaching([$people['founder']->id => ['role' => 'lead', 'joined_at' => now()]]);
-        MentorProfile::firstOrCreate(['user_id' => $people['mentor']->id], ['headline' => 'Agri-water engineer and mentor', 'bio' => str_repeat('Twenty years building water businesses. ', 3),
-            'capacity' => 3, 'availability' => ['tue' => ['evening']], 'languages' => ['English', 'isiZulu'], 'sectors' => ['agriculture']]);
+        MentorProfile::firstOrCreate(['user_id' => $people['mentor']->id], ['headline' => 'Agri-water engineer and mentor', 'bio' => 'Twenty years building water businesses, from borehole crews to solar pumping co-ops. I help teams price a pilot, find their first paying customer and keep good records.',
+            'capacity' => 3, 'availability' => ['tue' => ['evening'], 'sat' => ['morning']], 'languages' => ['English', 'isiZulu'], 'sectors' => ['agriculture']]);
         Mentorship::firstOrCreate(['team_id' => $team->id, 'mentor_id' => $people['mentor']->id], ['status' => 'active', 'started_at' => now()->subMonths(4)]);
         if (! WeeklyUpdate::where('team_id', $team->id)->whereDate('week_of', now()->startOfWeek())->exists()) {
             WeeklyUpdate::create(['team_id' => $team->id, 'week_of' => now()->startOfWeek()->toDateString(), 'author_id' => $people['founder']->id,
@@ -84,7 +86,14 @@ class DemoSeeder extends Seeder
                     ['name' => 'Thandi Investor', 'before' => 0, 'new' => 10000, 'total' => 10000, 'percent' => 10.0, 'investor_id' => $people['investor']->id, 'amount' => 100000],
                 ],
                 'total_raised' => 100000, 'closed_by' => $people['founder']->id, 'closed_at' => now()->subMonths(2), 'verified_at' => now()->subMonths(2)]);
-            Commitment::create(['venture_id' => $venture->id, 'user_id' => $people['investor']->id, 'amount' => 100000, 'status' => 'closed', 'round_id' => $round->id]);
+            $commitment = Commitment::create(['venture_id' => $venture->id, 'user_id' => $people['investor']->id, 'amount' => 100000, 'status' => 'closed', 'round_id' => $round->id]);
+            $commitment->forceFill(['created_at' => now()->subMonths(3)])->save();
+            // QA GE-005 The money went through escrow (BR-25): paid in, then released when the round was verified.
+            $partner = InvestmentPartner::where('key', 'tradesafe')->first();
+            if ($partner !== null) {
+                EscrowPayment::create(['commitment_id' => $commitment->id, 'partner_id' => $partner->id, 'reference' => 'GE-DEMOLIMA', 'amount' => 100000, 'fee' => 1500,
+                    'status' => 'released', 'paid_at' => now()->subMonths(3)->addDays(2), 'released_at' => now()->subMonths(2), 'reconciled_at' => now()->subMonths(2)]);
+            }
         }
         $period = now()->startOfMonth()->subMonth();
         VentureUpdate::where('venture_id', $venture->id)->whereDate('period', $period)->exists() || VentureUpdate::create(['venture_id' => $venture->id, 'period' => $period->toDateString(),

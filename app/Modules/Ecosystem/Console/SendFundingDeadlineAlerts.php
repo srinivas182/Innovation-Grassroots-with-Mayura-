@@ -32,7 +32,7 @@ class SendFundingDeadlineAlerts extends Command
                         $whatsApp->sendTemplate($application->user->mobile, 'funding_deadline', [
                             'name' => Str::before($application->user->name, ' '),
                             'programme' => $application->programme->name,
-                            'deadline' => $application->programme->deadline?->toFormattedDateString() ?? '',
+                            'deadline' => $application->programme->deadline?->format('j M Y') ?? '',
                         ]);
                         $sent++;
                     }

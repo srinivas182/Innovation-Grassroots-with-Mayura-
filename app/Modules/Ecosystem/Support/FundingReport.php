@@ -9,6 +9,7 @@ use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\VentureUpdate;
 use App\Modules\Platform\Billing\Models\Subscription;
 use App\Modules\Ventures\Models\Venture;
+use App\Support\Labels;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -113,7 +114,7 @@ class FundingReport
                 'pilotsCompleted' => Pilot::whereBetween('completed_at', [$start, $end])->count(),
             ],
             'byProvince' => self::groups($rows, fn (Venture $v): string => $v->province === null ? 'Not given' : (Province::tryFrom($v->province)?->label() ?? $v->province)),
-            'bySector' => self::groups($rows, fn (Venture $v): string => $v->sector === null ? 'Not given' : Str::headline($v->sector)),
+            'bySector' => self::groups($rows, fn (Venture $v): string => $v->sector === null ? 'Not given' : Labels::of($v->sector)),
             'byStage' => self::groups($rows, fn (Venture $v): string => Str::headline($v->stage->value)),
             'minGroup' => self::MIN_GROUP,
         ];

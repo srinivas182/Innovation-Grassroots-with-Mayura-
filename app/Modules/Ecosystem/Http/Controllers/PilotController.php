@@ -66,7 +66,7 @@ class PilotController extends Controller
             'applications' => $admin ? $brief->pilots()->with('venture')->latest()->get()->map(fn (Pilot $p): array => [
                 'id' => $p->id, 'name' => $p->name(), 'slug' => $p->venture?->slug, 'proposal' => $p->proposal, 'status' => $p->status,
                 'statusLabel' => Pilot::STATUSES[$p->status] ?? $p->status, 'supplierReady' => $p->venture !== null && SupplierReadiness::isReady($p->venture),
-                'appliedOn' => $p->created_at?->toFormattedDateString(),
+                'appliedOn' => $p->created_at?->format('j M Y'),
             ])->values() : [],
         ]);
     }
@@ -105,16 +105,16 @@ class PilotController extends Controller
                 'id' => $pilot->id, 'title' => $pilot->title, 'name' => $pilot->name(), 'status' => $pilot->status, 'statusLabel' => Pilot::STATUSES[$pilot->status] ?? $pilot->status,
                 'organisation' => $pilot->organisation->name, 'proposal' => $pilot->proposal, 'fromChallenge' => $pilot->challenge_submission_id !== null,
                 'brief' => $pilot->brief === null ? null : ['slug' => $pilot->brief->slug, 'success' => $pilot->brief->success, 'durationWeeks' => $pilot->brief->duration_weeks],
-                'startedOn' => $pilot->started_at?->toFormattedDateString(), 'completedOn' => $pilot->completed_at?->toFormattedDateString(),
+                'startedOn' => $pilot->started_at?->format('j M Y'), 'completedOn' => $pilot->completed_at?->format('j M Y'),
                 'result' => $pilot->status === 'completed' ? self::result($pilot) : null,
                 'needsVenture' => $pilot->venture_id === null,
                 'agreement' => self::agreementCard($pilot),
             ],
             'milestones' => $pilot->milestones->map(fn (PilotMilestone $m): array => [
-                'id' => $m->id, 'title' => $m->title, 'dueOn' => $m->due_on?->toFormattedDateString(), 'payment' => $m->payment, 'evidence' => $m->evidence,
+                'id' => $m->id, 'title' => $m->title, 'dueOn' => $m->due_on?->format('j M Y'), 'payment' => $m->payment, 'evidence' => $m->evidence,
                 'file' => $m->evidenceDocument === null ? null : ['name' => $m->evidenceDocument->original_name, 'url' => $storage->temporaryLink($m->evidenceDocument)],
-                'submittedOn' => $m->submitted_at?->toFormattedDateString(), 'signedOff' => $m->signed_off_at !== null,
-                'signedOffBy' => $m->signer?->name, 'signedOffOn' => $m->signed_off_at?->toFormattedDateString(), 'note' => $m->sign_off_note,
+                'submittedOn' => $m->submitted_at?->format('j M Y'), 'signedOff' => $m->signed_off_at !== null,
+                'signedOffBy' => $m->signer?->name, 'signedOffOn' => $m->signed_off_at?->format('j M Y'), 'note' => $m->sign_off_note,
             ]),
             'isAdmin' => $admin,
             'isParticipant' => $pilot->isParticipant($user),
@@ -340,7 +340,7 @@ class PilotController extends Controller
         return [
             'title' => $pilot->title, 'organisation' => $pilot->organisation->name, 'outcome' => $pilot->outcome,
             'outcomeLabel' => Pilot::OUTCOMES[(string) $pilot->outcome] ?? null, 'summary' => $pilot->summary, 'measures' => $pilot->measures ?? [],
-            'rating' => $pilot->rating, 'comment' => $pilot->comment, 'completedOn' => $pilot->completed_at?->toFormattedDateString(),
+            'rating' => $pilot->rating, 'comment' => $pilot->comment, 'completedOn' => $pilot->completed_at?->format('j M Y'),
         ];
     }
 
@@ -349,7 +349,7 @@ class PilotController extends Controller
     {
         return [
             'slug' => $b->slug, 'title' => $b->title, 'organisation' => $b->organisation->name, 'budget' => $b->budget, 'durationWeeks' => $b->duration_weeks,
-            'sector' => $b->sector, 'province' => $b->province, 'closesOn' => $b->closes_at->toFormattedDateString(), 'open' => $b->isOpen(),
+            'sector' => $b->sector, 'province' => $b->province, 'closesOn' => $b->closes_at->format('j M Y'), 'open' => $b->isOpen(),
         ];
     }
 

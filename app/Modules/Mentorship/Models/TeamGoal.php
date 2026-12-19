@@ -66,10 +66,18 @@ class TeamGoal extends Model
         return ['projected' => round($projected, 1), 'willMeet' => $projected >= (float) $this->target];
     }
 
-    /** Traffic light: green on track or done, amber at risk, red overdue. */
+    /**
+     * Traffic light: green on track or done, amber at risk, red overdue.
+     * QA GE-027 A goal that will miss its date at the current pace is amber, even if its own status still says on track.
+     */
     public function light(): string
     {
-        return match ($this->status()) {
+        $status = $this->status();
+        if ($status === 'on_track' && ($this->projection()['willMeet'] ?? true) === false) {
+            return 'amber';
+        }
+
+        return match ($status) {
             'done', 'on_track' => 'green',
             'at_risk' => 'amber',
             default => 'red',

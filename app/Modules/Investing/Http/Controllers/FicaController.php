@@ -32,7 +32,7 @@ class FicaController extends Controller
             'sources' => FicaCheck::SOURCES,
             'check' => $check === null ? null : [
                 'status' => $check->status, 'statusLabel' => FicaCheck::STATUSES[$check->status], 'note' => $check->note,
-                'submitted' => $check->created_at->toFormattedDateString(), 'expires' => $check->expires_at?->toFormattedDateString(),
+                'submitted' => $check->created_at->format('j M Y'), 'expires' => $check->expires_at?->format('j M Y'),
                 'current' => $check->isCurrent(),
             ],
         ]);
@@ -84,7 +84,7 @@ class FicaController extends Controller
                 'id' => $c->id, 'investor' => $c->user->name, 'email' => $c->user->email, 'identityVerified' => $c->user->verified_at !== null,
                 'status' => $c->status, 'source' => FicaCheck::SOURCES[$c->source_of_funds] ?? $c->source_of_funds, 'details' => $c->source_details,
                 'partner' => $c->partner?->name, 'reference' => $c->partner_reference, 'note' => $c->note, 'overdue' => $c->isOverdue(),
-                'submitted' => $c->created_at->toFormattedDateString(), 'expires' => $c->expires_at?->toFormattedDateString(),
+                'submitted' => $c->created_at->format('j M Y'), 'expires' => $c->expires_at?->format('j M Y'),
             ]),
         ]);
     }

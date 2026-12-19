@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 import { type SharedData } from '@/types';
 
 interface Props {
@@ -37,7 +38,7 @@ export default function PlatformGoals({ goals, metrics, provinces, sectors }: Pr
             <Head title="Platform goals" />
             <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
                 <PageHeader
-                    eyebrow="Back office"
+                    eyebrow="Staff"
                     title="Platform goals"
                     description="Targets counted inside their year or quarter. Tick “Public” to show a goal on the impact dashboard."
                 />
@@ -121,7 +122,7 @@ export default function PlatformGoals({ goals, metrics, provinces, sectors }: Pr
                                     <option value="">All</option>
                                     {sectors.map((s) => (
                                         <option key={s} value={s}>
-                                            {s.replace(/_/g, ' ')}
+                                            {label(s)}
                                         </option>
                                     ))}
                                 </select>

@@ -14,6 +14,7 @@ use App\Modules\Investing\Support\AngelAcademy;
 use App\Modules\Investing\Support\InvestorAccess;
 use App\Modules\Investing\Support\PitchFeed;
 use App\Modules\Ventures\Models\Venture;
+use App\Support\Labels;
 use Illuminate\Support\Collection;
 
 /** S21.2 Investor home: portfolio, where the money is, matching deals and what needs a decision. */
@@ -230,7 +231,7 @@ final class InvestorHome
 
     private static function sector(?string $value): string
     {
-        return ucfirst(str_replace(['_', '-'], ' ', (string) $value));
+        return Labels::of($value);
     }
 
     private static function change(float $value, float $base): string

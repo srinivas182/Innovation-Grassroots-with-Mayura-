@@ -118,7 +118,7 @@ export default function EventShow({ event, ventures, registration, signedIn, man
     const { flash } = usePage<SharedData>().props;
 
     return (
-        <PublicLayout>
+        <PublicLayout appShell={{ title: 'Events', href: '/events' }}>
             <Head title={event.title} />
             <div className="mx-auto max-w-3xl space-y-6 px-4 py-10">
                 <div className="space-y-2">

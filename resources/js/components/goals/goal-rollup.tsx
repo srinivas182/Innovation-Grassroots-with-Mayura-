@@ -53,7 +53,11 @@ export function GoalRollup({ rollup, title = 'Goals', linkToWorkspace = true }: 
                         <ul className="divide-y rounded-xl border text-sm">
                             {rollup.attention.map((g) => (
                                 <li key={g.id} className="flex flex-wrap items-center gap-2 p-3">
-                                    <span className={cn('size-2.5 shrink-0 rounded-full', LIGHT[g.light])} aria-label={g.light} />
+                                    <span
+                                        role="img"
+                                        className={cn('size-2.5 shrink-0 rounded-full', LIGHT[g.light])}
+                                        aria-label={g.light === 'green' ? 'On track' : g.light === 'amber' ? 'At risk' : 'Overdue'}
+                                    />
                                     <span className="flex-1">
                                         {linkToWorkspace ? (
                                             <Link href={`/teams/${g.teamSlug}/workspace`} className="font-medium hover:underline">

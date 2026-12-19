@@ -26,6 +26,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class MentorProfile extends Model
 {
+    /** QA GE-001 The public portfolio is keyed by the profile id, not the user id. */
+    public static function urlForUser(int $userId): string
+    {
+        $id = self::where('user_id', $userId)->value('id');
+
+        return $id === null ? '/mentors' : '/mentors/'.$id;
+    }
+
     protected $fillable = ['user_id', 'headline', 'bio', 'capacity', 'availability', 'languages', 'sectors', 'stages', 'expertise', 'province', 'meeting_link', 'home_organisation_id'];
 
     protected function casts(): array

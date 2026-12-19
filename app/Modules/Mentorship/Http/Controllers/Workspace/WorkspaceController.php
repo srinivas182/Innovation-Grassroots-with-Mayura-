@@ -60,7 +60,7 @@ class WorkspaceController extends Controller
                 'updates' => WeeklyUpdate::where('team_id', $team->id)->where('week_of', '>=', $since->toDateString())->count(),
                 'waiting' => TeamQuestion::where('team_id', $team->id)->whereNull('answered_at')->count(),
             ],
-            'latestSummary' => $latest !== null ? ['text' => $latest->summary, 'date' => $latest->updated_at?->toFormattedDateString()] : null,
+            'latestSummary' => $latest !== null ? ['text' => $latest->summary, 'date' => $latest->updated_at?->format('j M Y')] : null,
             'goals' => $goals->map(fn (TeamGoal $g): array => [
                 'id' => $g->id, 'title' => $g->title, 'progress' => $g->progress(), 'status' => $g->status(), 'light' => $g->light(),
                 'projection' => $g->projection(), 'due' => $g->due_on?->toDateString(),
@@ -79,8 +79,11 @@ class WorkspaceController extends Controller
         $meetings = Meeting::with('log')->where('team_id', $team->id)->orderByDesc('starts_at')->limit(50)->get();
 
         return Inertia::render('workspace/meetings', $this->frame($team, $user, $mentorship) + [
-            'upcoming' => $meetings->where('status', 'scheduled')->sortBy('starts_at')->values()->map(fn (Meeting $m): array => $this->meeting($m)),
-            'past' => $meetings->where('status', '!=', 'scheduled')->values()->map(fn (Meeting $m): array => $this->meeting($m)),
+            // QA GE-002 Upcoming means still to come; a past session not yet marked done sits with the past ones, waiting for notes.
+            'upcoming' => $meetings->filter(fn (Meeting $m): bool => $m->status === 'scheduled' && $m->starts_at->copy()->addMinutes($m->minutes)->isFuture())
+                ->sortBy('starts_at')->values()->map(fn (Meeting $m): array => $this->meeting($m)),
+            'past' => $meetings->reject(fn (Meeting $m): bool => $m->status === 'scheduled' && $m->starts_at->copy()->addMinutes($m->minutes)->isFuture())
+                ->values()->map(fn (Meeting $m): array => $this->meeting($m)),
             'slots' => $profile !== null ? array_map(fn (Carbon $s): string => $s->toIso8601String(), MeetingSlots::for($profile)) : [],
             'lengths' => Meeting::LENGTHS,
             'agenda' => $this->openActions($team),

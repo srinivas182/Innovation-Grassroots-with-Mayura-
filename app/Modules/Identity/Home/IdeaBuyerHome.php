@@ -9,6 +9,7 @@ use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\IdeaBuyerProfile;
 use App\Modules\Ventures\Models\IdeaOffer;
 use App\Modules\Ventures\Models\IdeaUnlock;
+use App\Support\Labels;
 
 /** S21.3 Idea buyer home: new ideas in your sectors, your NDAs and every negotiation's status. */
 final class IdeaBuyerHome
@@ -57,7 +58,7 @@ final class IdeaBuyerHome
                 ['panels' => [['type' => 'cards', 'title' => $interests === [] ? 'New in the Idea Bank' : 'Ideas in your sectors', 'link' => ['label' => 'Idea Bank', 'href' => '/idea-bank'],
                     'cards' => $ideas->map(fn (Idea $i): array => [
                         'name' => $i->title, 'line' => $i->teaser, 'initials' => Home::initials($i->title), 'tone' => Home::tone($i->title),
-                        'tags' => array_values(array_filter([['text' => ucfirst(str_replace('_', ' ', (string) $i->sector)), 'tone' => 'amber'], ['text' => Idea::DEALS[$i->deal] ?? $i->deal, 'tone' => 'blue'],
+                        'tags' => array_values(array_filter([['text' => Labels::of($i->sector), 'tone' => 'amber'], ['text' => Idea::DEALS[$i->deal] ?? $i->deal, 'tone' => 'blue'],
                             ['text' => Idea::READINESS[$i->readiness] ?? '', 'tone' => 'green']], fn (array $t): bool => $t['text'] !== '')),
                         'detail' => $i->asking_price ? 'Asking '.Home::rand($i->asking_price) : 'Open to offers', 'meta' => 'Registered '.$i->registered_at?->format('M j'),
                         'chip' => $unlocks->where('idea_id', $i->id)->whereNotNull('signed_at')->isNotEmpty() ? ['text' => 'Unlocked', 'tone' => 'green'] : null,

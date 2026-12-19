@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { CheckCircle2, Circle, FileQuestion, FileText, PlayCircle } from 'lucide-react';
 
 import { levelLabel, type CourseCard as Course } from '@/components/learning/types';
+import { LowDataToggle } from '@/components/low-data-toggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
@@ -44,6 +45,9 @@ export default function CourseOverview({
                     <Badge variant="neutral">{course.language}</Badge>
                 </div>
                 <PageHeader title={course.title} description={course.summary ?? undefined} />
+                <div className="max-w-sm">
+                    <LowDataToggle />
+                </div>
                 {enrolled && <ProgressBar value={course.progress} label="Your progress" showValue />}
                 {enrolled ? (
                     nextLessonId && (

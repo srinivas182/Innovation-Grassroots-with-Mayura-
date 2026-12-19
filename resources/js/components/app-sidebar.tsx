@@ -108,7 +108,7 @@ function RoleSwitcher({ nav }: { nav: NavContext }) {
                         </div>
                         <div className="grid flex-1 text-left leading-tight">
                             <span className="text-sidebar-foreground/80 text-[11px]">Viewing as</span>
-                            <span className="truncate text-[13px] font-semibold">{nav.roleLabel}</span>
+                            <span className="line-clamp-2 text-[13px] font-semibold">{nav.roleLabel}</span>
                         </div>
                         <ChevronsUpDown className="ml-auto size-4 opacity-60" />
                     </SidebarMenuButton>

@@ -7,6 +7,7 @@ use App\Modules\Ecosystem\Models\Challenge;
 use App\Modules\Ecosystem\Models\Event;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\ProviderProfile;
+use App\Modules\Ecosystem\Models\QuoteRequest;
 use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Ecosystem\Rewards\ChapterReward;
 use App\Modules\Ecosystem\Rewards\PayoutDetail;
@@ -22,6 +23,7 @@ use App\Modules\Investing\Models\VentureUpdate;
 use App\Modules\Investing\Partners\InvestmentPartner;
 use App\Modules\Investing\Partners\Partners;
 use App\Modules\Learning\Actions\IssueCertificate;
+use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Course;
 use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Learning\Models\Lesson;
@@ -34,6 +36,7 @@ use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\MentorRating;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\OrganisationMentor;
+use App\Modules\Mentorship\Models\SessionLog;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Models\TeamGoal;
 use App\Modules\Mentorship\Models\VentureJob;
@@ -44,6 +47,7 @@ use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\PrototypeEvidence;
 use App\Modules\Ventures\Models\Venture;
+use App\Modules\Ventures\Models\VentureReview;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
@@ -143,9 +147,12 @@ class DemoShowcaseSeeder extends Seeder
         $mentorship = Mentorship::where('mentor_id', $people['mentor']->id)->where('status', 'active')->first();
         if ($mentorship !== null && ! Meeting::where('mentorship_id', $mentorship->id)->exists()) {
             foreach ([120, 95, 70, 49, 30, 12, 5] as $daysAgo) {
-                Meeting::create(['team_id' => $mentorship->team_id, 'mentorship_id' => $mentorship->id, 'booked_by' => $people['founder']->id,
-                    'starts_at' => now()->subDays($daysAgo)->setTime(16, 0), 'minutes' => $daysAgo % 2 === 0 ? 60 : 45, 'provider' => 'jitsi',
+                // QA GE-002 Past sessions were held: completed with the mentor's notes, so every view counts them the same way.
+                $held = Meeting::create(['team_id' => $mentorship->team_id, 'mentorship_id' => $mentorship->id, 'booked_by' => $people['founder']->id,
+                    'starts_at' => now()->subDays($daysAgo)->setTime(16, 0), 'minutes' => $daysAgo % 2 === 0 ? 60 : 45, 'provider' => 'jitsi', 'status' => 'completed',
                     'join_url' => 'https://meet.jit.si/grassroots-demo-lima', 'agenda' => 'Monthly review: numbers, customers and next steps']);
+                SessionLog::create(['meeting_id' => $held->id, 'team_id' => $mentorship->team_id, 'mentor_id' => $people['mentor']->id,
+                    'summary' => 'Reviewed the month\'s numbers and agreed next steps on customers and pricing.']);
             }
             foreach ([[now()->addHours(3)->minute(0), 'Pricing for winter'], [now()->startOfWeek()->addDays(3)->setTime(10, 0), 'Investor Q&A practice']] as [$at, $agenda]) {
                 Meeting::create(['team_id' => $mentorship->team_id, 'mentorship_id' => $mentorship->id, 'booked_by' => $people['founder']->id,
@@ -190,7 +197,7 @@ class DemoShowcaseSeeder extends Seeder
                 ['ventures', 'Kasi Solar is listed for investors', 'Mentor-approved and checked by our team.', '/ventures/demo-kasi-solar/preview']],
             'mentor' => [['mentoring', 'Lima Water rated you 5 stars', 'Always prepared, and pushes us on numbers.', '/mentor/dashboard'],
                 ['mentoring', 'Session booked: Pricing for winter', 'Lima Water, today.', '/mentor/sessions']],
-            'student' => [['account', 'You earned a 3-day learning streak', 'Learn today to keep it going.', '/learn/courses'],
+            'student' => [['account', 'You are on a learning streak', 'You finished lessons on several days in a row. Learn today to keep it going.', '/learn/courses'],
                 ['ventures', 'New challenge: Cash-free payments for spaza shops', 'A paid pilot in 50 shops and R50 000.', '/challenges/demo-cash-free-spaza']],
         ];
         foreach ($notes as $role => $list) {
@@ -329,6 +336,8 @@ class DemoShowcaseSeeder extends Seeder
         PrototypeEvidence::firstOrCreate(['venture_id' => $kasi->id, 'level' => 3], ['created_by' => $founder->id, 'users_tested' => 12,
             'summary' => 'Working panel-and-battery kit charging 12 phones a day at a spaza shop in Tembisa for two weeks.']);
 
+        $this->listedLikeTheRules($people);
+
         $job = VentureJob::firstOrCreate(['slug' => 'demo-reported-job'], ['venture_id' => $kasi->id, 'posted_by' => $founder->id,
             'title' => 'Earn R5,000 a day from home', 'kind' => 'part_time', 'description' => 'Send R200 registration fee to start immediately. WhatsApp me.',
             'pay_amount' => 5000, 'pay_period' => 'once', 'province' => 'gauteng', 'remote' => true, 'skills' => ['sales'],
@@ -365,6 +374,7 @@ class DemoShowcaseSeeder extends Seeder
         foreach (Course::where('slug', 'mentor-onboarding')->get() as $course) {
             app(IssueCertificate::class)->handle($mentor, $course);
         }
+        $this->moreMentors();
         $foundation = Course::where('track', 'foundation')->orderBy('id')->get();
         foreach ([$people['student'], $people['founder'], $more['campus_ambassador'] ?? null] as $learner) {
             if ($learner === null) {
@@ -374,8 +384,22 @@ class DemoShowcaseSeeder extends Seeder
                 Enrollment::firstOrCreate(['user_id' => $learner->id, 'course_id' => $course->id], ['completed_at' => $i === 0 ? now()->subWeeks(3) : null]);
             }
         }
-        if ($foundation->isNotEmpty()) {
-            app(IssueCertificate::class)->handle($people['founder'], $foundation->first());
+        // QA GE-003 Every finished course has its certificate, and a course whose lessons are all done is finished,
+        // exactly as when a person finishes the last lesson themselves.
+        foreach ([$people['student'], $people['founder'], $more['campus_ambassador'] ?? null] as $learner) {
+            if ($learner === null) {
+                continue;
+            }
+            $done = LessonProgress::where('user_id', $learner->id)->whereNotNull('completed_at')->pluck('lesson_id');
+            foreach (Enrollment::with('course')->where('user_id', $learner->id)->get() as $enrollment) {
+                $lessons = Lesson::where('course_id', $enrollment->course_id)->pluck('id');
+                if ($enrollment->completed_at === null && $lessons->isNotEmpty() && $lessons->diff($done)->isEmpty()) {
+                    $enrollment->update(['completed_at' => now()->subDay()]);
+                }
+                if ($enrollment->completed_at !== null) {
+                    app(IssueCertificate::class)->handle($learner, $enrollment->course);
+                }
+            }
         }
 
         // Corporate / municipality: an enterprise office sponsoring pilots, with its own admin.
@@ -390,6 +414,13 @@ class DemoShowcaseSeeder extends Seeder
             'price_guide' => 'From R950 for a company registration', 'perk' => 'First consultation free for Grassroots founders',
             'professional_body' => 'SAIPA', 'membership_number' => 'DEMO-12345', 'submitted_at' => now()->subMonth(), 'verified_at' => now()->subWeeks(3),
             'verified_by' => $people['admin']->id]);
+        // QA GE-008 A new quote request, so the provider has a lead to answer.
+        $naledi = ProviderProfile::where('slug', 'demo-naledi-legal')->first();
+        $kasiVenture = Venture::where('slug', 'demo-kasi-solar')->first();
+        if ($naledi !== null && ! QuoteRequest::where('provider_profile_id', $naledi->id)->exists()) {
+            QuoteRequest::create(['provider_profile_id' => $naledi->id, 'user_id' => $people['founder']->id, 'venture_id' => $kasiVenture?->id,
+                'need' => 'We need a shareholders\' agreement before our investment round closes, and help registering for VAT.', 'status' => 'requested']);
+        }
 
         // Parent / guardian: a 16-year-old learner whose guardian has consented. The demo guardian page uses a fixed link.
         $minor = User::where('email', 'teen@demo.grassroots.test')->first() ?? User::forceCreate([
@@ -443,6 +474,94 @@ class DemoShowcaseSeeder extends Seeder
                 'date_of_birth' => now()->subYears(20 + $i)->toDateString(), 'status' => 'active', 'preferred_channel' => 'sms', 'terms_accepted_at' => now(),
                 'referred_by' => $ambassador->id, 'referred_organisation_id' => $chapter->id,
             ]);
+        }
+    }
+
+    /**
+     * QA GE-004 Listed demo ventures went through the same steps a real one does (BR-18, BR-20): a mentor on record who
+     * approved the pitch, an approved due-diligence review with a risk grade and thesis, and the listing fee paid; and
+     * their history is dated in order (team, prototype and courses before listing).
+     *
+     * @param  Collection<string, User>  $people
+     */
+    private function listedLikeTheRules(Collection $people): void
+    {
+        $admin = User::where('email', 'admin@demo.grassroots.test')->first();
+        $grades = ['demo-kasi-solar' => ['B', 'Strong demand (120 shops waiting) and weekly phone payments; risk is kit theft and collections, covered by tracking and deposits.'],
+            'demo-lima-water' => ['B', 'Paying farmers and a working pump; risk is diesel prices and seasonal cash flow, eased by the pilot with the municipality.']];
+        foreach ($grades as $slug => [$grade, $thesis]) {
+            $venture = Venture::with('team')->where('slug', $slug)->first();
+            $pitch = $venture !== null ? Pitch::where('venture_id', $venture->id)->first() : null;
+            if ($venture === null || $pitch === null || $venture->listed_at === null) {
+                continue;
+            }
+            $listed = $venture->listed_at;
+            $mentorship = Mentorship::firstOrCreate(['team_id' => $venture->team_id, 'mentor_id' => $people['mentor']->id],
+                ['status' => 'active', 'started_at' => $listed->copy()->subMonths(3)]);
+            $pitch->forceFill(['mentor_approved_by' => $mentorship->mentor_id, 'mentor_approved_at' => $listed->copy()->subDays(10),
+                'mentor_note' => 'I have mentored this team; the numbers in the pitch match what I have seen.'])->save();
+            VentureReview::firstOrCreate(['venture_id' => $venture->id, 'round' => 1], ['pitch_id' => $pitch->id, 'status' => 'approved',
+                'submitted_by' => $venture->created_by, 'assigned_to' => $admin?->id, 'risk_grade' => $grade, 'thesis' => $thesis,
+                'submitted_at' => $listed->copy()->subDays(9), 'due_at' => $listed->copy()->subDays(2), 'decided_by' => $admin?->id,
+                'decided_at' => $listed->copy()->subDay(), 'decision_note' => 'Checks complete.']);
+            // A complete pitch and ownership, as due diligence would have required.
+            $pitch->fill([
+                'problem' => $pitch->problem ?: 'Spaza shops lose stock and sales every time the power goes out.',
+                'solution' => $pitch->solution ?: 'A rented solar kit with a battery that keeps a fridge and lights running, paid weekly by phone.',
+                'market' => $pitch->market ?: 'More than 100 000 spaza shops in South Africa; 120 in Tembisa are on our waiting list.',
+                'business_model' => $pitch->business_model ?: 'R95 a week per kit; kits pay back in about seven months.',
+                'team' => $pitch->team ?: 'Two founders: an electrician and a former spaza owner, with two installer learners.',
+                'traction' => $pitch->traction ?: '26 shops paying every week; R32 000 revenue in November.',
+            ]);
+            if (! $pitch->hasDeal()) {
+                $pitch->fill(['deal_type' => $pitch->deal_type ?? 'equity', 'amount' => $pitch->amount ?? 300000,
+                    'terms' => ['equity_percent' => 15, 'pre_money_valuation' => 1700000],
+                    'use_of_funds' => [['label' => 'Solar kits', 'amount' => 210000], ['label' => 'Installer training', 'amount' => 60000], ['label' => 'Collections software', 'amount' => 30000]]]);
+            }
+            $pitch->save();
+            if ((float) $venture->people()->sum('shareholding') < 100) {
+                $venture->people()->delete();
+                $venture->people()->create(['user_id' => $venture->created_by, 'name' => User::find($venture->created_by)->name ?? 'Founder', 'role' => 'both',
+                    'is_founder' => true, 'shareholding' => 100]);
+            }
+            if ($venture->listing_fee_paid_at === null && $venture->listing_fee_waived_at === null) {
+                $venture->forceFill(['listing_fee_paid_at' => $listed->copy()->subHours(6)])->save();
+            }
+            // History in order: the team and its prototype come before the listing.
+            $venture->team->forceFill(['created_at' => $listed->copy()->subMonths(4)])->save();
+            PrototypeEvidence::where('venture_id', $venture->id)->where('created_at', '>', $listed)->update(['created_at' => $listed->copy()->subWeeks(3)]);
+            Certificate::whereIn('user_id', $venture->team->members()->pluck('users.id'))->where('issued_at', '>', $listed)
+                ->update(['issued_at' => $listed->copy()->subWeeks(5)]);
+        }
+    }
+
+    /**
+     * QA GE-019 Two more fully vetted mentors, so match scores and side-by-side comparison can be shown.
+     * They sign in with the demo password but have no seeded work of their own.
+     */
+    private function moreMentors(): void
+    {
+        $mentors = [
+            ['Thandi Energy Mentor', 'mentor2@demo.grassroots.test', '+27820000091', 'Solar installer turned business coach', 'Built and sold a rooftop solar company in Gauteng. I coach teams on costing installs, safety sign-off and getting onto municipal supplier lists.',
+                ['energy', 'manufacturing'], ['English', 'Sesotho'], 'gauteng', ['mon' => ['evening'], 'thu' => ['evening']], ['idea', 'prototype'], ['finance', 'sales']],
+            ['Pieter Agri Mentor', 'mentor3@demo.grassroots.test', '+27820000092', 'Farmer and agri-finance adviser', 'Third-generation farmer who now helps small growers get finance. I am good on cash flow, co-op contracts and selling into retail.',
+                ['agriculture', 'water_sanitation'], ['English', 'Afrikaans', 'isiXhosa'], 'western_cape', ['wed' => ['morning'], 'sat' => ['morning']], ['pilot', 'growth'], ['finance', 'operations']],
+        ];
+        $course = Course::where('slug', 'mentor-onboarding')->first();
+        foreach ($mentors as [$name, $email, $mobile, $headline, $bio, $sectors, $languages, $province, $availability, $stages, $expertise]) {
+            $user = User::where('email', $email)->first() ?? User::forceCreate(['name' => $name, 'email' => $email, 'mobile' => $mobile,
+                'password' => Hash::make(DemoSeeder::PASSWORD), 'email_verified_at' => now(), 'mobile_verified_at' => now(), 'date_of_birth' => now()->subYears(45)->toDateString(),
+                'status' => 'active', 'preferred_channel' => 'sms', 'terms_accepted_at' => now(), 'verified_at' => now()->subMonths(5)]);
+            $user->syncRoles(['mentor']);
+            Consents::set($user, Consents::conductPurpose('mentor'), true);
+            MentorApplication::firstOrCreate(['user_id' => $user->id], ['status' => MentorApplication::APPROVED, 'motivation' => $headline,
+                'experience' => $bio, 'years_experience' => 15, 'expertise' => $expertise, 'sectors' => $sectors,
+                'background_check_consent_at' => now()->subMonths(5), 'background_check' => 'passed', 'submitted_at' => now()->subMonths(5)]);
+            MentorProfile::updateOrCreate(['user_id' => $user->id], ['headline' => $headline, 'bio' => $bio, 'capacity' => 2, 'availability' => $availability,
+                'languages' => $languages, 'sectors' => $sectors, 'province' => $province, 'stages' => $stages, 'expertise' => $expertise]);
+            if ($course !== null) {
+                app(IssueCertificate::class)->handle($user, $course);
+            }
         }
     }
 }

@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { plural } from '@/lib/labels';
 
 interface Props {
     clubs: { slug: string; name: string; members: number; open: number }[];
@@ -39,7 +40,7 @@ export default function Clubs({ clubs, pooledMoney, syndicates }: Props) {
                                     {c.name}
                                 </Link>
                                 <span className="text-muted-foreground">
-                                    {c.members} members · {c.open} open votes
+                                    {plural(c.members, 'member')} · {plural(c.open, 'open vote')}
                                 </span>
                             </li>
                         ))}
