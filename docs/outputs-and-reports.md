@@ -38,7 +38,8 @@ Every process on Grassroots Enterprise produces something a person can keep, sho
 | Cohort | Cohort impact report (SETA, ESD and B-BBEE columns) | Organisation | Cohort → CSV |
 | Mentor community | Per-mentor performance and alerts | Organisation | Our mentors |
 | Ambassador activity | Points, badges, leaderboard place | Ambassador; chapter | Chapter page |
-| Ambassador rewards | Monthly payout (airtime, data or EFT) and statement | Ambassador; sponsor | Chapter page; Admin → Ambassador payouts |
+| Ambassador rewards | Monthly payout and statement: through escrow to the ambassador's bank account when a sponsor organisation funds the chapter, otherwise airtime, data or EFT | Ambassador; sponsor | Chapter page; sponsor portal; Admin → Ambassador payouts |
+| Sponsor funding (S23) | Approval record (named person and date, or automatic); escrow payment request with reference; release record; monthly statement | Sponsor organisation; staff | Sponsor portal; Admin → Ambassador payouts |
 | Chapter | Participation report | Chapter administrators | Chapter → CSV |
 
 ## Fund and buy: investors, idea buyers, corporates and municipalities
@@ -70,7 +71,8 @@ Every process on Grassroots Enterprise produces something a person can keep, sho
 | Moderation | Decision (dismissed or removed), owner told | Reporter and owner | Notifications |
 | Partner onboarding | Application with five checks, contract on file, second approval; partner added | Staff; the partner | Admin → Partner applications |
 | Partner portal | List of payments held and due; reports for staff to verify | Partner staff | Partner portal |
-| Demographics | Totals by age band, gender, disability, population group and province | Staff; organisations (own people) | Demographics |
+| Demographics | Totals by age band, gender, disability, population group, province and B-BBEE category | Staff; organisations (own people); sponsors (people their ambassadors brought in) | Demographics; sponsor portal |
+| Venture B-BBEE profile (S23) | Optional level and ownership figures, for reports only | Staff | B-BBEE profile of ventures |
 
 ## Management reports
 
@@ -78,7 +80,9 @@ All are listed with filters and exports in **Admin → Reports**.
 
 | Report | Shows | Who sees it | Format |
 |---|---|---|---|
-| Demographics of innovators and mentors | Age band, gender, disability, population group, province (totals; groups under 5 hidden) | Staff; organisations for their own people | Excel |
+| Demographics of innovators and mentors | Age band, gender, disability, population group, province and B-BBEE categories (totals; groups under 5 hidden) | Staff; organisations for their own people | Excel |
+| B-BBEE profile of ventures | Ventures by B-BBEE level and by black, black women's and black youth ownership band | Staff | Excel |
+| Sponsor impact | Chapters and ambassadors funded, verified sign-ups, courses, events, payouts, and demographic and B-BBEE totals of the people brought in | Sponsor organisations | Web; Excel statements |
 | Funnel, engagement and revenue | Registered to funded; weekly activity; revenue by month and plan | Staff | Excel |
 | Public impact dashboard and platform goals | Mentors, teams, certificates, ventures funded, money raised, jobs, pilots, exits | Public; staff set targets | Web |
 | Campus chapter participation | Monthly sign-ups, verified, courses, teams, attendance | Chapter administrators | CSV |
@@ -90,6 +94,6 @@ All are listed with filters and exports in **Admin → Reports**.
 | Escrow payments and reconciliation | Payments with fees, net and partner mismatches | Staff | Excel |
 | Investor tax-year statements | Commitments, payments, refunds, holdings and base cost | Each investor | PDF |
 | Venture statement | Raised per round, fees, net | Founders | PDF |
-| Ambassador payouts | Points, rand, cap, method, status | Staff, chapter administrators, sponsors | Excel |
+| Ambassador payouts | Points, rand, cap, method, status, approvals and escrow reference | Staff, chapter administrators, sponsors | Excel |
 | Audit log | Who did what and when | Administrators | CSV |
 | User acceptance testing | Steps, problems by severity, sign-off | Staff | Excel |

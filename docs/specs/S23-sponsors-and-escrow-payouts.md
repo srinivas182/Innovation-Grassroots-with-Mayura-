@@ -84,10 +84,10 @@
 
 ## S23.5 Documents and report
 
-- [ ] Update the outputs catalogue, the BRD and SRS (to v1.2) and the role guides:
+- [x] Update the outputs catalogue, the BRD and SRS (to v1.2) and the role guides:
   - Admin, Ambassador, Support organisation and Founder;
   - a new Sponsor guide.
-- [ ] README line and report.
+- [x] README line and report.
 
 ## Out of scope
 
