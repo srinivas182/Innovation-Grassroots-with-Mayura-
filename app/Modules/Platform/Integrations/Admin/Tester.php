@@ -4,6 +4,8 @@ namespace App\Modules\Platform\Integrations\Admin;
 
 use App\Models\User;
 use App\Modules\Identity\Support\MobileNumber;
+use App\Modules\Investing\Partners\InvestmentPartner;
+use App\Modules\Investing\Partners\TradeSafeClient;
 use App\Modules\Platform\Billing\Gateways\PayFastGateway;
 use App\Modules\Platform\Billing\Models\PaymentMethod;
 use Illuminate\Http\Client\ConnectionException;
@@ -30,7 +32,7 @@ final class Tester
                 'whatsapp' => self::whatsapp($s, $to ?: (string) $admin->mobile),
                 'google', 'facebook' => self::signin($key, $s),
                 'jitsi' => self::http(rtrim($s?->value('base_url') ?: 'https://meet.jit.si', '/')),
-                default => self::payment($key),
+                default => PaymentMethod::where('key', $key)->exists() ? self::payment($key) : self::escrow($key),
             };
         } catch (ConnectionException) {
             [$ok, $message] = [false, 'Could not reach the service. Check the server’s internet access and firewall, then try again.'];
@@ -155,6 +157,24 @@ final class Tester
         $response = Http::timeout(10)->get($url);
 
         return $response->successful() ? [true, $url.' answered '.$response->status().'.'] : [false, $url.' answered '.$response->status().'.'];
+    }
+
+    /**
+     * S23.1 An escrow partner's test: an OAuth token, then the tokens query. A pass counts towards going live.
+     *
+     * @return array{0: bool, 1: string}
+     */
+    private static function escrow(string $key): array
+    {
+        $partner = InvestmentPartner::where('key', $key)->where('driver', 'tradesafe')->first();
+        abort_if($partner === null, 404);
+        if (! $partner->isConfigured()) {
+            return [false, 'Fill in the client ID, client secret and your TradeSafe token first, and save.'];
+        }
+        $message = (new TradeSafeClient($partner))->test();
+        $partner->forceFill(['test_passed_at' => now()])->save();
+
+        return [true, $message.' Your token, '.$partner->credential('agent_token').', is used as the platform\'s party in transactions.'];
     }
 
     /** @return array{0: bool|null, 1: string} */

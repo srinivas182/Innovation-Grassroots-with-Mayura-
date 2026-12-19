@@ -81,6 +81,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('admin/integrations', [IntegrationsController::class, 'index'])->name('admin.integrations');
     Route::post('admin/integrations/test-all', [IntegrationsController::class, 'testAll'])->middleware('throttle:6,1')->name('admin.integrations.test-all');
     Route::put('admin/integrations/{key}', [IntegrationsController::class, 'update'])->whereIn('key', array_keys(Catalog::ITEMS))->name('admin.integrations.update');
+    Route::put('admin/integrations/escrow/{partner:key}', [IntegrationsController::class, 'escrow'])->name('admin.integrations.escrow');
     Route::post('admin/integrations/{key}/test', [IntegrationsController::class, 'test'])->where('key', '[a-z]+')->middleware('throttle:20,1')->name('admin.integrations.test');
 
     // S7-A operations, moderation, module switches and the audit log.
