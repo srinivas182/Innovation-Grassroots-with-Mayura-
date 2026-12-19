@@ -4,6 +4,7 @@
 
 use App\Modules\Ventures\Http\Controllers\Admin\DueDiligenceController;
 use App\Modules\Ventures\Http\Controllers\Admin\IdeaDealsController;
+use App\Modules\Ventures\Http\Controllers\BbbeeReportController;
 use App\Modules\Ventures\Http\Controllers\CopilotController;
 use App\Modules\Ventures\Http\Controllers\DataRoomController;
 use App\Modules\Ventures\Http\Controllers\DocumentController;
@@ -35,6 +36,9 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     // S19.1 prototype evidence for the venture passport.
     Route::post('ventures/{venture}/prototype', [PrototypeController::class, 'store'])->middleware('throttle:20,1')->name('prototype.store');
     Route::delete('ventures/{venture}/prototype/{evidence}', [PrototypeController::class, 'destroy'])->name('prototype.destroy');
+    // S23.4 B-BBEE profile of ventures (reporting only).
+    Route::get('admin/reports/bbbee', [BbbeeReportController::class, 'index'])->name('admin.bbbee');
+    Route::get('admin/reports/bbbee.xlsx', [BbbeeReportController::class, 'export'])->middleware('throttle:10,1')->name('admin.bbbee.export');
     Route::get('admin/prototypes', [PrototypeController::class, 'index'])->name('admin.prototypes');
     Route::post('admin/prototypes/{evidence}', [PrototypeController::class, 'verify'])->name('admin.prototypes.verify');
     Route::post('ventures/{venture}/pitch/ready', [PitchController::class, 'markReady'])->name('pitch.ready');

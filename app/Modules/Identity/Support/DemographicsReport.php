@@ -19,6 +19,11 @@ class DemographicsReport
 {
     public const SUPPRESS_BELOW = 5;
 
+    /** S23.4 Population groups counted as black people in the B-BBEE Codes. */
+    public const BLACK = ['african', 'coloured', 'indian'];
+
+    public const BBBEE = ['black' => 'Black people', 'black_women' => 'Black women', 'black_youth' => 'Black youth (18–35)', 'black_disabled' => 'Black people with disabilities'];
+
     public const GROUPS = ['innovators' => 'Innovators (students and founders)', 'mentors' => 'Mentors'];
 
     /**
@@ -54,11 +59,19 @@ class DemographicsReport
     {
         $users = $query->with(['profile:id,user_id,province'])->get(['users.id', 'users.date_of_birth']);
         $demo = DB::table('demographics')->whereIn('user_id', $users->pluck('id'))->get()->keyBy('user_id');
-        $counts = ['age' => [], 'gender' => [], 'disability' => [], 'population_group' => [], 'province' => []];
+        $counts = ['age' => [], 'gender' => [], 'disability' => [], 'population_group' => [], 'province' => [], 'bbbee' => []];
         $answered = 0;
         foreach ($users as $u) {
             $d = $demo->get($u->id);
             $answered += $d ? 1 : 0;
+            // S23.4 B-BBEE categories come from the same consented answers: black people are African, Coloured and Indian.
+            if ($d !== null && in_array($d->population_group, self::BLACK, true)) {
+                $age = $u->date_of_birth === null ? null : Carbon::parse($u->date_of_birth)->age;
+                self::bump($counts['bbbee'], 'black');
+                $d->gender === 'woman' && self::bump($counts['bbbee'], 'black_women');
+                $age !== null && $age >= 18 && $age <= 35 && self::bump($counts['bbbee'], 'black_youth');
+                $d->disability === 'yes' && self::bump($counts['bbbee'], 'black_disabled');
+            }
             self::bump($counts['age'], Demographics::ageBand($u->date_of_birth));
             self::bump($counts['gender'], $d->gender ?? 'not_given');
             self::bump($counts['disability'], $d->disability ?? 'not_given');
@@ -75,6 +88,7 @@ class DemographicsReport
                 'disability' => self::dimension('Disability', Demographics::DISABILITY, $counts['disability'], $total),
                 'population_group' => self::dimension('Population group', Demographics::POPULATION_GROUP, $counts['population_group'], $total),
                 'province' => self::dimension('Province', collect(Province::cases())->mapWithKeys(fn (Province $p): array => [$p->value => $p->label()])->all(), $counts['province'], $total),
+                'bbbee' => self::dimension('B-BBEE (from the answers above)', self::BBBEE, $counts['bbbee'], $total),
             ],
         ];
     }

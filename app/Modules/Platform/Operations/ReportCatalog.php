@@ -13,8 +13,10 @@ final class ReportCatalog
     {
         return [
             ['group' => 'People and reach', 'reports' => [
-                ['title' => 'Demographics of innovators and mentors', 'shows' => 'Age band, gender, disability, population group and province; totals only, groups under 5 hidden',
+                ['title' => 'Demographics of innovators and mentors', 'shows' => 'Age band, gender, disability, population group, province and B-BBEE categories (black people, black women, black youth, black people with disabilities); totals only, groups under 5 hidden',
                     'audience' => 'Staff; organisations for their own people', 'url' => '/admin/reports/demographics', 'export' => '/admin/reports/demographics.xlsx', 'formats' => 'Excel', 'filters' => 'Organisation, cohort, date joined'],
+                ['title' => 'B-BBEE profile of ventures', 'shows' => 'Ventures by B-BBEE level and by black, black women\'s and black youth ownership band; from what ventures chose to give; groups under 5 hidden',
+                    'audience' => 'Staff', 'url' => '/admin/reports/bbbee', 'export' => '/admin/reports/bbbee.xlsx', 'formats' => 'Excel', 'filters' => 'Organisation, cohort'],
                 ['title' => 'Funnel, engagement and revenue', 'shows' => 'Registered → verified → course → team → venture → listed → funded; weekly activity; revenue by month and plan',
                     'audience' => 'Staff', 'url' => '/admin/analytics', 'export' => '/admin/analytics/export', 'formats' => 'Excel', 'filters' => 'Date range'],
                 ['title' => 'Public impact dashboard and platform goals', 'shows' => 'Mentors, teams, certificates, ventures funded, money raised, jobs, pilots and exits against targets',
@@ -43,6 +45,8 @@ final class ReportCatalog
                     'audience' => 'Founders and staff', 'url' => null, 'export' => '/ventures/{venture}/statement', 'where' => 'Founders download it from their venture\'s investor page.', 'formats' => 'PDF', 'filters' => 'Per venture'],
                 ['title' => 'Ambassador payouts', 'shows' => 'Points, rand, cap, payout method and status per ambassador per month',
                     'audience' => 'Staff, chapter administrators and sponsors', 'url' => '/admin/ambassador-payouts', 'export' => '/admin/ambassador-payouts/{run}/statement.xlsx', 'where' => 'Download it from each monthly run.', 'formats' => 'Excel', 'filters' => 'Chapter, month'],
+                ['title' => 'Sponsor impact', 'shows' => 'Chapters and ambassadors a sponsor funds, verified sign-ups, courses and events, payouts, and demographic and B-BBEE totals of the people brought in (under 5 hidden)',
+                    'audience' => 'Sponsor organisations (and staff)', 'url' => '/sponsor', 'export' => null, 'where' => 'Sponsors open it in their sponsor portal; statements per run are in Excel.', 'formats' => 'Screen, Excel statements', 'filters' => 'Sponsor organisation'],
             ]],
             ['group' => 'Compliance and quality', 'reports' => [
                 ['title' => 'Audit log', 'shows' => 'Who did what, when, before and after values (never secrets)',

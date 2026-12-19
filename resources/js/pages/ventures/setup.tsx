@@ -43,6 +43,10 @@ interface VentureData {
     description: string | null;
     legal_name: string | null;
     cipc_number: string | null;
+    bbbee_level: string | null;
+    black_ownership: number | null;
+    black_women_ownership: number | null;
+    black_youth_ownership: number | null;
     founded_on: string | null;
     website: string | null;
     stage: string;
@@ -63,6 +67,7 @@ interface Props {
     provinces: Option[];
     sectors: string[];
     stages: string[];
+    bbbeeLevels: Record<string, string>;
     limits?: { maxMb: number; extensions: string[] };
 }
 
@@ -77,7 +82,7 @@ const selectClass = 'border-input bg-background h-11 w-full rounded-md border px
 const pretty = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const fileSize = (b: number) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
-function CompanyStep({ venture, teams, canMarketReady, provinces, sectors, stages }: Props) {
+function CompanyStep({ venture, teams, canMarketReady, provinces, sectors, stages, bbbeeLevels }: Props) {
     const form = useForm({
         kind: venture?.kind ?? (canMarketReady ? 'market_ready' : 'team_project'),
         team_id: venture?.team_id ?? teams[0]?.id ?? '',
@@ -91,6 +96,10 @@ function CompanyStep({ venture, teams, canMarketReady, provinces, sectors, stage
         stage: venture?.stage ?? 'idea',
         sector: venture?.sector ?? '',
         province: venture?.province ?? '',
+        bbbee_level: venture?.bbbee_level ?? '',
+        black_ownership: venture?.black_ownership ?? ('' as number | ''),
+        black_women_ownership: venture?.black_women_ownership ?? ('' as number | ''),
+        black_youth_ownership: venture?.black_youth_ownership ?? ('' as number | ''),
     });
     const marketReady = form.data.kind === 'market_ready';
 
@@ -224,6 +233,50 @@ function CompanyStep({ venture, teams, canMarketReady, provinces, sectors, stage
                         />
                         <InputError message={form.errors.website} />
                     </div>
+                    <fieldset className="grid gap-3 rounded-xl border p-4 sm:col-span-2 sm:grid-cols-4">
+                        <legend className="px-1 text-sm font-semibold">B-BBEE (optional)</legend>
+                        <p className="text-muted-foreground text-xs sm:col-span-4">
+                            Used only for reports to funders and programmes, never shown on your public profile.
+                        </p>
+                        <div className="grid gap-2">
+                            <Label htmlFor="bbbee_level">B-BBEE level</Label>
+                            <select
+                                id="bbbee_level"
+                                className="border-input bg-background h-11 rounded-md border px-3 text-sm"
+                                value={form.data.bbbee_level}
+                                onChange={(e) => form.setData('bbbee_level', e.target.value)}
+                            >
+                                <option value="">Not given</option>
+                                {Object.entries(bbbeeLevels).map(([k, l]) => (
+                                    <option key={k} value={k}>
+                                        {l}
+                                    </option>
+                                ))}
+                            </select>
+                            <InputError message={form.errors.bbbee_level} />
+                        </div>
+                        {(
+                            [
+                                ['black_ownership', 'Black ownership (%)'],
+                                ['black_women_ownership', 'Black women (%)'],
+                                ['black_youth_ownership', 'Black youth (%)'],
+                            ] as const
+                        ).map(([name, label]) => (
+                            <div key={name} className="grid gap-2">
+                                <Label htmlFor={name}>{label}</Label>
+                                <Input
+                                    id={name}
+                                    type="number"
+                                    min={0}
+                                    max={100}
+                                    step="0.01"
+                                    value={form.data[name]}
+                                    onChange={(e) => form.setData(name, e.target.value === '' ? '' : Number(e.target.value))}
+                                />
+                                <InputError message={form.errors[name]} />
+                            </div>
+                        ))}
+                    </fieldset>
                 </div>
             )}
             <div className="grid gap-4 sm:grid-cols-3">
