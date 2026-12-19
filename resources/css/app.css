@@ -293,3 +293,50 @@
         --tone-soft: rgb(159 179 194 / 0.12);
     }
 }
+
+/*
+ * Sidebar menu scrolling: a slim, rounded scroll bar on a see-through track that only shows while the menu is hovered
+ * or being scrolled (instead of the browser's boxed grey bar), smooth wheel and keyboard scrolling, and a soft fade
+ * where items run under the top and bottom edges.
+ */
+@layer components {
+    [data-sidebar='content'] {
+        scroll-behavior: smooth;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+        scrollbar-gutter: stable;
+        mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%);
+        transition: scrollbar-color 0.2s ease;
+    }
+    [data-sidebar='content']:hover,
+    [data-sidebar='content']:focus-within {
+        scrollbar-color: rgb(255 255 255 / 0.22) transparent;
+    }
+    [data-sidebar='content']::-webkit-scrollbar {
+        width: 6px;
+    }
+    [data-sidebar='content']::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    [data-sidebar='content']::-webkit-scrollbar-thumb {
+        background: transparent;
+        border-radius: 999px;
+    }
+    [data-sidebar='content']:hover::-webkit-scrollbar-thumb,
+    [data-sidebar='content']:focus-within::-webkit-scrollbar-thumb {
+        background: rgb(255 255 255 / 0.22);
+    }
+    [data-sidebar='content']::-webkit-scrollbar-thumb:hover {
+        background: rgb(255 255 255 / 0.38);
+    }
+    [data-sidebar='content']::-webkit-scrollbar-button {
+        display: none;
+        height: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        [data-sidebar='content'] {
+            scroll-behavior: auto;
+        }
+    }
+}
