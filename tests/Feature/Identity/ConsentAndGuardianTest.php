@@ -62,7 +62,7 @@ class ConsentAndGuardianTest extends TestCase
     {
         $this->post('/register', [
             'name' => 'Thandi M', 'email' => 't@example.com', 'mobile' => '0821234567', 'date_of_birth' => now()->subYears(22)->toDateString(),
-            'password' => 'password', 'password_confirmation' => 'password', 'roles' => ['student'], 'accept_terms' => true,
+            'password' => 'password', 'password_confirmation' => 'password', 'roles' => ['student'], 'accept_terms' => true, 'accept_data' => true,
         ]);
         $user = User::where('email', 't@example.com')->firstOrFail();
 

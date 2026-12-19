@@ -265,6 +265,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         { title: 'Reports', url: '/admin/reports', icon: FileBarChart },
                         { title: 'Analytics', url: '/admin/analytics', icon: BarChart3 },
                         { title: 'Demographics', url: '/admin/reports/demographics', icon: PieChart },
+                        { title: 'Consent register', url: '/admin/consents', icon: FileCheck },
                         { title: 'System status', url: '/admin/status', icon: Activity },
                     ],
                 },

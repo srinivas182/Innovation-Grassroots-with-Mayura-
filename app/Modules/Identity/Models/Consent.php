@@ -2,7 +2,9 @@
 
 namespace App\Modules\Identity\Models;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -14,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string $version
  * @property Carbon|null $granted_at
  * @property Carbon|null $withdrawn_at
+ * @property-read User|null $user
  */
 class Consent extends Model
 {
@@ -22,6 +25,12 @@ class Consent extends Model
     protected function casts(): array
     {
         return ['granted_at' => 'datetime', 'withdrawn_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function isActive(): bool

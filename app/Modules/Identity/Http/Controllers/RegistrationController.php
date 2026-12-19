@@ -69,7 +69,10 @@ class RegistrationController extends Controller
             'preferred_channel' => ['nullable', Rule::in(['whatsapp', 'sms'])],
             'invitation_code' => ['nullable', 'string', 'max:40'],
             'accept_terms' => ['accepted'],
+            // S24 POPIA permission is asked for on its own, not bundled with the terms.
+            'accept_data' => ['accepted'],
         ], [
+            'accept_data.accepted' => 'Tick the box to give us permission to hold your information. We cannot open an account without it.',
             'mobile.regex' => 'Enter a South African mobile number, for example 082 123 4567.',
             'date_of_birth.before' => 'You must be at least 10 years old to join.',
             'roles.required' => 'Choose at least one way you want to use the platform.',

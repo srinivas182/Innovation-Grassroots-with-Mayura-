@@ -1,9 +1,13 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 
 import HeadingSmall from '@/components/heading-small';
+import InputError from '@/components/input-error';
+import { DataStatement, type StatementPart } from '@/components/privacy/data-statement';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
@@ -12,6 +16,7 @@ interface Props {
     fields: { field: string; visibility: 'public' | 'members' | 'private' }[];
     conduct: { role: string; label: string; accepted: boolean }[];
     version: string;
+    data: { givenOn: string | null; version: string; statement: StatementPart[]; byGuardian: boolean };
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -24,7 +29,9 @@ const FIELD_LABELS: Record<string, string> = {
 };
 const selectClass = 'border-input bg-background h-11 rounded-md border px-3 text-sm';
 
-export default function ConsentSettings({ optional, fields, conduct, version }: Props) {
+export default function ConsentSettings({ optional, fields, conduct, version, data }: Props) {
+    const [withdrawing, setWithdrawing] = useState(false);
+    const withdraw = useForm({ confirm: false as boolean, reason: '' });
     const opts = { preserveScroll: true };
     const setVisibility = (field: string, visibility: string) =>
         router.patch(
@@ -38,8 +45,66 @@ export default function ConsentSettings({ optional, fields, conduct, version }: 
             <Head title="Consent and conduct" />
             <SettingsLayout>
                 <div className="space-y-10">
+                    {/* S24 POPIA permission to hold your information. */}
                     <section className="space-y-4">
-                        <HeadingSmall title="Your consents" description={`You can change these at any time. Version ${version}.`} />
+                        <HeadingSmall
+                            title="Permission to hold your information"
+                            description={
+                                data.givenOn
+                                    ? `${data.byGuardian ? 'Given by your parent or guardian' : 'You gave it'} on ${data.givenOn} (version ${data.version}).`
+                                    : 'Not given yet.'
+                            }
+                        />
+                        <details className="rounded-lg border p-3">
+                            <summary className="cursor-pointer text-sm font-medium">What this covers</summary>
+                            <div className="mt-3">
+                                <DataStatement parts={data.statement} compact />
+                            </div>
+                        </details>
+                        {withdrawing ? (
+                            <form
+                                className="space-y-3 rounded-lg border border-red-200 p-4 text-sm"
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    withdraw.post(route('identity.data-consent.withdraw'));
+                                }}
+                            >
+                                <p>
+                                    Withdrawing means we can no longer run your account. We will open a request to close it and delete your
+                                    information within 30 days, apart from records the law requires us to keep. You can change your mind until then.
+                                </p>
+                                <label className="block space-y-1">
+                                    <span>Reason (optional)</span>
+                                    <Textarea rows={2} value={withdraw.data.reason} onChange={(e) => withdraw.setData('reason', e.target.value)} />
+                                </label>
+                                <label className="flex items-start gap-3">
+                                    <Checkbox
+                                        className="mt-0.5"
+                                        checked={withdraw.data.confirm}
+                                        onCheckedChange={(v) => withdraw.setData('confirm', v === true)}
+                                    />
+                                    <span>I understand my account will be closed.</span>
+                                </label>
+                                <InputError message={withdraw.errors.confirm} />
+                                <div className="flex flex-wrap gap-2">
+                                    <Button type="submit" variant="destructive" disabled={withdraw.processing}>
+                                        Withdraw permission
+                                    </Button>
+                                    <Button type="button" variant="ghost" onClick={() => setWithdrawing(false)}>
+                                        Cancel
+                                    </Button>
+                                </div>
+                            </form>
+                        ) : (
+                            data.givenOn && (
+                                <Button variant="outline" size="sm" onClick={() => setWithdrawing(true)}>
+                                    Withdraw permission
+                                </Button>
+                            )
+                        )}
+                    </section>
+                    <section className="space-y-4">
+                        <HeadingSmall title="Optional consents" description={`You can change these at any time. Version ${version}.`} />
                         {optional.map((c) => (
                             <label key={c.purpose} className="flex min-h-11 items-start gap-3 text-sm">
                                 <Checkbox

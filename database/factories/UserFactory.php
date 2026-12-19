@@ -3,6 +3,8 @@
 namespace Database\Factories;
 
 use App\Models\User;
+use App\Modules\Identity\Models\Consent;
+use App\Modules\Identity\Support\DataConsent;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -62,5 +64,20 @@ class UserFactory extends Factory
             'date_of_birth' => now()->subYears(15)->toDateString(),
             'status' => 'pending_guardian',
         ]);
+    }
+
+    /** S24 Factory people have given POPIA permission, like anyone who finished sign-up. */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            Consent::firstOrCreate(['user_id' => $user->id, 'purpose' => DataConsent::PURPOSE],
+                ['version' => DataConsent::VERSION, 'granted_at' => now()]);
+        });
+    }
+
+    /** A person who has not given POPIA permission yet (asked on their next visit). */
+    public function withoutDataConsent(): static
+    {
+        return $this->afterCreating(fn (User $user) => Consent::where('user_id', $user->id)->where('purpose', DataConsent::PURPOSE)->delete());
     }
 }

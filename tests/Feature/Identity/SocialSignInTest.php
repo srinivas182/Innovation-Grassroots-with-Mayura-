@@ -77,7 +77,7 @@ class SocialSignInTest extends TestCase
         $this->post('/register', [
             'name' => 'New Person', 'email' => 'new@example.com', 'mobile' => '082 123 4567',
             'date_of_birth' => now()->subYears(22)->toDateString(), 'password' => 'password', 'password_confirmation' => 'password',
-            'roles' => ['student'], 'preferred_channel' => 'whatsapp', 'accept_terms' => true,
+            'roles' => ['student'], 'preferred_channel' => 'whatsapp', 'accept_terms' => true, 'accept_data' => true,
         ])->assertRedirect(route('identity.mobile.show'));
 
         $user = User::where('email', 'new@example.com')->firstOrFail();

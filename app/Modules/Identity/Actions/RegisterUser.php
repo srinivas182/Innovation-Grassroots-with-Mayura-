@@ -7,6 +7,7 @@ use App\Modules\Identity\Enums\AccountStatus;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\Profile;
 use App\Modules\Identity\Support\Consents;
+use App\Modules\Identity\Support\DataConsent;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,7 @@ use Spatie\Permission\Models\Role as RoleModel;
 class RegisterUser
 {
     /**
-     * @param  array{name: string, email: string, mobile: string, date_of_birth: string, password: string, roles: list<string>, preferred_channel?: string, invitation_code?: string|null}  $data
+     * @param  array{name: string, email: string, mobile: string, date_of_birth: string, password: string, roles: list<string>, preferred_channel?: string, invitation_code?: string|null, accept_data?: bool|string|int}  $data
      */
     public function handle(array $data): User
     {
@@ -45,6 +46,9 @@ class RegisterUser
             Profile::create(['user_id' => $user->id]);
             Consents::set($user, 'terms', true);
             Consents::set($user, 'privacy', true);
+            if (! empty($data['accept_data'])) {
+                DataConsent::grant($user, 'registration');
+            }
 
             app(RecordAuditEvent::class)->handle('user.registered', $user, [], [
                 'roles' => $data['roles'],

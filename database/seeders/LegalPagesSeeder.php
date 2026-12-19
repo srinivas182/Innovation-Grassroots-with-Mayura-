@@ -60,6 +60,9 @@ We keep information only as long as needed for the purposes above or as the law 
 ## Your rights
 You may ask to see, correct or delete your information, object to its use, and withdraw consent. Download a copy of your data from **Settings › Privacy and data**, and manage consents in **Settings › Consent and conduct**. If you are not satisfied with how we handle a request, you may complain to the Information Regulator (inforegulator.org.za).
 
+## Your permission
+When you sign up we ask, separately from the terms of use, for your permission to hold and use your information as described in this notice. We record when you gave it and which version you agreed to, and ask again if this notice changes in a way that matters. You can withdraw it at any time in **Settings › Consent and conduct**. Because we cannot run an account without this information, withdrawing opens a request to close your account and delete your information within 30 days, apart from records the law requires us to keep. Until then you can change your mind.
+
 ## Children
 Learners under 18 can use the platform only with a parent or guardian's consent. The guardian can see the learner's progress and withdraw consent at any time, which pauses the account.
 

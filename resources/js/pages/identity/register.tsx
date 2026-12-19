@@ -22,6 +22,7 @@ import { FormStatus } from '@/components/auth/form-status';
 import { PasswordStrength } from '@/components/auth/password-strength';
 import { SocialButtons } from '@/components/auth/social-buttons';
 import InputError from '@/components/input-error';
+import { DataStatement, SIGN_UP_STATEMENT } from '@/components/privacy/data-statement';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -47,6 +48,7 @@ type RegisterForm = {
     preferred_channel: 'whatsapp' | 'sms';
     invitation_code: string;
     accept_terms: boolean;
+    accept_data: boolean;
 };
 
 interface RoleInfo {
@@ -121,6 +123,7 @@ const FIELD_STEP: Record<string, number> = {
     preferred_channel: 2,
     invitation_code: 2,
     accept_terms: 2,
+    accept_data: 2,
 };
 
 function ageFrom(dob: string): number | null {
@@ -277,6 +280,7 @@ export default function Register({
         preferred_channel: draft.preferred_channel ?? 'whatsapp',
         invitation_code: invitation || draft.invitation_code || '',
         accept_terms: false,
+        accept_data: false,
     });
 
     const [step, setStep] = useState(social && (draft.roles?.length ?? 0) > 0 ? 1 : 0);
@@ -292,6 +296,7 @@ export default function Register({
             delete saved.password;
             delete saved.password_confirmation;
             delete saved.accept_terms;
+            delete saved.accept_data;
             window.localStorage.setItem(DRAFT_KEY, JSON.stringify(saved));
         } catch {
             // Private browsing: carry on without saving.
@@ -344,7 +349,14 @@ export default function Register({
             next();
             return;
         }
-        if (!check({ accept_terms: !data.accept_terms && 'Please accept the terms to continue.' })) return;
+        if (
+            !check({
+                accept_terms: !data.accept_terms && 'Please accept the terms to continue.',
+                accept_data:
+                    !data.accept_data && 'Tick the box to give us permission to hold your information. We cannot open an account without it.',
+            })
+        )
+            return;
         transform((d) => ({ ...d, mobile: toInternational(d.mobile) }));
         post(route('register'), {
             onSuccess: () => {
@@ -625,10 +637,31 @@ export default function Register({
                                 <a href="/privacy" target="_blank" className="text-primary font-medium underline-offset-4 hover:underline">
                                     privacy notice
                                 </a>
-                                , and understand how my information is used under POPIA.
+                                .
                             </span>
                         </label>
                         <InputError message={allErrors.accept_terms} />
+                        {/* S24 POPIA permission, asked on its own rather than bundled with the terms. */}
+                        <div className="bg-muted/40 space-y-3 rounded-xl border p-3">
+                            <details>
+                                <summary className="cursor-pointer text-sm font-medium">What we hold about you, and why</summary>
+                                <div className="mt-2">
+                                    <DataStatement parts={SIGN_UP_STATEMENT} compact />
+                                </div>
+                            </details>
+                            <label className="flex cursor-pointer items-start gap-3 text-sm">
+                                <Checkbox
+                                    className="mt-0.5"
+                                    checked={data.accept_data}
+                                    onCheckedChange={(v) => setData('accept_data', v === true)}
+                                    aria-label="Give permission to hold my information"
+                                />
+                                <span>
+                                    I give Grassroots Enterprise permission to hold and use my personal information as described, under POPIA.
+                                </span>
+                            </label>
+                        </div>
+                        <InputError message={allErrors.accept_data} />
                     </>
                 )}
 
