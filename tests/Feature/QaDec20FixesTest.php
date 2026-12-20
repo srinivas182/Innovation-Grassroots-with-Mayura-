@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Ecosystem\Models\Challenge;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\Page;
 use App\Modules\Identity\Home\GuardianHome;
@@ -102,5 +103,17 @@ class QaDec20FixesTest extends TestCase
         $count = Backups::tableCount(DB::connection());
         $this->assertGreaterThan(10, $count);
         $this->assertSame(count(DB::connection()->getSchemaBuilder()->getTableListing(null, false)), $count);
+    }
+
+    public function test_organisers_can_close_a_challenge_early_to_start_judging(): void
+    {
+        // E2E-41
+        $challenge = Challenge::where('slug', 'demo-cash-free-spaza')->firstOrFail();
+        $challenge->update(['closes_at' => now()->addWeek()]);
+        $this->assertSame('open', $challenge->fresh()?->phase());
+        $this->actingAs($this->demo('learner'))->post('/challenges/demo-cash-free-spaza/close')->assertForbidden();
+        $this->actingAs($this->demo('partner'))->post('/challenges/demo-cash-free-spaza/close')->assertSessionHas('status', 'challenge-closed');
+        $this->assertSame('judging', $challenge->fresh()?->phase());
+        $this->actingAs($this->demo('partner'))->post('/challenges/demo-cash-free-spaza/close')->assertSessionHasErrors('close');
     }
 }

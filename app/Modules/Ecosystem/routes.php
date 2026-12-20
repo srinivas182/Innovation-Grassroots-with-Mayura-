@@ -145,6 +145,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::delete('challenges/{challenge}/judges/{judge}', [ChallengeAdminController::class, 'removeJudge'])->name('challenges.judges.remove');
     Route::post('challenges/{challenge}/entries/{submission}/decision', [ChallengeAdminController::class, 'decide'])->name('challenges.decide');
     Route::post('challenges/{challenge}/announce', [ChallengeAdminController::class, 'announce'])->name('challenges.announce');
+    Route::post('challenges/{challenge}/close', [ChallengeAdminController::class, 'closeEarly'])->name('challenges.close');
     Route::get('challenges/{challenge}/results.csv', [ChallengeAdminController::class, 'export'])->name('challenges.export');
     // S6-D1 service providers.
     Route::get('providers', [ProviderController::class, 'index'])->name('providers.index');
