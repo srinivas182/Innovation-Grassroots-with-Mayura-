@@ -883,7 +883,7 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                         <h2 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">Questions people ask</h2>
                         <p className="text-muted-foreground mt-3">
                             Something else on your mind? Ask in the community after you join, or email the team from the{' '}
-                            <Link href="/help" className="text-primary underline-offset-4 hover:underline">
+                            <Link href="/help" className="text-primary underline underline-offset-4">
                                 help page
                             </Link>
                             .
