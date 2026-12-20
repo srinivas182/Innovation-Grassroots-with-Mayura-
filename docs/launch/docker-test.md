@@ -31,6 +31,7 @@ scripts/deploy/docker.sh install          # paste the tunnel token when asked; a
 | --- | --- |
 | `scripts/deploy/docker.sh update` | Pull the latest `main`, build, migrate, restart; goes back by itself if the new release is unhealthy |
 | `scripts/deploy/docker.sh demo-reset` | Wipe the data and load the demo again (before each presentation) |
+| `scripts/deploy/docker.sh cleanup` | Free disk space: removes old app images and build cache, and keeps only the newest backup (sets `BACKUP_KEEP_DAYS=0` on test servers). `update` also removes old images by itself |
 | `scripts/deploy/docker.sh rollback` | Start the previous release |
 | `scripts/deploy/docker.sh status` | Containers and the live release |
 | `scripts/deploy/docker.sh logs app` | Follow the app's log (also `worker`, `scheduler`, `cloudflared`) |
