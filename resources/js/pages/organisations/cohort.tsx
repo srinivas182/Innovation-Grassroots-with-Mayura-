@@ -8,6 +8,7 @@ import { selectClass } from '@/components/organisations/licences';
 import { pretty } from '@/components/teams/team-fields';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { ProgressBar } from '@/components/ui/progress-bar';
@@ -317,7 +318,7 @@ export default function CohortPage({ organisation, cohort, participants, teams, 
                             value={goal.data.target}
                             onChange={(e) => goal.setData('target', e.target.value)}
                         />
-                        <Input aria-label="Due date" type="date" value={goal.data.due_on} onChange={(e) => goal.setData('due_on', e.target.value)} />
+                        <DateInput aria-label="Due date" value={goal.data.due_on} onValue={(v) => goal.setData('due_on', v)} />
                         <Button type="submit" disabled={!goal.data.title || !goal.data.target}>
                             Add cohort goal
                         </Button>

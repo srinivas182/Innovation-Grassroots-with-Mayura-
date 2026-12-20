@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
@@ -271,7 +272,7 @@ function NewCoupon({ planKeys }: { planKeys: Record<string, string> }) {
                 value={form.data.max_redemptions}
                 onChange={(e) => form.setData('max_redemptions', e.target.value)}
             />
-            <Input aria-label="Expires" type="date" value={form.data.expires_at} onChange={(e) => form.setData('expires_at', e.target.value)} />
+            <DateInput aria-label="Expires" value={form.data.expires_at} onValue={(v) => form.setData('expires_at', v)} />
             <select
                 aria-label="Only for plans"
                 multiple

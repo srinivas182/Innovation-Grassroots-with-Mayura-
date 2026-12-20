@@ -15,7 +15,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
 
 interface Props {
-    venture: { slug: string; name: string; dealType: string | null; amount: number | null };
+    venture: { slug: string; name: string; dealType: string | null; amount: number | null; preMoney: number | null; valuationCap: number | null };
     questions: { id: number; body: string; shared: boolean; mine: boolean; answer: string | null; answeredOn: string | null }[];
     meetings: { id: number; agenda: string; status: string; proposed: string[]; scheduledAt: string | null; joinUrl: string | null }[];
     notes: { id: number; body: string; at: string | null }[];
@@ -178,6 +178,7 @@ export default function Workspace(props: Props) {
                                 <Input type="number" value={commit.data.amount} onChange={(e) => commit.setData('amount', e.target.value)} />
                                 <InputError message={commit.errors.amount} />
                             </label>
+                            <StakeEstimate amount={Number(commit.data.amount)} venture={venture} />
                             <label className="flex items-start gap-2">
                                 <Checkbox
                                     className="mt-0.5"
@@ -342,4 +343,34 @@ export default function Workspace(props: Props) {
             </div>
         </AppLayout>
     );
+}
+
+/**
+ * What an amount buys, before committing: stake = amount ÷ (pre-money valuation + amount raised), the usual post-money
+ * calculation. Final shares are confirmed when the round closes (cap table).
+ */
+function StakeEstimate({ amount, venture }: { amount: number; venture: Props['venture'] }) {
+    const zar = useMoney();
+    if (!amount || amount <= 0) return null;
+    if (venture.preMoney) {
+        const post = venture.preMoney + (venture.amount ?? amount);
+        const pct = (amount / post) * 100;
+
+        return (
+            <p className="bg-muted/50 max-w-prose rounded-md p-2 text-xs">
+                About <strong>{pct.toFixed(2)}%</strong> of {venture.name} for {zar(amount)}, at a pre-money valuation of {zar(venture.preMoney)} if
+                the full {zar(venture.amount ?? amount)} is raised. Your exact shares are confirmed on the cap table when the round closes.
+            </p>
+        );
+    }
+    if (venture.valuationCap) {
+        return (
+            <p className="bg-muted/50 max-w-prose rounded-md p-2 text-xs">
+                This converts into shares later, at a valuation of no more than {zar(venture.valuationCap)}: at the cap, {zar(amount)} would be about{' '}
+                <strong>{((amount / venture.valuationCap) * 100).toFixed(2)}%</strong>.
+            </p>
+        );
+    }
+
+    return null;
 }

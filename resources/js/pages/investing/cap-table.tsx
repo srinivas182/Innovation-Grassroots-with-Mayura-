@@ -4,6 +4,7 @@ import InputError from '@/components/input-error';
 import { rand } from '@/components/investing/update-list';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
@@ -132,7 +133,7 @@ export default function CapTable({ venture, rounds, exits, kinds, funded, adviso
                             </label>
                             <label className="space-y-1">
                                 <span>Date</span>
-                                <Input type="date" value={form.data.exit_on} onChange={(e) => form.setData('exit_on', e.target.value)} />
+                                <DateInput value={form.data.exit_on} onValue={(v) => form.setData('exit_on', v)} />
                                 <InputError message={form.errors.exit_on} />
                             </label>
                             <label className="space-y-1">

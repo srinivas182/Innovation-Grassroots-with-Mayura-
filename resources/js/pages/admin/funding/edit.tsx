@@ -5,6 +5,7 @@ import { ChipPicker, TagInput } from '@/components/chip-picker';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
@@ -163,7 +164,7 @@ export default function FundingEdit({ programme: p, types, provinces, sectors, s
                     <div className="grid gap-4 sm:grid-cols-3">
                         <div className="grid gap-1.5">
                             <Label htmlFor="deadline">Deadline</Label>
-                            <Input id="deadline" type="date" value={form.data.deadline} onChange={(e) => form.setData('deadline', e.target.value)} />
+                            <DateInput id="deadline" value={form.data.deadline} onValue={(v) => form.setData('deadline', v)} />
                         </div>
                         <div className="grid gap-1.5">
                             <Label htmlFor="ownership">Ownership requirement</Label>
@@ -181,12 +182,7 @@ export default function FundingEdit({ programme: p, types, provinces, sectors, s
                         </div>
                         <div className="grid gap-1.5">
                             <Label htmlFor="last_checked_on">Last checked</Label>
-                            <Input
-                                id="last_checked_on"
-                                type="date"
-                                value={form.data.last_checked_on}
-                                onChange={(e) => form.setData('last_checked_on', e.target.value)}
-                            />
+                            <DateInput id="last_checked_on" value={form.data.last_checked_on} onValue={(v) => form.setData('last_checked_on', v)} />
                             <InputError message={form.errors.last_checked_on} />
                         </div>
                     </div>

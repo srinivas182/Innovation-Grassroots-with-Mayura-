@@ -7,6 +7,7 @@ import InputError from '@/components/input-error';
 import { type Licence, LicencePicker, type Option, selectClass, zar } from '@/components/organisations/licences';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
@@ -78,8 +79,8 @@ function NewCohort({ programmeId }: { programmeId: number }) {
                 value={form.data.name}
                 onChange={(e) => form.setData('name', e.target.value)}
             />
-            <Input aria-label="Starts" type="date" value={form.data.starts_on} onChange={(e) => form.setData('starts_on', e.target.value)} />
-            <Input aria-label="Ends" type="date" value={form.data.ends_on} onChange={(e) => form.setData('ends_on', e.target.value)} />
+            <DateInput aria-label="Starts" value={form.data.starts_on} onValue={(v) => form.setData('starts_on', v)} />
+            <DateInput aria-label="Ends" value={form.data.ends_on} onValue={(v) => form.setData('ends_on', v)} />
             <Button type="submit" variant="outline" disabled={!form.data.name}>
                 Add cohort
             </Button>

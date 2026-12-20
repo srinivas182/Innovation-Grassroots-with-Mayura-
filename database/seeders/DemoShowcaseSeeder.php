@@ -36,6 +36,7 @@ use App\Modules\Mentorship\Models\MentorOffer;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\MentorRating;
 use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\OrganisationMentor;
 use App\Modules\Mentorship\Models\SessionLog;
 use App\Modules\Mentorship\Models\Team;
@@ -382,6 +383,10 @@ class DemoShowcaseSeeder extends Seeder
             app(IssueCertificate::class)->handle($mentor, $course);
         }
         $this->moreMentors();
+        $this->pendingRequest($people, $mentor);
+        // Demo prep: team details, so mentor match scores mean something.
+        Team::where('slug', 'demo-lima')->update(['sector' => 'water_sanitation', 'province' => 'limpopo', 'stage' => 'pilot', 'languages' => json_encode(['English', 'isiZulu'])]);
+        Team::where('slug', 'demo-kasi-solar')->update(['sector' => 'energy', 'province' => 'gauteng', 'stage' => 'growth', 'languages' => json_encode(['English', 'Sesotho'])]);
         $foundation = Course::where('track', 'foundation')->orderBy('id')->get();
         foreach ([$people['student'], $people['founder'], $more['campus_ambassador'] ?? null] as $learner) {
             if ($learner === null) {
@@ -570,5 +575,26 @@ class DemoShowcaseSeeder extends Seeder
                 app(IssueCertificate::class)->handle($user, $course);
             }
         }
+    }
+
+    /**
+     * Demo prep: a learner team waiting on the mentor, so the inbox decision (accept, ask a question, waitlist or decline)
+     * can be shown live.
+     *
+     * @param  Collection<string, User>  $people
+     */
+    private function pendingRequest(Collection $people, User $mentor): void
+    {
+        $learner = $people->get('student');
+        if ($learner === null) {
+            return;
+        }
+        $team = Team::firstOrCreate(['slug' => 'demo-thusong-recycling'], ['name' => 'Thusong Recycling team', 'created_by' => $learner->id, 'invite_code' => 'DEMO03',
+            'sector' => 'manufacturing', 'province' => 'gauteng', 'languages' => ['English', 'Sesotho'], 'stage' => 'idea']);
+        $team->members()->syncWithoutDetaching([$learner->id => ['role' => 'lead', 'joined_at' => now()->subWeeks(3)]]);
+        MentorshipRequest::firstOrCreate(['team_id' => $team->id, 'mentor_id' => $mentor->id], [
+            'submitted_by' => $learner->id, 'status' => 'open', 'match_score' => 78, 'submitted_at' => now()->subDays(2), 'expires_at' => now()->addDays(5),
+            'pitch' => 'We collect cans and plastic from taverns in Thusong and sell to a buy-back centre. We need help pricing collections and finding two more buyers.',
+        ]);
     }
 }

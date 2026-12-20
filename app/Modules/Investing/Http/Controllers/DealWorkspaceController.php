@@ -49,7 +49,10 @@ class DealWorkspaceController extends Controller
         $settings = DealSettings::all();
 
         return Inertia::render('investing/workspace', [
-            'venture' => ['slug' => $venture->slug, 'name' => $venture->name, 'dealType' => $pitch?->deal_type?->label(), 'amount' => $pitch?->amount],
+            'venture' => ['slug' => $venture->slug, 'name' => $venture->name, 'dealType' => $pitch?->deal_type?->label(), 'amount' => $pitch?->amount,
+                // Demo prep: what an amount buys, shown live as the investor types (equity rounds with a pre-money valuation).
+                'preMoney' => isset($pitch?->terms['pre_money_valuation']) ? (int) $pitch->terms['pre_money_valuation'] : null,
+                'valuationCap' => isset($pitch?->terms['valuation_cap']) ? (int) $pitch->terms['valuation_cap'] : null],
             'questions' => InvestorQuestion::where('venture_id', $venture->id)
                 ->where(fn ($q) => $q->where('user_id', $user->id)->orWhere(fn ($s) => $s->where('shared', true)->whereNotNull('answer')))
                 ->latest()->get()->map(fn (InvestorQuestion $q): array => [

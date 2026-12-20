@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { GoalBars, type GoalRow } from '@/components/ops/goal-bars';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
 
@@ -79,11 +79,11 @@ export default function AnalyticsPage({ from, to, funnel, engagement, revenue, g
                 <div className="flex flex-wrap items-end gap-2 text-sm">
                     <label className="space-y-1">
                         <span>People who registered from</span>
-                        <Input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
+                        <DateInput value={range.from} onValue={(v) => setRange({ ...range, from: v })} />
                     </label>
                     <label className="space-y-1">
                         <span>to</span>
-                        <Input type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
+                        <DateInput value={range.to} onValue={(v) => setRange({ ...range, to: v })} />
                     </label>
                     <Button variant="outline" onClick={() => router.get('/admin/analytics', range, { preserveScroll: true })}>
                         Apply

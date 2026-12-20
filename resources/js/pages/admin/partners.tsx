@@ -5,6 +5,7 @@ import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
@@ -82,17 +83,17 @@ function LiveChecks({ p }: { p: Partner }) {
                 </label>
                 <label className="space-y-1">
                     <span>Checked on the register on</span>
-                    <Input type="date" value={form.data.licence_checked_on} onChange={(e) => form.setData('licence_checked_on', e.target.value)} />
+                    <DateInput value={form.data.licence_checked_on} onValue={(v) => form.setData('licence_checked_on', v)} />
                     <InputError message={form.errors.licence_checked_on} />
                 </label>
                 <label className="space-y-1">
                     <span>Contract signed on</span>
-                    <Input type="date" value={form.data.contract_signed_on} onChange={(e) => form.setData('contract_signed_on', e.target.value)} />
+                    <DateInput value={form.data.contract_signed_on} onValue={(v) => form.setData('contract_signed_on', v)} />
                     <InputError message={form.errors.contract_signed_on} />
                 </label>
                 <label className="space-y-1">
                     <span>Contract ends on</span>
-                    <Input type="date" value={form.data.contract_expires_on} onChange={(e) => form.setData('contract_expires_on', e.target.value)} />
+                    <DateInput value={form.data.contract_expires_on} onValue={(v) => form.setData('contract_expires_on', v)} />
                     <InputError message={form.errors.contract_expires_on} />
                 </label>
             </div>

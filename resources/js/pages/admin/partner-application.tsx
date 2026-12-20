@@ -5,6 +5,7 @@ import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
@@ -170,15 +171,11 @@ export default function PartnerApplicationPage({ application: a, checks, missing
                             />
                             <label className="space-y-1">
                                 <span className="block text-xs">Signed on</span>
-                                <Input type="date" value={contract.data.signed_on} onChange={(e) => contract.setData('signed_on', e.target.value)} />
+                                <DateInput value={contract.data.signed_on} onValue={(v) => contract.setData('signed_on', v)} />
                             </label>
                             <label className="space-y-1">
                                 <span className="block text-xs">Ends on</span>
-                                <Input
-                                    type="date"
-                                    value={contract.data.expires_on}
-                                    onChange={(e) => contract.setData('expires_on', e.target.value)}
-                                />
+                                <DateInput value={contract.data.expires_on} onValue={(v) => contract.setData('expires_on', v)} />
                             </label>
                             <Button
                                 size="sm"

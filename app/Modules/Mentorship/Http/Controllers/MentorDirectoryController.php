@@ -34,7 +34,7 @@ class MentorDirectoryController extends Controller
         // QA GE-019 Scores show straight away for someone in a team: their first team is used until they pick another (or "no team").
         $team = $request->has('team')
             ? (filled($filters['team'] ?? null) && $filters['team'] !== 'none' ? $user->teams()->where('slug', $filters['team'])->first() : null)
-            : $myTeams->first();
+            : $user->teams()->orderBy('teams.id')->first(); // the full team, so the score can use its sector, province, languages and stage
 
         $mentors = MentorVetting::listed()->with('user:id,name,verified_at')
             ->when($filters['sector'] ?? null, fn ($q, $s) => $q->whereJsonContains('sectors', $s))

@@ -4,6 +4,7 @@ import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
@@ -67,7 +68,7 @@ function QuoteForm({ lead }: { lead: Lead }) {
                 onChange={(e) => form.setData('amount', e.target.value)}
                 aria-label="Amount"
             />
-            <Input type="date" value={form.data.valid_until} onChange={(e) => form.setData('valid_until', e.target.value)} aria-label="Valid until" />
+            <DateInput value={form.data.valid_until} onValue={(v) => form.setData('valid_until', v)} aria-label="Valid until" />
             <Button size="sm" onClick={() => form.post(route('ecosystem.quotes.quote', lead.id), { preserveScroll: true })}>
                 Send quote
             </Button>

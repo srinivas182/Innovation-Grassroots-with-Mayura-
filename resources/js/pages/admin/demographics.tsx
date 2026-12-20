@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { DemographicGroup, type DemographicGroupData } from '@/components/demographic-group';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
 
@@ -81,11 +81,11 @@ export default function DemographicsReport({ report, scope, organisations, cohor
                     )}
                     <label className="space-y-1">
                         <span className="block">Joined from</span>
-                        <Input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} />
+                        <DateInput value={f.from} onValue={(v) => setF({ ...f, from: v })} />
                     </label>
                     <label className="space-y-1">
                         <span className="block">to</span>
-                        <Input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} />
+                        <DateInput value={f.to} onValue={(v) => setF({ ...f, to: v })} />
                     </label>
                     <Button variant="outline" onClick={() => router.get(base, clean, { preserveScroll: true })}>
                         Apply

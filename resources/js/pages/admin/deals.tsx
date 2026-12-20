@@ -4,6 +4,7 @@ import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
@@ -286,11 +287,10 @@ export default function Deals(props: Props) {
                             </label>
                             <label className="space-y-1">
                                 <span>On</span>
-                                <Input
-                                    type="date"
+                                <DateInput
                                     value={settings.data.legal_signoff_on}
-                                    onChange={(e) => settings.setData('legal_signoff_on', e.target.value)}
                                     disabled={!props.isAdmin}
+                                    onValue={(v) => settings.setData('legal_signoff_on', v)}
                                 />
                                 <InputError message={settings.errors.legal_signoff_on} />
                             </label>

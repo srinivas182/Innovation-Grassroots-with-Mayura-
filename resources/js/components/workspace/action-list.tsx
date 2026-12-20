@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 
+import { DateInput } from '@/components/ui/date-input';
 import { type ActionItem, type WorkspaceFrame } from './workspace-shell';
 
 const selectClass = 'border-input bg-background h-11 rounded-md border px-3 text-sm';
@@ -78,13 +79,7 @@ export function ActionList({
                             </option>
                         ))}
                     </select>
-                    <Input
-                        aria-label="Due date"
-                        type="date"
-                        className="w-40"
-                        value={form.data.due_on}
-                        onChange={(e) => form.setData('due_on', e.target.value)}
-                    />
+                    <DateInput aria-label="Due date" className="w-40" value={form.data.due_on} onValue={(v) => form.setData('due_on', v)} />
                     <Button type="submit" variant="outline" disabled={!form.data.title}>
                         Add
                     </Button>

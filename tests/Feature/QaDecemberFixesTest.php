@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Investing\Models\PitchLinkAnswer;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\TeamGoal;
 use App\Modules\Mentorship\Models\VentureJob;
 use App\Modules\Platform\Operations\ContentReport;
 use App\Modules\Platform\Operations\OperationsOverview;
+use App\Modules\Ventures\Models\Venture;
 use App\Support\Labels;
 use Database\Seeders\DemoShowcaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -63,7 +65,8 @@ class QaDecemberFixesTest extends TestCase
         $this->assertGreaterThanOrEqual(3, MentorProfile::count());
         $this->actingAs($this->demo('founder'))->get('/mentors')->assertInertia(fn (Assert $p) => $p
             ->where('filters.team', fn ($team) => $team !== '' && $team !== 'none')
-            ->where('mentors.0.match', fn ($match) => $match !== null));
+            ->where('mentors.0.match', fn ($match) => $match !== null)
+            ->where('mentors.0.match.score', fn ($score) => $score > 0));
         $this->actingAs($this->demo('founder'))->get('/mentors?team=none')->assertInertia(fn (Assert $p) => $p->where('mentors.0.match', null));
     }
 
@@ -103,5 +106,14 @@ class QaDecemberFixesTest extends TestCase
         // GE-029, GE-045, GE-046
         $this->assertSame('Water and sanitation', Labels::of('water_sanitation'));
         $this->assertSame('KwaZulu-Natal', Labels::of('kwazulu_natal'));
+    }
+
+    public function test_the_commit_form_knows_the_valuation_so_investors_see_their_stake(): void
+    {
+        $investor = $this->demo('investor');
+        $venture = Venture::where('slug', 'demo-kasi-solar')->firstOrFail();
+        PitchLinkAnswer::create(['user_id' => $investor->id, 'venture_id' => $venture->id, 'linked' => false, 'answered_at' => now()]);
+        $this->actingAs($investor)->get('/investor/pitches/demo-kasi-solar/workspace')->assertOk()
+            ->assertInertia(fn (Assert $p) => $p->where('venture.preMoney', 1700000));
     }
 }
