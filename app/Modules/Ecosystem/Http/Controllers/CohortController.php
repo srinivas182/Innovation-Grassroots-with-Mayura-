@@ -25,6 +25,7 @@ use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
+use App\Support\Labels;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -161,7 +162,7 @@ class CohortController extends Controller
             $added++;
         }
 
-        return back()->with('status', "Added {$added} participants".($skipped > 0 ? ", skipped {$skipped} (missing details or already added)" : '').'.');
+        return back()->with('status', 'Added '.Labels::plural($added, 'participant').($skipped > 0 ? ", skipped {$skipped} (missing details or already added)" : '').'.');
     }
 
     public function sendInvites(Request $request, Cohort $cohort, WhatsAppGateway $whatsApp): RedirectResponse

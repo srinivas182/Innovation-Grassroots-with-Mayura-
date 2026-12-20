@@ -12,8 +12,8 @@ use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\TeamGoal;
 use App\Modules\Mentorship\Support\MentorCapacity;
+use App\Modules\Mentorship\Support\MentorOffers;
 use App\Modules\Ventures\Models\Pitch;
-use App\Modules\Ventures\Models\PrototypeEvidence;
 use App\Modules\Ventures\Models\Venture;
 use App\Support\Labels;
 use Illuminate\Support\Carbon;
@@ -47,6 +47,7 @@ final class MentorHome
         $ratings = MentorRating::whereIn('mentorship_id', $everIds);
         $rating = $ratings->count() > 0 ? round((float) $ratings->avg('score'), 1) : null;
         $ventureIds = Venture::whereIn('team_id', $teamIds)->pluck('id');
+        $track = MentorOffers::trackRecord($user->id);
         $approvals = Pitch::with('venture:id,name,slug')->whereIn('venture_id', Venture::whereIn('team_id', $mentorships->pluck('team_id'))->select('id'))
             ->whereNotNull('approval_requested_at')->whereNull('mentor_approved_at')->get();
 
@@ -91,9 +92,10 @@ final class MentorHome
                     ['type' => 'health', 'title' => 'Team health', 'subtitle' => 'From goals, updates and sessions', 'rows' => $mentorships->map(fn (Mentorship $m): array => self::health($m, $meetings))->values()->all(),
                         'empty' => 'Teams you accept appear here.'],
                     ['type' => 'stats', 'title' => 'Your impact', 'link' => ['label' => 'Public profile', 'href' => MentorProfile::urlForUser($user->id)], 'items' => [
-                        ['value' => (string) Mentorship::where('mentor_id', $user->id)->with('team.members:id')->get()->flatMap(fn (Mentorship $m) => $m->team->members->pluck('id'))->unique()->count(), 'label' => 'founders guided'],
-                        ['value' => (string) PrototypeEvidence::whereIn('venture_id', $ventureIds)->where('level', '>=', 3)->whereNotNull('verified_at')->distinct()->count('venture_id'), 'label' => 'working prototypes'],
-                        ['value' => (string) Pilot::whereIn('venture_id', $ventureIds)->whereIn('status', ['running', 'completed'])->count(), 'label' => 'paid pilots'],
+                        // QA E2E-16, E2E-17 The same track record as the mentor's offer and public profile, worded for the count.
+                        ['value' => (string) $track['teams'], 'label' => Labels::word($track['teams'], 'team supported', 'teams supported')],
+                        ['value' => (string) $track['reachedMarket'], 'label' => 'reached market'],
+                        ['value' => (string) ($pilots = Pilot::whereIn('venture_id', $ventureIds)->whereIn('status', ['running', 'completed'])->count()), 'label' => Labels::word($pilots, 'paid pilot')],
                         ['value' => Home::short((int) FundingRound::whereIn('venture_id', $ventureIds)->whereNotNull('verified_at')->sum('total_raised')), 'label' => 'raised by your teams'],
                     ]],
                 ]],

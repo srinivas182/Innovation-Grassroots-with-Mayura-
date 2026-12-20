@@ -143,7 +143,7 @@ class OrganisationsTest extends TestCase
             ->assertSessionHas('status', 'Added 0 participants, skipped 1 (missing details or already added).');
         $again = "name,mobile,email\nLwazi Dube,,lwazi@example.test\nLwazi D,,LWAZI@example.test\n";
         $this->actingAs($admin)->post(route('ecosystem.cohorts.participants', $cohort), ['csv' => UploadedFile::fake()->createWithContent('again.csv', $again)])
-            ->assertSessionHas('status', 'Added 1 participants, skipped 1 (missing details or already added).');
+            ->assertSessionHas('status', 'Added 1 participant, skipped 1 (missing details or already added).');
         $cohort->participants()->where('email', 'lwazi@example.test')->delete();
 
         $this->actingAs($admin)->post(route('ecosystem.cohorts.invites', $cohort))->assertSessionHas('status', 'Sent 1 WhatsApp invitations.');

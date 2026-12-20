@@ -3,6 +3,7 @@ import { Download } from 'lucide-react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatTile } from '@/components/ui/stat-tile';
@@ -90,7 +91,11 @@ export default function Esd({ organisation, year, endMonth, report, elements, ca
     ) => (
         <label className="space-y-1">
             <span>{label}</span>
-            <Input type={type} value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)} />
+            {type === 'date' ? (
+                <DateInput value={String(form.data[key] ?? '')} onValue={(v) => form.setData(key, v)} />
+            ) : (
+                <Input type={type} value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)} />
+            )}
             <InputError message={form.errors[key]} />
         </label>
     );

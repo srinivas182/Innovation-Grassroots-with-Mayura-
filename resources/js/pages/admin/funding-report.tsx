@@ -37,7 +37,7 @@ export default function AdminFundingReport({ quarter, quarters, preview, edition
                 <PageHeader
                     eyebrow="Staff"
                     title="SA Startup Funding Report"
-                    description={`Built from checked rounds. ${verifiedRounds} rounds checked so far; the premium edition goes on sale at ${onSaleAfter}.`}
+                    description={`Built from checked rounds. ${verifiedRounds} ${verifiedRounds === 1 ? 'round' : 'rounds'} checked so far; the premium edition goes on sale at ${onSaleAfter}.`}
                 />
                 <label className="flex items-center gap-2 text-sm">
                     Quarter
@@ -58,8 +58,10 @@ export default function AdminFundingReport({ quarter, quarters, preview, edition
                     <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
                         {Object.entries(preview.totals).map(([k, v]) => (
                             <div key={k} className="bg-card rounded-xl border p-3">
-                                <dt className="text-muted-foreground text-xs">{k}</dt>
-                                <dd className="font-semibold">{v === null ? 'Withheld' : k === 'raised' || k === 'averageRound' ? rand(v) : v}</dd>
+                                <dt className="text-muted-foreground text-xs">{TOTAL_LABELS[k] ?? k}</dt>
+                                <dd className="font-semibold">
+                                    {v === null ? 'Withheld' : ['raised', 'averageRound', 'esdSpend'].includes(k) ? rand(v) : v}
+                                </dd>
                             </div>
                         ))}
                     </dl>
@@ -97,3 +99,16 @@ export default function AdminFundingReport({ quarter, quarters, preview, edition
         </AppLayout>
     );
 }
+
+/** QA E2E-27 Words for the report's figures, not their field names. */
+const TOTAL_LABELS: Record<string, string> = {
+    rounds: 'Rounds checked',
+    ventures: 'Ventures',
+    raised: 'Raised',
+    averageRound: 'Average round',
+    jobs: 'Jobs reported',
+    reportingVentures: 'Ventures reporting',
+    pilotsStarted: 'Pilots started',
+    pilotsCompleted: 'Pilots completed',
+    esdSpend: 'ESD spend into ventures',
+};

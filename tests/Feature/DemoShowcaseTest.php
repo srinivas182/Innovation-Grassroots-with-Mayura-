@@ -29,7 +29,7 @@ class DemoShowcaseTest extends TestCase
         $this->seed(DemoShowcaseSeeder::class);
         $this->seed(DemoShowcaseSeeder::class);
         $this->assertSame(2, Venture::count());
-        $this->assertSame('escrow_com', Partners::active('escrow')?->key);
+        $this->assertSame('tradesafe', Partners::active('escrow')?->key);
         // S19 the prospect's features have demo data.
         $lima = Venture::where('slug', 'demo-lima-water')->firstOrFail();
         $this->assertStringStartsWith('Prototype level 4 of 5 (verified) · tested with 40 people · mentored by Sipho Mentor', VenturePassport::line($lima));
@@ -43,7 +43,8 @@ class DemoShowcaseTest extends TestCase
         }
         $this->get('/guardian/'.DemoShowcaseSeeder::GUARDIAN_TOKEN)->assertOk();
         // Admin test pack: one waiting item in each main queue (seeding twice adds no duplicates) and a second administrator.
-        $this->assertSame(1, IdentityVerification::where('status', 'submitted')->count());
+        // QA E2E-01 The pending mentor has an identity check waiting too, so every vetting step can be shown.
+        $this->assertSame(2, IdentityVerification::where('status', 'submitted')->count());
         $this->assertSame(1, MentorApplication::where('status', MentorApplication::SUBMITTED)->count());
         $this->assertSame(['dispute', 'popia', 'safeguarding'], SafeguardingCase::where('status', 'open')->orderBy('kind')->pluck('kind')->all());
         $this->assertTrue(SafeguardingCase::where('kind', 'safeguarding')->value('involves_minor'));

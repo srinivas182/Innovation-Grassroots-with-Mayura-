@@ -27,7 +27,8 @@ class Referrals
     /** Sign-ups through one link from one network address in a day before the next ones are flagged. */
     public const SAME_ADDRESS_PER_DAY = 2;
 
-    public const BADGES = [['First referral', 1], ['Connector: 5 verified', 5], ['Champion: 25 verified', 25]];
+    // QA E2E-49 The same badge name as on the dashboard and chapter page.
+    public const BADGES = [['First sign-up', 1], ['Connector: 5 verified', 5], ['Champion: 25 verified', 25]];
 
     public static function personalCode(User $user): ReferralCode
     {
@@ -88,7 +89,8 @@ class Referrals
     public static function leaderboard(int $limit = 10): array
     {
         $totals = DB::table('users')->whereNotNull('referred_by')->whereNotNull('mobile_verified_at')->whereNull('referral_flag')
-            ->where('created_at', '>=', now('Africa/Johannesburg')->startOfMonth())
+            // QA E2E-46 Counted by when people verified (as the chapter's monthly points are), not when they signed up.
+            ->where('mobile_verified_at', '>=', now('Africa/Johannesburg')->startOfMonth())
             ->groupBy('referred_by')->orderByRaw('count(*) desc')->limit($limit)->pluck(DB::raw('count(*)'), 'referred_by');
         $names = User::whereIn('id', $totals->keys())->pluck('name', 'id');
         $rows = [];

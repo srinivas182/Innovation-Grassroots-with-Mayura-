@@ -1,4 +1,4 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { Award, Coins } from 'lucide-react';
 
 import InputError from '@/components/input-error';
@@ -281,7 +281,8 @@ export default function Chapter({ organisation, isAdmin, myLink, leaderboard, pa
     return (
         <AppLayout
             breadcrumbs={[
-                { title: organisation.name, href: `/organisations/${organisation.slug}` },
+                // QA E2E-44 Ambassadors are not organisation admins: their breadcrumb stays on the chapter page.
+                { title: organisation.name, href: isAdmin ? `/organisations/${organisation.slug}` : `/organisations/${organisation.slug}/chapter` },
                 { title: 'Chapter', href: `/organisations/${organisation.slug}/chapter` },
             ]}
         >
@@ -291,6 +292,11 @@ export default function Chapter({ organisation, isAdmin, myLink, leaderboard, pa
                     eyebrow="Campus chapter"
                     title={organisation.name}
                     description={`Points: ${points.signup} for each verified sign-up, ${points.course} for each course they finish, ${points.event} for each chapter event they attend.${rewards.enabled ? ` Points earn rewards funded by ${rewards.sponsor}.` : ' Points and badges.'}`}
+                    actions={
+                        <Button asChild size="sm" variant="outline">
+                            <Link href="/events/create">Create a chapter event</Link>
+                        </Button>
+                    }
                 />
                 {myLink && (
                     <section className="bg-card space-y-2 rounded-xl border p-4 text-sm">

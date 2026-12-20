@@ -117,7 +117,7 @@ class UatController extends Controller
             'reports' => $this->reports($filters)->limit(200)->get()->map(fn (UatReport $r): array => [
                 'id' => $r->id, 'title' => $r->title, 'details' => $r->details, 'page' => $r->page, 'role' => $r->role,
                 'severity' => $r->severity, 'status' => $r->status, 'note' => $r->staff_note, 'browser' => $r->browser,
-                'screenshot' => $r->screenshot_path !== null, 'by' => $r->user->name, 'created' => $r->created_at->toDayDateTimeString(),
+                'screenshot' => $r->screenshot_path !== null, 'by' => $r->user->name, 'created' => $r->created_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'),
             ]),
         ]);
     }

@@ -64,7 +64,7 @@ class DueDiligenceController extends Controller
             'review' => [
                 'id' => $review->id, 'round' => $review->round, 'status' => $review->status, 'active' => $review->isActive(),
                 'assignee' => $review->assignee?->name, 'mine' => $review->assigned_to === $staff->id, 'grade' => $review->risk_grade, 'thesis' => $review->thesis,
-                'submitted' => $review->submitted_at->toDayDateTimeString(), 'due' => $review->due_at->format('j M Y'), 'late' => $review->isLate(),
+                'submitted' => $review->submitted_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'), 'due' => $review->due_at->format('j M Y'), 'late' => $review->isLate(),
                 'note' => $review->decision_note,
             ],
             'listing' => ListingView::for($review->venture),

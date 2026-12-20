@@ -17,12 +17,15 @@ export function StoryCards({ stories }: { stories: StoryCard[] }) {
     return (
         <ul className="grid gap-4 md:grid-cols-2">
             {stories.map((s) => (
-                <li key={s.slug} className="bg-card space-y-1 rounded-xl border p-4">
+                <li key={s.slug} className="bg-card hover:border-primary/50 relative space-y-1 rounded-xl border p-4 transition">
                     <p className="text-primary text-xs font-semibold">
                         {s.kindLabel}
                         {s.venture && ` · ${s.venture}`}
                     </p>
-                    <Link href={`/stories/${s.slug}`} className="block text-lg font-semibold">
+                    <Link
+                        href={`/stories/${s.slug}`}
+                        className="block text-lg font-semibold after:absolute after:inset-0 after:rounded-xl after:content-['']"
+                    >
                         {s.title}
                     </Link>
                     <p className="text-muted-foreground text-sm">{s.summary}</p>

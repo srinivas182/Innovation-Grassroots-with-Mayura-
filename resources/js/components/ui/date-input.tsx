@@ -28,6 +28,7 @@ export function DateInput({
     className,
     'aria-label': ariaLabel,
     autoComplete,
+    showHint = true,
 }: {
     id?: string;
     value: string;
@@ -37,6 +38,8 @@ export function DateInput({
     className?: string;
     'aria-label'?: string;
     autoComplete?: string;
+    /** Hide the line under the field in compact rows, so it lines up with its neighbours (QA E2E-43). Errors still show. */
+    showHint?: boolean;
 }) {
     const [text, setText] = useState(toShown(value));
     const [bad, setBad] = useState(false);
@@ -67,7 +70,10 @@ export function DateInput({
                     onValue(next === '' ? '' : (iso ?? ''));
                 }}
             />
-            <span id={id ? `${id}-hint` : undefined} className={bad ? 'text-destructive block text-xs' : 'text-muted-foreground block text-xs'}>
+            <span
+                id={id ? `${id}-hint` : undefined}
+                hidden={!showHint && !bad}
+                className={bad ? 'text-destructive block text-xs' : 'text-muted-foreground block text-xs'}>
                 {bad ? 'That is not a real date. Use day/month/year, e.g. 28/02/2027.' : 'Day/month/year, e.g. 28/02/2027'}
             </span>
         </span>

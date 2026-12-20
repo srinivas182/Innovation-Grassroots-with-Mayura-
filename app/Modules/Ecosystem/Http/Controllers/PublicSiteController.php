@@ -43,6 +43,17 @@ class PublicSiteController extends Controller
         )]);
     }
 
+    public function help(Request $request): Response
+    {
+        $email = (string) config('launch.legal.support_email');
+
+        return Inertia::render('public/help', [
+            'faqs' => Faqs::landing(),
+            'email' => $email !== '' && ! str_ends_with($email, '@example.com') ? $email : null,
+            'signedIn' => $request->user() !== null,
+        ])->withViewData(['meta' => Seo::page('Help', 'Answers to common questions and how to reach the Grassroots Enterprise team.')]);
+    }
+
     public function impact(Request $request, ImpactMetrics $metrics): Response
     {
         $filters = $request->validate([

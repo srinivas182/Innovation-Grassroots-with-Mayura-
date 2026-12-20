@@ -1,12 +1,13 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Award, BookOpen, ShieldCheck } from 'lucide-react';
-import { FormEventHandler, useState } from 'react';
+import { Award, BookOpen, CalendarCheck, ShieldCheck, Users } from 'lucide-react';
+import { FormEventHandler, useState, type ReactNode } from 'react';
 
 import { CodeInput } from '@/components/code-input';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import AppLayout from '@/layouts/app-layout';
 import PublicLayout from '@/layouts/public-layout';
 import { type SharedData } from '@/types';
 
@@ -25,8 +26,29 @@ interface Props {
         status: string;
         courses: { title: string; completed: boolean }[];
         certificates: { course: string; code: string }[];
+        team?: { name: string; mentor: string | null } | null;
+        sessions?: { date: string; minutes: number; mentor: string; status: string }[];
     } | null;
+    decided?: { mentor: string; team: string; summary: string | null; approved: string | null }[];
+    /** QA E2E-56 A signed-in guardian sees this inside their own dashboard, not the public site. */
+    signedIn?: boolean;
     approvals?: { id: number; mentor: string; team: string; terms: { summary: string } | null }[];
+}
+
+/** Defined outside the page so typing in the code box keeps its focus between renders. */
+function Shell({ signedIn, crumb, base, children }: { signedIn: boolean; crumb: string; base: string; children: ReactNode }) {
+    return signedIn ? (
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Dashboard', href: '/dashboard' },
+                { title: crumb, href: base },
+            ]}
+        >
+            {children}
+        </AppLayout>
+    ) : (
+        <PublicLayout>{children}</PublicLayout>
+    );
 }
 
 export default function GuardianPage({
@@ -39,6 +61,8 @@ export default function GuardianPage({
     consentedAt,
     learner,
     approvals = [],
+    decided = [],
+    signedIn = false,
 }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const code = useForm({ code: '' });
@@ -50,7 +74,7 @@ export default function GuardianPage({
     };
 
     return (
-        <PublicLayout>
+        <Shell signedIn={signedIn} crumb={learnerFirstName} base={base}>
             <Head title="Guardian consent">
                 <meta name="robots" content="noindex" />
             </Head>
@@ -172,6 +196,61 @@ export default function GuardianPage({
                                 ))}
                             </ul>
                         </section>
+                        <section className="space-y-3" aria-labelledby="team-h">
+                            <h2 id="team-h" className="font-semibold">
+                                Team and mentoring
+                            </h2>
+                            <div className="flex items-center gap-3 rounded-xl border p-3 text-sm">
+                                <Users className="text-muted-foreground size-4" aria-hidden />
+                                {learner?.team ? (
+                                    <span>
+                                        Team <strong>{learner.team.name}</strong>
+                                        {learner.team.mentor ? (
+                                            <> · mentor {learner.team.mentor} (identity and background checked)</>
+                                        ) : (
+                                            ' · no mentor yet'
+                                        )}
+                                    </span>
+                                ) : (
+                                    <span className="text-muted-foreground">{learnerFirstName} is not in a team yet.</span>
+                                )}
+                            </div>
+                            <h3 className="text-sm font-medium">Mentoring session log</h3>
+                            {(learner?.sessions ?? []).length === 0 ? (
+                                <p className="text-muted-foreground text-sm">
+                                    No mentoring sessions yet. Every session with an under-18 is logged here.
+                                </p>
+                            ) : (
+                                <ul className="divide-y rounded-xl border">
+                                    {learner?.sessions?.map((m) => (
+                                        <li key={m.date + m.mentor} className="flex items-center gap-3 p-3 text-sm">
+                                            <CalendarCheck className="text-muted-foreground size-4" aria-hidden />
+                                            <span className="flex-1">
+                                                {m.date} · {m.minutes} min with {m.mentor}
+                                            </span>
+                                            <Badge variant={m.status === 'cancelled' ? 'neutral' : 'success'}>
+                                                {m.status === 'cancelled' ? 'Cancelled' : 'Logged'}
+                                            </Badge>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                            <h3 className="text-sm font-medium">Mentoring terms you approved</h3>
+                            {decided.length === 0 ? (
+                                <p className="text-muted-foreground text-sm">
+                                    None yet. If a mentor asks for shares or revenue, you approve it here before anything starts.
+                                </p>
+                            ) : (
+                                <ul className="divide-y rounded-xl border">
+                                    {decided.map((d) => (
+                                        <li key={d.team + d.mentor} className="p-3 text-sm">
+                                            {d.mentor} with team {d.team}
+                                            {d.summary ? ` · ${d.summary}` : ''} · approved {d.approved}
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </section>
                         <section className="space-y-2 rounded-xl border p-5" aria-labelledby="manage-h">
                             <h2 id="manage-h" className="font-semibold">
                                 Manage consent
@@ -189,6 +268,6 @@ export default function GuardianPage({
                     </>
                 )}
             </div>
-        </PublicLayout>
+        </Shell>
     );
 }

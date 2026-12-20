@@ -4,6 +4,7 @@ import { type ChallengeOptions, ChallengeFormFields, emptyChallenge } from '@/co
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
+import { plural } from '@/lib/labels';
 
 type Row = { slug: string; title: string; phase: string; closes: string; submissions: number };
 
@@ -43,7 +44,7 @@ export default function ChallengeAdmin({
                                     {c.title}
                                 </Link>
                                 <span className="text-muted-foreground text-xs">
-                                    {c.submissions} entries · closes {c.closes}
+                                    {plural(c.submissions, 'entry', 'entries')} · closes {c.closes}
                                 </span>
                                 <Badge variant={c.phase === 'open' ? 'success' : c.phase === 'draft' ? 'neutral' : 'info'}>{c.phase}</Badge>
                                 <Link href={`/challenges/${c.slug}/edit`} className="text-xs underline">

@@ -21,8 +21,11 @@ export const pretty = (s: string) => label(s);
 /** A pilot brief in a list. */
 export function BriefCard({ brief: b, extra }: { brief: BriefCardData; extra?: React.ReactNode }) {
     return (
-        <article className="bg-card space-y-2 rounded-xl border p-4">
-            <Link href={`/pilots/briefs/${b.slug}`} className="font-semibold hover:underline">
+        <article className="bg-card hover:border-primary/50 relative space-y-2 rounded-xl border p-4 transition">
+            <Link
+                href={`/pilots/briefs/${b.slug}`}
+                className="font-semibold after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline"
+            >
                 {b.title}
             </Link>
             <p className="text-muted-foreground text-sm">{b.organisation}</p>
@@ -33,7 +36,7 @@ export function BriefCard({ brief: b, extra }: { brief: BriefCardData; extra?: R
                 {b.province && <Badge variant="secondary">{pretty(b.province)}</Badge>}
                 <Badge variant={b.open ? 'info' : 'neutral'}>{b.open ? `Closes ${b.closesOn}` : 'Closed'}</Badge>
             </div>
-            {extra}
+            {extra && <div className="relative z-10">{extra}</div>}
         </article>
     );
 }

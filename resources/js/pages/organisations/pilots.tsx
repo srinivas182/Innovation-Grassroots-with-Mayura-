@@ -5,10 +5,12 @@ import { BriefCard, type BriefCardData, pretty } from '@/components/pilots/brief
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { plural } from '@/lib/labels';
 
 interface Props {
     organisation: { slug: string; name: string; verified: boolean };
@@ -45,7 +47,11 @@ export default function OrganisationPilots({ organisation, briefs, pilots, optio
     const field = (key: 'title' | 'budget' | 'duration_weeks' | 'closes_at', label: string, type = 'text') => (
         <label className="block space-y-1 text-sm">
             <span>{label}</span>
-            <Input type={type} value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)} />
+            {type === 'date' ? (
+                <DateInput value={String(form.data[key] ?? '')} onValue={(v) => form.setData(key, v)} />
+            ) : (
+                <Input type={type} value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)} />
+            )}
             <InputError message={form.errors[key]} />
         </label>
     );
@@ -95,7 +101,7 @@ export default function OrganisationPilots({ organisation, briefs, pilots, optio
                                 brief={b}
                                 extra={
                                     <p className="text-muted-foreground text-xs">
-                                        {b.published ? `${b.applications} applications` : 'Draft: not visible to ventures'}
+                                        {b.published ? plural(b.applications, 'application') : 'Draft: not visible to ventures'}
                                     </p>
                                 }
                             />

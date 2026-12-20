@@ -88,7 +88,7 @@ class ClubController extends Controller
             'proposals' => $club->proposals()->with(['venture:id,name,slug', 'proposer:id,name'])->latest('id')->get()->map(function (ClubProposal $p) use ($user): array {
                 return [
                     'id' => $p->id, 'ventureId' => $p->venture_id, 'venture' => $p->venture->name, 'slug' => $p->venture->slug, 'amount' => $p->amount, 'rationale' => $p->rationale,
-                    'by' => $p->proposer->name ?? null, 'status' => $p->status, 'closes' => $p->closes_at->toDayDateTimeString(), 'note' => $p->outcome_note,
+                    'by' => $p->proposer->name ?? null, 'status' => $p->status, 'closes' => $p->closes_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'), 'note' => $p->outcome_note,
                     'tally' => ClubVoting::tally($p), 'myVote' => ClubVote::where('investment_club_proposal_id', $p->id)->where('user_id', $user->id)->value('vote'),
                     // S14.2 A passed proposal can become a syndicate; its progress shows here.
                     'syndicate' => ($syndicate = Syndicate::where('club_proposal_id', $p->id)->first()) === null ? null
@@ -123,7 +123,7 @@ class ClubController extends Controller
             'rationale' => $data['rationale'], 'status' => 'open', 'closes_at' => now()->addDays((int) $data['days'])]);
         foreach ($club->members as $member) {
             if ($member->id !== $user->id) {
-                $notifier->send($member, Category::Funding, $club->name.': vote on '.$proposal->venture->name, 'Voting closes '.$proposal->closes_at->toDayDateTimeString().'.',
+                $notifier->send($member, Category::Funding, $club->name.': vote on '.$proposal->venture->name, 'Voting closes '.$proposal->closes_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i').'.',
                     '/investor/clubs/'.$club->slug, 'Vote');
             }
         }

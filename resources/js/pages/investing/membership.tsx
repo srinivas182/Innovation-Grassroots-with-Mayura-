@@ -111,7 +111,9 @@ export default function Membership({ plan, period, paymentStatus, prices, saving
                                     ? 'Current plan'
                                     : p === 'free'
                                       ? 'Use free plan'
-                                      : 'Become a member'}
+                                      : plan === 'member'
+                                        ? `Switch to ${billing} billing`
+                                        : 'Become a member'}
                             </Button>
                         </section>
                     ))}

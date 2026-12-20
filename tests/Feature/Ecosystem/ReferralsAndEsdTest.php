@@ -73,7 +73,7 @@ class ReferralsAndEsdTest extends TestCase
         $this->assertContains('investor_monthly', $coupon->plan_keys ?? []);
         $this->assertSame(1, UserNotification::where('user_id', $thandi->id)->where('title', 'like', 'Five people%')->count());
         $this->actingAs($thandi)->get('/referrals')->assertInertia(fn ($p) => $p->where('counts.verified', 5)->where('points', 50)
-            ->where('badges', ['First referral', 'Connector: 5 verified'])->where('reward.coupon.code', $coupon->code)
+            ->where('badges', ['First sign-up', 'Connector: 5 verified'])->where('reward.coupon.code', $coupon->code)
             ->where('leaderboard.0.name', 'Thandi M.')->where('leaderboard.0.verified', 5));
 
         // Staff can clear a flag after checking; then it counts.

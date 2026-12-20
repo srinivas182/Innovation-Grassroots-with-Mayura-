@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, Circle } from 'lucide-react';
 
 import InputError from '@/components/input-error';
@@ -26,14 +26,16 @@ interface Props {
     };
     person: { name: string; email: string; mobile: string | null };
     references: { id: number; name: string; relationship: string; email: string | null; mobile: string; checked: boolean }[];
-    steps: { key: string; label: string; passed: boolean }[];
+    steps: { key: string; label: string; passed: boolean; who: string; how: string }[];
+    identityCheck: number | null;
     canApprove: boolean;
 }
 
-export default function MentorReview({ application, person, references, steps, canApprove }: Props) {
+export default function MentorReview({ application, person, references, steps, canApprove, identityCheck }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const form = useForm<{ decision: 'approve' | 'reject'; note: string }>({ decision: 'approve', note: '' });
-    const opts = { preserveScroll: true };
+    // QA E2E-01 Reload the checklist after every change so it updates without a full page refresh.
+    const opts = { preserveScroll: true, preserveState: false };
     const decide = (decision: 'approve' | 'reject') => {
         form.transform((d) => ({ ...d, decision }));
         form.post(route('mentorship.admin.decide', application.id));
@@ -59,13 +61,29 @@ export default function MentorReview({ application, person, references, steps, c
                     <h2 className="font-semibold">Vetting steps</h2>
                     <ul className="divide-y rounded-xl border">
                         {steps.map((s) => (
-                            <li key={s.key} className="flex items-center gap-3 p-3 text-sm">
+                            <li key={s.key} className="flex items-start gap-3 p-3 text-sm">
                                 {s.passed ? (
-                                    <CheckCircle2 className="text-primary size-5" aria-label="Passed" />
+                                    <CheckCircle2 className="text-primary mt-0.5 size-5 shrink-0" aria-label="Passed" />
                                 ) : (
-                                    <Circle className="text-muted-foreground size-5" aria-label="Not yet" />
+                                    <Circle className="text-muted-foreground mt-0.5 size-5 shrink-0" aria-label="Not yet" />
                                 )}
-                                {s.label}
+                                <span className="flex-1">
+                                    <span className="font-medium">{s.label}</span>
+                                    {!s.passed && (
+                                        <span className="text-muted-foreground block text-xs">
+                                            {s.who}: {s.how}{' '}
+                                            {s.key === 'identity' && identityCheck && (
+                                                <Link href={`/admin/kyc/${identityCheck}`} className="text-primary underline">
+                                                    Open their identity check
+                                                </Link>
+                                            )}
+                                            {s.key === 'identity' && !identityCheck && 'They have not sent their ID yet.'}
+                                        </span>
+                                    )}
+                                </span>
+                                <Badge variant={s.passed ? 'success' : 'neutral'}>
+                                    {s.passed ? 'Done' : s.who === 'Staff' ? 'For you' : 'Waiting on them'}
+                                </Badge>
                             </li>
                         ))}
                     </ul>
@@ -93,6 +111,11 @@ export default function MentorReview({ application, person, references, steps, c
                 </section>
                 <section className="space-y-2">
                     <h2 className="font-semibold">References</h2>
+                    {references.length === 0 && (
+                        <p className="text-muted-foreground rounded-xl border border-dashed p-3 text-sm">
+                            No references were given. Reject with a note asking for two references, or ask them to reapply.
+                        </p>
+                    )}
                     <ul className="divide-y rounded-xl border">
                         {references.map((r) => (
                             <li key={r.id} className="flex items-center gap-3 p-3 text-sm">

@@ -4,6 +4,7 @@ namespace App\Modules\Mentorship\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorReference;
 use App\Modules\Mentorship\Support\MentorVetting;
@@ -39,6 +40,15 @@ class MentorVettingController extends Controller
         ]);
     }
 
+    /** @var array<string, array{who: string, how: string}> */
+    private const STEP_HELP = [
+        'identity' => ['who' => 'Staff', 'how' => 'Approve their ID in Identity checks.'],
+        'conduct' => ['who' => 'Applicant', 'how' => 'They accept the mentor code of conduct in Settings › Consent and conduct.'],
+        'references' => ['who' => 'Staff', 'how' => 'Call each reference below and tick them off.'],
+        'background' => ['who' => 'Staff', 'how' => 'Record the criminal record check result below.'],
+        'onboarding' => ['who' => 'Applicant', 'how' => 'They finish the mentor onboarding course (needed before they can take teams, not before approval).'],
+    ];
+
     public function show(MentorApplication $application): Response
     {
         Gate::authorize('staff');
@@ -57,7 +67,9 @@ class MentorVettingController extends Controller
                 'id' => $r->id, 'name' => $r->name, 'relationship' => $r->relationship, 'email' => $r->email,
                 'mobile' => $r->mobile, 'checked' => $r->checked_at !== null,
             ]),
-            'steps' => collect(MentorVetting::steps($application->user, $application))->map(fn (array $s, string $key): array => ['key' => $key] + $s)->values(),
+            // QA E2E-01 Each step says who completes it and where, so nothing looks like a missing switch.
+            'steps' => collect(MentorVetting::steps($application->user, $application))->map(fn (array $s, string $key): array => ['key' => $key, 'label' => $s['label'], 'passed' => $s['passed']] + self::STEP_HELP[$key])->values(),
+            'identityCheck' => IdentityVerification::where('user_id', $application->user_id)->latest('id')->value('id'),
             'canApprove' => MentorVetting::readyForApproval($application->user, $application),
         ]);
     }

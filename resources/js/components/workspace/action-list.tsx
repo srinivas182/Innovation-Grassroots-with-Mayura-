@@ -79,7 +79,13 @@ export function ActionList({
                             </option>
                         ))}
                     </select>
-                    <DateInput aria-label="Due date" className="w-40" value={form.data.due_on} onValue={(v) => form.setData('due_on', v)} />
+                    <DateInput
+                        aria-label="Due date"
+                        className="w-40"
+                        value={form.data.due_on}
+                        onValue={(v) => form.setData('due_on', v)}
+                        showHint={false}
+                    />
                     <Button type="submit" variant="outline" disabled={!form.data.title}>
                         Add
                     </Button>

@@ -4,6 +4,7 @@ namespace App\Modules\Identity\Home;
 
 use App\Models\User;
 use App\Modules\Ecosystem\Models\Challenge;
+use App\Modules\Platform\Billing\Models\Subscription;
 use App\Modules\Ventures\IdeaBank\IdeaBank;
 use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\IdeaBuyerProfile;
@@ -49,7 +50,8 @@ final class IdeaBuyerHome
                     'actions' => [Home::action('Browse ideas', '/idea-bank', true)]],
             },
             'kpis' => [
-                Home::kpi('Unlocks left', $left.' / '.IdeaBank::UNLOCKS_PER_MONTH, 'key', 'green', 'Renews on the 1st', ['progress' => (int) round($left / IdeaBank::UNLOCKS_PER_MONTH * 100)]),
+                // QA E2E-35 The membership the unlocks come from, and whether it is paid up.
+                Home::kpi('Unlocks left', $left.' / '.IdeaBank::UNLOCKS_PER_MONTH, 'key', 'green', self::membership($user).' · renews on the 1st', ['progress' => (int) round($left / IdeaBank::UNLOCKS_PER_MONTH * 100)]),
                 Home::kpi('NDAs signed', (string) $unlocks->whereNotNull('signed_at')->count(), 'shield', 'blue', $unlocks->whereNull('signed_at')->count().' waiting for your signature'),
                 Home::kpi('Open negotiations', (string) $offers->whereIn('status', ['open', 'accepted', 'concluded'])->count(), 'msg', 'amber', $yourTurn->count().' waiting for you'),
                 Home::kpi('Ideas acquired', (string) $offers->where('status', 'transferred')->count(), 'bulb', 'violet', $spent > 0 ? Home::rand($spent).' incl. commission' : 'Paid through escrow'),
@@ -81,5 +83,20 @@ final class IdeaBuyerHome
                 $toPay->map(fn (IdeaOffer $o): array => Home::item('coin', 'blue', 'Pay into escrow: '.$o->idea->title, 'Reference '.$o->escrow_reference, null, '/idea-offers/'.$o->id))->values()->all(),
             ), 0, 5),
         ];
+    }
+
+    /** "Idea buyer membership R300/month, active" or what is missing. */
+    public static function membership(User $user): string
+    {
+        $sub = Subscription::with('plan')->where('user_id', $user->id)->whereHas('plan', fn ($q) => $q->where('audience', 'idea_buyer'))->latest('id')->first();
+        if ($sub === null) {
+            return 'Membership: not paid yet';
+        }
+        $price = 'R'.number_format(intdiv($sub->plan->price_cents, 100), 0, '.', ' ').'/'.$sub->plan->interval;
+
+        return $sub->plan->name.' '.$price.', '.match ($sub->status) {
+            'active' => 'active'.($sub->current_period_end ? ' until '.$sub->current_period_end->format('j M Y') : ''),
+            'past_due' => 'payment overdue', 'cancelled' => 'cancelled', default => str_replace('_', ' ', $sub->status),
+        };
     }
 }

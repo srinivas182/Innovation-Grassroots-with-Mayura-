@@ -10,6 +10,7 @@ use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Learning\Models\LessonProgress;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\Team;
+use App\Modules\Platform\Models\SafeguardingCase;
 
 /**
  * S21.3 Parent or guardian home: each child linked to this guardian's mobile number, their consent status and
@@ -57,11 +58,17 @@ final class GuardianHome
                 'type' => 'list', 'title' => 'Your children', 'items' => $children->map(fn (array $c): array => Home::item('heart',
                     $c['consent']->status === GuardianConsent::CONSENTED ? 'green' : 'amber', $c['child']->name,
                     ucfirst((string) $c['consent']->status).' · '.$c['courses'].' courses ('.$c['finished'].' finished) · '.$c['certificates'].' certificates'.($c['team'] ? ' · team '.$c['team']->name : ''),
-                    $c['consent']->consented_at ? 'Consent '.$c['consent']->consented_at->format('M j, Y') : null, '/my-children/'.$c['consent']->id))->values()->all(),
+                    $c['consent']->consented_at ? 'Consent '.$c['consent']->consented_at->format('j M Y') : null, '/my-children/'.$c['consent']->id))->values()->all(),
                 'empty' => 'No child has linked your number yet.',
             ]]]],
-            'attention' => $pending->map(fn (GuardianConsent $c): array => Home::item('shield', 'red', strtok($c->minor->name, ' ').'’s account waits for your consent',
-                'Open the private link we sent to your phone', Home::ago($c->invited_at)))->values()->all(),
+            // QA E2E-53 An open safety review about a child shows here too, without its details.
+            'attention' => [...SafeguardingCase::where('kind', 'safeguarding')->where('involves_minor', true)->whereIn('status', SafeguardingCase::ACTIVE)
+                ->where(fn ($q) => $q->whereIn('reporter_id', $consents->pluck('minor_id'))->orWhereIn('other_party_id', $consents->pluck('minor_id')))
+                ->latest('id')->get()->filter(fn (SafeguardingCase $c): bool => $c->guardiansToTell() !== [] && $c->guardiansToTell()[0][0]->id === $user->id)
+                ->map(fn (SafeguardingCase $c): array => Home::item('shield', 'red', 'Safety review open for '.strtok((string) $c->child()?->name, ' '),
+                    'Our safeguarding team is looking into a concern and will contact you. Your child is not in trouble.', 'Opened '.$c->created_at->format('j M Y'), '/support'))->values()->all(),
+                ...$pending->map(fn (GuardianConsent $c): array => Home::item('shield', 'red', strtok($c->minor->name, ' ').'’s account waits for your consent',
+                    'Open the private link we sent to your phone', Home::ago($c->invited_at)))->values()->all()],
         ];
     }
 }

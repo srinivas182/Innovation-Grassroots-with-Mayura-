@@ -4,6 +4,7 @@ namespace App\Modules\Ventures\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Identity\Home\IdeaBuyerHome;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
 use App\Modules\Platform\Billing\Models\Plan;
 use App\Modules\Platform\Legal\LegalSigning;
@@ -43,6 +44,8 @@ class IdeaBankController extends Controller
         return Inertia::render('idea-bank/index', [
             'buyer' => $buyer,
             'plan' => ($p = Plan::where('key', 'idea_buyer')->where('active', true)->first()) === null ? null : ['key' => $p->key, 'price' => intdiv($p->price_cents, 100)],
+            // QA E2E-50 Under-18s see the Idea Bank's open challenges, not a paid NDA membership.
+            'minor' => $user->date_of_birth !== null && $user->date_of_birth->age < 18,
             'unlocksLeft' => $buyer ? IdeaBank::unlocksLeft($user) : 0,
             'ideas' => $ideas->map(fn (Idea $i): array => $this->card($i, $interests, $unlocked->has($i->id) ? ($unlocked[$i->id] !== null ? 'unlocked' : 'nda') : null))->all(),
             'filters' => ['sector' => $filters['sector'] ?? '', 'deal' => $filters['deal'] ?? ''],
@@ -106,6 +109,8 @@ class IdeaBankController extends Controller
         return Inertia::render('idea-bank/profile', [
             'profile' => ['organisation' => $profile->organisation ?? '', 'interests' => $profile->interests ?? [], 'about' => $profile->about ?? ''],
             'sectors' => ProfileWizardController::SECTORS,
+            'membership' => IdeaBuyerHome::membership($user),
+            'unlocksLeft' => IdeaBank::unlocksLeft($user),
         ]);
     }
 
@@ -131,7 +136,8 @@ class IdeaBankController extends Controller
 
         return Inertia::render('idea-bank/deals', [
             'deals' => $offers->map(fn (IdeaOffer $o): array => [
-                'id' => $o->id, 'idea' => $o->idea->title, 'role' => $o->buyer_id === $user->id ? 'Buying' : 'Selling',
+                'id' => $o->id, 'idea' => $o->idea->title, // QA E2E-38 Named for the deal: licensing is not buying.
+                'role' => $o->buyer_id === $user->id ? (in_array($o->deal, ['licence', 'royalty'], true) ? 'Licensing' : 'Buying') : (in_array($o->deal, ['licence', 'royalty'], true) ? 'Licensing out' : 'Selling'),
                 'other' => $o->buyer_id === $user->id ? null : $o->buyer->name, 'amount' => $o->amount, 'commission' => IdeaBank::commission($o->amount),
                 'status' => IdeaOffer::STATUSES[$o->status] ?? $o->status, 'yourTurn' => $o->waiting_on === $user->id,
             ])->values(),

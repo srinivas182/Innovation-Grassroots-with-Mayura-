@@ -18,6 +18,7 @@ use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Identity\Support\Consents;
 use App\Modules\Identity\Support\DataConsent;
 use App\Modules\Investing\Fica\FicaCheck;
+use App\Modules\Investing\Milestones\MilestonePlan;
 use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Investing\Models\InvestorQuestion;
 use App\Modules\Investing\Models\VentureUpdate;
@@ -70,9 +71,12 @@ class DemoShowcaseSeeder extends Seeder
         // Investing on, with partners in their manual (staff-recorded) mode: no real money moves.
         SiteSettings::set('deals', [...(array) SiteSettings::get('deals'), 'commitments_enabled' => true,
             'legal_signoff_by' => 'DEMO ONLY: not a real legal sign-off', 'legal_signoff_on' => now()->toDateString(), 'minimum' => 1000]);
-        foreach (['escrow' => 'escrow_com', 'nominee' => 'gogetta', 'fica' => 'easyequities'] as $role => $key) {
+        // QA E2E-30 TradeSafe is the escrow partner everywhere in the demo (the recommended South African partner). With no
+        // live keys on the test site it runs in staff-recorded (manual) mode, so investors and staff see the same name.
+        foreach (['escrow' => 'tradesafe', 'nominee' => 'gogetta', 'fica' => 'easyequities'] as $role => $key) {
             $partner = InvestmentPartner::where('key', $key)->firstOrFail();
-            $partner->update(['enabled' => true, 'mode' => 'sandbox', 'payment_instructions' => 'DEMO: pay with reference {reference}. No real payment is needed.']);
+            $partner->update(['enabled' => true, 'mode' => 'sandbox', 'payment_instructions' => 'DEMO: pay with reference {reference}. No real payment is needed.']
+                + ($key === 'tradesafe' && ! $partner->isConfigured() ? ['driver' => 'manual'] : []));
             Partners::assign($role, $partner);
         }
 
@@ -320,6 +324,17 @@ class DemoShowcaseSeeder extends Seeder
             'experience' => 'Built and sold a logistics business in Tembisa; 12 years in operations.', 'years_experience' => 12,
             'expertise' => ['operations', 'sales'], 'sectors' => ['logistics', 'retail'], 'background_check_consent_at' => now(),
             'background_check' => 'pending', 'submitted_at' => now()->subDays(2)]);
+        // QA E2E-01 Two references to call, so every vetting step can be practised; Lindiwe has accepted the code of conduct.
+        $application = MentorApplication::where('user_id', $q['mentor']->id)->first();
+        if ($application !== null && $application->references()->count() === 0) {
+            $application->references()->createMany([
+                ['name' => 'Themba Khoza', 'relationship' => 'Former business partner', 'mobile' => '+27820000071', 'email' => 'themba@example.com'],
+                ['name' => 'Ruth Mahlangu', 'relationship' => 'Client for 6 years', 'mobile' => '+27820000072', 'email' => null],
+            ]);
+        }
+        Consents::set($q['mentor'], Consents::conductPurpose('mentor'), true);
+        IdentityVerification::firstOrCreate(['user_id' => $q['mentor']->id], ['subject' => 'person', 'status' => 'submitted',
+            'provider_reference' => 'demo-ref-2', 'provider_status' => 'review', 'submitted_at' => now()->subDays(2)]);
 
         IdentityVerification::firstOrCreate(['user_id' => $q['investor']->id], ['subject' => 'person', 'status' => 'submitted',
             'provider_reference' => 'demo-ref-1', 'provider_status' => 'review', 'applicant_note' => 'Passport used because my ID book is being replaced.',
@@ -384,6 +399,7 @@ class DemoShowcaseSeeder extends Seeder
         }
         $this->moreMentors();
         $this->pendingRequest($people, $mentor);
+        $this->milestonePlan($mentor);
         // Demo prep: team details, so mentor match scores mean something.
         Team::where('slug', 'demo-lima')->update(['sector' => 'water_sanitation', 'province' => 'limpopo', 'stage' => 'pilot', 'languages' => json_encode(['English', 'isiZulu'])]);
         Team::where('slug', 'demo-kasi-solar')->update(['sector' => 'energy', 'province' => 'gauteng', 'stage' => 'growth', 'languages' => json_encode(['English', 'Sesotho'])]);
@@ -496,6 +512,42 @@ class DemoShowcaseSeeder extends Seeder
      *
      * @param  Collection<string, User>  $people
      */
+    private const PITCH_COPY = [
+        'demo-kasi-solar' => [
+            'problem' => 'Spaza shops lose stock and sales every time the power goes out.',
+            'solution' => 'A rented solar kit with a battery that keeps a fridge and lights running, paid weekly by phone.',
+            'market' => 'More than 100 000 spaza shops in South Africa; 120 in Tembisa are on our waiting list.',
+            'business_model' => 'R95 a week per kit; kits pay back in about seven months.',
+            'team' => 'Two founders: an electrician and a former spaza owner, with two installer learners.',
+            'traction' => '26 shops paying every week; R32 000 revenue in November.',
+            'amount' => 300000, 'equity' => 15, 'preMoney' => 1700000,
+            'funds' => [['Solar kits', 70], ['Installer training', 20], ['Collections software', 10]],
+        ],
+        'demo-lima-water' => [
+            'problem' => 'Small farms in Limpopo lose crops in dry spells because diesel pumps are costly and break down.',
+            'solution' => 'Solar water pumps sold on instalments to farming co-ops, with a local technician on call.',
+            'market' => 'About 30 000 small-scale irrigating farmers in Limpopo; 40 farms and two co-ops already buy from us.',
+            'business_model' => 'Pumps on 24-month instalments (R1 450 a month), plus a yearly service plan.',
+            'team' => 'An agricultural engineer and a farmer, with a technician trained through our mentor.',
+            'traction' => '40 farms watered; R85 000 revenue last month and our first repeat order from a co-op.',
+            'amount' => 500000, 'equity' => 20, 'preMoney' => 2000000,
+            'funds' => [['Pump stock', 60], ['Technician vehicle and tools', 25], ['Working capital for instalments', 15]],
+        ],
+    ];
+
+    /**
+     * @param  list<array{0: string, 1: int}>  $shares  label and percentage
+     * @return list<array{label: string, amount: int}>
+     */
+    private static function scaleFunds(array $shares, int $amount): array
+    {
+        $rows = array_map(fn (array $s): array => ['label' => $s[0], 'amount' => (int) round($amount * $s[1] / 100)], $shares);
+        $rows[count($rows) - 1]['amount'] += $amount - array_sum(array_column($rows, 'amount'));
+
+        return $rows;
+    }
+
+    /** @param  Collection<string, User>  $people */
     private function listedLikeTheRules(Collection $people): void
     {
         $admin = User::where('email', 'admin@demo.grassroots.test')->first();
@@ -516,25 +568,29 @@ class DemoShowcaseSeeder extends Seeder
                 'submitted_by' => $venture->created_by, 'assigned_to' => $admin?->id, 'risk_grade' => $grade, 'thesis' => $thesis,
                 'submitted_at' => $listed->copy()->subDays(9), 'due_at' => $listed->copy()->subDays(2), 'decided_by' => $admin?->id,
                 'decided_at' => $listed->copy()->subDay(), 'decision_note' => 'Checks complete.']);
-            // A complete pitch and ownership, as due diligence would have required.
-            $pitch->fill([
-                'problem' => $pitch->problem ?: 'Spaza shops lose stock and sales every time the power goes out.',
-                'solution' => $pitch->solution ?: 'A rented solar kit with a battery that keeps a fridge and lights running, paid weekly by phone.',
-                'market' => $pitch->market ?: 'More than 100 000 spaza shops in South Africa; 120 in Tembisa are on our waiting list.',
-                'business_model' => $pitch->business_model ?: 'R95 a week per kit; kits pay back in about seven months.',
-                'team' => $pitch->team ?: 'Two founders: an electrician and a former spaza owner, with two installer learners.',
-                'traction' => $pitch->traction ?: '26 shops paying every week; R32 000 revenue in November.',
-            ]);
-            if (! $pitch->hasDeal()) {
-                $pitch->fill(['deal_type' => $pitch->deal_type ?? 'equity', 'amount' => $pitch->amount ?? 300000,
-                    'terms' => ['equity_percent' => 15, 'pre_money_valuation' => 1700000],
-                    'use_of_funds' => [['label' => 'Solar kits', 'amount' => 210000], ['label' => 'Installer training', 'amount' => 60000], ['label' => 'Collections software', 'amount' => 30000]]]);
+            // A complete pitch and ownership, as due diligence would have required. QA E2E-20 Each venture gets its own story,
+            // and use of funds adds up to the amount raised.
+            $copy = self::PITCH_COPY[$slug];
+            foreach (['problem', 'solution', 'market', 'business_model', 'team', 'traction'] as $field) {
+                if (blank($pitch->{$field}) || $slug === 'demo-lima-water') {
+                    $pitch->{$field} = $copy[$field];
+                }
+            }
+            if (! $pitch->hasDeal() || $slug === 'demo-lima-water') {
+                $amount = (int) ($pitch->amount ?? $copy['amount']);
+                $pitch->fill(['deal_type' => $pitch->deal_type ?? 'equity', 'amount' => $amount,
+                    'terms' => ($pitch->terms ?: []) + ['equity_percent' => $copy['equity'], 'pre_money_valuation' => $copy['preMoney']],
+                    'use_of_funds' => self::scaleFunds($copy['funds'], $amount)]);
             }
             $pitch->save();
             if ((float) $venture->people()->sum('shareholding') < 100) {
                 $venture->people()->delete();
                 $venture->people()->create(['user_id' => $venture->created_by, 'name' => User::find($venture->created_by)->name ?? 'Founder', 'role' => 'both',
                     'is_founder' => true, 'shareholding' => 100]);
+            }
+            // QA E2E-31 Kasi Solar asks investors to sign an NDA before its data room, so the NDA step can be shown and counted.
+            if ($slug === 'demo-kasi-solar' && ! $venture->nda_required) {
+                $venture->forceFill(['nda_required' => true, 'nda_text' => 'You agree to keep the information in Kasi Solar\'s data room confidential, to use it only to decide whether to invest, and not to share it with anyone outside your own advisers.'])->save();
             }
             if ($venture->listing_fee_paid_at === null && $venture->listing_fee_waived_at === null) {
                 $venture->forceFill(['listing_fee_paid_at' => $listed->copy()->subHours(6)])->save();
@@ -595,6 +651,25 @@ class DemoShowcaseSeeder extends Seeder
         MentorshipRequest::firstOrCreate(['team_id' => $team->id, 'mentor_id' => $mentor->id], [
             'submitted_by' => $learner->id, 'status' => 'open', 'match_score' => 78, 'submitted_at' => now()->subDays(2), 'expires_at' => now()->addDays(5),
             'pitch' => 'We collect cans and plastic from taverns in Thusong and sell to a buy-back centre. We need help pricing collections and finding two more buyers.',
+        ]);
+    }
+
+    /**
+     * QA E2E-19, E2E-32 A published milestone plan on Lima Water: the first tranche released when the round was verified,
+     * the second waiting for the mentor's review, so evidence, review and release can be walked through.
+     */
+    private function milestonePlan(User $mentor): void
+    {
+        $venture = Venture::where('slug', 'demo-lima-water')->first();
+        if ($venture === null || MilestonePlan::where('venture_id', $venture->id)->exists()) {
+            return;
+        }
+        $plan = MilestonePlan::create(['venture_id' => $venture->id, 'status' => 'published', 'published_at' => now()->subMonths(3)]);
+        $plan->milestones()->createMany([
+            ['position' => 1, 'title' => 'Round verified', 'evidence_required' => 'Released when our team verifies the round.', 'percent' => 40, 'status' => 'released', 'released_at' => now()->subMonths(2)],
+            ['position' => 2, 'title' => 'Ten pumps installed and paid for', 'evidence_required' => 'Photos of each install and the ten customer payment records.', 'percent' => 60,
+                'due_on' => now()->addMonth()->toDateString(), 'status' => 'submitted', 'submitted_at' => now()->subDays(2), 'mentor_id' => $mentor->id,
+                'evidence_text' => 'Ten pumps are in at four co-ops. The install photos and the paid invoices are in the data room under Milestone 2.'],
         ]);
     }
 }

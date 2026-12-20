@@ -108,6 +108,18 @@ class AmbassadorRewardsController extends Controller
                 ])->values(),
             ],
             'chapters' => Organisation::where('type', OrganisationType::CampusChapter)->whereIn('id', ChapterReward::where('enabled', true)->select('organisation_id'))->orderBy('name')->get(['slug', 'name']),
+            // QA E2E-58 Each ambassador's points so far this month and last month, before the run is drafted.
+            'balances' => Organisation::where('type', OrganisationType::CampusChapter)->orderBy('name')->get()->flatMap(function (Organisation $c): array {
+                $now = now('Africa/Johannesburg');
+                $rows = [];
+                foreach (ReferralCode::with('user:id,name')->where('organisation_id', $c->id)->get() as $code) {
+                    $current = AmbassadorRewards::monthPoints($c, $code->user_id, $now->copy()->startOfMonth(), $now->copy()->endOfMonth());
+                    $last = AmbassadorRewards::monthPoints($c, $code->user_id, $now->copy()->subMonthNoOverflow()->startOfMonth(), $now->copy()->subMonthNoOverflow()->endOfMonth());
+                    $rows[] = ['chapter' => $c->name, 'name' => $code->user->name ?? 'Ambassador', 'thisMonth' => $current['points'], 'lastMonth' => $last['points']];
+                }
+
+                return $rows;
+            })->values(),
             // S23.2 Which sponsor organisation funds each chapter.
             'links' => Organisation::where('type', OrganisationType::CampusChapter)->orderBy('name')->get(['id', 'slug', 'name'])->map(function (Organisation $c): array {
                 $settings = ChapterReward::with('sponsor:id,slug,name')->where('organisation_id', $c->id)->first();

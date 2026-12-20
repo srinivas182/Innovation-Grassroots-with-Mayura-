@@ -95,7 +95,7 @@ class ChallengeAdminController extends Controller
         $submissions = $ndaOk ? $challenge->submissions()->with(['user:id,name', 'team:id,name', 'scores'])->get()
             ->map(fn (ChallengeSubmission $s): array => [
                 'id' => $s->id, 'title' => $s->title, 'summary' => $s->summary, 'details' => $s->details, 'link' => $s->link,
-                'by' => $s->user->name, 'team' => $s->team?->name, 'submitted' => $s->submitted_at->toDayDateTimeString(), 'fingerprint' => $s->fingerprint,
+                'by' => $s->user->name, 'team' => $s->team?->name, 'submitted' => $s->submitted_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'), 'fingerprint' => $s->fingerprint,
                 'status' => $s->status, 'pathway' => $s->pathway, 'average' => $s->averageScore(), 'judges' => $s->scores->count(),
                 'comments' => $s->scores->pluck('comment')->filter()->values(),
             ])->sortByDesc('average')->values() : [];
@@ -146,6 +146,22 @@ class ChallengeAdminController extends Controller
         app(RecordAuditEvent::class)->handle('challenge.submission_'.$data['status'], $submission);
 
         return back();
+    }
+
+    /** QA E2E-41 Organisers can close entries early so judging can start; judges are told scoring is open. */
+    public function closeEarly(Request $request, Challenge $challenge): RedirectResponse
+    {
+        $this->admin($request, $challenge);
+        if ($challenge->phase() !== 'open') {
+            return back()->withErrors(['close' => 'Only a challenge that is taking entries can be closed early.']);
+        }
+        $challenge->update(['closes_at' => now()->subSecond()]);
+        app(RecordAuditEvent::class)->handle('challenge.closed_early', $challenge);
+        foreach ($challenge->judges()->get() as $judge) {
+            app(Notifier::class)->send($judge, Category::Applications, 'Scoring is open for '.$challenge->title, 'Entries closed early. You can score them now.', '/judging/'.$challenge->slug, 'Score entries');
+        }
+
+        return back()->with('status', 'challenge-closed');
     }
 
     /** Tells every entrant the result; winners get their next step. */

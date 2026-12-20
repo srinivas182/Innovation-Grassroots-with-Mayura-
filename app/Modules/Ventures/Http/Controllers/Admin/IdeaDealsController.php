@@ -11,6 +11,7 @@ use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\IdeaBank\IdeaBank;
 use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\IdeaOffer;
+use App\Modules\Ventures\Models\IdeaUnlock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -34,6 +35,13 @@ class IdeaDealsController extends Controller
                     'received' => $o->funds_received_at?->format('j M Y'), 'released' => $o->released_at?->format('j M Y'), 'note' => $o->escrow_note,
                     'partnerReport' => $reports[$o->id] ?? null,
                 ])->values(),
+            // QA E2E-58 Negotiations still open and the NDAs behind them, so staff see a deal before it is signed.
+            'negotiations' => IdeaOffer::with(['idea:id,title,owner_id', 'idea.owner:id,name', 'buyer:id,name'])->whereIn('status', ['open', 'accepted'])
+                ->latest('updated_at')->limit(50)->get()->map(fn (IdeaOffer $o): array => ['id' => $o->id, 'idea' => $o->idea->title, 'innovator' => $o->idea->owner->name,
+                    'buyer' => $o->buyer->name, 'deal' => Idea::DEALS[$o->deal] ?? $o->deal, 'amount' => $o->amount, 'status' => IdeaOffer::STATUSES[$o->status] ?? $o->status,
+                    'updated' => $o->updated_at?->format('j M Y')])->values(),
+            'ndas' => IdeaUnlock::with(['idea:id,title', 'buyer:id,name'])->latest('id')->limit(50)->get()->map(fn (IdeaUnlock $u): array => ['idea' => $u->idea->title,
+                'buyer' => $u->buyer->name, 'signed' => $u->signed_at?->format('j M Y'), 'document' => $u->legal_document_id])->values(),
             'settings' => ['commission_percent' => IdeaBank::commissionPercent(), 'guidance' => collect(Idea::READINESS)->map(fn (string $l, string $k): array => IdeaBank::guidance($k))],
             'levels' => Idea::READINESS,
             'isAdmin' => request()->user()?->can('admin') ?? false,

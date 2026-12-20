@@ -54,6 +54,7 @@ class BillingController extends Controller
     {
         $user = $this->user($request);
         abort_unless($plan->active, 404);
+        self::guardMinors($user, $plan);
         $organisation = $this->organisationFor($request, $user, $plan);
         $coupon = null;
         $couponError = null;
@@ -85,6 +86,7 @@ class BillingController extends Controller
     {
         $user = $this->user($request);
         abort_unless($plan->active, 404);
+        self::guardMinors($user, $plan);
         $organisation = $this->organisationFor($request, $user, $plan);
         $data = $request->validate([
             'method' => ['required', Rule::in($gateways->available()->pluck('key')->all())],
@@ -263,5 +265,16 @@ class BillingController extends Controller
         $user = $request->user();
 
         return $user;
+    }
+
+    /**
+     * QA E2E-50 Paid memberships that involve contracts (investing, buying ideas under NDA, organisation licences)
+     * are for adults. Under-18s are told why instead.
+     */
+    public static function guardMinors(User $user, Plan $plan): void
+    {
+        if ($user->date_of_birth !== null && $user->date_of_birth->age < 18 && in_array($plan->audience, ['investor', 'idea_buyer', 'organisation', 'corporate', 'provider'], true)) {
+            abort(403, 'This membership is for people aged 18 and over, because it involves signing contracts.');
+        }
     }
 }

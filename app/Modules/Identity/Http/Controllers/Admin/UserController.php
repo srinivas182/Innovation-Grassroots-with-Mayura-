@@ -68,7 +68,7 @@ class UserController extends Controller
             'history' => AuditEvent::with('actor:id,name')
                 ->where(fn ($q) => $q->where(fn ($s) => $s->where('subject_type', $user->getMorphClass())->where('subject_id', $user->id))->orWhere('actor_id', $user->id))
                 ->latest('id')->limit(30)->get()->map(fn (AuditEvent $e): array => [
-                    'id' => $e->id, 'action' => $e->action, 'actor' => $e->actor?->name, 'at' => $e->created_at->toDayDateTimeString(),
+                    'id' => $e->id, 'action' => $e->action, 'actor' => $e->actor?->name, 'at' => $e->created_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'),
                     'before' => $e->before, 'after' => $e->after,
                 ]),
         ]);

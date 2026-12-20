@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatTile } from '@/components/ui/stat-tile';
 import AppLayout from '@/layouts/app-layout';
+import { label } from '@/lib/labels';
 import { type SharedData } from '@/types';
 
 interface Props {
@@ -153,9 +154,9 @@ export default function MyPortfolio({ holdings, goals, settings, sectors, academ
                                             v === true ? [...form.data.goal_sectors, s] : form.data.goal_sectors.filter((x) => x !== s),
                                         )
                                     }
-                                    aria-label={s}
+                                    aria-label={label(s)}
                                 />
-                                {s}
+                                {label(s)}
                             </label>
                         ))}
                     </fieldset>

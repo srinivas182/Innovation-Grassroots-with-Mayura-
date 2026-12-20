@@ -372,7 +372,7 @@ export default function PilotShow({ pilot, milestones, isAdmin, isParticipant, v
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span>Due</span>
-                                <DateInput value={milestone.data.due_on} onValue={(v) => milestone.setData('due_on', v)} />
+                                <DateInput value={milestone.data.due_on} onValue={(v) => milestone.setData('due_on', v)} showHint={false} />
                             </label>
                             <label className="w-32 space-y-1 text-sm">
                                 <span>Payment (R)</span>

@@ -46,12 +46,13 @@ class ChallengeController extends Controller
         return Inertia::render('challenges/show', [
             'challenge' => $challenge->only(['slug', 'title', 'summary', 'brief', 'sector', 'prize_description', 'prize_value', 'criteria', 'nda_required']) + [
                 'organisation' => ['name' => $challenge->organisation->name, 'slug' => $challenge->organisation->slug, 'logoUrl' => $challenge->organisation->logoUrl()],
-                'phase' => $challenge->phase(), 'opens' => $challenge->opens_at->format('j M Y'), 'closes' => $challenge->closes_at->format('j M Y, H:i'),
+                'phase' => $challenge->phase(), 'opens' => $challenge->opens_at->format('j M Y'), // QA WEB-005 A time only when it is not the end of the day.
+                'closes' => $challenge->closes_at->format($challenge->closes_at->format('H:i') === '23:59' || $challenge->closes_at->format('H:i') === '00:00' ? 'j M Y' : 'j M Y, H:i'),
                 'pathways' => array_map(fn (string $p): string => Challenge::PATHWAYS[$p] ?? $p, $challenge->pathways),
             ],
             'winners' => $challenge->phase() === 'closed' ? $challenge->submissions()->with('team:id,name')->where('status', 'winner')->get()
                 ->map(fn (ChallengeSubmission $s): array => ['title' => $s->title, 'team' => $s->team?->name, 'summary' => $s->summary]) : [],
-            'mine' => $mine === null ? null : ['title' => $mine->title, 'submitted' => $mine->submitted_at->toDayDateTimeString(), 'fingerprint' => $mine->fingerprint, 'status' => $challenge->phase() === 'closed' ? $mine->status : 'submitted'],
+            'mine' => $mine === null ? null : ['title' => $mine->title, 'submitted' => $mine->submitted_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'), 'fingerprint' => $mine->fingerprint, 'status' => $challenge->phase() === 'closed' ? $mine->status : 'submitted'],
             'teams' => $viewer instanceof User ? $viewer->teams()->get(['teams.id', 'teams.name']) : [],
             'canManage' => $canPreview,
             'isJudge' => $viewer instanceof User && $challenge->isJudge($viewer),
@@ -87,7 +88,7 @@ class ChallengeController extends Controller
             'fingerprint' => ChallengeSubmission::fingerprint($challenge->id, $user->id, $data['title'], $data['summary'], $data['details'], $data['link'] ?? null, $at->toIso8601String()),
         ]);
         app(Notifier::class)->send($user, Category::Applications, 'Entry received: '.$challenge->title,
-            'Time-stamped '.$at->toDayDateTimeString().'. Fingerprint '.substr($submission->fingerprint, 0, 12).'…', '/challenges/'.$challenge->slug, 'View');
+            'Time-stamped '.$at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i').'. Fingerprint '.substr($submission->fingerprint, 0, 12).'…', '/challenges/'.$challenge->slug, 'View');
 
         return back()->with('status', 'entry-received');
     }

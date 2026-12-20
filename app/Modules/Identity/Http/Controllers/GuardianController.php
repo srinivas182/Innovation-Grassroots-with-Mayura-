@@ -12,6 +12,10 @@ use App\Modules\Identity\Support\MobileNumber;
 use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Mentorship\Http\Controllers\GuardianOfferController;
+use App\Modules\Mentorship\Models\Meeting;
+use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Models\MentorshipRequest;
+use App\Modules\Mentorship\Models\Team;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Integrations\Contracts\SmsGateway;
 use App\Modules\Platform\Messaging\GuardedMessaging;
@@ -99,8 +103,30 @@ class GuardianController extends Controller
                     ->map(fn (Enrollment $e): array => ['title' => $e->course->title, 'completed' => $e->completed_at !== null]),
                 'certificates' => Certificate::with('course:id,title')->where('user_id', $minor->id)->get()
                     ->map(fn (Certificate $c): array => ['course' => $c->course->title, 'code' => $c->code]),
+                // QA E2E-55 What /p/child-safety promises guardians: the team, its mentor and the logged sessions.
+                ...self::oversight($minor),
             ] : null,
+            'decided' => $verified && $consent->status === GuardianConsent::CONSENTED ? MentorshipRequest::with(['mentor:id,name', 'team:id,name'])
+                ->where('submitted_by', $minor->id)->where('guardian_required', true)->whereNotNull('guardian_approved_at')->latest('guardian_approved_at')->get()
+                ->map(fn (MentorshipRequest $r): array => ['mentor' => $r->mentor->name, 'team' => $r->team->name, 'summary' => $r->offer_terms['summary'] ?? null,
+                    'approved' => $r->guardian_approved_at?->format('j M Y')])->values()->all() : [],
+            'signedIn' => $verified && str_starts_with($base, '/my-children'),
         ]);
+    }
+
+    /** @return array{team: array{name: string, mentor: string|null}|null, sessions: list<array{date: string, minutes: int, mentor: string, status: string}>} */
+    private static function oversight(User $minor): array
+    {
+        $team = Team::whereHas('members', fn ($q) => $q->where('users.id', $minor->id))->first();
+        $mentorship = $team === null ? null : Mentorship::with('mentor:id,name')->where('team_id', $team->id)->latest('id')->first();
+
+        return [
+            'team' => $team === null ? null : ['name' => $team->name, 'mentor' => $mentorship?->mentor?->name],
+            'sessions' => $team === null ? [] : Meeting::with('mentorship.mentor:id,name')->where('team_id', $team->id)->where('starts_at', '<=', now())
+                ->latest('starts_at')->limit(10)->get()
+                ->map(fn (Meeting $m): array => ['date' => $m->starts_at->format('j M Y H:i'), 'minutes' => $m->minutes, 'mentor' => $m->mentorship->mentor->name,
+                    'status' => $m->status])->values()->all(),
+        ];
     }
 
     public function sendCode(string $token, SmsGateway $sms): RedirectResponse

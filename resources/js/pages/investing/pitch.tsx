@@ -76,6 +76,14 @@ export default function Pitch({ slug, listing, watching, conflicts, dataRoom, su
                                         ? 'The founders ask you to sign an NDA first. You confirm it with a code sent to your phone.'
                                         : `${dataRoom.documents ?? 0} documents. Every download carries your name, email and the time.`}
                                 </p>
+                                {/* QA E2E-31 The NDA status is always stated. */}
+                                <p className="text-xs">
+                                    {dataRoom.ndaRequired
+                                        ? dataRoom.ndaAccepted
+                                            ? 'NDA: signed by you.'
+                                            : 'NDA: required, not signed yet.'
+                                        : 'NDA: not required by these founders.'}
+                                </p>
                                 <Button asChild size="sm">
                                     <Link href={route('investing.pitches.data-room', slug)}>
                                         {dataRoom.ndaRequired && !dataRoom.ndaAccepted ? 'Sign the NDA' : 'Open the data room'}

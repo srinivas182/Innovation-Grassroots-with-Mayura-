@@ -77,7 +77,7 @@ class IdeaOfferController extends Controller
             'buyer' => $offer->buyer->name,
             'messages' => $offer->messages()->with('user:id,name')->get()->map(fn (IdeaOfferMessage $m): array => [
                 'id' => $m->id, 'who' => $m->user_id === $user->id ? 'You' : $m->user->name, 'kind' => $m->kind, 'amount' => $m->amount, 'body' => $m->body,
-                'at' => $m->created_at->toDayDateTimeString(),
+                'at' => $m->created_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'),
             ])->values(),
         ]);
     }

@@ -98,7 +98,7 @@ export default function AdminStatus({
                     <ul className="divide-y rounded-xl border text-sm">
                         {Object.entries(checks).map(([key, c]) => (
                             <li key={key} className="flex flex-wrap items-center gap-2 p-3">
-                                <span className="w-28 font-medium capitalize">{key}</span>
+                                <span className="w-28 font-medium capitalize">{key.replace(/_/g, ' ')}</span>
                                 <span className="text-muted-foreground flex-1">{c.detail}</span>
                                 <Badge variant={c.ok ? 'success' : 'danger'}>{c.ok ? 'Passing' : 'Failing'}</Badge>
                             </li>

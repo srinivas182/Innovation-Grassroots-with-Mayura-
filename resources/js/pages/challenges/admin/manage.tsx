@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { plural } from '@/lib/labels';
 import { type SharedData } from '@/types';
 
 interface Entry {
@@ -114,7 +115,7 @@ export default function ManageChallenge({ challenge: c, ndaAccepted, submissions
                 <PageHeader
                     eyebrow="Entries and judging"
                     title={c.title}
-                    description={`${count} entries · ${c.phase}`}
+                    description={`${plural(count, 'entry', 'entries')} · ${c.phase}`}
                     actions={
                         <div className="flex flex-wrap gap-2">
                             <Button asChild variant="outline">
@@ -130,6 +131,31 @@ export default function ManageChallenge({ challenge: c, ndaAccepted, submissions
                         </div>
                     }
                 />
+                {flash?.status === 'challenge-closed' && (
+                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+                        Entries are closed. Judges have been told they can score now.
+                    </p>
+                )}
+                {c.phase === 'open' && (
+                    <section className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
+                        <div>
+                            <h2 className="font-semibold">Close entries early</h2>
+                            <p className="text-muted-foreground text-sm">
+                                Stop new entries now and start judging. Entrants keep what they sent; this cannot be undone.
+                            </p>
+                            <InputError message={errors.close} />
+                        </div>
+                        <Button
+                            variant="outline"
+                            onClick={() =>
+                                window.confirm('Close entries now and start judging?') &&
+                                router.post(route('ecosystem.challenges.close', c.slug), {}, { preserveScroll: true })
+                            }
+                        >
+                            Close entries and start judging
+                        </Button>
+                    </section>
+                )}
                 {flash?.status === 'winners-announced' && (
                     <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Winners announced. Every entrant has been told.</p>
                 )}

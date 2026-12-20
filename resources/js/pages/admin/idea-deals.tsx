@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
@@ -28,6 +28,17 @@ interface Deal {
 
 interface Props {
     deals: Deal[];
+    negotiations: {
+        id: number;
+        idea: string;
+        innovator: string;
+        buyer: string;
+        deal: string;
+        amount: number;
+        status: string;
+        updated: string | null;
+    }[];
+    ndas: { idea: string; buyer: string; signed: string | null; document: number | null }[];
     settings: { commission_percent: number; guidance: Record<string, [number, number]> };
     levels: Record<string, string>;
     isAdmin: boolean;
@@ -62,7 +73,7 @@ function Act({ deal }: { deal: Deal }) {
 }
 
 /** S19.4 Idea deals paid through escrow, and the commission and guidance prices. */
-export default function IdeaDeals({ deals, settings, levels, isAdmin }: Props) {
+export default function IdeaDeals({ deals, negotiations, ndas, settings, levels, isAdmin }: Props) {
     const zar = useMoney();
     const form = useForm({ commission_percent: settings.commission_percent, guidance: settings.guidance });
     const save: FormEventHandler = (e) => {
@@ -77,6 +88,48 @@ export default function IdeaDeals({ deals, settings, levels, isAdmin }: Props) {
                     title="Idea deals"
                     description="Signed idea sales and licences. Mark the funds received only when the escrow partner confirms them: that transfers the idea to the buyer."
                 />
+                <section className="space-y-2">
+                    <h2 className="font-semibold">Open negotiations</h2>
+                    {negotiations.length === 0 ? (
+                        <p className="text-muted-foreground text-sm">No offers being negotiated.</p>
+                    ) : (
+                        <ul className="divide-y rounded-xl border text-sm">
+                            {negotiations.map((n) => (
+                                <li key={n.id} className="flex flex-wrap items-center gap-2 p-3">
+                                    <Link href={`/idea-offers/${n.id}`} className="flex-1 font-medium underline">
+                                        {n.idea}
+                                    </Link>
+                                    <span className="text-muted-foreground text-xs">
+                                        {n.buyer} → {n.innovator} · {n.deal} · {zar(n.amount)} · {n.status} · {n.updated}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+                <section className="space-y-2">
+                    <h2 className="font-semibold">NDAs</h2>
+                    {ndas.length === 0 ? (
+                        <p className="text-muted-foreground text-sm">No NDAs yet.</p>
+                    ) : (
+                        <ul className="divide-y rounded-xl border text-sm">
+                            {ndas.map((n, i) => (
+                                <li key={i} className="flex flex-wrap items-center gap-2 p-3">
+                                    <span className="flex-1">
+                                        {n.buyer} · {n.idea}
+                                    </span>
+                                    <span className="text-muted-foreground text-xs">{n.signed ? `Signed ${n.signed}` : 'Waiting for signature'}</span>
+                                    {n.document && (
+                                        <Link href={`/documents/legal/${n.document}`} className="text-primary text-xs underline">
+                                            Open
+                                        </Link>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+                <h2 className="font-semibold">Signed deals</h2>
                 <ul className="divide-y rounded-xl border">
                     {deals.length === 0 && <li className="text-muted-foreground p-4 text-sm">No signed deals yet.</li>}
                     {deals.map((d) => (

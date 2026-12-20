@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Ecosystem\Models\Event;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\ReferralCode;
+use App\Modules\Ecosystem\Rewards\AmbassadorRewards;
 use App\Modules\Ecosystem\Support\ChapterStats;
 
 /** S21.3 Campus ambassador home: your link, your rank on the chapter leaderboard, badges and chapter events. */
@@ -43,7 +44,10 @@ final class AmbassadorHome
             'next' => ['label' => 'Your next step', 'title' => $ahead !== null ? $ahead.' points to move up a place' : ($me === 0 && count($board) > 1 ? 'You lead the chapter. Keep going!' : 'Share your link today'),
                 'text' => 'One verified sign-up is 10 points. Post your link in your class WhatsApp group.', 'actions' => [Home::action('Copy my link', $link, true), Home::action('Leaderboard', $base)]],
             'kpis' => [
-                Home::kpi('Points', (string) $mine['points'], 'star', 'amber', 'Points and badges only'),
+                // QA E2E-47 The same reward rule as the chapter page: sponsor-funded rewards when switched on, otherwise points and badges.
+                Home::kpi('Points', (string) $mine['points'], 'star', 'amber', ($reward = AmbassadorRewards::settings($chapter))->enabled
+                    ? 'Earn R'.rtrim(rtrim(number_format($reward->cents_per_point / 100, 2, '.', ''), '0'), '.').' a point, up to R'.number_format((int) $reward->monthly_cap, 0, '.', ' ').' a month'
+                    : 'Points and badges only'),
                 Home::kpi('Verified sign-ups', (string) $mine['signups'], 'users', 'green', '10 points each'),
                 Home::kpi('Courses finished', (string) $mine['courses'], 'book', 'blue', 'By people you brought · 5 points each'),
                 Home::kpi('Event attendance', (string) $mine['events'], 'calendar', 'violet', 'Chapter events · 3 points each'),

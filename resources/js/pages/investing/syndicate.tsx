@@ -2,6 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
@@ -41,7 +42,11 @@ export default function SyndicateSetup({
     const field = (key: 'name' | 'target' | 'minimum_ticket' | 'carry_percent' | 'closes_at' | 'lead_amount', label: string, type = 'text') => (
         <div className="grid gap-1.5">
             <Label htmlFor={key}>{label}</Label>
-            <Input id={key} type={type} value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)} />
+            {type === 'date' ? (
+                <DateInput id={key} value={String(form.data[key] ?? '')} onValue={(v) => form.setData(key, v)} />
+            ) : (
+                <Input id={key} type={type} value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)} />
+            )}
             <InputError message={form.errors[key]} />
         </div>
     );
