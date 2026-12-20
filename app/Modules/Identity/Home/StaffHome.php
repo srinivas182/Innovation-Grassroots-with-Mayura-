@@ -3,6 +3,7 @@
 namespace App\Modules\Identity\Home;
 
 use App\Models\User;
+use App\Modules\Ecosystem\Models\EsdContribution;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Platform\Operations\OperationsOverview;
 use Illuminate\Support\Collection;
@@ -50,6 +51,9 @@ final class StaffHome
                 Home::kpi('People', number_format($f['people']), 'users', 'green', '+'.$f['newThisWeek'].' this week', ['trend' => array_slice($total, -8)]),
                 Home::kpi('Listed ventures', (string) $f['listedVentures'], 'rocket', 'blue', 'Live on the platform'),
                 Home::kpi('Raised (verified)', Home::rand($f['raised']), 'coin', 'violet', 'Revenue this month '.Home::rand(($f['revenueThisMonth'] ?? 0) / 100)),
+                // QA E2E-29 Corporate and municipal ESD spend into platform ventures, platform-wide.
+                Home::kpi('ESD spend recorded', Home::rand((int) EsdContribution::sum('amount')), 'brief', 'teal',
+                    ($n = EsdContribution::count()).' contribution'.($n === 1 ? '' : 's').' by organisations'),
                 Home::kpi('Open items', (string) count($attention), 'flag', 'amber', $overdue.' past target', ['chip' => $overdue > 0 ? ['text' => 'Overdue', 'tone' => 'red'] : ['text' => 'On time', 'tone' => 'green']]),
             ],
             'rows' => [

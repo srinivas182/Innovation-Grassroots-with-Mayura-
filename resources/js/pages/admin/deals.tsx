@@ -196,7 +196,7 @@ export default function Deals(props: Props) {
                 <PageHeader
                     eyebrow="Staff"
                     title="Deals"
-                    description="No money moves through the platform. Escrow with a licensed partner is Phase 2."
+                    description="Rounds, commitments and settings. Investors pay a licensed escrow partner (Staff › Escrow); the platform never holds investors' money."
                 />
                 <nav className="-mx-1 flex gap-1 overflow-x-auto border-b" aria-label="Deal sections">
                     {TABS.map(([k, label]) => (

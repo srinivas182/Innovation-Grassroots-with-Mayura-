@@ -91,8 +91,11 @@ class SupplierController extends Controller
             'bbbee' => ['nullable', 'integer', 'between:1,8'], 'ready' => ['nullable', 'boolean'], 'q' => ['nullable', 'string', 'max:80'],
         ]);
 
-        $query = Venture::query()->where('kind', 'market_ready')->where('status', '!=', VentureStatus::Closed->value)
-            ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('supplier_documents')->whereColumn('supplier_documents.venture_id', 'ventures.id'));
+        // QA E2E-06 Every trading platform venture can be found as a supplier, with its supplier pack progress shown;
+        // "Ready to supply" narrows the list to complete, current packs.
+        $query = Venture::query()->where('status', '!=', VentureStatus::Closed->value)
+            ->where(fn ($q) => $q->where('kind', 'market_ready')->orWhere('status', VentureStatus::Live->value)->orWhereNotNull('listed_at')
+                ->orWhereExists(fn ($e) => $e->select(DB::raw(1))->from('supplier_documents')->whereColumn('supplier_documents.venture_id', 'ventures.id')));
         foreach (['sector', 'province'] as $field) {
             if (filled($filters[$field] ?? null)) {
                 $query->where($field, $filters[$field]);

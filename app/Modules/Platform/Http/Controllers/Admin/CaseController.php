@@ -54,7 +54,7 @@ class CaseController extends Controller
         return Inertia::render('admin/cases/show', [
             'case' => $this->row($case) + [
                 'reporterEmail' => $case->reporter?->email, 'otherParty' => $case->otherParty?->name, 'resolution' => $case->resolution,
-                'notes' => $case->notes->map(fn (CaseNote $n): array => ['id' => $n->id, 'kind' => $n->kind, 'body' => $n->body, 'by' => $n->user?->name, 'at' => $n->created_at->toDayDateTimeString()]),
+                'notes' => $case->notes->map(fn (CaseNote $n): array => ['id' => $n->id, 'kind' => $n->kind, 'body' => $n->body, 'by' => $n->user?->name, 'at' => $n->created_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i')]),
             ],
         ]);
     }

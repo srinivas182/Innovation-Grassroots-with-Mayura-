@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import PublicLayout from '@/layouts/public-layout';
@@ -29,6 +30,9 @@ export default function Story({ story, venture, related }: Props) {
         <PublicLayout>
             <Head title={story.title} />
             <article className="mx-auto max-w-3xl space-y-6 px-4 py-10 md:py-14">
+                <Link href="/stories" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm">
+                    <ArrowLeft className="size-4" aria-hidden /> All stories
+                </Link>
                 {story.draft && <Badge variant="warning">Draft: only staff can see this</Badge>}
                 <header className="space-y-2">
                     <p className="text-primary text-sm font-semibold">
@@ -46,7 +50,7 @@ export default function Story({ story, venture, related }: Props) {
                     </audio>
                 )}
                 {venture && (
-                    <Link href={`/startups/${venture.slug}`} className="bg-card block rounded-xl border p-4">
+                    <Link href={`/startups/${venture.slug}`} className="bg-card hover:border-primary/50 block rounded-xl border p-4 transition">
                         <span className="text-muted-foreground text-xs">The venture</span>
                         <span className="block font-semibold">{venture.name}</span>
                         {venture.tagline && <span className="text-muted-foreground block text-sm">{venture.tagline}</span>}

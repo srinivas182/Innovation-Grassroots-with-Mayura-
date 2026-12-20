@@ -5,6 +5,7 @@ namespace App\Modules\Learning\Actions;
 use App\Models\User;
 use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Course;
+use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use Illuminate\Support\Str;
 
@@ -26,7 +27,8 @@ class IssueCertificate
             'user_id' => $user->id,
             'course_id' => $course->id,
             'code' => $code,
-            'issued_at' => now(),
+            // QA E2E-11 The certificate carries the date the course was finished, the same date the dashboard shows.
+            'issued_at' => Enrollment::where('user_id', $user->id)->where('course_id', $course->id)->value('completed_at') ?? now(),
         ]);
 
         app(RecordAuditEvent::class)->handle('learning.certificate_issued', $certificate, [], ['course' => $course->slug]);

@@ -274,7 +274,10 @@ export default function Register({
         date_of_birth: draft.date_of_birth ?? '',
         password: '',
         password_confirmation: '',
-        roles: draft.roles ?? [],
+        // QA WEB-004 "Become a mentor", "I'm an investor" and the like arrive with ?role= and start with that role chosen.
+        roles:
+            draft.roles ??
+            (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).getAll('role').filter((r) => r in ROLE_INFO) : []),
         innovator_type: draft.innovator_type ?? '',
         institution: draft.institution ?? '',
         study_year: draft.study_year ?? '',
@@ -434,8 +437,8 @@ export default function Register({
                                 </div>
                                 <InputError message={allErrors.innovator_type} />
                                 {data.innovator_type === 'university' && (
-                                    <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
-                                        <div className="grid gap-2">
+                                    <div className="grid items-start gap-3 sm:grid-cols-[1fr_9rem]">
+                                        <div className="grid content-start gap-2">
                                             <Label htmlFor="institution">University or college</Label>
                                             <Input
                                                 id="institution"
@@ -445,7 +448,7 @@ export default function Register({
                                             />
                                             <InputError message={allErrors.institution} />
                                         </div>
-                                        <div className="grid gap-2">
+                                        <div className="grid content-start gap-2">
                                             <Label htmlFor="study_year">Year of study</Label>
                                             <Input
                                                 id="study_year"

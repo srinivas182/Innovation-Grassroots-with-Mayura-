@@ -26,7 +26,8 @@ final class LegalDefaults
         'pilot_agreement' => ['Pilot agreement', 'Agreed by an organisation and a venture before a pilot\'s milestones are signed off.'],
     ];
 
-    public const REVIEW_NOTICE = 'Have a lawyer review this before use.';
+    // QA E2E-39 Shown on documents made from a template a lawyer has not yet marked reviewed (Staff › Legal templates).
+    public const REVIEW_NOTICE = 'Note: this is the platform\'s standard template; it has not yet been reviewed by the platform\'s lawyer.';
 
     /** The placeholders each template can use, for the editor. */
     public const PLACEHOLDERS = [

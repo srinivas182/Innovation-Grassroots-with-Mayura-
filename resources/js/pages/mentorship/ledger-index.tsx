@@ -6,12 +6,19 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
 
-type Team = { name: string; slug: string; active: boolean; total: number; entries: number };
+type Team = {
+    name: string;
+    slug: string;
+    active: boolean;
+    total: number;
+    entries: number;
+    equity: { percent: number; months: number; status: string; vestedPercent: number } | null;
+};
 
 const zar = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
 
 /** QA GE-012 The mentor's investment ledger across every team they mentor. */
-export default function MentorLedgerIndex({ teams }: { teams: Team[] }) {
+export default function MentorLedgerIndex({ teams, terms }: { teams: Team[]; terms: { percent: number; vestingMonths: number } | null }) {
     return (
         <AppLayout breadcrumbs={[{ title: 'Investment ledger', href: '/mentor/investments' }]}>
             <Head title="Investment ledger" />
@@ -19,8 +26,14 @@ export default function MentorLedgerIndex({ teams }: { teams: Team[] }) {
                 <PageHeader
                     eyebrow="My practice"
                     title="Investment ledger"
-                    description="Money and work you put into your teams' prototypes. The team sees each entry and can share the ledger with investors."
+                    description="Money and work you put into your teams' prototypes, and any shares you hold as an advisor. The team sees each entry and can share the ledger with investors."
                 />
+                {terms && (
+                    <p className="bg-muted/50 rounded-xl p-3 text-sm">
+                        Your offer asks for <strong>{terms.percent}%</strong>, vesting over <strong>{terms.vestingMonths} months</strong>. Shares are
+                        issued only through an advisor agreement when a venture goes to market; each team's agreement shows below once signed.
+                    </p>
+                )}
                 {teams.length === 0 ? (
                     <EmptyState icon={Coins} title="No teams yet" description="Once you mentor a team, its ledger appears here." />
                 ) : (
@@ -33,6 +46,11 @@ export default function MentorLedgerIndex({ teams }: { teams: Team[] }) {
                                 {!t.active && <Badge variant="neutral">Ended</Badge>}
                                 <span className="tabular-nums">
                                     {zar(t.total)} · {t.entries} {t.entries === 1 ? 'entry' : 'entries'}
+                                </span>
+                                <span className="text-muted-foreground w-full text-xs">
+                                    {t.equity
+                                        ? `Advisor shares: ${t.equity.percent}% over ${t.equity.months} months (${t.equity.status}) · about ${t.equity.vestedPercent}% vested so far`
+                                        : 'No advisor agreement yet: no shares.'}
                                 </span>
                             </li>
                         ))}

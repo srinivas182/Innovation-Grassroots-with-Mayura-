@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -13,9 +13,13 @@ import { label } from '@/lib/labels';
 export default function IdeaBuyerProfile({
     profile,
     sectors,
+    membership,
+    unlocksLeft,
 }: {
     profile: { organisation: string; interests: string[]; about: string };
     sectors: string[];
+    membership: string;
+    unlocksLeft: number;
 }) {
     const form = useForm<{ organisation: string; interests: string[]; about: string }>(profile);
 
@@ -33,8 +37,14 @@ export default function IdeaBuyerProfile({
                     title="My interests"
                     description="Tick the sectors you buy in. Ideas in these sectors are shown to you first."
                 />
+                <p className="bg-muted/50 rounded-xl p-3">
+                    {membership} · {unlocksLeft} {unlocksLeft === 1 ? 'unlock' : 'unlocks'} left this month.{' '}
+                    <Link href="/billing" className="text-primary underline">
+                        Plan and billing
+                    </Link>
+                </p>
                 <label className="block space-y-1">
-                    <span>Organisation (optional)</span>
+                    <span>Organisation (optional, shown in the NDAs you sign)</span>
                     <Input value={form.data.organisation} onChange={(e) => form.setData('organisation', e.target.value)} />
                 </label>
                 <fieldset className="flex flex-wrap gap-3">

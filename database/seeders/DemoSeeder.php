@@ -92,8 +92,11 @@ class DemoSeeder extends Seeder
             // QA GE-005 The money went through escrow (BR-25): paid in, then released when the round was verified.
             $partner = InvestmentPartner::where('key', 'tradesafe')->first();
             if ($partner !== null) {
+                // QA E2E-02 Includes the 5% success fee on the funds raised, and Lima Water's payout account at the partner.
+                $venture->forceFill(['escrow_token' => 'demo-tradesafe-token-lima'])->save();
                 EscrowPayment::create(['commitment_id' => $commitment->id, 'partner_id' => $partner->id, 'reference' => 'GE-DEMOLIMA', 'amount' => 100000, 'fee' => 1500,
-                    'status' => 'released', 'paid_at' => now()->subMonths(3)->addDays(2), 'released_at' => now()->subMonths(2), 'reconciled_at' => now()->subMonths(2)]);
+                    'success_fee_percent' => 5, 'success_fee' => 5000, 'status' => 'released', 'paid_at' => now()->subMonths(3)->addDays(2), 'released_at' => now()->subMonths(2), 'reconciled_at' => now()->subMonths(2)])
+                    ->forceFill(['created_at' => now()->subMonths(3)])->save();
             }
         }
         $period = now()->startOfMonth()->subMonth();
@@ -114,7 +117,7 @@ class DemoSeeder extends Seeder
         ]);
 
         Story::firstOrCreate(['slug' => 'demo-how-lima-water-grew'], [
-            'kind' => 'story', 'title' => 'How Lima Water reached 40 farms', 'summary' => 'A pump, a mentor and a co-op.', 'body' => "## The start\n\nIt began with one farm.",
+            'kind' => 'story', 'title' => 'How Lima Water reached 40 farms', 'summary' => 'A pump, a mentor and a co-op.', 'body' => "## The start\n\nIt began with one farm. Thabo's father lost half a season of tomatoes when the diesel pump broke in a dry February. Ayanda, an agricultural engineering student, built a small solar pump from second-hand parts and fitted it in a weekend.\n\n## Finding a mentor\n\nThrough Grassroots Enterprise the team found Sipho, who had spent twenty years building water businesses. He helped them price the pump on instalments, write down what a working install looks like and sell to a farming co-op instead of one farm at a time.\n\n## Forty farms later\n\nLima Water now waters forty farms across two co-ops. Investors backed the first round through escrow, and the money was released when our team verified it. The next milestone, ten more paid installs, is already under review.",
             'venture_id' => $venture->id, 'published_at' => now()->subDays(3),
         ]);
         // S24 POPIA permission for the demo people, so they can sign straight in.

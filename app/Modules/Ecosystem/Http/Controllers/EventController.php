@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Ecosystem\Models\Event;
 use App\Modules\Ecosystem\Models\EventRegistration;
 use App\Modules\Ecosystem\Models\Organisation;
+use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\Enums\VentureStatus;
@@ -207,7 +208,9 @@ class EventController extends Controller
     /** @return Collection<int, Organisation> */
     private function adminOrganisations(User $user): Collection
     {
-        return Organisation::whereHas('members', fn ($q) => $q->where('users.id', $user->id)->where('organisation_user.role', 'admin'))->get()->toBase();
+        // QA E2E-48 Campus ambassadors host events for their own chapter (attendance earns chapter points).
+        return Organisation::where(fn ($w) => $w->whereHas('members', fn ($q) => $q->where('users.id', $user->id)->where('organisation_user.role', 'admin'))
+            ->orWhereIn('id', ReferralCode::where('user_id', $user->id)->whereNotNull('organisation_id')->select('organisation_id')))->get()->toBase();
     }
 
     /** @return array<string, mixed> */

@@ -58,7 +58,9 @@ final class DataConsent
     {
         $consent = Consent::firstOrNew(['user_id' => $user->id, 'purpose' => self::PURPOSE]);
         $renewed = $consent->exists && $consent->version !== self::VERSION;
-        $consent->fill(['version' => self::VERSION, 'granted_at' => ($consent->isActive() && ! $renewed) ? $consent->granted_at : now(), 'withdrawn_at' => null])->save();
+        // QA E2E-54 A child's permission dates from the day their guardian gave it, so both screens show one date.
+        $given = $how === 'guardian' ? (GuardianConsent::where('minor_id', $user->id)->where('status', GuardianConsent::CONSENTED)->latest('id')->value('consented_at') ?? now()) : now();
+        $consent->fill(['version' => self::VERSION, 'granted_at' => ($consent->isActive() && ! $renewed) ? $consent->granted_at : $given, 'withdrawn_at' => null])->save();
         app(RecordAuditEvent::class)->handle('consent.granted', $consent, [], ['purpose' => self::PURPOSE, 'version' => self::VERSION, 'how' => $how]);
 
         // Giving permission again ends a deletion request that only withdrawing opened.

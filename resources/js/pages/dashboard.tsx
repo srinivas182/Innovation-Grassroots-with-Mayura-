@@ -72,7 +72,12 @@ export default function Dashboard({ home, checkinDay }: Props) {
                 <Hero home={home} />
 
                 {home.kpis.length > 0 && (
-                    <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+                    <div
+                        className={cn(
+                            'grid grid-cols-2 gap-3 md:gap-4',
+                            home.kpis.length === 5 ? 'md:grid-cols-3 xl:grid-cols-5' : home.kpis.length === 3 ? 'md:grid-cols-3' : 'xl:grid-cols-4',
+                        )}
+                    >
                         {home.kpis.map((k) => (
                             <KpiTile key={k.label} k={k} />
                         ))}

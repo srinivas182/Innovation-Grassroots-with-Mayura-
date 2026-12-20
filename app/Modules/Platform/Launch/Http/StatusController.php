@@ -35,7 +35,9 @@ class StatusController extends Controller
         $open = StatusIncident::whereNull('resolved_at')->latest('started_at')->get();
 
         return Inertia::render('public/status', [
-            'overall' => $status === 'down' ? 'outage' : ($open->whereIn('impact', ['major', 'outage'])->isNotEmpty() ? 'major' : ($open->isNotEmpty() || $status === 'degraded' ? 'minor' : 'ok')),
+            // QA WEB-002 The banner follows what visitors can see (the website and posted incidents), so it never contradicts
+            // the list below. Internal checks (backups, scheduler) are for staff on /admin/status.
+            'overall' => $status === 'down' ? 'outage' : ($open->whereIn('impact', ['major', 'outage'])->isNotEmpty() ? 'major' : ($open->isNotEmpty() ? 'minor' : 'ok')),
             'components' => collect(StatusIncident::COMPONENTS)->map(fn (string $label, string $key): array => [
                 'label' => $label,
                 'impact' => $key === 'website' && $status === 'down' ? 'outage' : ($open->where('component', $key)->sortByDesc(fn (StatusIncident $i): int => array_search($i->impact, array_keys(StatusIncident::IMPACTS), true))->value('impact') ?? 'ok'),

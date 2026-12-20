@@ -61,7 +61,7 @@ export default function Notifications({ groups, filters, categories, unreadCount
                         </div>
                     }
                 />
-                <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter by category">
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
                     {[{ value: '', label: 'All' }, ...categories].map((c) => (
                         <button
                             key={c.value || 'all'}
@@ -69,7 +69,7 @@ export default function Notifications({ groups, filters, categories, unreadCount
                             aria-pressed={filters.category === c.value}
                             onClick={() => apply({ category: c.value })}
                             className={cn(
-                                'min-h-11 rounded-full border px-4 text-sm whitespace-nowrap',
+                                'min-h-11 shrink-0 rounded-full border px-4 text-sm whitespace-nowrap',
                                 filters.category === c.value ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted',
                             )}
                         >

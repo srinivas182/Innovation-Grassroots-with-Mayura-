@@ -33,6 +33,8 @@ use App\Modules\Ecosystem\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('impact', [PublicSiteController::class, 'impact'])->middleware('throttle:60,1')->name('impact');
+// QA WEB-007 The help page the FAQ points to: answers, how to reach the team, and safety and status links.
+Route::get('help', [PublicSiteController::class, 'help'])->middleware('throttle:60,1')->name('help');
 
 // Content pages: legal pages have short addresses; everything else lives under /p/.
 foreach (['privacy', 'terms', 'code-of-conduct'] as $slug) {

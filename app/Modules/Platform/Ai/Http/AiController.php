@@ -75,7 +75,7 @@ class AiController extends Controller
             'stats' => $stats,
             'recent' => AiInteraction::with('user:id,name')->when($purpose !== '', fn ($q) => $q->where('purpose', 'like', $purpose.'%'))->latest('id')->limit(30)->get()
                 ->map(fn (AiInteraction $i): array => [
-                    'id' => $i->id, 'purpose' => $i->purpose, 'user' => $i->user->name ?? '–', 'status' => $i->status, 'at' => $i->created_at?->toDayDateTimeString(),
+                    'id' => $i->id, 'purpose' => $i->purpose, 'user' => $i->user->name ?? '–', 'status' => $i->status, 'at' => $i->created_at?->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'),
                     'input' => Str::limit($i->input, 600), 'output' => Str::limit($i->output, 1200),
                     'final' => $i->final_output === null ? null : Str::limit($i->final_output, 1200), 'driver' => $i->driver.' / '.$i->model,
                 ])->values(),

@@ -67,7 +67,10 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, messages, prot
                 <PageHeader
                     eyebrow={offer.deal === 'licence' ? 'Licence' : offer.deal === 'royalty' ? 'Licence with royalty' : 'Sale'}
                     title={offer.idea.title}
-                    description={role === 'buyer' ? 'You are buying.' : `${buyer} is buying.`}
+                    description={(() => {
+                        const verb = offer.deal === 'licence' || offer.deal === 'royalty' ? 'licensing it' : 'buying it';
+                        return role === 'buyer' ? `You are ${verb}.` : `${buyer} is ${verb}.`;
+                    })()}
                 />
                 <div className="bg-card grid gap-3 rounded-xl border p-4 text-sm sm:grid-cols-3">
                     <div>

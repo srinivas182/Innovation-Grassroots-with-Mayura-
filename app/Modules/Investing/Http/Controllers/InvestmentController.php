@@ -5,6 +5,9 @@ namespace App\Modules\Investing\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Investing\Escrow\EscrowPayment;
+use App\Modules\Investing\Milestones\Milestone;
+use App\Modules\Investing\Milestones\MilestonePlan;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\FundingRound;
 use App\Modules\Investing\Models\VentureExit;
@@ -60,6 +63,13 @@ class InvestmentController extends Controller
         return Inertia::render('investing/investment', [
             'venture' => ['slug' => $venture->slug, 'name' => $venture->name, 'tagline' => $venture->tagline, 'sector' => $venture->sector],
             'invested' => (int) $commitments->sum('amount'),
+            // QA E2E-32 The venture's milestones. Investors vote (extend or refund) when a milestone is missed; the vote is on
+            // their escrow page, which also shows each release.
+            'escrowReference' => EscrowPayment::whereIn('commitment_id', Commitment::where('venture_id', $venture->id)->where('user_id', $user->id)->select('id'))->latest('id')->value('reference'),
+            'milestones' => Milestone::whereIn('milestone_plan_id', MilestonePlan::where('venture_id', $venture->id)->whereNotNull('published_at')->select('id'))
+                ->orderBy('position')->get()->map(fn (Milestone $m): array => ['id' => $m->id, 'title' => $m->title, 'percent' => (int) $m->percent,
+                    'status' => Milestone::STATUSES[$m->status] ?? $m->status, 'voting' => $m->status === 'voting',
+                    'due' => $m->due_on?->format('j M Y')])->values(),
             'documents' => $commitments->pluck('legal_document_id')->filter()->values(),
             'position' => $position,
             'streak' => Updates::streak($venture),

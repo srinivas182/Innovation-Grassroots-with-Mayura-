@@ -150,8 +150,8 @@ final class OrganisationHome
                     'actions' => [Home::action('ESD report', $base.'/esd', true), Home::action('Find suppliers', $base.'/suppliers')]],
             },
             'kpis' => [
-                Home::kpi('ESD spend (12 months)', Home::rand($year->sum('amount')), 'coin', 'green', $year->count().' contributions', ['trend' => array_slice($byMonth['values'], -8)]),
-                Home::kpi('Open challenges', (string) $open->count(), 'flag', 'violet', $entries.' entries in total'),
+                Home::kpi('ESD spend (12 months)', Home::rand($year->sum('amount')), 'coin', 'green', Labels::plural($year->count(), 'contribution'), ['trend' => array_slice($byMonth['values'], -8)]),
+                Home::kpi('Open challenges', (string) $open->count(), 'flag', 'violet', Labels::plural($entries, 'entry', 'entries').' in total'),
                 Home::kpi('Pilots running', (string) $running->count(), 'target', 'blue', $toSign->count().' milestones to sign off', ['chip' => $toSign->isNotEmpty() ? ['text' => 'Action', 'tone' => 'red'] : null]),
                 Home::kpi('Pilots completed', (string) $pilots->where('status', 'completed')->count(), 'check', 'amber', 'Results show on each venture'),
             ],
@@ -169,7 +169,7 @@ final class OrganisationHome
                     ['type' => 'list', 'title' => 'Challenges', 'link' => ['label' => 'Manage', 'href' => $base.'/challenges'], 'items' => $challenges->take(4)->map(fn (Challenge $c): array => Home::item('flag',
                         $c->winners_announced_at ? 'slate' : ($c->published_at ? 'violet' : 'amber'), $c->title,
                         ($c->winners_announced_at ? 'Winners announced' : ($c->published_at === null ? 'Draft' : ($c->closes_at->isPast() ? 'Judging' : 'Open until '.$c->closes_at->format('M j'))))
-                        .' · '.ChallengeSubmission::where('challenge_id', $c->id)->count().' entries', null, '/challenges/'.$c->slug.'/manage'))->all(), 'empty' => 'No challenges yet.'],
+                        .' · '.Labels::plural(ChallengeSubmission::where('challenge_id', $c->id)->count(), 'entry', 'entries'), null, '/challenges/'.$c->slug.'/manage'))->all(), 'empty' => 'No challenges yet.'],
                     ['type' => 'list', 'title' => 'Pilots', 'link' => ['label' => 'Pilot briefs', 'href' => $base.'/pilots'], 'items' => $pilots->take(4)->map(fn (Pilot $p): array => Home::item('target',
                         $p->status === 'running' ? 'blue' : ($p->status === 'completed' ? 'green' : 'amber'), $p->title, ($p->venture->name ?? 'Venture').' · '.ucfirst($p->status)
                         .' · '.$p->milestones->whereNotNull('signed_off_at')->count().'/'.$p->milestones->count().' milestones', null, '/pilots/'.$p->id))->all(), 'empty' => 'No pilots yet.'],

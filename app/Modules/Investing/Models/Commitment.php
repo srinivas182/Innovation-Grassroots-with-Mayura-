@@ -36,7 +36,7 @@ class Commitment extends Model
         'withdrawn' => 'Withdrawn', 'closed' => 'In the closed round',
     ];
 
-    public const ESCROW = 'Phase 2: escrow with a licensed partner. Until then no money is paid through the platform.';
+    public const ESCROW = 'Commitments are recorded here. Payment opens once a licensed escrow partner is connected; until then no money is paid through the platform.';
 
     /** What investors and founders are told about where the money goes (S12.2). */
     public static function escrowNote(): string

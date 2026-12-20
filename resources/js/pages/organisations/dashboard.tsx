@@ -14,6 +14,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { StatTile } from '@/components/ui/stat-tile';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { plural } from '@/lib/labels';
 import { type SharedData } from '@/types';
 
 interface Organisation {
@@ -180,7 +181,7 @@ export default function OrganisationDashboard({ organisation: o, licence, stats,
                     {o.licence_status === 'active' && <Badge variant="success">Licence paid</Badge>}
                     {o.licence_status !== 'active' && licence.price !== null && (
                         <Button asChild size="sm">
-                            <Link href={`/billing/checkout/organisation_${o.licence}?organisation=${o.slug}`}>Pay licence</Link>
+                            <Link href={`/billing/checkout/${licence.plan ?? `organisation_${o.licence}`}?organisation=${o.slug}`}>Pay licence</Link>
                         </Button>
                     )}
                     {o.licence_status !== 'active' && licence.price === null && <Badge variant="neutral">Enterprise: we will send a quote</Badge>}
@@ -295,7 +296,8 @@ export default function OrganisationDashboard({ organisation: o, licence, stats,
                                                 {c.name}
                                             </Link>
                                             <span className="text-muted-foreground">
-                                                {c.participants} participants{c.startsOn && ` · starts ${c.startsOn}`}
+                                                {plural(c.participants, 'participant')}
+                                                {c.startsOn && ` · starts ${c.startsOn}`}
                                             </span>
                                         </li>
                                     ))}

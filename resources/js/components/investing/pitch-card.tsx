@@ -47,9 +47,9 @@ export function PitchCard({ pitch }: { pitch: PitchCardData }) {
                 </Button>
             </div>
             <div className="flex flex-wrap gap-1.5 text-xs">
-                {pitch.sector && <Badge variant="secondary">{pitch.sector}</Badge>}
+                {pitch.sector && <Badge variant="secondary">{label(pitch.sector)}</Badge>}
                 <Badge variant="secondary">{label(pitch.stage)}</Badge>
-                {pitch.province && <Badge variant="secondary">{pitch.province}</Badge>}
+                {pitch.province && <Badge variant="secondary">{label(pitch.province)}</Badge>}
                 {pitch.showcase && <Badge variant="success">Diaspora showcase</Badge>}
                 {pitch.grade && <Badge variant="outline">Risk grade {pitch.grade}</Badge>}
             </div>

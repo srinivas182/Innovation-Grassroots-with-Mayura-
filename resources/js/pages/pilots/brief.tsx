@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
 import { BriefCard, type BriefCardData } from '@/components/pilots/brief-card';
@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { type SharedData } from '@/types';
 
 interface Application {
     id: number;
@@ -31,6 +32,7 @@ const selectClass = 'border-input bg-background h-11 w-full rounded-md border px
 export default function Brief({ brief, isAdmin, ventures, applications }: Props) {
     const open = ventures.filter((v) => !v.applied);
     const form = useForm({ venture_id: open[0]?.id ?? '', proposal: '' });
+    const { flash } = usePage<SharedData>().props;
 
     return (
         <AppLayout
@@ -102,6 +104,12 @@ export default function Brief({ brief, isAdmin, ventures, applications }: Props)
                     brief.open && (
                         <section className="bg-card space-y-3 rounded-xl border p-4">
                             <h2 className="font-semibold">Apply</h2>
+                            {/* QA E2E-21 A clear confirmation after sending. */}
+                            {flash?.status === 'pilot-applied' && (
+                                <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">
+                                    Application sent. The organisation has been told and will let you know; you can follow it under Pilots.
+                                </p>
+                            )}
                             {ventures.length === 0 ? (
                                 <p className="text-muted-foreground text-sm">
                                     You apply as a venture. <Link href="/ventures/create">Create your venture</Link> first.
@@ -134,7 +142,15 @@ export default function Brief({ brief, isAdmin, ventures, applications }: Props)
                                     <p className="text-muted-foreground text-xs">
                                         Organisations prefer suppliers with a complete supplier pack (tax PIN, B-BBEE, CSD and more).
                                     </p>
-                                    <Button disabled={form.processing} onClick={() => form.post(route('ecosystem.pilots.apply', brief.slug))}>
+                                    <Button
+                                        disabled={form.processing}
+                                        onClick={() =>
+                                            form.post(route('ecosystem.pilots.apply', brief.slug), {
+                                                preserveScroll: true,
+                                                onSuccess: () => form.reset('proposal'),
+                                            })
+                                        }
+                                    >
                                         Send application
                                     </Button>
                                 </>

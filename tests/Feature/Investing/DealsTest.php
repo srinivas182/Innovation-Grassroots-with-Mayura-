@@ -131,7 +131,7 @@ class DealsTest extends TestCase
         $commitment = Commitment::firstOrFail();
         $document = LegalDocument::findOrFail($commitment->legal_document_id);
         $this->assertStringContainsString('I commit to invest R50 000', $document->body);
-        $this->assertStringStartsWith('[Have a lawyer review this before use.]', $document->body);
+        $this->assertStringStartsWith('['.LegalDefaults::REVIEW_NOTICE.']', $document->body);
 
         // The investor signs with a WhatsApp code; then the founder countersigns.
         $this->actingAs($this->investor)->post(route('investing.sign-code'), ['channel' => 'whatsapp']);

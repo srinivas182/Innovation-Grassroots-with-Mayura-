@@ -4,7 +4,9 @@ namespace App\Modules\Identity\Home;
 
 use App\Models\User;
 use App\Modules\Ecosystem\Models\Challenge;
+use App\Modules\Ecosystem\Models\CohortParticipant;
 use App\Modules\Ecosystem\Models\Event;
+use App\Modules\Identity\Models\GuardianConsent;
 use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Course;
 use App\Modules\Learning\Models\Enrollment;
@@ -33,10 +35,11 @@ final class LearnerHome
             $lessons = Lesson::where('course_id', $e->course_id)->pluck('id');
             $finished = $lessons->intersect($doneIds)->count();
             // QA GE-003 A course is finished (100%) only once it is completed, as the journey and certificates count it.
-            $pct = $e->completed_at !== null ? 100 : ($lessons->isEmpty() ? 0 : min(99, (int) round($finished / $lessons->count() * 100)));
+            // QA E2E-10 The same figure as /learn: lessons done out of lessons in the course.
+            $pct = $e->completed_at !== null ? 100 : ($lessons->isEmpty() ? 0 : (int) round($finished / $lessons->count() * 100));
 
             return ['title' => $e->course->title, 'href' => '/learn/courses/'.$e->course->slug, 'pct' => $pct,
-                'text' => $e->completed_at !== null ? 'Finished '.$e->completed_at->format('M j') : $finished.' of '.$lessons->count().' lessons · about '.$e->course->minutes.' min',
+                'text' => $e->completed_at !== null ? 'Finished '.$e->completed_at->format('j M Y') : $finished.' of '.$lessons->count().' lessons · about '.$e->course->minutes.' min',
                 'chip' => $e->completed_at !== null ? ['text' => 'Finished', 'tone' => 'green'] : null];
         });
         $current = $courses->first(fn (array $c): bool => $c['pct'] < 100);
@@ -70,11 +73,25 @@ final class LearnerHome
             $opportunities[] = Home::item('calendar', 'blue', $e->title, $e->starts_at->copy()->setTimezone('Africa/Johannesburg')->format('D j M, H:i').($e->online ? ' · online' : ''), null, '/events/'.$e->slug);
         }
 
+        // QA E2E-12 Programmes a support organisation enrolled this learner in, with their status.
+        $programmes = CohortParticipant::with('cohort.programme.organisation')->where('user_id', $user->id)->latest('id')->limit(3)->get()
+            ->filter(fn (CohortParticipant $p): bool => $p->cohort?->programme !== null)
+            ->map(fn (CohortParticipant $p): array => Home::item('users', 'teal', $p->cohort->programme->name.' · '.$p->cohort->name,
+                'Run by '.$p->cohort->programme->organisation->name,
+                $p->completed_at !== null ? 'Certified' : ($p->joined_at !== null ? 'Joined' : 'Invited'),
+                '/organisations/'.$p->cohort->programme->organisation->slug))->values()->all();
+
+        // QA E2E-52 An under-18 sees that a guardian gave permission, and when, on their own dashboard.
+        $guardian = $user->date_of_birth !== null && $user->date_of_birth->age < 18
+            ? GuardianConsent::where('minor_id', $user->id)->latest('id')->first() : null;
+        $guardianBadge = $guardian === null ? null : ($guardian->status === GuardianConsent::CONSENTED && $guardian->consented_at !== null
+            ? 'Under 18 · guardian consent given '.$guardian->consented_at->format('j M Y') : 'Under 18 · waiting for guardian consent');
+
         return [
             'hero' => [
                 'greeting' => Home::greeting($user),
                 'subtitle' => $streak > 1 ? 'You are on a '.$streak.'-day learning streak. Keep it going today.' : 'Free business courses on your phone, then build it with a mentor.',
-                'badges' => array_values(array_filter([$certificates > 0 ? $certificates.' certificate'.($certificates === 1 ? '' : 's') : null, $streak > 1 ? '🔥 '.$streak.'-day streak' : null])),
+                'badges' => array_values(array_filter([$guardianBadge, $certificates > 0 ? $certificates.' certificate'.($certificates === 1 ? '' : 's') : null, $streak > 1 ? '🔥 '.$streak.'-day streak' : null])),
                 'actions' => [Home::action($current ? 'Continue learning' : 'Browse courses', $current['href'] ?? '/learn/courses', true), Home::action('Idea Bank', '/ideas')],
             ],
             'next' => $current !== null
@@ -95,7 +112,8 @@ final class LearnerHome
                     ['type' => 'progress', 'title' => 'My courses', 'link' => ['label' => 'All courses', 'href' => '/learn/courses'], 'items' => $courses->take(4)->values()->all(),
                         'suggest' => $suggest->map(fn (Course $c): array => ['title' => $c->title, 'href' => '/learn/courses/'.$c->slug, 'text' => 'About '.$c->minutes.' min · free'])->values()->all(),
                         'empty' => 'You have not started a course yet.'],
-                    ['type' => 'list', 'title' => 'Opportunities for you', 'link' => ['label' => 'Challenges', 'href' => '/challenges'], 'items' => $opportunities, 'empty' => 'New challenges and events appear here.'],
+                    ['type' => 'list', 'title' => $programmes === [] ? 'Opportunities for you' : 'Your programmes and opportunities', 'link' => ['label' => 'Challenges', 'href' => '/challenges'],
+                        'items' => [...$programmes, ...$opportunities], 'empty' => 'New challenges and events appear here.'],
                 ]],
             ],
             'attention' => $team === null && $finished > 0 ? [Home::item('users', 'blue', 'Build a team', 'Teams apply to mentors together', null, '/teams')] : [],

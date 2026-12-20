@@ -4,6 +4,7 @@ namespace App\Modules\Ecosystem\Models;
 
 use App\Models\User;
 use App\Modules\Ecosystem\Enums\OrganisationType;
+use App\Modules\Ecosystem\Support\Licences;
 use App\Modules\Platform\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -39,6 +40,16 @@ class Organisation extends Model
     use Auditable, SoftDeletes;
 
     protected $attributes = ['licence' => 'starter', 'licence_status' => 'pending_payment'];
+
+    protected static function booted(): void
+    {
+        // QA E2E-07 Corporates and municipalities start on the Corporate challenge licence, not the support-organisation Starter.
+        static::creating(function (Organisation $o): void {
+            if ($o->licence === 'starter' && $o->licence_status !== 'active') {
+                $o->licence = Licences::defaultFor($o->type);
+            }
+        });
+    }
 
     protected $fillable = [
         'name', 'slug', 'tagline', 'about', 'logo_path', 'type', 'registration_number', 'province', 'website',

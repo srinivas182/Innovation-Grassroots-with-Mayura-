@@ -3,6 +3,7 @@
 namespace App\Modules\Ecosystem\Support;
 
 use App\Models\User;
+use App\Modules\Ecosystem\Models\EsdContribution;
 use App\Modules\Ecosystem\Models\Pilot;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Investing\Models\FundingRound;
@@ -112,6 +113,8 @@ class FundingReport
                 'reportingVentures' => $latest->count(),
                 'pilotsStarted' => Pilot::whereBetween('started_at', [$start, $end])->count(),
                 'pilotsCompleted' => Pilot::whereBetween('completed_at', [$start, $end])->count(),
+                // QA E2E-29 ESD spend organisations recorded for platform ventures in the quarter.
+                'esdSpend' => (int) EsdContribution::whereNotNull('venture_id')->whereBetween('contributed_on', [$start, $end])->sum('amount'),
             ],
             'byProvince' => self::groups($rows, fn (Venture $v): string => $v->province === null ? 'Not given' : (Province::tryFrom($v->province)?->label() ?? $v->province)),
             'bySector' => self::groups($rows, fn (Venture $v): string => $v->sector === null ? 'Not given' : Labels::of($v->sector)),

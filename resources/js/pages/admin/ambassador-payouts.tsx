@@ -28,6 +28,7 @@ type Line = {
     bank: string | null;
 };
 interface Props {
+    balances: { chapter: string; name: string; thisMonth: number; lastMonth: number }[];
     runs: { id: number; chapter: string; month: string; status: string; statusLabel: string; total: number; sponsor: string | null }[];
     escrow: string | null;
     run: {
@@ -131,7 +132,7 @@ function Paid({ line }: { line: Line }) {
 }
 
 /** S22.4 Monthly ambassador payout runs: check each line, hold any doubtful one, approve to send. */
-export default function AmbassadorPayouts({ runs, run, chapters, isAdmin, links, sponsorOptions, escrow }: Props) {
+export default function AmbassadorPayouts({ balances, runs, run, chapters, isAdmin, links, sponsorOptions, escrow }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const build = useForm({ organisation: chapters[0]?.slug ?? '', month: '' });
 
@@ -145,6 +146,33 @@ export default function AmbassadorPayouts({ runs, run, chapters, isAdmin, links,
                     description="Runs are drafted on the 1st for last month, from verified actions only. Sponsors fund them; the platform never holds the money."
                 />
                 {flash?.status?.includes(' ') && <p className="rounded-lg border p-3 text-sm">{flash.status}</p>}
+                {balances.length > 0 && (
+                    <section className="space-y-2">
+                        <h2 className="font-semibold">Ambassador points</h2>
+                        <div tabIndex={0} role="region" aria-label="Ambassador points" className="overflow-x-auto rounded-xl border">
+                            <table className="w-full text-sm">
+                                <thead className="bg-muted/50 text-left text-xs">
+                                    <tr>
+                                        <th className="p-2">Ambassador</th>
+                                        <th className="p-2">Chapter</th>
+                                        <th className="p-2 text-right">This month so far</th>
+                                        <th className="p-2 text-right">Last month</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {balances.map((b, i) => (
+                                        <tr key={i} className="border-t">
+                                            <td className="p-2">{b.name}</td>
+                                            <td className="p-2">{b.chapter}</td>
+                                            <td className="p-2 text-right tabular-nums">{b.thisMonth} pts</td>
+                                            <td className="p-2 text-right tabular-nums">{b.lastMonth} pts</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                )}
                 {run && (
                     <section className="space-y-3 rounded-xl border p-4">
                         <div className="flex flex-wrap items-center gap-2">

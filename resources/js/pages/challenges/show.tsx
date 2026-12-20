@@ -1,5 +1,5 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { Fingerprint, Trophy } from 'lucide-react';
+import { ArrowLeft, Fingerprint, Trophy } from 'lucide-react';
 
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -52,6 +52,9 @@ export default function ChallengePage({ challenge: c, winners, mine, teams, canM
         <PublicLayout appShell={{ title: 'Challenges', href: '/challenges' }}>
             <Head title={c.title} />
             <article className="mx-auto max-w-3xl space-y-8 px-4 py-10 md:py-14">
+                <Link href="/challenges" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm">
+                    <ArrowLeft className="size-4" aria-hidden /> All challenges
+                </Link>
                 {(canManage || isJudge) && (
                     <div className="flex flex-wrap gap-2">
                         {c.phase === 'draft' && <Badge variant="warning">Draft: only your organisation sees this</Badge>}
@@ -95,7 +98,10 @@ export default function ChallengePage({ challenge: c, winners, mine, teams, canM
                     <div className="text-sm">
                         <p className="font-semibold">
                             {c.prize_description}
-                            {c.prize_value ? ` (${zar(c.prize_value)})` : ''}
+                            {/* QA E2E-14, WEB-005 The amount is added only when the description does not already say it. */}
+                            {c.prize_value && !c.prize_description.replace(/[\s\u00a0,]/g, '').includes(String(c.prize_value))
+                                ? ` (${zar(c.prize_value)})`
+                                : ''}
                         </p>
                         {c.pathways.length > 0 && (
                             <p className="text-muted-foreground">Winners can also get: {c.pathways.join(', ').toLowerCase()}.</p>

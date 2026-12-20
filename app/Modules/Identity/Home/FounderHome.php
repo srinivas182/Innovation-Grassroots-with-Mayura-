@@ -22,6 +22,7 @@ use App\Modules\Ventures\Models\NdaAcceptance;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\PrototypeEvidence;
 use App\Modules\Ventures\Models\Venture;
+use App\Modules\Ventures\Support\DataRoomChecklist;
 use App\Support\Labels;
 use Illuminate\Support\Collection;
 
@@ -85,7 +86,7 @@ final class FounderHome
                     ['type' => 'raise', 'title' => 'Your raise', 'subtitle' => $pitch ? ($pitch->deal_type?->label() ?? 'Raise').' · escrow held by the licensed partner' : 'Write your pitch to start raising',
                         'pct' => $target > 0 ? min(100, (int) round($raised / $target * 100)) : 0, 'value' => Home::rand($raised), 'sub' => 'committed of '.Home::rand($target),
                         'stats' => [['value' => (string) $commitments->count(), 'label' => 'commitments'], ['value' => Home::rand($commitments->where('status', 'closed')->sum('amount')), 'label' => 'in the closed round'],
-                            ['value' => (string) $unanswered, 'label' => 'questions waiting']],
+                            ['value' => (string) $unanswered, 'label' => ($unanswered === 1 ? 'question waiting' : 'questions waiting')]],
                         'chip' => $round?->verified_at ? ['text' => 'Round verified', 'tone' => 'green'] : ($pitch?->status === 'listed' ? ['text' => 'Listed', 'tone' => 'blue'] : null),
                         'link' => ['label' => 'Investors', 'href' => $base.'/investors']],
                     ['type' => 'funnel', 'title' => 'Investor interest', 'link' => ['label' => 'Investors', 'href' => $base.'/investors'], 'rows' => [
@@ -179,7 +180,9 @@ final class FounderHome
     {
         return [
             ['text' => 'Write the pitch: story, traction and the deal', 'done' => $pitch !== null, 'href' => $base.'/pitch'],
-            ['text' => 'Upload documents to the data room', 'done' => $venture->documents()->exists(), 'href' => $base.'/data-room'],
+            // QA E2E-23 Done only when the data room's required documents are all there, the same count founders and investors see.
+            ['text' => ($dr = DataRoomChecklist::progress($venture))['done'] >= $dr['total'] ? 'Upload documents to the data room'
+                : 'Upload documents to the data room ('.$dr['done'].' of '.$dr['total'].' required)', 'done' => $dr['total'] > 0 && $dr['done'] >= $dr['total'], 'href' => $base.'/data-room'],
             ['text' => 'Get your mentor’s approval', 'done' => $pitch?->mentor_approved_at !== null, 'href' => $base.'/approval'],
             ['text' => 'Send the monthly update', 'done' => ! $updateDue, 'href' => $base.'/updates'],
             ['text' => $unanswered > 0 ? 'Answer '.$unanswered.' investor '.($unanswered === 1 ? 'question' : 'questions') : 'Answer investor questions', 'done' => $unanswered === 0, 'href' => $base.'/investors'],

@@ -3,6 +3,7 @@
 namespace App\Modules\Platform\Launch;
 
 use App\Modules\Platform\Launch\Models\BackupRun;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
@@ -122,12 +123,23 @@ class Backups
         throw new RuntimeException('Backups support SQLite, MySQL and PostgreSQL.');
     }
 
+    /**
+     * Tables in this connection's own database. QA E2E-25: without naming the schema, MySQL lists every database the
+     * user can see, so the restore database (which the same user can read) counted the live tables too (358 vs 179).
+     */
+    public static function tableCount(Connection $connection): int
+    {
+        $schema = $connection->getDriverName() === 'sqlite' ? null : $connection->getDatabaseName();
+
+        return count($connection->getSchemaBuilder()->getTableListing($schema, false));
+    }
+
     /** Restores the dump and compares its tables and number of people with the live database. */
     private function restoreAndCompare(string $dir): string
     {
         $dump = glob($dir.'/database.*')[0] ?? throw new RuntimeException('The backup has no database.');
         $live = DB::connection();
-        $liveTables = count($live->getSchemaBuilder()->getTableListing());
+        $liveTables = self::tableCount($live);
         $liveUsers = $live->table('users')->count();
 
         if (str_ends_with($dump, '.sqlite')) {
@@ -144,7 +156,7 @@ class Backups
         }
 
         try {
-            $tables = count($restored->getSchemaBuilder()->getTableListing());
+            $tables = self::tableCount($restored);
             $users = $restored->table('users')->count();
         } finally {
             DB::purge($restored->getName());

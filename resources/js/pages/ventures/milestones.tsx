@@ -7,6 +7,7 @@ import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
+import { VentureTabs } from '@/components/ventures/venture-tabs';
 import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
 
@@ -56,6 +57,7 @@ export default function Milestones({
         >
             <Head title="Milestone plan" />
             <div className="mx-auto w-full max-w-3xl space-y-6 p-4 text-sm md:p-6">
+                <VentureTabs slug={venture.slug} current="milestones" />
                 <PageHeader
                     eyebrow={venture.name}
                     title="Milestone plan"

@@ -136,6 +136,8 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                             ? [
                                   { title: 'Pitch', url: `${v}/pitch`, icon: Sparkles },
                                   { title: 'Investors', url: `${v}/investors`, icon: CircleDollarSign },
+                                  // QA E2E-19 Founders reach their milestone plan and submit evidence from the menu.
+                                  { title: 'Milestones', url: `${v}/milestones`, icon: Flag },
                                   { title: 'Data room', url: `${v}/data-room`, icon: FolderLock },
                                   { title: 'Monthly updates', url: `${v}/updates`, icon: LineChart },
                               ]

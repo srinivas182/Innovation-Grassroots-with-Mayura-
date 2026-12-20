@@ -42,8 +42,12 @@ export function IdeaForm({
                 <InputError message={errors.teaser} />
             </label>
             <label className="block space-y-1">
-                <span>The full idea: only buyers who sign the NDA see this</span>
-                <Textarea rows={10} value={data.body} onChange={(e) => setData('body', e.target.value)} />
+                <span>The full idea: only buyers who sign the NDA see this (at least 200 characters)</span>
+                <Textarea rows={10} value={data.body} onChange={(e) => setData('body', e.target.value)} aria-describedby="body-count" />
+                {/* QA E2E-13 The minimum is shown up front, with a live count. */}
+                <span id="body-count" className={data.body.length < 200 ? 'text-muted-foreground block text-xs' : 'block text-xs text-green-700'}>
+                    {data.body.length < 200 ? `${data.body.length} of 200 characters needed` : `${data.body.length} characters`}
+                </span>
                 <InputError message={errors.body} />
             </label>
             <div className="grid gap-3 sm:grid-cols-3">

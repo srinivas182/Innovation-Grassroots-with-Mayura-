@@ -10,6 +10,8 @@ interface Props {
     venture: { slug: string; name: string; tagline: string | null; sector: string | null };
     invested: number;
     documents: number[];
+    escrowReference: string | null;
+    milestones: { id: number; title: string; percent: number; status: string; voting: boolean; due: string | null }[];
     position: { shares: number; percent: number; asOf: string | undefined } | null;
     streak: number;
     updates: UpdateRow[];
@@ -18,7 +20,18 @@ interface Props {
 }
 
 /** S7-C1 One investment: updates, plan against actual, documents and cap-table position (IN-12). */
-export default function Investment({ venture, invested, documents, position, streak, updates, planVsActual, exit }: Props) {
+export default function Investment({
+    venture,
+    invested,
+    documents,
+    escrowReference,
+    milestones,
+    position,
+    streak,
+    updates,
+    planVsActual,
+    exit,
+}: Props) {
     const rand = useMoney();
     return (
         <AppLayout
@@ -56,6 +69,51 @@ export default function Investment({ venture, invested, documents, position, str
                         ))}
                     </section>
                 )}
+                <section className="space-y-2">
+                    <h2 className="font-semibold">Milestones</h2>
+                    <p className="text-muted-foreground text-xs">
+                        Money is released from escrow as milestones are approved. If a milestone is missed, investors vote to extend the date or get
+                        back the money still held
+                        {escrowReference && (
+                            <>
+                                {' '}
+                                on{' '}
+                                <Link href={`/escrow/${escrowReference}`} className="text-primary underline">
+                                    your escrow page
+                                </Link>
+                            </>
+                        )}
+                        .
+                    </p>
+                    {milestones.length === 0 ? (
+                        <p className="text-muted-foreground text-sm">
+                            No milestone plan yet. When the founders publish one, each release and any vote appears here.
+                        </p>
+                    ) : (
+                        <ul className="divide-y rounded-xl border text-sm">
+                            {milestones.map((m) => (
+                                <li key={m.id} className="flex flex-wrap items-center gap-2 p-3">
+                                    <span className="flex-1">
+                                        <span className="font-medium">{m.title}</span>
+                                        <span className="text-muted-foreground block text-xs">
+                                            {m.percent}% of the money{m.due && ` · due ${m.due}`} · {m.status}
+                                        </span>
+                                    </span>
+                                    <Link
+                                        href={`/milestones/${m.id}`}
+                                        className={
+                                            m.voting
+                                                ? 'bg-primary text-primary-foreground rounded-md px-3 py-1.5 text-xs font-medium'
+                                                : 'text-primary text-xs underline'
+                                        }
+                                    >
+                                        {m.voting ? 'Vote now' : 'View'}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
                 <section className="space-y-2">
                     <h2 className="font-semibold">Plan against actual</h2>
                     <PlanVsActual rows={planVsActual} metrics={METRIC_LABELS} />

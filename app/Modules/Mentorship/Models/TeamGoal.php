@@ -59,6 +59,11 @@ class TeamGoal extends Model
         if ($this->due_on === null || $this->due_on->isPast() || $this->created_at === null || $this->progress() >= 100) {
             return null;
         }
+        // QA E2E-15 No forecast in the first week or tenth of the time, when there is no pace to measure yet.
+        $total = max(1, $this->created_at->diffInDays($this->due_on));
+        if ($this->created_at->diffInDays(now()) < max(7, $total / 10)) {
+            return null;
+        }
         $elapsed = max(1, $this->created_at->diffInDays(now()));
         $remaining = max(0, now()->diffInDays($this->due_on));
         $projected = (float) $this->current + ((float) $this->current / $elapsed) * $remaining;
@@ -122,6 +127,11 @@ class TeamGoal extends Model
         $total = max(1, $this->created_at?->diffInDays($this->due_on) ?? 1);
         $elapsed = $this->created_at?->diffInDays(now()) ?? 0;
 
-        return $this->progress() + 10 < ($elapsed / $total * 100) ? 'at_risk' : 'on_track';
+        if ($this->progress() + 10 < ($elapsed / $total * 100)) {
+            return 'at_risk';
+        }
+
+        // QA E2E-15 One answer everywhere: a goal that will miss its date at this pace is at risk, so the badge and the warning agree.
+        return ($this->projection()['willMeet'] ?? true) === false ? 'at_risk' : 'on_track';
     }
 }

@@ -24,7 +24,8 @@ class SupportController extends Controller
         $user = $this->user($request);
 
         return Inertia::render('support/index', [
-            'cases' => SafeguardingCase::where('reporter_id', $user->id)->whereIn('kind', ['dispute', 'popia'])->latest('id')->get()
+            // QA E2E-51 People see their own safety reports too (status and outcome only).
+            'cases' => SafeguardingCase::where('reporter_id', $user->id)->whereIn('kind', ['dispute', 'popia', 'safeguarding'])->latest('id')->get()
                 ->map(fn (SafeguardingCase $c): array => [
                     'id' => $c->id, 'kind' => SafeguardingCase::KINDS[$c->kind], 'reason' => $c->reasonLabel(), 'subject' => $c->subject,
                     'status' => $c->status, 'resolution' => $c->resolution, 'created' => $c->created_at->format('j M Y'),
@@ -32,6 +33,7 @@ class SupportController extends Controller
                 ]),
             'disputeReasons' => SafeguardingCase::DISPUTE_REASONS,
             'popiaReasons' => SafeguardingCase::POPIA_REASONS,
+            'safeguardingReasons' => SafeguardingCase::SAFEGUARDING_REASONS,
         ]);
     }
 
@@ -39,8 +41,10 @@ class SupportController extends Controller
     {
         $user = $this->user($request);
         $data = $request->validate([
-            'kind' => ['required', Rule::in(['dispute', 'popia'])],
-            'reason' => ['required', Rule::in(array_keys($request->input('kind') === 'popia' ? SafeguardingCase::POPIA_REASONS : SafeguardingCase::DISPUTE_REASONS))],
+            'kind' => ['required', Rule::in(['dispute', 'popia', 'safeguarding'])],
+            'reason' => ['required', Rule::in(array_keys(match ($request->input('kind')) {
+                'popia' => SafeguardingCase::POPIA_REASONS, 'safeguarding' => SafeguardingCase::SAFEGUARDING_REASONS, default => SafeguardingCase::DISPUTE_REASONS,
+            }))],
             'subject' => ['required_if:kind,dispute', 'nullable', 'string', 'max:160'],
             // A correction request says what is wrong and what it should be (S7-A2).
             'details' => [Rule::requiredIf(fn (): bool => $request->input('kind') === 'dispute' || $request->input('reason') === 'correction'), 'nullable', 'string', 'max:3000'],
@@ -53,9 +57,9 @@ class SupportController extends Controller
 
         $case = SafeguardingCase::create([
             'kind' => $data['kind'], 'source' => 'person', 'reporter_id' => $user->id, 'reason' => $data['reason'],
-            'subject' => $data['subject'] ?? SafeguardingCase::POPIA_REASONS[$data['reason']] ?? null, 'details' => $data['details'] ?? null,
+            'subject' => $data['subject'] ?? SafeguardingCase::POPIA_REASONS[$data['reason']] ?? SafeguardingCase::SAFEGUARDING_REASONS[$data['reason']] ?? null, 'details' => $data['details'] ?? null,
             'other_party_id' => isset($data['other_party_email']) ? User::where('email', $data['other_party_email'])->value('id') : null,
-            'involves_minor' => false,
+            'involves_minor' => $data['kind'] === 'safeguarding' && $user->date_of_birth !== null && $user->date_of_birth->age < 18,
         ]);
         app(RecordAuditEvent::class)->handle('case.opened', $case, [], ['kind' => $case->kind]);
         foreach (User::role(['moderator', 'admin'])->get() as $staff) {

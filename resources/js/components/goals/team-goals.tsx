@@ -186,7 +186,7 @@ export function TeamGoals({
                         />
                         <InputError message={form.errors.target} />
                     </div>
-                    <DateInput aria-label="Due date" value={form.data.due_on} onValue={(v) => form.setData('due_on', v)} />
+                    <DateInput aria-label="Due date" value={form.data.due_on} onValue={(v) => form.setData('due_on', v)} showHint={false} />
                     <Button type="submit" disabled={form.processing}>
                         Add goal
                     </Button>

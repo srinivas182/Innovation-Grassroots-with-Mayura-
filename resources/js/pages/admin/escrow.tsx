@@ -164,7 +164,7 @@ export default function AdminEscrow({
             <Head title="Escrow" />
             <div className="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-6">
                 <PageHeader
-                    eyebrow="Phase 2"
+                    eyebrow="Money"
                     title="Escrow"
                     description="The partner holds the money; this page records what it reports. Refunds are made in the partner's portal, then recorded here."
                     actions={

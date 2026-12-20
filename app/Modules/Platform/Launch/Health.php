@@ -6,6 +6,7 @@ use App\Modules\Platform\Launch\Models\BackupRun;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -38,7 +39,8 @@ class Health
             'cache' => self::try(function (): string {
                 Cache::put('launch.health', 1, 60);
 
-                return Cache::get('launch.health') === 1 ? 'Working' : throw new \RuntimeException('Cache did not return what was stored');
+                // QA E2E-57 Redis gives numbers back as strings, so compare the value, not the type.
+                return (int) Cache::get('launch.health') === 1 ? 'Working' : throw new \RuntimeException('Cache did not return what was stored');
             }),
             'queue' => self::try(function (): string {
                 if (config('queue.default') !== 'database') {
@@ -52,7 +54,9 @@ class Health
             'scheduler' => self::try(function (): string {
                 $beat = Cache::get(self::HEARTBEAT);
 
-                return is_int($beat) && $beat >= now()->subMinutes(5)->timestamp ? 'Ran '.(now()->timestamp - $beat).' seconds ago' : throw new \RuntimeException('No run in the last 5 minutes');
+                $beat = is_numeric($beat) ? (int) $beat : null;
+
+                return $beat !== null && $beat >= now()->subMinutes(5)->timestamp ? 'Ran '.(now()->timestamp - $beat).' seconds ago' : throw new \RuntimeException('No run in the last 5 minutes');
             }),
             'backup' => self::try(function (): string {
                 $last = BackupRun::lastGood('backup');
@@ -61,6 +65,18 @@ class Health
                 }
 
                 return 'Last good backup '.$last->finished_at->diffForHumans();
+            }),
+            // QA E2E-25 The nightly restore test is shown too, so the status page agrees with the activity feed.
+            'restore_test' => self::try(function (): string {
+                $last = BackupRun::where('kind', 'verify')->whereIn('status', ['ok', 'failed'])->latest('id')->first();
+                if ($last === null) {
+                    return 'Not run yet';
+                }
+                if ($last->status === 'failed') {
+                    throw new \RuntimeException('Last restore test failed '.$last->finished_at?->diffForHumans().': '.Str::limit((string) $last->message, 140));
+                }
+
+                return 'Last restore test passed '.$last->finished_at?->diffForHumans();
             }),
         ];
     }

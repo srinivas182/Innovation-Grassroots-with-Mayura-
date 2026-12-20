@@ -69,7 +69,9 @@ class IdeaBank
         if ($user->can('staff')) {
             return self::UNLOCKS_PER_MONTH;
         }
-        $used = IdeaUnlock::where('buyer_id', $user->id)->where('created_at', '>=', now('Africa/Johannesburg')->startOfMonth())->count();
+        // QA E2E-37 An unlock is used when the NDA is signed. An NDA waiting for a signature holds a place for 7 days, then frees it.
+        $used = IdeaUnlock::where('buyer_id', $user->id)->where(fn ($q) => $q->where('signed_at', '>=', now('Africa/Johannesburg')->startOfMonth())
+            ->orWhere(fn ($p) => $p->whereNull('signed_at')->where('created_at', '>=', now()->subDays(7))))->count();
 
         return max(0, self::UNLOCKS_PER_MONTH - $used);
     }
@@ -93,7 +95,9 @@ class IdeaBank
         return [
             '{{idea.title}}' => $idea->title, '{{idea.fingerprint}}' => (string) $idea->fingerprint,
             '{{idea.registered}}' => $idea->registered_at?->timezone('Africa/Johannesburg')->format('j F Y H:i').' (South African time)',
-            '{{innovator.name}}' => $idea->owner->name, '{{buyer.name}}' => $buyer->name, '{{buyer.organisation}}' => $profile->organisation ?? 'no organisation given',
+            '{{innovator.name}}' => $idea->owner->name, '{{buyer.name}}' => $buyer->name, '{{buyer.organisation}}' => $profile->organisation ?? '',
+            // QA E2E-39 A buyer without an organisation signs in their own name, without a placeholder in the text.
+            ...(blank($profile->organisation ?? null) ? [' of {{buyer.organisation}}' => ', acting in their personal capacity,'] : []),
             '{{price}}' => $offer === null ? '' : number_format($offer->amount, 0, '.', ' '),
             '{{commission}}' => $offer === null ? '' : number_format(self::commission($offer->amount), 0, '.', ' '),
             '{{idea.deal}}' => $offer === null ? '' : match ($offer->deal) {

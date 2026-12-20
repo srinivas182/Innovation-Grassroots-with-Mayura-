@@ -4,6 +4,7 @@ namespace App\Modules\Ecosystem\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Ecosystem\Support\Referrals;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Billing\Models\Coupon;
@@ -21,7 +22,8 @@ class ReferralController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $code = Referrals::personalCode($user);
+        // QA E2E-45 A campus ambassador has one link: their chapter link, which credits both the chapter and them.
+        $code = ReferralCode::where('user_id', $user->id)->whereNotNull('organisation_id')->first() ?? Referrals::personalCode($user);
         $referred = User::where('referred_by', $user->id);
         $verified = Referrals::verifiedCount($user);
         $couponId = DB::table('referral_rewards')->where('user_id', $user->id)->value('coupon_id');

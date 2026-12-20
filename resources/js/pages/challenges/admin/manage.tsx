@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { plural } from '@/lib/labels';
 import { type SharedData } from '@/types';
 
 interface Entry {
@@ -114,7 +115,7 @@ export default function ManageChallenge({ challenge: c, ndaAccepted, submissions
                 <PageHeader
                     eyebrow="Entries and judging"
                     title={c.title}
-                    description={`${count} entries · ${c.phase}`}
+                    description={`${plural(count, 'entry', 'entries')} · ${c.phase}`}
                     actions={
                         <div className="flex flex-wrap gap-2">
                             <Button asChild variant="outline">

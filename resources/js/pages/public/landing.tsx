@@ -67,7 +67,8 @@ function CountUp({ value, format }: { value: number; format: (n: number) => stri
         if (!el || value <= 0 || prefersReducedMotion() || !('IntersectionObserver' in window)) return;
         const rect = el.getBoundingClientRect();
         if (rect.top < window.innerHeight) return; // Already on screen: keep the real figure.
-        setShown(0);
+        // QA WEB-001 The real figure stays in place until the counter is seen, so a page read without scrolling
+        // (a screenshot, a reader, a slow phone) never shows zeros.
         const io = new IntersectionObserver(
             ([entry]) => {
                 if (!entry.isIntersecting) return;
@@ -80,7 +81,7 @@ function CountUp({ value, format }: { value: number; format: (n: number) => stri
                 };
                 requestAnimationFrame(tick);
             },
-            { threshold: 0.6 },
+            { threshold: 0.1 },
         );
         io.observe(el);
         return () => io.disconnect();
@@ -524,6 +525,9 @@ function TileHead({ icon: Icon, title, text, inverted }: { icon: LucideIcon; tit
 }
 
 export default function Landing({ impact, faqs, pricing, stories = [] }: Props) {
+    const [billing, setBilling] = useState<'monthly' | 'yearly'>('monthly');
+    const yearlySaving =
+        pricing.investor_monthly > 0 ? Math.max(0, Math.round((1 - pricing.investor_yearly / (pricing.investor_monthly * 12)) * 100)) : 0;
     const zar = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
     const stats: { value: number; format: (n: number) => string; label: string }[] = [
         { value: impact.learners, format: formatCount, label: 'learners' },
@@ -567,13 +571,13 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                         </p>
                         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                             <Link
-                                href="/register"
+                                href="/register?role=innovator"
                                 className="bg-primary inline-flex min-h-13 items-center justify-center gap-2 rounded-xl px-7 text-base font-semibold text-white shadow-lg shadow-emerald-900/30 hover:brightness-110"
                             >
                                 Join free as a student or innovator
                             </Link>
                             <Link
-                                href="/register"
+                                href="/register?role=investor"
                                 className="inline-flex min-h-13 items-center justify-center rounded-xl border border-white/25 px-7 text-base font-semibold text-white hover:bg-white/10"
                             >
                                 I&apos;m an investor
@@ -782,7 +786,23 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                 <div className="mx-auto max-w-6xl px-4 py-20 md:px-6 md:py-24">
                     <h2 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">Free for students and mentors</h2>
                     <p className="text-muted-foreground mt-3 max-w-2xl">Investors and organisations pay for the tools that save them time.</p>
-                    <div className="mt-10 grid gap-4 md:grid-cols-3">
+                    {/* QA WEB-010 Monthly or yearly prices, side by side with what a year saves. */}
+                    <div role="radiogroup" aria-label="Billing period" className="bg-muted mt-8 inline-flex rounded-full p-1 text-sm font-semibold">
+                        {(['monthly', 'yearly'] as const).map((b) => (
+                            <button
+                                key={b}
+                                type="button"
+                                role="radio"
+                                aria-checked={billing === b}
+                                onClick={() => setBilling(b)}
+                                className={cn('min-h-10 rounded-full px-5', billing === b ? 'bg-white shadow-sm' : 'text-muted-foreground')}
+                            >
+                                {b === 'monthly' ? 'Monthly' : 'Yearly'}
+                                {b === 'yearly' && yearlySaving > 0 && <span className="text-primary ml-1.5 text-xs">save {yearlySaving}%</span>}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="mt-6 grid gap-4 md:grid-cols-3">
                         {[
                             {
                                 name: 'Students, innovators & mentors',
@@ -790,30 +810,35 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                                 per: '',
                                 points: ['All courses and certificates', 'Mentoring workspace and goals', 'Venture passport and Idea Bank'],
                                 cta: 'Join free',
+                                href: '/register?role=innovator',
                                 featured: true,
                             },
                             {
                                 name: 'Investors',
-                                price: zar(pricing.investor_monthly),
-                                per: ' a month',
+                                price: zar(billing === 'monthly' ? pricing.investor_monthly : pricing.investor_yearly),
+                                per: billing === 'monthly' ? ' a month' : ' a year',
                                 points: [
                                     'Data rooms and due-diligence reports',
                                     'Early access to new pitches',
-                                    `Or ${zar(pricing.investor_yearly)} a year`,
+                                    billing === 'monthly'
+                                        ? 'Cancel any time'
+                                        : `Works out to ${zar(Math.round(pricing.investor_yearly / 12))} a month`,
                                 ],
                                 cta: 'Become a member',
+                                href: '/register?role=investor',
                                 featured: false,
                             },
                             {
                                 name: 'Organisations',
-                                price: zar(pricing.organisation_yearly),
-                                per: ' a year',
+                                price: zar(billing === 'monthly' ? Math.round(pricing.organisation_yearly / 12) : pricing.organisation_yearly),
+                                per: billing === 'monthly' ? ' a month, billed yearly' : ' a year',
                                 points: [
                                     'Cohorts, goals and impact reports',
                                     `Growth: ${zar(pricing.organisation_growth_yearly)} a year`,
                                     'Enterprise on quote',
                                 ],
                                 cta: 'Talk to us',
+                                href: '/register?role=organisation_admin',
                                 featured: false,
                             },
                         ].map((p) => (
@@ -836,7 +861,7 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                                     ))}
                                 </ul>
                                 <Link
-                                    href="/register"
+                                    href={p.href}
                                     className={cn(
                                         'mt-8 inline-flex min-h-12 w-full items-center justify-center rounded-xl font-semibold',
                                         p.featured ? 'bg-primary text-white hover:brightness-110' : 'hover:bg-muted border',
@@ -857,7 +882,11 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                     <div>
                         <h2 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">Questions people ask</h2>
                         <p className="text-muted-foreground mt-3">
-                            Something else on your mind? Ask in the community after you join, or email the team from the help page.
+                            Something else on your mind? Ask in the community after you join, or email the team from the{' '}
+                            <Link href="/help" className="text-primary underline-offset-4 hover:underline">
+                                help page
+                            </Link>
+                            .
                         </p>
                     </div>
                     <div className="divide-y rounded-3xl border bg-white">
@@ -903,7 +932,7 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                                 Create a free account
                             </Link>
                             <Link
-                                href="/register"
+                                href="/register?role=mentor"
                                 className="inline-flex min-h-13 items-center justify-center gap-2 rounded-xl border border-white/30 px-7 font-semibold hover:bg-white/10"
                             >
                                 <CalendarClock className="size-4" aria-hidden /> Become a mentor

@@ -125,7 +125,7 @@ export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offer
                                         onChange={(e) => form.setData('deal', e.target.value)}
                                     >
                                         <option value="sale">Buy the idea</option>
-                                        <option value="licence">License the idea</option>
+                                        <option value="licence">Licence the idea</option>
                                     </select>
                                 </label>
                             )}

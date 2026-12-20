@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $invited_at
  * @property Carbon|null $joined_at
  * @property-read User|null $user
+ * @property-read Cohort|null $cohort
  */
 class CohortParticipant extends Model
 {
@@ -27,6 +28,12 @@ class CohortParticipant extends Model
     protected function casts(): array
     {
         return ['invited_at' => 'datetime', 'joined_at' => 'datetime', 'completed_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<Cohort, $this> */
+    public function cohort(): BelongsTo
+    {
+        return $this->belongsTo(Cohort::class);
     }
 
     /** @return BelongsTo<User, $this> */

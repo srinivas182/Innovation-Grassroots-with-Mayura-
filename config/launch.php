@@ -11,6 +11,14 @@ return [
     // regulator's register, its contract is signed and a test transaction passed. On by default in production.
     'partner_checks' => (bool) env('PARTNER_CHECKS_REQUIRED', env('APP_ENV') === 'production'),
 
+    // QA WEB-003 Values the privacy notice and terms need. Each falls back to plain wording that stays true when unset.
+    'legal' => [
+        'support_email' => env('LEGAL_SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS')),
+        'information_officer_email' => env('LEGAL_INFORMATION_OFFICER_EMAIL', env('LEGAL_SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS'))),
+        'hosting_region' => env('LEGAL_HOSTING_REGION'),
+        'id_retention' => env('LEGAL_ID_RETENTION'),
+    ],
+
     'backup' => [
         // Production: a bucket in a different region from the servers (for example an S3 disk in af-south-1's pair).
         'disk' => env('BACKUP_DISK', 'local'),

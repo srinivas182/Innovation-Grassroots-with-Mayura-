@@ -95,7 +95,7 @@ class ChallengeAdminController extends Controller
         $submissions = $ndaOk ? $challenge->submissions()->with(['user:id,name', 'team:id,name', 'scores'])->get()
             ->map(fn (ChallengeSubmission $s): array => [
                 'id' => $s->id, 'title' => $s->title, 'summary' => $s->summary, 'details' => $s->details, 'link' => $s->link,
-                'by' => $s->user->name, 'team' => $s->team?->name, 'submitted' => $s->submitted_at->toDayDateTimeString(), 'fingerprint' => $s->fingerprint,
+                'by' => $s->user->name, 'team' => $s->team?->name, 'submitted' => $s->submitted_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'), 'fingerprint' => $s->fingerprint,
                 'status' => $s->status, 'pathway' => $s->pathway, 'average' => $s->averageScore(), 'judges' => $s->scores->count(),
                 'comments' => $s->scores->pluck('comment')->filter()->values(),
             ])->sortByDesc('average')->values() : [];

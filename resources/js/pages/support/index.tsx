@@ -37,10 +37,12 @@ export default function Support({
     cases,
     disputeReasons,
     popiaReasons,
+    safeguardingReasons = {},
 }: {
     cases: Case[];
     disputeReasons: Record<string, string>;
     popiaReasons: Record<string, string>;
+    safeguardingReasons?: Record<string, string>;
 }) {
     const { flash } = usePage<SharedData>().props;
     const dispute = useForm<Form>({ kind: 'dispute', reason: 'mentor_conduct', subject: '', details: '', other_party_email: '' });
@@ -57,12 +59,14 @@ export default function Support({
                     <section className="space-y-3">
                         <HeadingSmall
                             title="Report a problem"
-                            description="A disagreement or a concern about a mentor, team, investor or payment. We reply within 3 days."
+                            description="A disagreement, a safety worry, or a concern about a mentor, team, investor or payment. Safety reports go straight to our safeguarding team; others get a reply within 3 days."
                         />
                         <form
                             className="space-y-3 rounded-xl border p-4"
                             onSubmit={(e) => {
                                 e.preventDefault();
+                                // QA E2E-51 A safety worry goes to the safeguarding team as its own kind of case.
+                                dispute.transform((d) => ({ ...d, kind: d.reason in safeguardingReasons ? 'safeguarding' : 'dispute' }));
                                 dispute.post(route('platform.support.store'), { preserveScroll: true, onSuccess: () => dispute.reset() });
                             }}
                         >
@@ -72,11 +76,20 @@ export default function Support({
                                 value={dispute.data.reason}
                                 onChange={(e) => dispute.setData('reason', e.target.value)}
                             >
-                                {Object.entries(disputeReasons).map(([k, v]) => (
-                                    <option key={k} value={k}>
-                                        {v}
-                                    </option>
-                                ))}
+                                <optgroup label="A disagreement">
+                                    {Object.entries(disputeReasons).map(([k, v]) => (
+                                        <option key={k} value={k}>
+                                            {v}
+                                        </option>
+                                    ))}
+                                </optgroup>
+                                <optgroup label="Safeguarding: I feel unsafe">
+                                    {Object.entries(safeguardingReasons).map(([k, v]) => (
+                                        <option key={k} value={k}>
+                                            {v}
+                                        </option>
+                                    ))}
+                                </optgroup>
                             </select>
                             <Input
                                 aria-label="Short title"

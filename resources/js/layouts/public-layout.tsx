@@ -12,6 +12,7 @@ const NAV = [
     { label: 'Pricing', href: '/#pricing' },
     { label: 'Challenges', href: '/challenges' },
     { label: 'Impact', href: '/impact' },
+    { label: 'Help', href: '/help' },
 ];
 
 /**
@@ -132,14 +133,15 @@ export default function PublicLayout({ children, appShell }: { children: ReactNo
                             ['Challenges', '/challenges'],
                             ['Impact', '/impact'],
                             ['Questions', '/#faq'],
+                            ['Help', '/help'],
                         ]}
                     />
                     <FooterColumn
                         title="Join as"
                         links={[
-                            ['Student', '/register'],
-                            ['Mentor', '/register'],
-                            ['Investor', '/register'],
+                            ['Student', '/register?role=innovator'],
+                            ['Mentor', '/register?role=mentor'],
+                            ['Investor', '/register?role=investor'],
                             ['Licensed partner', '/partners/apply'],
                         ]}
                     />

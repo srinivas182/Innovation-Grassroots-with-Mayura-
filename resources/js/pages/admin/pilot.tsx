@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatTile } from '@/components/ui/stat-tile';
 import AppLayout from '@/layouts/app-layout';
+import { plural } from '@/lib/labels';
 
 interface Health {
     id: number;
@@ -97,7 +98,7 @@ export default function AdminPilot({
                         {cohorts.map((c) => (
                             <li key={c.id} className="flex flex-wrap items-center gap-2 p-3">
                                 <span className="flex-1">
-                                    <strong>{c.name}</strong> · {c.organisation} · {c.participants} participants
+                                    <strong>{c.name}</strong> · {c.organisation} · {plural(c.participants, 'participant')}
                                 </span>
                                 <Button
                                     size="sm"
