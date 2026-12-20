@@ -90,6 +90,16 @@ class GoLiveTest extends TestCase
         $this->artisan('backup:run')->assertSuccessful();
         Storage::disk('backups')->assertMissing((string) $backup->path);
         $this->assertSame('pruned', $backup->fresh()?->status);
+
+        // A demo reset wipes the run log but not the files: old archives are still removed by their date,
+        // and BACKUP_KEEP_DAYS=0 (test servers) keeps only the newest.
+        Storage::disk('backups')->put('backups/grassroots-orphan.zip', 'old');
+        touch(Storage::disk('backups')->path('backups/grassroots-orphan.zip'), now()->subDays(30)->getTimestamp());
+        config(['launch.backup.keep_days' => 0]);
+        $this->travel(1)->minutes();
+        $this->artisan('backup:run')->assertSuccessful();
+        Storage::disk('backups')->assertMissing('backups/grassroots-orphan.zip');
+        $this->assertCount(1, Storage::disk('backups')->files('backups'));
     }
 
     public function test_a_failed_backup_alerts_the_administrators(): void

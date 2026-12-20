@@ -48,7 +48,7 @@ class Backups
             Storage::disk((string) config('launch.backup.disk'))->writeStream($target, $stream);
             is_resource($stream) && fclose($stream);
             $run->update(['status' => 'ok', 'path' => $target, 'bytes' => filesize($zipPath) ?: 0, 'finished_at' => now()]);
-            $this->prune();
+            $this->prune($target);
         } catch (Throwable $e) {
             $run->update(['status' => 'failed', 'message' => Str::limit($e->getMessage(), 900), 'finished_at' => now()]);
         } finally {
@@ -178,14 +178,24 @@ class Backups
     }
 
     /** Deletes backups older than the keep period, always keeping the newest good one. */
-    private function prune(): void
+    /**
+     * Deletes backups older than BACKUP_KEEP_DAYS, never the one just made. 0 keeps only the newest.
+     * Archive files are pruned by their date as well as by the run log, because a demo reset wipes the log
+     * but leaves the files on disk.
+     */
+    private function prune(string $keep): void
     {
-        $keepFrom = now()->subDays((int) config('launch.backup.keep_days'));
-        $newest = BackupRun::lastGood('backup')?->id;
+        $keepFrom = now()->subDays(max(0, (int) config('launch.backup.keep_days')));
+        $disk = Storage::disk((string) config('launch.backup.disk'));
         foreach (BackupRun::where('kind', 'backup')->where('status', 'ok')->where('finished_at', '<', $keepFrom)->get() as $old) {
-            if ($old->id !== $newest && $old->path !== null) {
-                Storage::disk((string) config('launch.backup.disk'))->delete($old->path);
+            if ($old->path !== null && $old->path !== $keep) {
+                $disk->delete($old->path);
                 $old->update(['status' => 'pruned']);
+            }
+        }
+        foreach ($disk->files(trim((string) config('launch.backup.path'), '/')) as $file) {
+            if ($file !== $keep && str_ends_with($file, '.zip') && $disk->lastModified($file) < $keepFrom->getTimestamp()) {
+                $disk->delete($file);
             }
         }
     }

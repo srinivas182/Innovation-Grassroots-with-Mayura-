@@ -6,6 +6,7 @@
 #   scripts/deploy/docker.sh update       pull main, build, migrate, restart, check; goes back by itself if unhealthy
 #   scripts/deploy/docker.sh rollback     start the previous image again
 #   scripts/deploy/docker.sh demo-reset   wipe the database and load the demo people and data (not on production)
+#   scripts/deploy/docker.sh cleanup      free disk space: old images, build cache and old backups
 #   scripts/deploy/docker.sh status | logs [service] | artisan <command...>
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -107,7 +108,31 @@ cmd_update() {
   fi
   echo "$before" > "$STATE/previous"
   echo "$tag" > "$STATE/current"
+  cleanup_images "$tag" "$before"
   ok "Live: $tag (previous: $before)"
+}
+
+# Every update builds a new image; keep only the live one and the one before it (for rollback),
+# and drop the build cache, so the disk does not fill up. Only grassroots images are touched.
+cleanup_images() {
+  local image
+  for image in $(docker images grassroots --format '{{.Repository}}:{{.Tag}}'); do
+    case "$image" in "grassroots:$1"|"grassroots:$2") ;; *) docker rmi "$image" >/dev/null 2>&1 || true ;; esac
+  done
+  docker builder prune -f >/dev/null 2>&1 || true
+}
+
+cmd_cleanup() {
+  # Test and demo servers keep only the newest backup.
+  if [ "$(getenv APP_ENV)" != production ] && [ "$(getenv BACKUP_KEEP_DAYS)" != 0 ]; then
+    setenv BACKUP_KEEP_DAYS 0
+    run "$(current)" up -d >/dev/null
+    artisan optimize >/dev/null
+    say "Backups: now keeping only the newest one"
+  fi
+  cleanup_images "$(current)" "$(previous)"
+  artisan backup:run >/dev/null && ok "Old backups removed (newest kept)"
+  df -h / | tail -1
 }
 
 cmd_rollback() {
@@ -133,6 +158,7 @@ case "${1:-}" in
   update) cmd_update ;;
   rollback) cmd_rollback ;;
   demo-reset) cmd_demo_reset ;;
+  cleanup) cmd_cleanup ;;
   status) run "$(current)" ps; echo "Release: $(current)  Previous: $(previous)" ;;
   logs) shift; run "$(current)" logs --tail=200 -f "$@" ;;
   artisan) shift; artisan "$@" ;;
