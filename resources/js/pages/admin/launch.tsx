@@ -3,6 +3,7 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
@@ -87,7 +88,7 @@ export default function Launch({
                     </p>
                     <label className="block space-y-1">
                         <span>Go-live date</span>
-                        <Input type="date" value={form.data.live_on} onChange={(e) => form.setData('live_on', e.target.value)} />
+                        <DateInput value={form.data.live_on} onValue={(v) => form.setData('live_on', v)} />
                         <InputError message={form.errors.live_on} />
                     </label>
                     <label className="block space-y-1">

@@ -26,6 +26,7 @@ import { DataStatement, SIGN_UP_STATEMENT } from '@/components/privacy/data-stat
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -515,13 +516,12 @@ export default function Register({
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="date_of_birth">Date of birth</Label>
-                            <Input
+                            <DateInput
                                 id="date_of_birth"
-                                type="date"
                                 autoComplete="bday"
                                 value={data.date_of_birth}
-                                onChange={(e) => setData('date_of_birth', e.target.value)}
                                 className="sm:max-w-[14rem]"
+                                onValue={(v) => setData('date_of_birth', v)}
                             />
                             <InputError message={allErrors.date_of_birth} />
                             {age !== null && age < 18 && age >= 10 && (

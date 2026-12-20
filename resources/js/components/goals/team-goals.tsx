@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { pretty } from '@/components/teams/team-fields';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { ProgressBar } from '@/components/ui/progress-bar';
 
@@ -185,7 +186,7 @@ export function TeamGoals({
                         />
                         <InputError message={form.errors.target} />
                     </div>
-                    <Input aria-label="Due date" type="date" value={form.data.due_on} onChange={(e) => form.setData('due_on', e.target.value)} />
+                    <DateInput aria-label="Due date" value={form.data.due_on} onValue={(v) => form.setData('due_on', v)} />
                     <Button type="submit" disabled={form.processing}>
                         Add goal
                     </Button>

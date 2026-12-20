@@ -3,6 +3,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pager, type Paginated } from '@/components/ui/pager';
@@ -84,8 +85,8 @@ export default function Modules({ modules, audit, filters }: Props) {
                             onChange={(e) => search.setData('action', e.target.value)}
                         />
                         <Input placeholder="Person" value={search.data.actor} onChange={(e) => search.setData('actor', e.target.value)} />
-                        <Input type="date" value={search.data.from} onChange={(e) => search.setData('from', e.target.value)} aria-label="From" />
-                        <Input type="date" value={search.data.to} onChange={(e) => search.setData('to', e.target.value)} aria-label="To" />
+                        <DateInput value={search.data.from} onValue={(v) => search.setData('from', v)} aria-label="From" />
+                        <DateInput value={search.data.to} onValue={(v) => search.setData('to', v)} aria-label="To" />
                         <div className="flex gap-2">
                             <Button size="sm" onClick={() => router.get('/admin/modules', search.data, { preserveState: true })}>
                                 Search

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
@@ -371,7 +372,7 @@ export default function PilotShow({ pilot, milestones, isAdmin, isParticipant, v
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span>Due</span>
-                                <Input type="date" value={milestone.data.due_on} onChange={(e) => milestone.setData('due_on', e.target.value)} />
+                                <DateInput value={milestone.data.due_on} onValue={(v) => milestone.setData('due_on', v)} />
                             </label>
                             <label className="w-32 space-y-1 text-sm">
                                 <span>Payment (R)</span>

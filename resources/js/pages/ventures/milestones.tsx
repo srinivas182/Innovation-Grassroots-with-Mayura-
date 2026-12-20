@@ -3,6 +3,7 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import { MilestonePlan, type PlanView } from '@/components/investing/milestone-plan';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
@@ -92,11 +93,10 @@ export default function Milestones({
                                             value={r.evidence_required}
                                             onChange={(e) => set(i, 'evidence_required', e.target.value)}
                                         />
-                                        <Input
+                                        <DateInput
                                             aria-label={`Milestone ${i + 1}: target date`}
-                                            type="date"
                                             value={r.due_on}
-                                            onChange={(e) => set(i, 'due_on', e.target.value)}
+                                            onValue={(v) => set(i, 'due_on', v)}
                                         />
                                     </>
                                 )}

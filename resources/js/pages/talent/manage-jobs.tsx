@@ -5,6 +5,7 @@ import { JobCard, type JobCardData } from '@/components/talent/job-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatTile } from '@/components/ui/stat-tile';
@@ -211,7 +212,7 @@ export default function ManageJobs({ venture, jobs, hires, options }: Props) {
                         </label>
                         <label className="space-y-1">
                             <span>Applications close</span>
-                            <Input type="date" value={form.data.closes_on} onChange={(e) => form.setData('closes_on', e.target.value)} />
+                            <DateInput value={form.data.closes_on} onValue={(v) => form.setData('closes_on', v)} />
                             <InputError message={form.errors.closes_on} />
                         </label>
                         <label className="flex items-end gap-2 pb-3">

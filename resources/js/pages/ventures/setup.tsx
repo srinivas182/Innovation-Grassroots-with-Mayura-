@@ -5,6 +5,7 @@ import { FormEventHandler } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
@@ -215,12 +216,7 @@ function CompanyStep({ venture, teams, canMarketReady, provinces, sectors, stage
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="founded_on">Date registered</Label>
-                        <Input
-                            id="founded_on"
-                            type="date"
-                            value={form.data.founded_on}
-                            onChange={(e) => form.setData('founded_on', e.target.value)}
-                        />
+                        <DateInput id="founded_on" value={form.data.founded_on} onValue={(v) => form.setData('founded_on', v)} />
                         <InputError message={form.errors.founded_on} />
                     </div>
                     <div className="grid gap-2">

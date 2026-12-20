@@ -19,7 +19,25 @@ function toIso(text: string): string | null {
  * QA GE-025 A date typed the South African way, dd/mm/yyyy, whatever language the browser is set to
  * (a native date picker follows the device and shows mm/dd/yyyy on many). The form still receives yyyy-mm-dd.
  */
-export function DateInput({ id, value, onValue, invalid }: { id?: string; value: string; onValue: (iso: string) => void; invalid?: boolean }) {
+export function DateInput({
+    id,
+    value,
+    onValue,
+    invalid,
+    disabled,
+    className,
+    'aria-label': ariaLabel,
+    autoComplete,
+}: {
+    id?: string;
+    value: string;
+    onValue: (iso: string) => void;
+    invalid?: boolean;
+    disabled?: boolean;
+    className?: string;
+    'aria-label'?: string;
+    autoComplete?: string;
+}) {
     const [text, setText] = useState(toShown(value));
     const [bad, setBad] = useState(false);
     useEffect(() => {
@@ -33,8 +51,11 @@ export function DateInput({ id, value, onValue, invalid }: { id?: string; value:
             <Input
                 id={id}
                 inputMode="numeric"
-                autoComplete="off"
+                autoComplete={autoComplete ?? 'off'}
                 placeholder="dd/mm/yyyy"
+                disabled={disabled}
+                className={className}
+                aria-label={ariaLabel}
                 value={text}
                 aria-invalid={bad || invalid || undefined}
                 aria-describedby={id ? `${id}-hint` : undefined}

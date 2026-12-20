@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
@@ -147,7 +148,7 @@ export default function Ledger({ team, isMentor, isLead, entries, total, verifie
                         </div>
                         <div className="grid gap-1.5">
                             <Label htmlFor="spent">Date</Label>
-                            <Input id="spent" type="date" value={form.data.spent_on} onChange={(e) => form.setData('spent_on', e.target.value)} />
+                            <DateInput id="spent" value={form.data.spent_on} onValue={(v) => form.setData('spent_on', v)} />
                             <InputError message={form.errors.spent_on} />
                         </div>
                         <div className="grid gap-1.5">

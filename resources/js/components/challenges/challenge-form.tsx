@@ -5,6 +5,7 @@ import InputError from '@/components/input-error';
 import { pretty } from '@/components/teams/team-fields';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -105,12 +106,12 @@ export function ChallengeFormFields({
                 </div>
                 <div className="grid gap-1.5">
                     <Label htmlFor="opens_at">Opens</Label>
-                    <Input id="opens_at" type="date" value={form.data.opens_at} onChange={(e) => form.setData('opens_at', e.target.value)} />
+                    <DateInput id="opens_at" value={form.data.opens_at} onValue={(v) => form.setData('opens_at', v)} />
                     <InputError message={errors.opens_at} />
                 </div>
                 <div className="grid gap-1.5">
                     <Label htmlFor="closes_at">Closes</Label>
-                    <Input id="closes_at" type="date" value={form.data.closes_at} onChange={(e) => form.setData('closes_at', e.target.value)} />
+                    <DateInput id="closes_at" value={form.data.closes_at} onValue={(v) => form.setData('closes_at', v)} />
                     <InputError message={errors.closes_at} />
                 </div>
             </div>

@@ -65,7 +65,8 @@ class QaDecemberFixesTest extends TestCase
         $this->assertGreaterThanOrEqual(3, MentorProfile::count());
         $this->actingAs($this->demo('founder'))->get('/mentors')->assertInertia(fn (Assert $p) => $p
             ->where('filters.team', fn ($team) => $team !== '' && $team !== 'none')
-            ->where('mentors.0.match', fn ($match) => $match !== null));
+            ->where('mentors.0.match', fn ($match) => $match !== null)
+            ->where('mentors.0.match.score', fn ($score) => $score > 0));
         $this->actingAs($this->demo('founder'))->get('/mentors?team=none')->assertInertia(fn (Assert $p) => $p->where('mentors.0.match', null));
     }
 
