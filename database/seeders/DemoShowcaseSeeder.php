@@ -17,6 +17,7 @@ use App\Modules\Identity\Models\GuardianConsent;
 use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Identity\Support\Consents;
 use App\Modules\Identity\Support\DataConsent;
+use App\Modules\Identity\Support\Locations;
 use App\Modules\Investing\Fica\FicaCheck;
 use App\Modules\Investing\Milestones\MilestonePlan;
 use App\Modules\Investing\Models\InvestorProfile;
@@ -67,6 +68,7 @@ class DemoShowcaseSeeder extends Seeder
         abort_if(app()->environment('production'), 403, 'The demo showcase never runs on production.');
         $this->call(DemoSeeder::class);
         $people = collect(DemoSeeder::PEOPLE)->map(fn (array $p): User => User::where('email', $p[1])->firstOrFail());
+        $this->whereTheyAre($people);
 
         // Investing on, with partners in their manual (staff-recorded) mode: no real money moves.
         SiteSettings::set('deals', [...(array) SiteSettings::get('deals'), 'commitments_enabled' => true,
@@ -671,5 +673,27 @@ class DemoShowcaseSeeder extends Seeder
                 'due_on' => now()->addMonth()->toDateString(), 'status' => 'submitted', 'submitted_at' => now()->subDays(2), 'mentor_id' => $mentor->id,
                 'evidence_text' => 'Ten pumps are in at four co-ops. The install photos and the paid invoices are in the data room under Milestone 2.'],
         ]);
+    }
+
+    /**
+     * S25 Part B Demo people give a gender and an address the way sign-up asks for them, so HQ's demographics report
+     * shows real-looking totals. Fictional addresses only.
+     *
+     * @param  Collection<string, User>  $people
+     */
+    private function whereTheyAre(Collection $people): void
+    {
+        $places = [['gauteng', 'JHB', 'Orlando West', '1804'], ['gauteng', 'TSH', 'Mamelodi', '0122'], ['kwazulu_natal', 'ETH', 'Umlazi', '4031'],
+            ['western_cape', 'CPT', 'Khayelitsha', '7784'], ['limpopo', 'LIM354', 'Seshego', '0742'], ['eastern_cape', 'BUF', 'Mdantsane', '5219']];
+        $genders = ['woman', 'man', 'woman', 'man', 'prefer_not'];
+        $i = 0;
+        foreach ($people as $person) {
+            [$province, $code, $suburb, $postal] = $places[$i % count($places)];
+            $person->profile()->updateOrCreate(['user_id' => $person->id], [
+                'gender' => $genders[$i % count($genders)], 'country' => 'ZA', 'province' => $province, 'municipality_code' => $code,
+                'city' => Locations::municipality($code), 'suburb' => $suburb, 'street' => ($i + 1).' Demo Street', 'postal_code' => $postal,
+            ]);
+            $i++;
+        }
     }
 }

@@ -12,12 +12,14 @@ use App\Modules\Platform\Models\UserNotification;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\SignUpDetails;
 use Tests\TestCase;
 
 /** S24 POPIA permission to hold a person's personal information. */
 class DataConsentTest extends TestCase
 {
     use RefreshDatabase;
+    use SignUpDetails;
 
     protected function setUp(): void
     {
@@ -31,7 +33,7 @@ class DataConsentTest extends TestCase
         return array_merge([
             'name' => 'Thandi Mokoena', 'email' => 'thandi@example.com', 'mobile' => '082 123 4567',
             'date_of_birth' => now()->subYears(22)->toDateString(), 'password' => 'password', 'password_confirmation' => 'password',
-            'roles' => ['student'], 'preferred_channel' => 'whatsapp', 'accept_terms' => true, 'accept_data' => true,
+            'roles' => ['student'], 'preferred_channel' => 'whatsapp', 'accept_terms' => true, 'accept_data' => true, ...self::aboutYou(),
         ], $overrides);
     }
 

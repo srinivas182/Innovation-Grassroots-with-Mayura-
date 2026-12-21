@@ -67,4 +67,17 @@ final class MentorVetting
                     ->join('courses', 'courses.id', '=', 'certificates.course_id')
                     ->whereColumn('certificates.user_id', 'users.id')->where('courses.track', CourseTrack::Mentor->value)));
     }
+
+    /** S25 Part B Where a mentor is with HQ, in a few words for organisation admins. */
+    public static function statusFor(User $user): string
+    {
+        $status = MentorApplication::where('user_id', $user->id)->latest('id')->value('status');
+
+        return match ($status) {
+            MentorApplication::APPROVED => 'Vetted by HQ',
+            MentorApplication::SUBMITTED => 'Being vetted by HQ',
+            MentorApplication::REJECTED => 'Not approved by HQ',
+            default => 'Not applied to HQ yet',
+        };
+    }
 }

@@ -108,6 +108,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('organisations/{organisation}/mentors', [OrganisationMentorController::class, 'invite'])->middleware('throttle:30,60')->name('organisation.mentors.invite');
     Route::post('organisations/{organisation}/mentors/code', [OrganisationMentorController::class, 'code'])->name('organisation.mentors.code');
     Route::delete('organisations/{organisation}/mentors/{membership}', [OrganisationMentorController::class, 'remove'])->name('organisation.mentors.remove');
+    Route::post('organisations/{organisation}/join-requests/{joinRequest}', [OrganisationMentorController::class, 'decideJoin'])->name('organisation.join-requests.decide');
     Route::get('mentor/organisations', [OrganisationMentorController::class, 'mine'])->name('organisations');
     Route::post('mentor/organisations/join', [OrganisationMentorController::class, 'join'])->middleware('throttle:10,1')->name('organisations.join');
     Route::post('mentor/organisations/{membership}', [OrganisationMentorController::class, 'respond'])->name('organisations.respond');

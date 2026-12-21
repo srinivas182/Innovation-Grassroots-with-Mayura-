@@ -21,11 +21,13 @@ use App\Modules\Ventures\Support\ConflictCheck;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Tests\Concerns\SignUpDetails;
 use Tests\TestCase;
 
 class ChaptersHubsAdvisorsTest extends TestCase
 {
     use RefreshDatabase;
+    use SignUpDetails;
 
     protected function setUp(): void
     {
@@ -55,7 +57,7 @@ class ChaptersHubsAdvisorsTest extends TestCase
         $this->get('/r/'.$code->code)->assertRedirect('/register')->assertCookie(ReferralCode::COOKIE);
         $this->withCookie(ReferralCode::COOKIE, $code->code)->post('/register', [
             'name' => 'Sipho Dube', 'email' => 'sipho@example.co.za', 'mobile' => '0821234567', 'date_of_birth' => now()->subYears(20)->toDateString(),
-            'password' => 'Str0ng!Passw0rd#2027', 'password_confirmation' => 'Str0ng!Passw0rd#2027', 'roles' => ['student'], 'accept_terms' => true, 'accept_data' => true,
+            'password' => 'Str0ng!Passw0rd#2027', 'password_confirmation' => 'Str0ng!Passw0rd#2027', 'roles' => ['student'], 'accept_terms' => true, 'accept_data' => true, ...self::aboutYou(),
         ])->assertRedirect();
         $sipho = User::where('email', 'sipho@example.co.za')->firstOrFail();
         $this->assertSame([$ambassador->id, $chapter->id], [$sipho->referred_by, $sipho->referred_organisation_id]);

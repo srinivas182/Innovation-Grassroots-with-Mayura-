@@ -16,12 +16,14 @@ use App\Modules\Ventures\Models\Venture;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Tests\Concerns\SignUpDetails;
 use Tests\TestCase;
 use ZipArchive;
 
 class ReferralsAndEsdTest extends TestCase
 {
     use RefreshDatabase;
+    use SignUpDetails;
 
     protected function setUp(): void
     {
@@ -35,7 +37,7 @@ class ReferralsAndEsdTest extends TestCase
         $this->withCookie(ReferralCode::COOKIE, $code)->withServerVariables(['REMOTE_ADDR' => $ip])->post('/register', [
             'name' => 'Person '.$n.' Dlamini', 'email' => "p{$n}@example.co.za", 'mobile' => '08212300'.str_pad((string) $n, 2, '0', STR_PAD_LEFT),
             'date_of_birth' => now()->subYears(25)->toDateString(), 'password' => 'Str0ng!Passw0rd#2027', 'password_confirmation' => 'Str0ng!Passw0rd#2027',
-            'roles' => ['student'], 'accept_terms' => true, 'accept_data' => true,
+            'roles' => ['student'], 'accept_terms' => true, 'accept_data' => true, ...self::aboutYou(),
         ])->assertRedirect();
         auth()->logout();
 

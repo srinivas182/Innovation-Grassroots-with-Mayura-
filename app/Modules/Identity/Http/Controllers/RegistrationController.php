@@ -5,12 +5,21 @@ namespace App\Modules\Identity\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Ecosystem\Http\Controllers\ChapterController;
+use App\Modules\Ecosystem\Models\Organisation;
+use App\Modules\Ecosystem\Models\OrganisationJoinRequest;
 use App\Modules\Ecosystem\Models\ReferralCode;
+use App\Modules\Ecosystem\Support\OrganisationJoins;
 use App\Modules\Identity\Actions\RegisterUser;
 use App\Modules\Identity\Actions\SendOneTimeCode;
+use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\OneTimeCode;
+use App\Modules\Identity\Support\Assistance;
+use App\Modules\Identity\Support\Demographics;
+use App\Modules\Identity\Support\Industries;
+use App\Modules\Identity\Support\Locations;
 use App\Modules\Identity\Support\MobileNumber;
+use App\Modules\Identity\Support\ProfileSteps;
 use App\Modules\Identity\Support\SocialProviders;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -37,6 +46,14 @@ class RegistrationController extends Controller
         $roles = array_values(array_filter(Role::cases(), fn (Role $r): bool => $r->isSelfService() && ! in_array($r, [Role::Student, Role::Founder], true)));
 
         return Inertia::render('identity/register', [
+            // S25 Part B Everything the role and "about you" steps choose from.
+            'industries' => Industries::slugs(),
+            'assistance' => Assistance::OPTIONS,
+            'genders' => Demographics::GENDER,
+            'provinces' => Province::options(),
+            'municipalities' => Locations::byProvince(),
+            'countries' => Locations::countryOptions(),
+            'organisations' => ['mentor' => OrganisationJoins::options(OrganisationJoinRequest::MENTOR), 'student' => OrganisationJoins::options(OrganisationJoinRequest::STUDENT)],
             'roles' => [
                 ['value' => self::INNOVATOR, 'label' => 'Student / Innovator', 'hint' => 'University students and anyone with an idea: learn, find a mentor, build a prototype and raise.'],
                 ...array_map(fn (Role $r): array => ['value' => $r->value, 'label' => $r->label(), 'hint' => null], $roles),
@@ -51,17 +68,27 @@ class RegistrationController extends Controller
 
     public function store(Request $request, RegisterUser $register, SendOneTimeCode $sendCode): RedirectResponse
     {
-        $request->merge(['mobile' => MobileNumber::normalise((string) $request->input('mobile')) ?? $request->input('mobile')]);
+        $role = (string) collect((array) $request->input('roles'))->first();
+        // S25 Part B Mentors and investors may live outside South Africa; everyone else gives a South African address.
+        $abroadAllowed = in_array($role, [Role::Mentor->value, Role::Investor->value], true);
+        $country = $abroadAllowed ? strtoupper((string) $request->input('country', 'ZA')) : 'ZA';
+        $local = $country === 'ZA';
+        $request->merge([
+            'country' => $country,
+            'mobile' => $local ? (MobileNumber::normalise((string) $request->input('mobile')) ?? $request->input('mobile'))
+                : '+'.preg_replace('/\D+/', '', (string) $request->input('mobile')),
+        ]);
 
         $selfService = array_map(fn (Role $r): string => $r->value, array_filter(Role::cases(), fn (Role $r): bool => $r->isSelfService()));
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'mobile' => ['required', 'string', 'regex:/^\+27[6-8]\d{8}$/', 'unique:'.User::class.',mobile'],
+            'mobile' => ['required', 'string', $local ? 'regex:/^\+27[6-8]\d{8}$/' : 'regex:/^\+[1-9]\d{7,14}$/', 'unique:'.User::class.',mobile'],
             'date_of_birth' => ['required', 'date', 'before:-10 years', 'after:-100 years'],
             'password' => ['required', 'confirmed', Password::defaults()],
-            'roles' => ['required', 'array', 'min:1'],
+            // S25 Part B One main role at sign-up; more can be added later in Settings.
+            'roles' => ['required', 'array', 'size:1'],
             'roles.*' => ['string', Rule::in([...$selfService, self::INNOVATOR])],
             'innovator_type' => [Rule::requiredIf(fn (): bool => in_array(self::INNOVATOR, (array) $request->input('roles'), true)), 'nullable', Rule::in(array_keys(self::INNOVATOR_TYPES))],
             'institution' => ['required_if:innovator_type,university', 'nullable', 'string', 'max:160'],
@@ -71,9 +98,48 @@ class RegistrationController extends Controller
             'accept_terms' => ['accepted'],
             // S24 POPIA permission is asked for on its own, not bundled with the terms.
             'accept_data' => ['accepted'],
+            // S25 Part B The role step.
+            'industries' => [Rule::requiredIf(fn (): bool => in_array($role, [self::INNOVATOR, Role::Mentor->value, Role::Investor->value, Role::IdeaBuyer->value], true)), 'nullable', 'array', 'max:10'],
+            'industries.*' => ['string', Rule::in(Industries::slugs())],
+            'assistance' => [Rule::requiredIf(fn (): bool => in_array($role, [self::INNOVATOR, Role::Mentor->value], true)), 'nullable', 'array', 'max:13'],
+            'assistance.*' => ['string', Rule::in(array_keys(Assistance::OPTIONS))],
+            'idea_summary' => [Rule::requiredIf(fn (): bool => $role === self::INNOVATOR), 'nullable', 'string', 'min:10', 'max:280'],
+            'organisation_id' => ['nullable', 'integer', function (string $attribute, mixed $value, \Closure $fail) use ($role): void {
+                $kind = $role === Role::Mentor->value ? OrganisationJoinRequest::MENTOR : ($role === self::INNOVATOR ? OrganisationJoinRequest::STUDENT : null);
+                if ($kind === null || ! OrganisationJoins::allowed((int) $value, $kind)) {
+                    $fail('Choose an organisation from the list.');
+                }
+            }],
+            'organisation_name' => [Rule::requiredIf(fn (): bool => in_array($role, [Role::OrganisationAdmin->value, Role::CorporateAdmin->value, Role::ServiceProvider->value], true)), 'nullable', 'string', 'max:160'],
+            // S25 Part B About you.
+            'gender' => ['required', Rule::in(array_keys(Demographics::GENDER))],
+            'country' => ['required', Rule::in(array_keys(Locations::COUNTRIES))],
+            'province' => [Rule::requiredIf($local), 'nullable', Rule::enum(Province::class)],
+            'municipality_code' => [Rule::requiredIf($local), 'nullable', 'string', function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                if (! Locations::inProvince((string) $value, (string) $request->input('province'))) {
+                    $fail('Choose your municipality from the list for your province.');
+                }
+            }],
+            'region' => [Rule::requiredIf(! $local), 'nullable', 'string', 'max:80'],
+            'city' => [Rule::requiredIf(! $local), 'nullable', 'string', 'max:80'],
+            'suburb' => [Rule::requiredIf($local), 'nullable', 'string', 'max:80'],
+            'street' => ['required', 'string', 'max:160'],
+            'postal_code' => ['required', 'string', $local ? 'regex:/^\d{4}$/' : 'regex:/^[A-Za-z0-9 -]{2,12}$/'],
         ], [
+            'industries.required' => 'Choose at least one industry.',
+            'assistance.required' => $role === Role::Mentor->value ? 'Choose at least one way you can help.' : 'Choose at least one kind of help you want.',
+            'idea_summary.required' => 'Describe your idea in a sentence or two.',
+            'organisation_name.required' => 'Enter the name of your organisation.',
+            'gender.required' => 'Choose an answer, or "Prefer not to say".',
+            'province.required' => 'Choose your province.',
+            'municipality_code.required' => 'Choose your municipality.',
+            'suburb.required' => 'Enter your suburb, township or town.',
+            'street.required' => 'Enter your street address.',
+            'postal_code.required' => 'Enter your postal code.',
+            'postal_code.regex' => $local ? 'A South African postal code has 4 digits.' : 'Check the postal code.',
+            'mobile.regex' => $local ? 'Enter a South African mobile number, for example 082 123 4567.' : 'Enter your mobile number with the country code, for example +44 7700 900123.',
+            'roles.size' => 'Choose one role. You can add more later in Settings.',
             'accept_data.accepted' => 'Tick the box to give us permission to hold your information. We cannot open an account without it.',
-            'mobile.regex' => 'Enter a South African mobile number, for example 082 123 4567.',
             'date_of_birth.before' => 'You must be at least 10 years old to join.',
             'roles.required' => 'Choose at least one way you want to use the platform.',
             'innovator_type.required' => 'Tell us whether you are a university student or a community innovator.',
@@ -88,10 +154,26 @@ class RegistrationController extends Controller
         }
         unset($data['innovator_type'], $data['institution'], $data['study_year']);
 
+        // S25 Part B Role answers and "about you" go on the profile; the organisation link waits for the organisation.
+        $details = [
+            'sectors' => $data['industries'] ?? null, 'assistance' => $data['assistance'] ?? null, 'idea_summary' => $data['idea_summary'] ?? null,
+            'organisation_name' => $data['organisation_name'] ?? null, 'gender' => $data['gender'], 'country' => $data['country'],
+            'province' => $local ? $data['province'] : null, 'municipality_code' => $local ? $data['municipality_code'] : null,
+            'region' => $local ? null : $data['region'], 'city' => $local ? Locations::municipality($data['municipality_code'] ?? null) : $data['city'],
+            'suburb' => $data['suburb'] ?? null, 'street' => $data['street'], 'postal_code' => strtoupper(trim($data['postal_code'])),
+        ];
+        $joinOrganisation = isset($data['organisation_id']) ? Organisation::find($data['organisation_id']) : null;
+        foreach (['industries', 'assistance', 'idea_summary', 'organisation_id', 'organisation_name', 'gender', 'country', 'province', 'municipality_code',
+            'region', 'city', 'suburb', 'street', 'postal_code'] as $key) {
+            unset($data[$key]);
+        }
+
         /** @var array{name: string, email: string, mobile: string, date_of_birth: string, password: string, roles: list<string>, preferred_channel?: string, invitation_code?: string|null} $data */
         $user = $register->handle($data);
-        if ($innovator !== []) {
-            $user->profile?->update($innovator);
+        $user->profile?->update($innovator + $details);
+        $user->profile !== null && ProfileSteps::markAnsweredAtSignUp($user, $user->profile);
+        if ($joinOrganisation !== null) {
+            OrganisationJoins::request($user, $joinOrganisation, $role === Role::Mentor->value ? OrganisationJoinRequest::MENTOR : OrganisationJoinRequest::STUDENT);
         }
         // S7-B1: a campus chapter referral link credits the ambassador and the chapter.
         ChapterController::credit($user, $request->cookie(ReferralCode::COOKIE), $request->ip());
