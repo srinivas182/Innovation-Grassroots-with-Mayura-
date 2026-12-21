@@ -26,7 +26,7 @@ class SecurityHeaders
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'DENY',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
-            'Permissions-Policy' => 'geolocation=(), payment=(), usb=(), interest-cohort=()',
+            'Permissions-Policy' => 'geolocation=(self), payment=(), usb=(), interest-cohort=()',
             'Cross-Origin-Opener-Policy' => 'same-origin',
         ];
         if (! $this->viteDevServer()) {

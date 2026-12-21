@@ -43,7 +43,7 @@ class VenturePassportTest extends TestCase
         auth()->logout();
         $payload = ['name' => 'Lerato Dube', 'email' => 'lerato@example.com', 'mobile' => '082 765 4321', 'date_of_birth' => now()->subYears(20)->toDateString(),
             'password' => 'password', 'password_confirmation' => 'password', 'roles' => ['innovator'], 'accept_terms' => true, 'accept_data' => true,
-            'idea_summary' => 'Clean water for villages.', 'industries' => ['water_sanitation'], 'assistance' => ['funding'], ...self::aboutYou()];
+            'idea_summary' => 'Clean water for villages in rural Limpopo villages.', 'industries' => ['water_sanitation'], 'assistance' => ['funding'], ...self::aboutYou()];
         $this->post('/register', $payload)->assertSessionHasErrors('innovator_type');
         $this->post('/register', [...$payload, 'innovator_type' => 'university'])->assertSessionHasErrors('institution');
         $this->post('/register', [...$payload, 'innovator_type' => 'university', 'institution' => 'University of Limpopo', 'study_year' => 3])->assertRedirect();

@@ -41,7 +41,8 @@ enum Role: string
     /** Roles a person may choose at sign-up (staff roles are assigned by an administrator). */
     public function isSelfService(): bool
     {
-        return ! in_array($this, [self::Moderator, self::Admin, self::Guardian, self::CampusAmbassador], true);
+        // S27 Campus ambassadors sign up themselves, choosing their campus (one a campus).
+        return ! in_array($this, [self::Moderator, self::Admin, self::Guardian], true);
     }
 
     /** Supporting roles do not have a full dashboard of their own. */

@@ -65,11 +65,20 @@ export function AddressBox({ abroad = false, onFound }: { abroad?: boolean; onFo
         setBusy('locate');
         navigator.geolocation.getCurrentPosition(
             (pos) => void lookup({ lat: String(pos.coords.latitude), lon: String(pos.coords.longitude) }, 'locate'),
-            () => {
+            (error) => {
                 setBusy(null);
-                setMessage({ tone: 'warn', text: 'Location was not shared. Type your address instead.' });
+                // S27 Say what to do: a blocked permission is fixed in the browser's site settings (the lock icon by the address).
+                setMessage({
+                    tone: 'warn',
+                    text:
+                        error.code === error.PERMISSION_DENIED
+                            ? 'Location is blocked for this site. Tap the lock icon next to the web address, allow Location, then try again, or type your address.'
+                            : error.code === error.TIMEOUT
+                              ? 'Finding your location took too long. Try again outside or near a window, or type your address.'
+                              : 'Your location could not be found. Check that location is on for your phone or computer, or type your address.',
+                });
             },
-            { enableHighAccuracy: true, timeout: 10000 },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
         );
     };
 
@@ -85,7 +94,7 @@ export function AddressBox({ abroad = false, onFound }: { abroad?: boolean; onFo
                     type="search"
                     enterKeyHint="search"
                     autoComplete="street-address"
-                    placeholder="Type your street and area, then press Enter"
+                    placeholder="Street and area, then Enter"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={(e) => {

@@ -4,6 +4,7 @@ namespace App\Modules\Identity\Support;
 
 use App\Models\User;
 use App\Modules\Ecosystem\Models\Organisation;
+use App\Modules\Ecosystem\Support\CampusAmbassadors;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Enums\VerificationStatus;
 use App\Modules\Identity\Models\IdentityVerification;
@@ -25,7 +26,7 @@ class TrustCheck
 {
     /** Roles that need the check, in the order the main role is chosen when someone holds several. */
     public const ROLES = [
-        Role::Mentor, Role::OrganisationAdmin, Role::CorporateAdmin, Role::ServiceProvider, Role::Investor, Role::IdeaBuyer,
+        Role::Mentor, Role::OrganisationAdmin, Role::CorporateAdmin, Role::ServiceProvider, Role::Investor, Role::IdeaBuyer, Role::CampusAmbassador,
     ];
 
     /** Roles that upload registration documents for their organisation or business. */
@@ -112,6 +113,11 @@ class TrustCheck
             $steps['registration'] = ['label' => 'Registration documents', 'who' => 'You', 'passed' => $check->documents()->where('checklist_item', 'registration')->exists(),
                 'hint' => $role === Role::ServiceProvider ? 'Your company or sole-trader registration (CIPC), or professional registration.' : 'Company, NPC/NPO or municipal registration.'];
         }
+        if ($role === Role::CampusAmbassador) {
+            $campus = CampusAmbassadors::campusOf($user);
+            $steps['campus'] = ['label' => $campus !== null ? 'Campus: '.$campus->label() : 'Choose your campus', 'who' => 'You', 'passed' => $campus !== null,
+                'hint' => 'One ambassador a campus. It is held for you while HQ checks your details.'];
+        }
         $steps['criminal'] = ['label' => 'Criminal record check result', 'who' => 'HQ', 'passed' => $check->criminal_result === 'clear',
             'hint' => $check->criminal_result === 'record' ? 'A record was found. HQ will contact you.' : 'HQ records the result before approving.'];
 
@@ -155,15 +161,25 @@ class TrustCheck
                     $application->update(['status' => MentorApplication::APPROVED, 'background_check' => 'passed', 'decided_by' => $staff->id, 'decided_at' => now()]);
                     Achievements::issue($person, 'mentor_accreditation', 'Accredited mentor: identity, references, background check, training and code of conduct', 'Grassroots Enterprise', $application);
                 }
+                // S27 Campus ambassadors get their campus chapter; sponsors their organisation and sponsor portal.
+                CampusAmbassadors::activate($person, $staff);
+                CampusAmbassadors::approveSponsor($person, $staff);
                 Organisation::whereNull('verified_at')->whereHas('members', fn ($q) => $q->where('users.id', $person->id)->where('organisation_user.role', 'admin'))
                     ->update(['verified_at' => now()]);
             } elseif ($decision === 'reject') {
+                ($campus = CampusAmbassadors::campusOf($person)) !== null && CampusAmbassadors::release($campus);
                 $id?->update(['status' => VerificationStatus::Rejected, 'review_note' => $note, 'reviewed_by' => $staff->id, 'reviewed_at' => now()]);
             }
         });
         app(RecordAuditEvent::class)->handle('trust_check.'.$decision, $check, [], ['note' => $note]);
         $title = ['approve' => 'You are a Verified member', 'reject' => 'Your verification was not approved', 'more_info' => 'HQ needs something more for your verification'][$decision];
         app(Notifier::class)->send($person, Category::Account, $title, $note ?? ($decision === 'approve' ? 'Everything on the platform is open to you now.' : null), $decision === 'approve' ? '/dashboard' : '/trust-check', 'Open', urgent: true);
+    }
+
+    /** The role as people know it: a sponsor is an organisation admin underneath. */
+    public static function roleLabel(MemberCheck $check): string
+    {
+        return $check->user->profile?->joined_as === 'sponsor' ? 'Sponsor / funder' : (Role::tryFrom($check->role)?->label() ?? $check->role);
     }
 
     public static function recordCriminal(MemberCheck $check, string $result, ?string $reference, ?string $note, User $staff): void

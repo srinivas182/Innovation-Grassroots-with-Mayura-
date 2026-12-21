@@ -98,6 +98,7 @@ Route::middleware('auth')->group(function () {
         Route::post('trust-check/conduct', [TrustCheckController::class, 'conduct'])->name('trust.conduct');
         Route::post('trust-check/criminal-consent', [TrustCheckController::class, 'criminalConsent'])->name('trust.criminal-consent');
         Route::post('trust-check/documents', [TrustCheckController::class, 'upload'])->middleware('throttle:20,1')->name('trust.upload');
+        Route::post('trust-check/campus', [TrustCheckController::class, 'campus'])->name('trust.campus');
         Route::post('trust-check/send', [TrustCheckController::class, 'send'])->name('trust.send');
         Route::get('admin/verifications', [VerificationController::class, 'index'])->name('admin.verifications.index');
         Route::get('admin/verifications/{check}', [VerificationController::class, 'show'])->name('admin.verifications.show');

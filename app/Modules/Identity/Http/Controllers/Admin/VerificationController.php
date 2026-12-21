@@ -4,6 +4,7 @@ namespace App\Modules\Identity\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Ecosystem\Support\CampusAmbassadors;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Identity\Models\MemberCheck;
@@ -41,7 +42,7 @@ class VerificationController extends Controller
 
         return Inertia::render('admin/verifications/index', [
             'rows' => $rows->map(fn (MemberCheck $c): array => [
-                'id' => $c->id, 'name' => $c->user->name, 'role' => Role::from($c->role)->label(),
+                'id' => $c->id, 'name' => $c->user->name, 'role' => TrustCheck::roleLabel($c),
                 'sent' => $c->submitted_at?->format('j M Y'), 'waitingDays' => $c->submitted_at === null ? null : (int) $c->submitted_at->diffInDays(now()),
                 'joined' => $c->user->created_at?->format('j M Y'),
                 'passed' => collect($steps = TrustCheck::steps($c->user, $c))->where('passed', true)->count(), 'total' => count($steps),
@@ -66,13 +67,14 @@ class VerificationController extends Controller
         return Inertia::render('admin/verifications/show', [
             'check' => [
                 'id' => $check->id, 'status' => $check->status, 'statusLabel' => MemberCheck::STATUS_LABELS[$check->status] ?? $check->status,
-                'role' => Role::from($check->role)->label(), 'sent' => $check->submitted_at?->format('j M Y H:i'), 'note' => $check->decision_note,
+                'role' => TrustCheck::roleLabel($check), 'sent' => $check->submitted_at?->format('j M Y H:i'), 'note' => $check->decision_note,
                 'criminal' => ['result' => $check->criminal_result, 'reference' => $check->criminal_reference, 'note' => $check->criminal_note,
                     'checkedAt' => $check->criminal_checked_at?->format('j M Y'), 'consentAt' => $check->criminal_consent_at?->format('j M Y')],
             ],
             'person' => [
                 'name' => $person->name, 'email' => $person->email, 'mobile' => $person->mobile, 'dateOfBirth' => $person->date_of_birth?->format('j M Y'),
                 'roles' => $person->roleNames(), 'organisation' => $profile?->organisation_name,
+                'campus' => CampusAmbassadors::campusOf($person)?->label(),
                 'address' => implode(', ', array_filter([$profile?->street, $profile?->suburb, $profile?->city, $profile?->postal_code,
                     $profile?->country !== null ? Locations::country($profile->country) : null])),
             ],

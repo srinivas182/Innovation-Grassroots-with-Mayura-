@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Modules\Ecosystem\Models\Campus;
 use App\Modules\Ecosystem\Models\Challenge;
 use App\Modules\Ecosystem\Models\Event;
 use App\Modules\Ecosystem\Models\Organisation;
@@ -488,6 +489,9 @@ class DemoShowcaseSeeder extends Seeder
             'created_by' => $people['organisation_admin']->id, 'verified_at' => now(), 'province' => 'gauteng']);
         $chapter->members()->syncWithoutDetaching([$people['organisation_admin']->id => ['role' => 'admin'], $more['campus_ambassador']->id => ['role' => 'ambassador']]);
         ReferralCode::firstOrCreate(['user_id' => $more['campus_ambassador']->id, 'organisation_id' => $chapter->id], ['code' => 'demoamb1']);
+        // S27 The chapter is the UJ Auckland Park Kingsway campus, and Kamo is its one ambassador.
+        Campus::where('institution', 'University of Johannesburg')->where('name', 'Auckland Park Kingsway Campus')
+            ->update(['organisation_id' => $chapter->id, 'ambassador_id' => $more['campus_ambassador']->id, 'ambassador_status' => Campus::ACTIVE, 'claimed_at' => now()]);
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Modules\Ecosystem\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Ecosystem\Enums\OrganisationType;
+use App\Modules\Ecosystem\Models\Campus;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Ecosystem\Rewards\AmbassadorRewards;
@@ -22,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -110,6 +112,16 @@ class ChapterController extends Controller
         abort_unless($organisation->type === OrganisationType::CampusChapter && ($organisation->isAdmin($user) || $user->can('staff')), 403);
         $data = $request->validate(['email' => ['required', 'email', 'exists:users,email']], ['email.exists' => 'Ask them to join the platform first, then add them.']);
         $person = User::where('email', $data['email'])->firstOrFail();
+        // S27 One campus ambassador a campus: a chapter has one ambassador at a time.
+        $current = $organisation->members()->wherePivot('role', 'ambassador')->where('users.id', '!=', $person->id)->exists();
+        $campus = Campus::where('organisation_id', $organisation->id)->first();
+        if ($current || ($campus !== null && $campus->ambassador_id !== null && $campus->ambassador_id !== $person->id)) {
+            throw ValidationException::withMessages(['email' => 'This campus already has an ambassador. HQ can release the campus under Campuses first.']);
+        }
+        if (Campus::where('ambassador_id', $person->id)->when($campus !== null, fn ($q) => $q->whereKeyNot($campus->id))->exists()) {
+            throw ValidationException::withMessages(['email' => 'They are already the ambassador for another campus.']);
+        }
+        $campus?->update(['ambassador_id' => $person->id, 'ambassador_status' => Campus::ACTIVE, 'claimed_at' => now()]);
         $organisation->members()->syncWithoutDetaching([$person->id => ['role' => 'ambassador']]);
         // The role gives the ambassador the Organisation menu item that leads to this chapter.
         $person->assignRole(Role::CampusAmbassador->value);

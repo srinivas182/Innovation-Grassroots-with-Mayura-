@@ -2,6 +2,7 @@
 
 // Ecosystem module routes (Team D). Loaded with the "web" middleware and the "ecosystem." name prefix.
 
+use App\Modules\Ecosystem\Http\Controllers\Admin\CampusController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\FundingProgrammeController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\MediaController;
 use App\Modules\Ecosystem\Http\Controllers\Admin\OrganisationVerificationController;
@@ -195,6 +196,12 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('join/{code}', [CohortController::class, 'join'])->where('code', '[A-Za-z0-9]{8}')->name('cohorts.join');
 
     Route::prefix('admin')->name('admin.')->group(function () {
+        // S27 Campuses for campus ambassadors (one a campus).
+        Route::get('campuses', [CampusController::class, 'index'])->name('campuses.index');
+        Route::post('campuses', [CampusController::class, 'store'])->name('campuses.store');
+        Route::post('campuses/import', [CampusController::class, 'import'])->middleware('throttle:10,1')->name('campuses.import');
+        Route::patch('campuses/{campus}', [CampusController::class, 'update'])->name('campuses.update');
+        Route::post('campuses/{campus}/release', [CampusController::class, 'release'])->name('campuses.release');
         Route::get('organisations', [OrganisationVerificationController::class, 'index'])->name('organisations.index');
         Route::post('organisations/{organisation}/verify', [OrganisationVerificationController::class, 'verify'])->name('organisations.verify');
 
