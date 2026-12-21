@@ -24,13 +24,24 @@ type ApplyForm = {
     background_consent: boolean;
 };
 
-export default function MentorApply({ conductAccepted, sectors }: { conductAccepted: boolean; sectors: string[] }) {
+export default function MentorApply({
+    conductAccepted,
+    sectors,
+    prefill = { sectors: [], expertise: [] },
+    abroad = false,
+}: {
+    conductAccepted: boolean;
+    sectors: string[];
+    /** S25 Part D Filled in from sign-up. */
+    prefill?: { sectors: string[]; expertise: string[] };
+    abroad?: boolean;
+}) {
     const form = useForm<ApplyForm>({
         motivation: '',
         experience: '',
         years_experience: 5,
-        expertise: [],
-        sectors: [],
+        expertise: prefill.expertise,
+        sectors: prefill.sectors,
         linkedin_url: '',
         references: [
             { name: '', relationship: '', email: '', mobile: '' },
@@ -152,7 +163,7 @@ export default function MentorApply({ conductAccepted, sectors }: { conductAccep
                                     <Input
                                         id={`ref-mobile-${i}`}
                                         type="tel"
-                                        placeholder="082 123 4567"
+                                        placeholder={abroad ? '+44 7700 900123' : '082 123 4567'}
                                         value={r.mobile}
                                         onChange={(e) => setRef(i, { mobile: e.target.value })}
                                     />
