@@ -15,7 +15,7 @@ export function MobileTabBar({ items }: { items: NavItem[] }) {
                         <li key={item.title}>
                             <Link
                                 href={item.url}
-                                aria-label={item.short ? item.title : undefined}
+                                title={item.short ? item.title : undefined}
                                 aria-current={active ? 'page' : undefined}
                                 className={cn(
                                     'flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] leading-tight',
