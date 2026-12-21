@@ -5,7 +5,7 @@ namespace App\Modules\Mentorship\Http\Controllers\Talent;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Enums\Province;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Mentorship\Models\CofounderIntro;
 use App\Modules\Mentorship\Models\CofounderProfile;
 use App\Modules\Platform\Messaging\MessagingRules;
@@ -66,7 +66,7 @@ class CofounderController extends Controller
             'filters' => (object) array_filter($filters, fn ($v): bool => filled($v)),
             'options' => [
                 'skills' => CofounderProfile::SKILLS, 'commitments' => CofounderProfile::COMMITMENTS, 'stages' => CofounderProfile::STAGES,
-                'sectors' => ProfileWizardController::SECTORS, 'provinces' => Province::options(),
+                'sectors' => Industries::slugs(), 'provinces' => Province::options(),
             ],
         ]);
     }
@@ -83,7 +83,7 @@ class CofounderController extends Controller
             'commitment' => ['required', Rule::in(array_keys(CofounderProfile::COMMITMENTS))],
             'stage' => ['required', Rule::in(array_keys(CofounderProfile::STAGES))],
             'pitch' => ['required', 'string', 'min:40', 'max:1000'],
-            'sectors' => ['nullable', 'array', 'max:3'], 'sectors.*' => [Rule::in(ProfileWizardController::SECTORS)],
+            'sectors' => ['nullable', 'array', 'max:3'], 'sectors.*' => [Rule::in(Industries::slugs())],
             'province' => ['nullable', 'string', 'max:40'],
         ], [], ['looking_for' => 'skills you are looking for', 'pitch' => 'what you are building']);
         CofounderProfile::updateOrCreate(['user_id' => $user->id], $data);

@@ -1,10 +1,11 @@
 import '../css/app.css';
 
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
 import { initializeTheme } from './hooks/use-appearance';
+import { setIndustryLabels } from './lib/labels';
 
 declare global {
     const route: typeof routeFn;
@@ -41,6 +42,9 @@ createInertiaApp({
         }),
     setup({ el, App, props }) {
         const root = createRoot(el);
+        // S25 Part A Industry names come from HQ's list (shared on every page) so labels match what staff set.
+        setIndustryLabels((props.initialPage.props as { industryLabels?: Record<string, string> }).industryLabels);
+        router.on('navigate', (event) => setIndustryLabels((event.detail.page.props as { industryLabels?: Record<string, string> }).industryLabels));
 
         root.render(<App {...props} />);
     },

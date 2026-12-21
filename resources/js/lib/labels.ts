@@ -30,6 +30,13 @@ const KNOWN: Record<string, string> = {
     western_cape: 'Western Cape',
 };
 
+/** S25 Part A The industry names HQ runs, shared with every page; they win over the built-in names. */
+let industries: Record<string, string> = {};
+
+export function setIndustryLabels(map: Record<string, string> | null | undefined): void {
+    if (map) industries = map;
+}
+
 /** A stored slug as readable words: known names first, otherwise underscores to spaces and a capital first letter. */
 export function label(slug: string | null | undefined): string {
     if (!slug) return '';
@@ -38,7 +45,7 @@ export function label(slug: string | null | undefined): string {
         .toLowerCase()
         .replace(/[\s-]+/g, '_');
 
-    return KNOWN[key] ?? slug.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    return industries[key] ?? KNOWN[key] ?? slug.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 }
 
 /** QA GE-039 Keep rand amounts in a sentence on one line ("R50 000" never breaks between R50 and 000). */

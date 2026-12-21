@@ -8,7 +8,7 @@ use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\SupplierDocument;
 use App\Modules\Ecosystem\Support\SupplierReadiness;
 use App\Modules\Identity\Enums\Province;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Enums\VentureStatus;
@@ -127,7 +127,7 @@ class SupplierController extends Controller
                 ];
             }),
             'filters' => (object) array_filter($filters, fn ($v): bool => filled($v)),
-            'options' => ['sectors' => ProfileWizardController::SECTORS, 'provinces' => Province::options()],
+            'options' => ['sectors' => Industries::slugs(), 'provinces' => Province::options()],
         ]);
     }
 

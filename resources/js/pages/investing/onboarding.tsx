@@ -3,6 +3,7 @@ import { Check, CheckCircle2, XCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import { ChipPicker } from '@/components/chip-picker';
+import { IndustryPicker } from '@/components/industry-picker';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -331,14 +332,8 @@ function PreferencesStep({ profile, options, matchCount }: Pick<Props, 'profile'
                 <span className="font-display text-xl font-semibold">{matchCount}</span> ventures on the platform match these preferences
             </p>
             <div className="grid gap-1.5">
-                <Label>Sectors</Label>
-                <ChipPicker
-                    name="Sectors"
-                    options={options.sectors}
-                    labelFor={pretty}
-                    value={form.data.sectors}
-                    onChange={(v) => refresh({ sectors: v })}
-                />
+                <Label>Industries</Label>
+                <IndustryPicker name="Industries" options={options.sectors} value={form.data.sectors} onChange={(v) => refresh({ sectors: v })} />
                 <InputError message={errors.sectors} />
             </div>
             <div className="grid gap-1.5">

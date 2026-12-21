@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Support\MatchScore;
@@ -23,7 +24,7 @@ class MentorDirectoryController extends Controller
     public function __invoke(Request $request): Response
     {
         $filters = $request->validate([
-            'sector' => ['nullable', Rule::in(ProfileWizardController::SECTORS)],
+            'sector' => ['nullable', Rule::in(Industries::slugs())],
             'province' => ['nullable', Rule::enum(Province::class)],
             'language' => ['nullable', Rule::in(ProfileWizardController::LANGUAGES)],
             'team' => ['nullable', 'string'],
@@ -61,7 +62,7 @@ class MentorDirectoryController extends Controller
             'team' => $team === null ? null : ['slug' => $team->slug, 'name' => $team->name],
             'myTeams' => $myTeams->map(fn (Team $t): array => ['slug' => $t->slug, 'name' => $t->name]),
             'filters' => ['sector' => $filters['sector'] ?? '', 'province' => $filters['province'] ?? '', 'language' => $filters['language'] ?? '', 'team' => $team !== null ? $team->slug : ($request->has('team') ? 'none' : '')],
-            'sectors' => ProfileWizardController::SECTORS, 'languages' => ProfileWizardController::LANGUAGES, 'provinces' => Province::options(),
+            'sectors' => Industries::slugs(), 'languages' => ProfileWizardController::LANGUAGES, 'provinces' => Province::options(),
         ]);
     }
 }

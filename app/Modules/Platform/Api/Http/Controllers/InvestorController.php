@@ -4,7 +4,7 @@ namespace App\Modules\Platform\Api\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Investing\Escrow\EscrowPayment;
 use App\Modules\Investing\Escrow\EscrowRelease;
 use App\Modules\Investing\Http\Controllers\InvestorPortfolioController;
@@ -47,7 +47,7 @@ class InvestorController extends Controller
         return response()->json([
             'pitches' => collect($page->items())->map(fn (Venture $v): array => PitchFeed::card($v, $watching, InvestorAccess::profile($user)))->values(),
             'nextPage' => $page->hasMorePages() ? $page->currentPage() + 1 : null,
-            'options' => ['sectors' => ProfileWizardController::SECTORS, 'stages' => array_map(fn (VentureStage $s): string => $s->value, VentureStage::cases())],
+            'options' => ['sectors' => Industries::slugs(), 'stages' => array_map(fn (VentureStage $s): string => $s->value, VentureStage::cases())],
         ]);
     }
 

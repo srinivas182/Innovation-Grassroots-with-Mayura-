@@ -14,6 +14,7 @@ import {
     Coins,
     Compass,
     CreditCard,
+    Factory,
     FileBarChart,
     FileCheck,
     FileText,
@@ -311,6 +312,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         { title: 'Course builder', url: '/learn/manage', icon: BookOpen },
                         { title: 'Funding Hub', url: '/admin/funding', icon: HandCoins },
                         { title: 'Pages', url: '/admin/pages', icon: FileText },
+                        { title: 'Industries', url: '/admin/industries', icon: Factory },
                         { title: 'Stories', url: '/admin/stories', icon: Sparkles },
                         { title: 'Media', url: '/admin/media', icon: Image },
                         ...(admin

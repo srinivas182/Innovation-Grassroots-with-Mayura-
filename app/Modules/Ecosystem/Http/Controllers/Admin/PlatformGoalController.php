@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Modules\Ecosystem\Models\PlatformGoal;
 use App\Modules\Ecosystem\Support\PlatformGoals;
 use App\Modules\Identity\Enums\Province;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -27,7 +27,7 @@ class PlatformGoalController extends Controller
             'goals' => PlatformGoals::progress(),
             'metrics' => array_map(fn (array $m): array => ['label' => $m[0], 'byVenture' => $m[1]], PlatformGoals::METRICS),
             'provinces' => Province::options(),
-            'sectors' => ProfileWizardController::SECTORS,
+            'sectors' => Industries::slugs(),
         ]);
     }
 
@@ -38,7 +38,7 @@ class PlatformGoalController extends Controller
             'metric' => ['required', Rule::in(array_keys(PlatformGoals::METRICS))],
             'period' => ['required', 'regex:/^\d{4}(-q[1-4])?$/'],
             'province' => ['nullable', Rule::enum(Province::class)],
-            'sector' => ['nullable', Rule::in(ProfileWizardController::SECTORS)],
+            'sector' => ['nullable', Rule::in(Industries::slugs())],
             'target' => ['required', 'integer', 'min:1'],
             'public' => ['boolean'],
         ]);

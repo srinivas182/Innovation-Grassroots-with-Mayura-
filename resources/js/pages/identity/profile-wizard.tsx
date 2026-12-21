@@ -3,6 +3,7 @@ import { Check, LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import { ChipPicker, TagInput } from '@/components/chip-picker';
+import { IndustryPicker } from '@/components/industry-picker';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -208,11 +209,10 @@ export default function ProfileWizard({ step, steps, completedSteps, profile, ro
                             )}
                             {has('sectors') && (
                                 <div className="grid gap-2">
-                                    <Label>Sectors</Label>
-                                    <ChipPicker
-                                        name="Sectors"
+                                    <Label>Industries</Label>
+                                    <IndustryPicker
+                                        name="Industries"
                                         options={sectors}
-                                        labelFor={pretty}
                                         value={form.data.sectors}
                                         onChange={(v) => form.setData('sectors', v)}
                                     />

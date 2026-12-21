@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Modules\Identity\Home\NavContext;
 use App\Modules\Identity\Support\CodeGenerator;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Identity\Support\SocialProviders;
 use App\Modules\Investing\Support\Fx;
 use App\Modules\Platform\Models\UserNotification;
@@ -64,6 +65,8 @@ class HandleInertiaRequests extends Middleware
             'nav' => fn (): ?array => $request->user() === null ? null : NavContext::for($request->user()),
             // S7-A2: switched-off modules are hidden from navigation.
             'modules' => fn () => ModuleSwitches::all(),
+            // S25 Part A Industry names HQ runs, so every screen labels stored industries the same way.
+            'industryLabels' => fn () => Industries::labels(),
             // S11.1 The "Report a problem" button shows only on staging.
             'uat' => (bool) config('uat.enabled'),
             // Test servers only: the fixed one-time code, shown in a banner. Always null in production.

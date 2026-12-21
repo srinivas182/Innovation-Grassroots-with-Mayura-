@@ -4,7 +4,7 @@ namespace App\Modules\Investing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Investing\Escrow\EscrowPayment;
 use App\Modules\Investing\Milestones\Milestone;
 use App\Modules\Investing\Milestones\MilestonePlan;
@@ -44,7 +44,7 @@ class InvestmentController extends Controller
                 'inFocus' => count(array_filter($holdings, fn (array $h): bool => in_array($h['sector'], $focus, true))),
             ],
             'settings' => ['public' => $profile->portfolio_public, 'amounts' => $profile->portfolio_amounts, 'stakes' => $profile->portfolio_stakes, 'url' => '/investors/'.$user->id],
-            'sectors' => ProfileWizardController::SECTORS,
+            'sectors' => Industries::slugs(),
             'academy' => ['certificate' => AngelAcademy::certificate($user), 'courseUrl' => AngelAcademy::courseUrl()],
         ]);
     }
@@ -90,7 +90,7 @@ class InvestmentController extends Controller
         abort_if($profile === null, 403);
         $data = $request->validate([
             'goal_investments' => ['nullable', 'integer', 'min:1', 'max:100'], 'goal_amount' => ['nullable', 'integer', 'min:1000'],
-            'goal_sectors' => ['nullable', 'array'], 'goal_sectors.*' => [Rule::in(ProfileWizardController::SECTORS)],
+            'goal_sectors' => ['nullable', 'array'], 'goal_sectors.*' => [Rule::in(Industries::slugs())],
         ]);
         $profile->update($data);
 

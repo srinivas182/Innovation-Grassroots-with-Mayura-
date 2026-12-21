@@ -5,7 +5,7 @@ namespace App\Modules\Ventures\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Home\IdeaBuyerHome;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Platform\Billing\Models\Plan;
 use App\Modules\Platform\Legal\LegalSigning;
 use App\Modules\Ventures\IdeaBank\IdeaBank;
@@ -27,7 +27,7 @@ class IdeaBankController extends Controller
     public function index(Request $request): Response
     {
         $user = $this->user($request);
-        $filters = $request->validate(['sector' => ['nullable', Rule::in(ProfileWizardController::SECTORS)], 'deal' => ['nullable', Rule::in(array_keys(Idea::DEALS))]]);
+        $filters = $request->validate(['sector' => ['nullable', Rule::in(Industries::slugs())], 'deal' => ['nullable', Rule::in(array_keys(Idea::DEALS))]]);
         $buyer = IdeaBank::isBuyer($user);
         $interests = IdeaBuyerProfile::where('user_id', $user->id)->value('interests');
         $interests = is_array($interests) ? $interests : [];
@@ -49,7 +49,7 @@ class IdeaBankController extends Controller
             'unlocksLeft' => $buyer ? IdeaBank::unlocksLeft($user) : 0,
             'ideas' => $ideas->map(fn (Idea $i): array => $this->card($i, $interests, $unlocked->has($i->id) ? ($unlocked[$i->id] !== null ? 'unlocked' : 'nda') : null))->all(),
             'filters' => ['sector' => $filters['sector'] ?? '', 'deal' => $filters['deal'] ?? ''],
-            'sectors' => ProfileWizardController::SECTORS,
+            'sectors' => Industries::slugs(),
             'deals' => Idea::DEALS,
             'hasProfile' => $interests !== [],
             // S19.4 challenges first: organisations' real problems are what buyers most want solved.
@@ -108,7 +108,7 @@ class IdeaBankController extends Controller
 
         return Inertia::render('idea-bank/profile', [
             'profile' => ['organisation' => $profile->organisation ?? '', 'interests' => $profile->interests ?? [], 'about' => $profile->about ?? ''],
-            'sectors' => ProfileWizardController::SECTORS,
+            'sectors' => Industries::slugs(),
             'membership' => IdeaBuyerHome::membership($user),
             'unlocksLeft' => IdeaBank::unlocksLeft($user),
         ]);
@@ -119,7 +119,7 @@ class IdeaBankController extends Controller
         $user = $this->user($request);
         $data = $request->validate([
             'organisation' => ['nullable', 'string', 'max:160'], 'about' => ['nullable', 'string', 'max:2000'],
-            'interests' => ['required', 'array', 'min:1'], 'interests.*' => [Rule::in(ProfileWizardController::SECTORS)],
+            'interests' => ['required', 'array', 'min:1'], 'interests.*' => [Rule::in(Industries::slugs())],
         ]);
         IdeaBuyerProfile::updateOrCreate(['user_id' => $user->id], $data);
 
