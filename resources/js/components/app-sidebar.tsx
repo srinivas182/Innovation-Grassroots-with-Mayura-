@@ -22,14 +22,28 @@ import {
 import { navGroups, type NavContext } from '@/lib/role-navigation';
 import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
-import { Check, ChevronsUpDown, Plus } from 'lucide-react';
+import { Check, ChevronsUpDown, LifeBuoy, Plus, Settings, ShieldCheck } from 'lucide-react';
 import AppLogo from './app-logo';
 
 /** S21.1 The sidebar: a role switcher, then the menu for the role being viewed, grouped, with counters. */
 export function AppSidebar() {
-    const { nav, modules } = usePage<SharedData & { modules: Record<string, boolean>; nav: NavContext | null }>().props;
+    const { nav, modules, trustBlocked } = usePage<
+        SharedData & { modules: Record<string, boolean>; nav: NavContext | null; trustBlocked?: boolean }
+    >().props;
     const page = usePage();
-    const groups = navGroups(nav, modules);
+    // S26 Part B Until HQ verifies the member, only the check, Help and Settings are open, so only they are listed.
+    const groups = trustBlocked
+        ? [
+              {
+                  label: 'Get verified',
+                  items: [
+                      { title: 'Verified member', url: '/trust-check', icon: ShieldCheck },
+                      { title: 'Help', url: '/support', icon: LifeBuoy },
+                      { title: 'Settings', url: '/settings/profile', icon: Settings },
+                  ],
+              },
+          ]
+        : navGroups(nav, modules);
     const url = page.url.split('?')[0];
     // The most specific matching item is the active one, so "Overview" and "/investor" do not both light up.
     const all = groups.flatMap((g) => g.items.map((i) => i.url));

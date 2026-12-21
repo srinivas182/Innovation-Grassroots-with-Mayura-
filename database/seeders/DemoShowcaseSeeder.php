@@ -321,6 +321,7 @@ class DemoShowcaseSeeder extends Seeder
                 'terms_accepted_at' => now(), 'verified_at' => $role === 'admin' ? now() : null,
             ]);
             $q[$role]->syncRoles([$role]);
+            $q[$role]->forceFill(['created_at' => now()->subWeek()])->save();
         }
 
         MentorApplication::firstOrCreate(['user_id' => $q['mentor']->id], ['status' => MentorApplication::SUBMITTED,
