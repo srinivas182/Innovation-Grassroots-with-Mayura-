@@ -276,8 +276,8 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                 {
                     label: 'Checks',
                     items: [
-                        { title: 'Identity checks', url: '/admin/kyc', icon: ShieldCheck },
-                        { title: 'Mentor vetting', url: '/admin/mentors', icon: UserCheck },
+                        // S26 Part B One place for every role's verification (replaces Identity checks and Mentor vetting).
+                        { title: 'Verifications', url: '/admin/verifications', icon: ShieldCheck },
                         { title: 'Due diligence', url: '/admin/reviews', icon: ClipboardCheck },
                         { title: 'Prototypes', url: '/admin/prototypes', icon: Rocket },
                         { title: 'Organisations', url: '/admin/organisations', icon: Building2 },

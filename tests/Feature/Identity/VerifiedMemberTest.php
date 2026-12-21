@@ -1,0 +1,142 @@
+<?php
+
+namespace Tests\Feature\Identity;
+
+use App\Models\User;
+use App\Modules\Identity\Models\MemberCheck;
+use App\Modules\Mentorship\Models\MentorApplication;
+use App\Modules\Platform\Models\UserNotification;
+use Database\Seeders\RolesSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\SignUpDetails;
+use Tests\TestCase;
+
+/** S26 Part B Verified member: every role except students is checked once by HQ, never without a criminal record check. */
+class VerifiedMemberTest extends TestCase
+{
+    use RefreshDatabase;
+    use SignUpDetails;
+
+    private User $staff;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RolesSeeder::class);
+        Storage::fake('documents');
+        $this->staff = User::factory()->create();
+        $this->staff->assignRole('moderator');
+    }
+
+    private function signUp(string $role, array $extra = []): User
+    {
+        $email = $role.'@example.com';
+        auth()->logout();
+        $this->post('/register', [
+            'name' => 'Ayanda '.ucfirst($role), 'email' => $email, 'mobile' => '082 555 '.str_pad((string) (crc32($role) % 10000), 4, '0', STR_PAD_LEFT),
+            'date_of_birth' => now()->subYears(40)->toDateString(), 'password' => 'password', 'password_confirmation' => 'password',
+            'roles' => [$role], 'accept_terms' => true, 'accept_data' => true, ...self::aboutYou(), ...$extra,
+        ])->assertSessionHasNoErrors();
+        $user = User::where('email', $email)->firstOrFail();
+        $user->forceFill(['mobile_verified_at' => now(), 'email_verified_at' => now()])->save();
+        auth()->logout();
+
+        return $user->fresh() ?? $user;
+    }
+
+    private function doMySteps(User $user): void
+    {
+        $this->actingAs($user)->post(route('identity.verification.store'), [
+            'id_document' => UploadedFile::fake()->create('id.pdf', 100, 'application/pdf'), 'selfie' => UploadedFile::fake()->image('me.jpg'), 'from' => 'trust',
+        ])->assertRedirect(route('identity.trust.show'));
+        $this->actingAs($user)->post(route('identity.trust.conduct'), ['accept' => true])->assertSessionHasNoErrors();
+        $this->actingAs($user)->post(route('identity.trust.criminal-consent'), ['accept' => true])->assertSessionHasNoErrors();
+    }
+
+    public function test_an_investor_is_held_until_hq_records_a_clear_check_and_approves(): void
+    {
+        $investor = $this->signUp('investor', ['industries' => ['finance']]);
+        $check = MemberCheck::where('user_id', $investor->id)->sole();
+        $this->assertSame([MemberCheck::IN_PROGRESS, 'investor'], [$check->status, $check->role]);
+
+        // Only the check, Help and Settings are open.
+        $this->actingAs($investor)->get('/dashboard')->assertRedirect(route('identity.trust.show'));
+        $this->actingAs($investor)->get('/investor/onboarding')->assertRedirect(route('identity.trust.show'));
+        $this->actingAs($investor)->get('/support')->assertOk();
+        $this->actingAs($investor)->get('/settings/profile')->assertOk();
+        $this->actingAs($investor)->get('/trust-check')->assertOk()->assertInertia(fn (Assert $p) => $p->component('identity/trust-check')->where('readyToSend', false));
+
+        $this->actingAs($investor)->post(route('identity.trust.send'))->assertSessionHasErrors('send');
+        $this->doMySteps($investor);
+        $this->actingAs($investor)->post(route('identity.trust.send'))->assertSessionHasNoErrors();
+        $this->assertSame(MemberCheck::SUBMITTED, $check->fresh()?->status);
+        $this->assertTrue(UserNotification::where('user_id', $this->staff->id)->where('title', 'Ayanda Investor sent their verification')->exists());
+
+        $this->actingAs($investor)->get('/admin/verifications')->assertRedirect(route('identity.trust.show'));
+        $this->actingAs($this->staff)->get('/admin/verifications?role=investor')->assertInertia(fn (Assert $p) => $p->where('rows.0.name', 'Ayanda Investor'));
+        $this->actingAs($this->staff)->get("/admin/verifications/{$check->id}")->assertInertia(fn (Assert $p) => $p
+            ->component('admin/verifications/show')->where('canApprove', false)->has('documents', 2));
+
+        // No approval without a criminal record check result, and never with a record found.
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'approve'])->assertSessionHasErrors('decision');
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/criminal", ['result' => 'record', 'reference' => 'SAPS-1'])->assertSessionHasErrors('note');
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/criminal", ['result' => 'record', 'reference' => 'SAPS-1', 'note' => 'Fraud, 2019'])->assertSessionHasNoErrors();
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'approve'])->assertSessionHasErrors('decision');
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/criminal", ['result' => 'clear', 'reference' => 'SAPS-2'])->assertSessionHasNoErrors();
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'approve'])->assertRedirect(route('identity.admin.verifications.index'));
+
+        $this->assertSame(MemberCheck::APPROVED, $check->fresh()?->status);
+        $this->assertNotNull($investor->fresh()?->verified_at);
+        $this->assertTrue(UserNotification::where('user_id', $investor->id)->where('title', 'You are a Verified member')->exists());
+        $this->actingAs($investor->fresh() ?? $investor)->get('/dashboard')->assertOk();
+    }
+
+    public function test_organisations_upload_registration_and_mentors_need_their_application_and_references(): void
+    {
+        $org = $this->signUp('organisation_admin', ['organisation_name' => 'Thusong Youth Hub NPC']);
+        $this->doMySteps($org);
+        $this->actingAs($org)->post(route('identity.trust.send'))->assertSessionHasErrors('send');
+        $this->actingAs($org)->post(route('identity.trust.upload'), ['kind' => 'registration', 'file' => UploadedFile::fake()->create('npc.pdf', 50, 'application/pdf')])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($org)->post(route('identity.trust.send'))->assertSessionHasNoErrors();
+
+        $mentor = $this->signUp('mentor', ['industries' => ['energy'], 'assistance' => ['funding']]);
+        $this->doMySteps($mentor);
+        $this->actingAs($mentor)->post(route('identity.trust.send'))->assertSessionHasErrors('send');
+        $this->actingAs($mentor)->post('/mentor/apply', [
+            'motivation' => str_repeat('I want to help young founders grow. ', 3), 'experience' => str_repeat('Twenty years in energy finance. ', 3),
+            'years_experience' => 20, 'expertise' => ['Funding'], 'sectors' => ['energy'], 'background_consent' => true,
+            'references' => [['name' => 'A', 'relationship' => 'Colleague', 'mobile' => '0831112222'], ['name' => 'B', 'relationship' => 'Client', 'mobile' => '0831113333']],
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($mentor)->post(route('identity.trust.send'))->assertSessionHasNoErrors();
+
+        $check = MemberCheck::where('user_id', $mentor->id)->sole();
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/criminal", ['result' => 'clear', 'reference' => 'SAPS-3']);
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'approve'])->assertSessionHasErrors('decision');
+        $application = MentorApplication::where('user_id', $mentor->id)->sole();
+        foreach ($application->references as $ref) {
+            $this->actingAs($this->staff)->patch(route('mentorship.admin.reference', [$application->id, $ref->id]), ['checked' => true]);
+        }
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'approve'])->assertSessionHasNoErrors();
+        $this->assertSame([MentorApplication::APPROVED, 'passed'], [$application->fresh()?->status, $application->fresh()?->background_check]);
+    }
+
+    public function test_students_are_never_held_and_hq_can_ask_for_more(): void
+    {
+        $student = $this->signUp('innovator', ['innovator_type' => 'community', 'idea_summary' => 'Water filters for schools.', 'industries' => ['water_sanitation'], 'assistance' => ['funding']]);
+        $this->assertNull(MemberCheck::where('user_id', $student->id)->first());
+        $this->actingAs($student)->get('/dashboard')->assertOk();
+
+        $buyer = $this->signUp('idea_buyer', ['industries' => ['retail']]);
+        $this->doMySteps($buyer);
+        $this->actingAs($buyer)->post(route('identity.trust.send'));
+        $check = MemberCheck::where('user_id', $buyer->id)->sole();
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'more_info'])->assertSessionHasErrors('note');
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'more_info', 'note' => 'The selfie is blurred.'])->assertSessionHasNoErrors();
+        $this->actingAs($buyer)->get('/trust-check')->assertInertia(fn (Assert $p) => $p->where('status', 'more_info')->where('note', 'The selfie is blurred.'));
+        $this->actingAs($buyer)->get('/idea-bank')->assertRedirect(route('identity.trust.show'));
+    }
+}

@@ -15,9 +15,11 @@ use App\Modules\Ecosystem\Sponsors\SponsorProfile;
 use App\Modules\Ecosystem\Support\SiteSettings;
 use App\Modules\Identity\Models\GuardianConsent;
 use App\Modules\Identity\Models\IdentityVerification;
+use App\Modules\Identity\Models\MemberCheck;
 use App\Modules\Identity\Support\Consents;
 use App\Modules\Identity\Support\DataConsent;
 use App\Modules\Identity\Support\Locations;
+use App\Modules\Identity\Support\TrustCheck;
 use App\Modules\Investing\Fica\FicaCheck;
 use App\Modules\Investing\Milestones\MilestonePlan;
 use App\Modules\Investing\Models\InvestorProfile;
@@ -341,6 +343,24 @@ class DemoShowcaseSeeder extends Seeder
         IdentityVerification::firstOrCreate(['user_id' => $q['investor']->id], ['subject' => 'person', 'status' => 'submitted',
             'provider_reference' => 'demo-ref-1', 'provider_status' => 'review', 'applicant_note' => 'Passport used because my ID book is being replaced.',
             'submitted_at' => now()->subDay()]);
+
+        // S26 Part B Verified member: the demo people are verified already; Lindiwe and Sizwe wait in HQ's Verifications
+        // with permission for the criminal record check given, so staff can record a result and approve.
+        foreach ($people as $person) {
+            if (TrustCheck::mainRole($person) !== null && $person->verified_at === null) {
+                $person->forceFill(['verified_at' => now()])->save();
+            }
+            if (($main = TrustCheck::mainRole($person)) !== null) {
+                MemberCheck::updateOrCreate(['user_id' => $person->id], ['role' => $main->value, 'status' => MemberCheck::APPROVED,
+                    'criminal_consent_at' => now()->subMonth(), 'criminal_result' => 'clear', 'criminal_reference' => 'DEMO-SAPS-'.$person->id,
+                    'criminal_checked_at' => now()->subMonth(), 'submitted_at' => now()->subMonth(), 'decided_at' => now()->subMonth()]);
+            }
+        }
+        foreach (['mentor' => 2, 'investor' => 1] as $role => $days) {
+            Consents::set($q[$role], Consents::conductPurpose($role), true);
+            MemberCheck::updateOrCreate(['user_id' => $q[$role]->id], ['role' => $role, 'status' => MemberCheck::SUBMITTED,
+                'criminal_consent_at' => now()->subDays($days), 'submitted_at' => now()->subDays($days)]);
+        }
 
         $learner = $people['student'];
         $teen = User::where('email', 'teen@demo.grassroots.test')->first() ?? $learner;

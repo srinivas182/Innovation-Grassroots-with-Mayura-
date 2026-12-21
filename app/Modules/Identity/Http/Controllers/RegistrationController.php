@@ -22,6 +22,7 @@ use App\Modules\Identity\Support\Locations;
 use App\Modules\Identity\Support\MobileNumber;
 use App\Modules\Identity\Support\ProfileSteps;
 use App\Modules\Identity\Support\SocialProviders;
+use App\Modules\Identity\Support\TrustCheck;
 use App\Modules\Mentorship\Support\MentorMatches;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -173,6 +174,8 @@ class RegistrationController extends Controller
         /** @var array{name: string, email: string, mobile: string, date_of_birth: string, password: string, roles: list<string>, preferred_channel?: string, invitation_code?: string|null} $data */
         $user = $register->handle($data);
         $user->profile?->update($innovator + $details);
+        // S26 Part B Every role except students and innovators starts the Verified member check.
+        TrustCheck::start($user);
         // S25 Part C One student, one idea: their idea gets its own team, so mentors can be matched straight away.
         if ($role === self::INNOVATOR && $user->profile !== null) {
             MentorMatches::soloTeam($user, $user->profile);

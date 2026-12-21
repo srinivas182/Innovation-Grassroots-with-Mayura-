@@ -5,6 +5,7 @@ namespace App\Modules\Identity\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Enums\Role;
+use App\Modules\Identity\Support\TrustCheck;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -75,6 +76,8 @@ class RoleSettingsController extends Controller
         $before = ['roles' => $user->roleNames(), 'active_role' => $user->active_role];
         $user->forceFill(['active_role' => end($added)])->save();
         app(RecordAuditEvent::class)->handle('settings.role_added', $user, $before, ['added' => $added]);
+        // S26 Part B A role that works near students needs the Verified member check (once per person).
+        TrustCheck::start($user);
 
         return to_route(self::START[$data['role']])->with('status', 'role-added');
     }

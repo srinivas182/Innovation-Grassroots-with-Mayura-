@@ -6,6 +6,7 @@ use App\Modules\Identity\Http\Controllers\Admin\ConsentRegisterController;
 use App\Modules\Identity\Http\Controllers\Admin\IndustryController;
 use App\Modules\Identity\Http\Controllers\Admin\KycQueueController;
 use App\Modules\Identity\Http\Controllers\Admin\UserController;
+use App\Modules\Identity\Http\Controllers\Admin\VerificationController;
 use App\Modules\Identity\Http\Controllers\ConsentController;
 use App\Modules\Identity\Http\Controllers\DataConsentController;
 use App\Modules\Identity\Http\Controllers\DemographicsController;
@@ -19,6 +20,7 @@ use App\Modules\Identity\Http\Controllers\Settings\PrivacySettingsController;
 use App\Modules\Identity\Http\Controllers\Settings\RoleSettingsController;
 use App\Modules\Identity\Http\Controllers\Settings\SecuritySettingsController;
 use App\Modules\Identity\Http\Controllers\SocialAuthController;
+use App\Modules\Identity\Http\Controllers\TrustCheckController;
 use App\Modules\Identity\Http\Controllers\TwoStepChallengeController;
 use App\Modules\Mentorship\Http\Controllers\GuardianOfferController;
 use Illuminate\Support\Facades\Route;
@@ -86,6 +88,17 @@ Route::middleware('auth')->group(function () {
         Route::get('admin/reports/demographics', [DemographicsController::class, 'report'])->name('admin.demographics');
         Route::get('admin/reports/demographics.xlsx', [DemographicsController::class, 'export'])->middleware('throttle:10,1')->name('admin.demographics.export');
         Route::get('organisations/{organisation}/demographics', [DemographicsController::class, 'organisation'])->name('organisations.demographics');
+
+        // S26 Part B Verified member: the person's steps, and HQ's one Verifications page.
+        Route::get('trust-check', [TrustCheckController::class, 'show'])->name('trust.show');
+        Route::post('trust-check/conduct', [TrustCheckController::class, 'conduct'])->name('trust.conduct');
+        Route::post('trust-check/criminal-consent', [TrustCheckController::class, 'criminalConsent'])->name('trust.criminal-consent');
+        Route::post('trust-check/documents', [TrustCheckController::class, 'upload'])->middleware('throttle:20,1')->name('trust.upload');
+        Route::post('trust-check/send', [TrustCheckController::class, 'send'])->name('trust.send');
+        Route::get('admin/verifications', [VerificationController::class, 'index'])->name('admin.verifications.index');
+        Route::get('admin/verifications/{check}', [VerificationController::class, 'show'])->name('admin.verifications.show');
+        Route::post('admin/verifications/{check}/criminal', [VerificationController::class, 'criminal'])->name('admin.verifications.criminal');
+        Route::post('admin/verifications/{check}/decision', [VerificationController::class, 'decide'])->name('admin.verifications.decide');
 
         Route::get('verify-identity', [IdentityVerificationController::class, 'show'])->name('verification.show');
         Route::post('verify-identity', [IdentityVerificationController::class, 'store'])->middleware('throttle:5,1')->name('verification.store');
