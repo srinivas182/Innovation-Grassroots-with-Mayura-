@@ -340,3 +340,20 @@
         }
     }
 }
+
+/*
+ * S27 Phones: form fields use 16px text. iPhones zoom the page into any field with smaller text, and the page then stays
+ * zoomed. Unlayered, so it wins over text-sm on fields without !important. Checked by scripts/qa/mobile-check.mjs.
+ */
+@media (max-width: 767px) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']),
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    /* A select is as wide as its longest option; never wider than its row. */
+    select {
+        max-width: 100%;
+    }
+}

@@ -19,6 +19,8 @@ export interface NavGroup {
 
 export interface NavItem {
     title: string;
+    /** S27 One or two words for the phone tab bar, where long titles wrap. */
+    short?: string;
     url: string;
     icon?: LucideIcon | null;
     isActive?: boolean;

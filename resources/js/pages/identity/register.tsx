@@ -155,6 +155,8 @@ const STEPS = ['Your role', 'About your role', 'Where you are', 'Your account'];
 const DRAFT_KEY = 'ge.signup.v2';
 /** S27 An idea needs enough words for a mentor to understand it. */
 const IDEA_MIN = 30;
+/** S27 How many kinds of help show before "Show all". */
+const HELP_SHOWN = 6;
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-base md:text-sm';
 
 /** Which step each server field lives on, so an error returns the person to the right place. */
@@ -405,6 +407,7 @@ export default function Register({
     }, [step]);
     const [notListed, setNotListed] = useState(Boolean(draft.institution) && !draft.campus_id);
     const [partOf, setPartOf] = useState<'yes' | 'no' | ''>(draft.organisation_id || draft.organisation_name ? 'yes' : '');
+    const [allHelp, setAllHelp] = useState(false);
     const [orgOther, setOrgOther] = useState(!draft.organisation_id && Boolean(draft.organisation_name));
     const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
     const allErrors = { ...localErrors, ...errors } as Record<string, string | undefined>;
@@ -726,34 +729,57 @@ export default function Register({
                         {(role === 'innovator' || role === 'mentor') && (
                             <div className="grid gap-2">
                                 <Label>{role === 'mentor' ? 'How you can help' : 'What help do you want from a mentor?'}</Label>
+                                {/* S27 Two to a row on phones, first six shown, so the list does not run for screens. */}
                                 <div
-                                    className="flex flex-wrap gap-2"
+                                    className="grid grid-cols-2 gap-2"
                                     role="group"
                                     aria-label={role === 'mentor' ? 'How you can help' : 'Help you want'}
                                 >
-                                    {Object.entries(assistance).map(([value, text]) => {
-                                        const on = data.assistance.includes(value);
-                                        return (
-                                            <button
-                                                key={value}
-                                                type="button"
-                                                aria-pressed={on}
-                                                onClick={() =>
-                                                    setData(
-                                                        'assistance',
-                                                        on ? data.assistance.filter((a) => a !== value) : [...data.assistance, value],
-                                                    )
-                                                }
-                                                className={cn(
-                                                    'min-h-11 rounded-full border px-4 text-sm transition-colors',
-                                                    on ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-muted',
-                                                )}
-                                            >
-                                                {text}
-                                            </button>
-                                        );
-                                    })}
+                                    {Object.entries(assistance)
+                                        .filter(([value], i) => allHelp || i < HELP_SHOWN || data.assistance.includes(value))
+                                        .map(([value, text]) => {
+                                            const on = data.assistance.includes(value);
+                                            return (
+                                                <button
+                                                    key={value}
+                                                    type="button"
+                                                    aria-pressed={on}
+                                                    onClick={() =>
+                                                        setData(
+                                                            'assistance',
+                                                            on ? data.assistance.filter((a) => a !== value) : [...data.assistance, value],
+                                                        )
+                                                    }
+                                                    className={cn(
+                                                        'flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm leading-snug transition-colors',
+                                                        on
+                                                            ? 'border-primary bg-primary/10 ring-primary font-medium ring-1'
+                                                            : 'bg-background hover:bg-muted',
+                                                    )}
+                                                >
+                                                    <span
+                                                        className={cn(
+                                                            'flex size-4 shrink-0 items-center justify-center rounded border',
+                                                            on ? 'border-primary bg-primary text-primary-foreground' : 'border-input',
+                                                        )}
+                                                        aria-hidden
+                                                    >
+                                                        {on && <Check className="size-3" />}
+                                                    </span>
+                                                    {text}
+                                                </button>
+                                            );
+                                        })}
                                 </div>
+                                {Object.keys(assistance).length > HELP_SHOWN && (
+                                    <button
+                                        type="button"
+                                        className="text-primary justify-self-start text-sm underline"
+                                        onClick={() => setAllHelp((v) => !v)}
+                                    >
+                                        {allHelp ? 'Show fewer' : `Show all ${Object.keys(assistance).length}`}
+                                    </button>
+                                )}
                                 <InputError message={allErrors.assistance} />
                             </div>
                         )}
