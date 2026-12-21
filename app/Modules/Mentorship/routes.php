@@ -8,6 +8,7 @@ use App\Modules\Mentorship\Http\Controllers\AdvisorController;
 use App\Modules\Mentorship\Http\Controllers\MentorApplicationController;
 use App\Modules\Mentorship\Http\Controllers\MentorDirectoryController;
 use App\Modules\Mentorship\Http\Controllers\MentorInboxController;
+use App\Modules\Mentorship\Http\Controllers\MentorMatchController;
 use App\Modules\Mentorship\Http\Controllers\MentorOfferController;
 use App\Modules\Mentorship\Http\Controllers\MentorPortfolioController;
 use App\Modules\Mentorship\Http\Controllers\MentorProfileController;
@@ -28,6 +29,9 @@ Route::get('mentors/{mentor}', MentorPortfolioController::class)->where('mentor'
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('mentors', MentorDirectoryController::class)->name('directory');
+    // S25 Part C Mentors matched to a student's idea, with one-click apply.
+    Route::get('mentors/for-you', [MentorMatchController::class, 'index'])->name('for-you');
+    Route::post('mentors/for-you/{mentor}', [MentorMatchController::class, 'apply'])->middleware('throttle:20,1')->name('for-you.apply');
 
     // S7-B2 optional advisor agreements.
     Route::get('ventures/{venture}/advisor', [AdvisorController::class, 'show'])->name('advisor.show');

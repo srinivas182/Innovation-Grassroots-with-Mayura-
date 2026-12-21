@@ -31,6 +31,8 @@ interface Props {
         stage: string | null;
         languages: string[] | null;
         members: string[];
+        foundation?: boolean;
+        helpWanted?: string[];
     };
     venture: { name: string; tagline: string | null; readiness: number } | null;
     hasRoom: boolean;
@@ -68,6 +70,8 @@ export default function Review({ request, team, venture, hasRoom, reasons }: Pro
                         ['Province', team.province],
                         ['Stage', team.stage],
                         ['Members', team.members.join(', ')],
+                        ['Foundation certificate', team.foundation ? 'Yes' : 'Not yet'],
+                        ['Help wanted', (team.helpWanted ?? []).join(', ')],
                     ].map(([k, v]) => (
                         <div key={k}>
                             <dt className="text-muted-foreground text-xs">{k}</dt>

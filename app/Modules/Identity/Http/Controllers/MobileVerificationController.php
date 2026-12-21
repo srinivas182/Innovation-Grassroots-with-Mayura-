@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Actions\SendOneTimeCode;
 use App\Modules\Identity\Actions\VerifyOneTimeCode;
+use App\Modules\Identity\Enums\AccountStatus;
 use App\Modules\Identity\Models\OneTimeCode;
 use App\Modules\Identity\Support\MobileNumber;
 use App\Modules\Platform\Actions\RecordAuditEvent;
@@ -54,6 +55,11 @@ class MobileVerificationController extends Controller
 
         $user->forceFill(['mobile_verified_at' => now()])->save();
         app(RecordAuditEvent::class)->handle('user.mobile_verified', $user);
+
+        // S25 Part C A new student or innovator goes straight to the mentors who match their idea.
+        if ($user->hasRole('student') && $user->profile?->idea_summary !== null && $user->status !== AccountStatus::PendingGuardian) {
+            return to_route('mentorship.for-you');
+        }
 
         return to_route('dashboard');
     }
