@@ -148,6 +148,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                 {
                     label: 'Grow',
                     items: [
+                        { title: 'Mentors for you', url: '/mentors/for-you', icon: UserCheck, module: 'mentorship' },
                         { title: 'Team', url: '/teams', icon: UsersRound, module: 'mentorship' },
                         { title: 'Pilots', url: '/pilots', icon: Target, module: 'pilots' },
                         { title: 'Service providers', url: '/providers', icon: Wrench, module: 'providers' },
@@ -352,6 +353,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         { title: 'Courses', url: '/learn/courses', icon: GraduationCap, module: 'learning' },
                         { title: 'My ideas', url: '/ideas', icon: Lightbulb, module: 'idea_bank' },
                         { title: 'Ideas looking for a team', url: '/idea-teams', icon: UsersRound, module: 'idea_bank' },
+                        { title: 'Mentors for you', url: '/mentors/for-you', icon: UserCheck, module: 'mentorship' },
                         { title: 'Teams', url: '/teams', icon: Users, module: 'mentorship' },
                         { title: 'Co-founders', url: '/cofounders', icon: Handshake, module: 'cofounders' },
                     ],

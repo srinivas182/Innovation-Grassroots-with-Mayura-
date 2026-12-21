@@ -108,13 +108,17 @@ class MatchingTest extends TestCase
                 ->where('mentors.1.accepting', false)->where('mentors.1.match.score', 0));
     }
 
-    public function test_apply_needs_a_foundation_certificate_and_allows_three_open_applications(): void
+    public function test_apply_without_a_certificate_and_three_open_applications_at_most(): void
     {
         $mentors = [$this->mentor(), $this->mentor(), $this->mentor(), $this->mentor()];
 
+        // S25 Part C The Foundation certificate no longer blocks applying; the mentor sees it is missing.
         $uncertified = $this->student(false);
         $team = $this->team($uncertified);
-        $this->actingAs($uncertified)->post(route('mentorship.requests.store', [$team, $mentors[0]]), ['pitch' => str_repeat('x', 100)])->assertSessionHasErrors('apply');
+        $this->actingAs($uncertified)->post(route('mentorship.requests.store', [$team, $mentors[0]]), ['pitch' => str_repeat('x', 100)])->assertSessionHasNoErrors();
+        $sent = MentorshipRequest::where('team_id', $team->id)->firstOrFail();
+        $this->actingAs(User::findOrFail($mentors[0]->user_id))->get('/mentor/inbox/'.$sent->id)->assertInertia(fn ($p) => $p->where('team.foundation', false));
+        $sent->update(['status' => 'withdrawn']);
 
         $lead = $this->student();
         $team = $this->team($lead, ['name' => 'Second']);
@@ -123,10 +127,10 @@ class MatchingTest extends TestCase
         }
         $this->actingAs($lead)->post(route('mentorship.requests.store', [$team, $mentors[3]]), ['pitch' => str_repeat('x', 100)])->assertSessionHasErrors('apply');
 
-        $request = MentorshipRequest::where('team_id', $team->id)->firstOrFail();
+        $request = MentorshipRequest::where('team_id', $team->id)->oldest('id')->firstOrFail();
         $this->assertSame(100, $request->match_score);
         $this->assertTrue($request->expires_at->isSameDay(now()->addDays(7)));
-        $this->assertSame(1, UserNotification::where('user_id', $mentors[0]->user_id)->where('urgent', true)->count());
+        $this->assertSame(2, UserNotification::where('user_id', $mentors[0]->user_id)->where('urgent', true)->count());
     }
 
     public function test_accepting_one_mentor_withdraws_other_applications_and_links_the_team(): void

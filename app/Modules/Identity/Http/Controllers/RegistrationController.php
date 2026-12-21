@@ -21,6 +21,7 @@ use App\Modules\Identity\Support\Locations;
 use App\Modules\Identity\Support\MobileNumber;
 use App\Modules\Identity\Support\ProfileSteps;
 use App\Modules\Identity\Support\SocialProviders;
+use App\Modules\Mentorship\Support\MentorMatches;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -171,6 +172,10 @@ class RegistrationController extends Controller
         /** @var array{name: string, email: string, mobile: string, date_of_birth: string, password: string, roles: list<string>, preferred_channel?: string, invitation_code?: string|null} $data */
         $user = $register->handle($data);
         $user->profile?->update($innovator + $details);
+        // S25 Part C One student, one idea: their idea gets its own team, so mentors can be matched straight away.
+        if ($role === self::INNOVATOR && $user->profile !== null) {
+            MentorMatches::soloTeam($user, $user->profile);
+        }
         $user->profile !== null && ProfileSteps::markAnsweredAtSignUp($user, $user->profile);
         if ($joinOrganisation !== null) {
             OrganisationJoins::request($user, $joinOrganisation, $role === Role::Mentor->value ? OrganisationJoinRequest::MENTOR : OrganisationJoinRequest::STUDENT);

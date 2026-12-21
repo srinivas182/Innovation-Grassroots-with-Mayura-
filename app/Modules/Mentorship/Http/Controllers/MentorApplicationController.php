@@ -5,6 +5,7 @@ namespace App\Modules\Mentorship\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Enums\Role;
+use App\Modules\Identity\Support\Assistance;
 use App\Modules\Identity\Support\Consents;
 use App\Modules\Identity\Support\Industries;
 use App\Modules\Identity\Support\MobileNumber;
@@ -16,6 +17,7 @@ use App\Modules\Platform\Actions\RecordAuditEvent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -38,6 +40,12 @@ class MentorApplicationController extends Controller
         return Inertia::render('mentorship/apply', [
             'conductAccepted' => Consents::acceptedConduct($user, Role::Mentor),
             'sectors' => Industries::slugs(),
+            // S25 Part D What sign-up already asked: the industries and the help offered (as expertise to start from).
+            'prefill' => [
+                'sectors' => array_values(array_intersect($user->profile->sectors ?? [], Industries::slugs())),
+                'expertise' => array_map(fn (string $h): string => Str::limit(Assistance::OPTIONS[$h] ?? $h, 40, ''), array_slice($user->profile->assistance ?? [], 0, 10)),
+            ],
+            'abroad' => ($user->profile->country ?? 'ZA') !== 'ZA',
         ]);
     }
 
@@ -52,7 +60,7 @@ class MentorApplicationController extends Controller
 
         $references = collect((array) $request->input('references', []))->map(function ($r): array {
             $r = (array) $r;
-            $r['mobile'] = MobileNumber::normalise((string) ($r['mobile'] ?? '')) ?? ($r['mobile'] ?? null);
+            $r['mobile'] = MobileNumber::normalise((string) ($r['mobile'] ?? '')) ?? (str_starts_with(trim((string) ($r['mobile'] ?? '')), '+') ? '+'.preg_replace('/\D+/', '', (string) $r['mobile']) : ($r['mobile'] ?? null));
 
             return $r;
         })->all();
@@ -71,7 +79,8 @@ class MentorApplicationController extends Controller
             'references.*.name' => ['required', 'string', 'max:255'],
             'references.*.relationship' => ['required', 'string', 'max:120'],
             'references.*.email' => ['nullable', 'email', 'max:255'],
-            'references.*.mobile' => ['required', 'regex:/^\+27[6-8]\d{8}$/', 'distinct', Rule::notIn([$user->mobile])],
+            // S25 Part D Mentors living abroad may give references with an international number.
+            'references.*.mobile' => ['required', ($user->profile->country ?? 'ZA') !== 'ZA' ? 'regex:/^\+[1-9]\d{7,14}$/' : 'regex:/^\+27[6-8]\d{8}$/', 'distinct', Rule::notIn([$user->mobile])],
             'background_consent' => ['accepted'],
         ], [
             'motivation.min' => 'Tell us a little more (at least 50 characters).',
