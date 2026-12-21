@@ -138,6 +138,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
 
     Route::prefix('admin/mentors')->name('admin.')->group(function () {
         Route::get('/', [MentorVettingController::class, 'index'])->name('index');
+        Route::post('remind/{user}', [MentorVettingController::class, 'remind'])->middleware('throttle:30,1')->name('remind');
         Route::get('{application}', [MentorVettingController::class, 'show'])->name('show');
         Route::patch('{application}/references/{reference}', [MentorVettingController::class, 'checkReference'])->name('reference');
         Route::patch('{application}/background', [MentorVettingController::class, 'background'])->name('background');

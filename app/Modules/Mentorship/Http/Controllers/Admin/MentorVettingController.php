@@ -4,12 +4,15 @@ namespace App\Modules\Mentorship\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\IdentityVerification;
+use App\Modules\Identity\Support\Locations;
 use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorReference;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Platform\Achievements\Achievements;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Models\AuditEvent;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use Carbon\CarbonInterface;
@@ -37,7 +40,25 @@ class MentorVettingController extends Controller
                 'passed' => collect(MentorVetting::steps($a->user, $a))->where('passed', true)->count(),
                 'total' => count(MentorVetting::steps($a->user, $a)),
             ]),
+            // S25 Part D Mentors who signed up but have not sent the application yet, so nobody is lost.
+            'notApplied' => User::role(Role::Mentor->value)->whereNotIn('id', MentorApplication::select('user_id'))->with('profile:id,user_id,sectors,country')
+                ->oldest()->limit(100)->get(['id', 'name', 'created_at'])
+                ->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'joined' => $u->created_at?->format('j M Y'),
+                    'days' => (int) $u->created_at?->diffInDays(now()), 'sectors' => $u->profile->sectors ?? [],
+                    'country' => $u->profile !== null && $u->profile->country !== null && $u->profile->country !== 'ZA' ? Locations::country($u->profile->country) : null,
+                    'reminded' => AuditEvent::where('action', 'mentor.application_reminded')->where('subject_type', $u->getMorphClass())->where('subject_id', $u->id)->latest('id')->value('created_at')?->format('j M Y')]),
         ]);
+    }
+
+    /** S25 Part D Reminds a mentor who signed up to send the short application. */
+    public function remind(User $user): RedirectResponse
+    {
+        Gate::authorize('staff');
+        abort_unless($user->hasRole(Role::Mentor->value) && ! MentorApplication::where('user_id', $user->id)->exists(), 404);
+        app(Notifier::class)->send($user, Category::Applications, 'Finish your mentor application', 'It takes about ten minutes. Your industries are already filled in. HQ vets every mentor before teams can apply.', '/mentor/apply', 'Finish application');
+        app(RecordAuditEvent::class)->handle('mentor.application_reminded', $user);
+
+        return back()->with('success', 'Reminder sent to '.$user->name.'.');
     }
 
     /** @var array<string, array{who: string, how: string}> */

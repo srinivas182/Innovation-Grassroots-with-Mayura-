@@ -9,6 +9,7 @@ use App\Modules\Identity\Actions\VerifyOneTimeCode;
 use App\Modules\Identity\Enums\AccountStatus;
 use App\Modules\Identity\Models\OneTimeCode;
 use App\Modules\Identity\Support\MobileNumber;
+use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,6 +60,11 @@ class MobileVerificationController extends Controller
         // S25 Part C A new student or innovator goes straight to the mentors who match their idea.
         if ($user->hasRole('student') && $user->profile?->idea_summary !== null && $user->status !== AccountStatus::PendingGuardian) {
             return to_route('mentorship.for-you');
+        }
+
+        // S25 Part D A new mentor goes straight to the short application, so HQ can vet them.
+        if ($user->hasRole('mentor') && $user->active_role === 'mentor' && ! MentorApplication::where('user_id', $user->id)->exists()) {
+            return to_route('mentorship.apply');
         }
 
         return to_route('dashboard');
