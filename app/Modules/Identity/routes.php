@@ -2,6 +2,7 @@
 
 // Identity module routes (Team A). Loaded with the "web" middleware and the "identity." name prefix.
 
+use App\Modules\Identity\Http\Controllers\AddressLookupController;
 use App\Modules\Identity\Http\Controllers\Admin\ConsentRegisterController;
 use App\Modules\Identity\Http\Controllers\Admin\IndustryController;
 use App\Modules\Identity\Http\Controllers\Admin\KycQueueController;
@@ -36,6 +37,9 @@ Route::middleware('guest')->group(function () {
     Route::post('login/code', [TwoStepChallengeController::class, 'verify'])->middleware('throttle:10,1')->name('two-step.verify');
     Route::post('login/code/resend', [TwoStepChallengeController::class, 'resend'])->middleware('throttle:5,1')->name('two-step.resend');
 });
+
+// S26 Part C Address look-up for the sign-up and profile address box (no account needed: it is used during sign-up).
+Route::get('address-lookup', AddressLookupController::class)->middleware('throttle:10,1')->name('address.lookup');
 
 Route::middleware('auth')->group(function () {
     Route::get('verify-mobile', [MobileVerificationController::class, 'show'])->name('mobile.show');

@@ -14,6 +14,15 @@ return [
     |
     */
 
+    // S26 Part C Address look-up. Defaults to OpenStreetMap's public Nominatim, used within its policy: one look-up
+    // per person when they press Enter or the location button (never as they type), at most one request a second,
+    // cached, with our own User-Agent. Point GEOCODER_URL at a hosted or self-hosted Nominatim for heavier use.
+    'geocoder' => [
+        'url' => env('GEOCODER_URL', 'https://nominatim.openstreetmap.org'),
+        'email' => env('GEOCODER_EMAIL', env('MAIL_FROM_ADDRESS')),
+        'enabled' => (bool) env('GEOCODER_ENABLED', true),
+    ],
+
     'postmark' => [
         'token' => env('POSTMARK_TOKEN'),
     ],
