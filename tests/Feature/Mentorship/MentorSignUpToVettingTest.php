@@ -45,7 +45,8 @@ class MentorSignUpToVettingTest extends TestCase
         $this->actingAs($mentor)->post(route('identity.mobile.verify'), ['code' => '123456'])->assertRedirect(route('identity.mobile.show'));
         $this->actingAs($mentor)->get('/dashboard')->assertRedirect(route('identity.mobile.show'));
         $this->actingAs($mentor)->post(route('identity.email-code.verify'), ['email_code' => '654321'])->assertSessionHasErrors('email_code');
-        $this->actingAs($mentor)->post(route('identity.email-code.verify'), ['email_code' => '123456'])->assertRedirect(route('mentorship.apply'));
+        // S26 Part B Then the Verified member check, where the mentor application is one of the steps.
+        $this->actingAs($mentor)->post(route('identity.email-code.verify'), ['email_code' => '123456'])->assertRedirect(route('identity.trust.show'));
         $this->assertNotNull($mentor->fresh()?->email_verified_at);
 
         $this->actingAs($mentor)->get('/mentor/apply')->assertInertia(fn (Assert $p) => $p->component('mentorship/apply')

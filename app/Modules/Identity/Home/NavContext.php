@@ -7,10 +7,9 @@ use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\QuoteRequest;
 use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Ecosystem\Sponsors\Sponsors;
-use App\Modules\Identity\Models\IdentityVerification;
+use App\Modules\Identity\Models\MemberCheck;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\InvestorQuestion;
-use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Platform\Models\SafeguardingCase;
 use App\Modules\Platform\Operations\ContentReport;
@@ -89,8 +88,7 @@ final class NavContext
                 $c['counts'] = [
                     '/admin/cases' => SafeguardingCase::whereNull('resolved_at')->count(),
                     '/admin/moderation' => ContentReport::where('status', 'open')->count(),
-                    '/admin/kyc' => IdentityVerification::where('status', 'submitted')->count(),
-                    '/admin/mentors' => MentorApplication::where('status', 'submitted')->count(),
+                    '/admin/verifications' => MemberCheck::where('status', MemberCheck::SUBMITTED)->count(),
                 ];
                 break;
         }
