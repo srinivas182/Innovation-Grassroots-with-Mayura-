@@ -6,6 +6,7 @@ use App\Modules\Identity\Home\NavContext;
 use App\Modules\Identity\Support\CodeGenerator;
 use App\Modules\Identity\Support\Industries;
 use App\Modules\Identity\Support\SocialProviders;
+use App\Modules\Identity\Support\TrustCheck;
 use App\Modules\Investing\Support\Fx;
 use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Platform\Operations\ModuleSwitches;
@@ -67,6 +68,8 @@ class HandleInertiaRequests extends Middleware
             'modules' => fn () => ModuleSwitches::all(),
             // S25 Part A Industry names HQ runs, so every screen labels stored industries the same way.
             'industryLabels' => fn () => Industries::labels(),
+            // S26 Part B The menu shrinks to the check, Help and Settings until HQ verifies the member.
+            'trustBlocked' => fn (): bool => $request->user() !== null && TrustCheck::blocks($request->user()),
             // S11.1 The "Report a problem" button shows only on staging.
             'uat' => (bool) config('uat.enabled'),
             // Test servers only: the fixed one-time code, shown in a banner. Always null in production.

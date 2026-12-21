@@ -98,7 +98,7 @@ export default function Verifications({ rows, counts, roles, filters }: Props) {
                                     </span>
                                     {r.waitingDays !== null && (
                                         <span className={r.waitingDays >= 2 ? 'font-medium text-red-700' : 'text-muted-foreground'}>
-                                            {r.waitingDays === 0 ? 'Today' : `${r.waitingDays} days`}
+                                            {r.waitingDays === 0 ? 'Today' : r.waitingDays === 1 ? '1 day' : `${r.waitingDays} days`}
                                         </span>
                                     )}
                                 </Link>
