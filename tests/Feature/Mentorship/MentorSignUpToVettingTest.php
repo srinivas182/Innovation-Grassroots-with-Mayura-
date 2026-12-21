@@ -41,7 +41,13 @@ class MentorSignUpToVettingTest extends TestCase
     {
         $mentor = $this->signUpMentor();
         OneTimeCode::where('user_id', $mentor->id)->update(['code_hash' => Hash::make('123456')]);
-        $this->actingAs($mentor)->post(route('identity.mobile.verify'), ['code' => '123456'])->assertRedirect(route('mentorship.apply'));
+        // S26 Part A Phone first, then email; only then does the mentor move on.
+        $this->actingAs($mentor)->post(route('identity.mobile.verify'), ['code' => '123456'])->assertRedirect(route('identity.mobile.show'));
+        $this->actingAs($mentor)->get('/dashboard')->assertRedirect(route('identity.mobile.show'));
+        $this->actingAs($mentor)->post(route('identity.email-code.verify'), ['email_code' => '654321'])->assertSessionHasErrors('email_code');
+        // S26 Part B Then the Verified member check, where the mentor application is one of the steps.
+        $this->actingAs($mentor)->post(route('identity.email-code.verify'), ['email_code' => '123456'])->assertRedirect(route('identity.trust.show'));
+        $this->assertNotNull($mentor->fresh()?->email_verified_at);
 
         $this->actingAs($mentor)->get('/mentor/apply')->assertInertia(fn (Assert $p) => $p->component('mentorship/apply')
             ->where('prefill.sectors', ['energy', 'finance'])->where('prefill.expertise', ['Funding and investor readiness', 'Business model and planning'])->where('abroad', false));
@@ -67,7 +73,7 @@ class MentorSignUpToVettingTest extends TestCase
     {
         $mentor = $this->signUpMentor(['country' => 'GB', 'region' => 'England', 'city' => 'London', 'street' => '1 Strand', 'postal_code' => 'WC2N 5HR',
             'mobile' => '+44 7700 900123', 'province' => '', 'municipality_code' => '', 'suburb' => '']);
-        $mentor->forceFill(['mobile_verified_at' => now()])->save();
+        $mentor->forceFill(['mobile_verified_at' => now(), 'email_verified_at' => now()])->save();
         Consents::set($mentor, Consents::conductPurpose('mentor'), true);
         $this->actingAs($mentor)->get('/mentor/apply')->assertInertia(fn (Assert $p) => $p->where('abroad', true));
         $this->actingAs($mentor)->post('/mentor/apply', [

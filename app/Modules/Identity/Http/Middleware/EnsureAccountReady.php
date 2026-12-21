@@ -5,6 +5,7 @@ namespace App\Modules\Identity\Http\Middleware;
 use App\Models\User;
 use App\Modules\Identity\Enums\AccountStatus;
 use App\Modules\Identity\Support\DataConsent;
+use App\Modules\Identity\Support\TrustCheck;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,7 +24,8 @@ class EnsureAccountReady
             return $next($request);
         }
 
-        if ($user->mobile_verified_at === null) {
+        // S26 Part A Every role confirms both the phone and the email address.
+        if ($user->mobile_verified_at === null || $user->email_verified_at === null) {
             return redirect()->route('identity.mobile.show');
         }
 
@@ -44,6 +46,27 @@ class EnsureAccountReady
             return redirect()->route('identity.data-consent.show');
         }
 
+        // S26 Part B Verified member: until HQ approves, the person reaches only the check itself, Help and Settings.
+        if (TrustCheck::blocks($user) && ! $this->openWhileChecking($request)) {
+            if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+                abort(403, 'Finish your verification first.');
+            }
+
+            return redirect()->route('identity.trust.show');
+        }
+
         return $next($request);
+    }
+
+    private function openWhileChecking(Request $request): bool
+    {
+        $path = ltrim($request->path(), '/');
+        foreach (TrustCheck::OPEN_PATHS as $open) {
+            if ($path === rtrim($open, '/') || str_starts_with($path, rtrim($open, '/').'/') || (str_ends_with($open, '/') && str_starts_with($path, $open))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

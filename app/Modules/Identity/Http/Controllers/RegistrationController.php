@@ -10,6 +10,7 @@ use App\Modules\Ecosystem\Models\OrganisationJoinRequest;
 use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Ecosystem\Support\OrganisationJoins;
 use App\Modules\Identity\Actions\RegisterUser;
+use App\Modules\Identity\Actions\SendEmailCode;
 use App\Modules\Identity\Actions\SendOneTimeCode;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Enums\Role;
@@ -21,6 +22,7 @@ use App\Modules\Identity\Support\Locations;
 use App\Modules\Identity\Support\MobileNumber;
 use App\Modules\Identity\Support\ProfileSteps;
 use App\Modules\Identity\Support\SocialProviders;
+use App\Modules\Identity\Support\TrustCheck;
 use App\Modules\Mentorship\Support\MentorMatches;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -172,6 +174,8 @@ class RegistrationController extends Controller
         /** @var array{name: string, email: string, mobile: string, date_of_birth: string, password: string, roles: list<string>, preferred_channel?: string, invitation_code?: string|null} $data */
         $user = $register->handle($data);
         $user->profile?->update($innovator + $details);
+        // S26 Part B Every role except students and innovators starts the Verified member check.
+        TrustCheck::start($user);
         // S25 Part C One student, one idea: their idea gets its own team, so mentors can be matched straight away.
         if ($role === self::INNOVATOR && $user->profile !== null) {
             MentorMatches::soloTeam($user, $user->profile);
@@ -189,6 +193,10 @@ class RegistrationController extends Controller
         Auth::login($user);
 
         $sendCode->handle($user, OneTimeCode::VERIFY_MOBILE);
+        // S26 Part A The email code goes out at the same time (Google and Facebook sign-ups have a confirmed email already).
+        if ($user->email_verified_at === null) {
+            app(SendEmailCode::class)->handle($user);
+        }
 
         return to_route('identity.mobile.show');
     }

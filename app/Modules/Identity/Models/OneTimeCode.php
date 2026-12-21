@@ -20,6 +20,9 @@ class OneTimeCode extends Model
 {
     public const VERIFY_MOBILE = 'verify_mobile';
 
+    /** S26 Part A Confirms the email address. */
+    public const VERIFY_EMAIL = 'verify_email';
+
     public const LOGIN = 'login';
 
     /** Confirms a data-room NDA (S5-C2). */

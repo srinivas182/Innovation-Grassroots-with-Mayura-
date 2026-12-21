@@ -57,7 +57,7 @@ class MentorsForYouTest extends TestCase
             'assistance' => ['product_testing', 'funding'], 'accept_terms' => true, 'accept_data' => true, ...self::aboutYou(),
         ])->assertSessionHasNoErrors();
         $user = User::where('email', 'thandi@example.com')->firstOrFail();
-        $user->forceFill(['mobile_verified_at' => now()])->save();
+        $user->forceFill(['mobile_verified_at' => now(), 'email_verified_at' => now()])->save();
 
         return $user;
     }

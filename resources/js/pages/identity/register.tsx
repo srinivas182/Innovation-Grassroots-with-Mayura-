@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { FormEventHandler, useEffect, useMemo, useState } from 'react';
 
+import { AddressBox } from '@/components/address-box';
 import { FormStatus } from '@/components/auth/form-status';
 import { PasswordStrength } from '@/components/auth/password-strength';
 import { SocialButtons } from '@/components/auth/social-buttons';
@@ -784,6 +785,28 @@ export default function Register({
                             </div>
                         )}
 
+                        {/* S26 Part C Type the address (Enter) or use the location icon: the boxes below fill themselves. */}
+                        <AddressBox
+                            abroad={abroad}
+                            onFound={(a) =>
+                                setData((d) => {
+                                    const inSa = a.country === 'ZA' || (!a.country && !abroad);
+                                    const keepCountry = !ABROAD_OK.includes(role) ? 'ZA' : (a.country ?? d.country);
+                                    return {
+                                        ...d,
+                                        country: inSa ? 'ZA' : keepCountry,
+                                        province: a.province ?? (inSa ? d.province : ''),
+                                        municipality_code:
+                                            a.municipality_code ?? (a.province && a.province !== d.province ? '' : d.municipality_code),
+                                        region: a.region ?? d.region,
+                                        city: a.city ?? d.city,
+                                        suburb: a.suburb ?? d.suburb,
+                                        street: a.street ?? d.street,
+                                        postal_code: a.postal_code ?? d.postal_code,
+                                    };
+                                })
+                            }
+                        />
                         {!abroad ? (
                             <>
                                 <div className="grid gap-5 sm:grid-cols-2">

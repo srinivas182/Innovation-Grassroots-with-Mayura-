@@ -81,7 +81,9 @@ class IdentityVerificationController extends Controller
             app(RecordAuditEvent::class)->handle('kyc.submitted', $verification, [], ['provider_status' => $result->status]);
         });
 
-        return to_route('identity.verification.show')->with('status', 'kyc-submitted');
+        // S26 Part B Uploaded from the Verified member steps: back there.
+        return $request->input('from') === 'trust' ? to_route('identity.trust.show')->with('status', 'uploaded')
+            : to_route('identity.verification.show')->with('status', 'kyc-submitted');
     }
 
     private function user(Request $request): User
