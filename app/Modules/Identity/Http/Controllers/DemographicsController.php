@@ -31,7 +31,8 @@ class DemographicsController extends Controller
         return Inertia::render('settings/demographics', [
             'consented' => Demographics::consented($user) && $row !== null,
             'answers' => [
-                'gender' => $row?->gender, 'disability' => $row?->disability,
+                // S25 Part B The gender given at sign-up fills the form until they answer here.
+                'gender' => $row->gender ?? $user->profile?->gender, 'disability' => $row?->disability,
                 'disability_types' => $row->disability_types ?? [], 'population_group' => $row?->population_group,
             ],
             'options' => [

@@ -12,6 +12,7 @@ use App\Modules\Ecosystem\Models\EsdContribution;
 use App\Modules\Ecosystem\Models\Event;
 use App\Modules\Ecosystem\Models\EventRegistration;
 use App\Modules\Ecosystem\Models\Organisation;
+use App\Modules\Ecosystem\Models\OrganisationJoinRequest;
 use App\Modules\Ecosystem\Models\Pilot;
 use App\Modules\Ecosystem\Support\Licences;
 use App\Modules\Learning\Models\Certificate;
@@ -64,6 +65,11 @@ final class OrganisationHome
         $home = $common + self::support($org, $base, $participants, $cohortIds->all(), $teamIds->count(), $mentored, $licence, $mentorIds->count(), $quiet, $events);
         // QA GE-009 Mentors who need attention are listed, as on the Mentors page.
         $home['attention'] = array_map(fn (array $r): array => Home::item('shield', 'amber', $r['name'], implode(' · ', $r['alerts']), null, $base.'/mentors'), $flagged);
+        // S25 Part B People who chose this organisation at sign-up wait for an admin's yes or no.
+        $asked = OrganisationJoinRequest::where('organisation_id', $org->id)->where('status', OrganisationJoinRequest::REQUESTED)->count();
+        if ($asked > 0) {
+            array_unshift($home['attention'], Home::item('users', 'teal', Labels::plural($asked, 'person', 'people').' asked to join', 'Mentors and students who chose '.$org->name.' when they signed up.', 'Review', $base.'/mentors'));
+        }
 
         return $home;
     }

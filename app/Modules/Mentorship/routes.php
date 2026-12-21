@@ -8,6 +8,7 @@ use App\Modules\Mentorship\Http\Controllers\AdvisorController;
 use App\Modules\Mentorship\Http\Controllers\MentorApplicationController;
 use App\Modules\Mentorship\Http\Controllers\MentorDirectoryController;
 use App\Modules\Mentorship\Http\Controllers\MentorInboxController;
+use App\Modules\Mentorship\Http\Controllers\MentorMatchController;
 use App\Modules\Mentorship\Http\Controllers\MentorOfferController;
 use App\Modules\Mentorship\Http\Controllers\MentorPortfolioController;
 use App\Modules\Mentorship\Http\Controllers\MentorProfileController;
@@ -28,6 +29,9 @@ Route::get('mentors/{mentor}', MentorPortfolioController::class)->where('mentor'
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('mentors', MentorDirectoryController::class)->name('directory');
+    // S25 Part C Mentors matched to a student's idea, with one-click apply.
+    Route::get('mentors/for-you', [MentorMatchController::class, 'index'])->name('for-you');
+    Route::post('mentors/for-you/{mentor}', [MentorMatchController::class, 'apply'])->middleware('throttle:20,1')->name('for-you.apply');
 
     // S7-B2 optional advisor agreements.
     Route::get('ventures/{venture}/advisor', [AdvisorController::class, 'show'])->name('advisor.show');
@@ -108,6 +112,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('organisations/{organisation}/mentors', [OrganisationMentorController::class, 'invite'])->middleware('throttle:30,60')->name('organisation.mentors.invite');
     Route::post('organisations/{organisation}/mentors/code', [OrganisationMentorController::class, 'code'])->name('organisation.mentors.code');
     Route::delete('organisations/{organisation}/mentors/{membership}', [OrganisationMentorController::class, 'remove'])->name('organisation.mentors.remove');
+    Route::post('organisations/{organisation}/join-requests/{joinRequest}', [OrganisationMentorController::class, 'decideJoin'])->name('organisation.join-requests.decide');
     Route::get('mentor/organisations', [OrganisationMentorController::class, 'mine'])->name('organisations');
     Route::post('mentor/organisations/join', [OrganisationMentorController::class, 'join'])->middleware('throttle:10,1')->name('organisations.join');
     Route::post('mentor/organisations/{membership}', [OrganisationMentorController::class, 'respond'])->name('organisations.respond');
@@ -133,6 +138,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
 
     Route::prefix('admin/mentors')->name('admin.')->group(function () {
         Route::get('/', [MentorVettingController::class, 'index'])->name('index');
+        Route::post('remind/{user}', [MentorVettingController::class, 'remind'])->middleware('throttle:30,1')->name('remind');
         Route::get('{application}', [MentorVettingController::class, 'show'])->name('show');
         Route::patch('{application}/references/{reference}', [MentorVettingController::class, 'checkReference'])->name('reference');
         Route::patch('{application}/background', [MentorVettingController::class, 'background'])->name('background');

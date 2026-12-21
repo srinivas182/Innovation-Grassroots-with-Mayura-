@@ -4,7 +4,6 @@ namespace App\Modules\Mentorship\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Modules\Learning\Support\LearningRecord;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\Team;
@@ -35,7 +34,7 @@ class MentorshipRequestController extends Controller
             'team' => ['slug' => $team->slug, 'name' => $team->name],
             'mentor' => ['id' => $mentor->id, 'name' => $mentor->user->name, 'headline' => $mentor->headline, 'accepting' => MentorCapacity::hasRoom($mentor)],
             'match' => MatchScore::for($team, $mentor),
-            'blockers' => $this->blockers($team, $user, $mentor),
+            'blockers' => self::blockers($team, $user, $mentor),
             'ventures' => $team->ventures()->get(['id', 'name']),
             'suggestedPitch' => trim(collect([$venture?->pitch?->problem, $venture?->pitch?->solution, $venture?->pitch?->traction])->filter()->implode("\n\n")),
             'maxOpen' => MentorshipRequest::MAX_OPEN,
@@ -51,7 +50,7 @@ class MentorshipRequestController extends Controller
         abort_unless($team->isLead($user), 403);
         abort_unless(MentorVetting::listed()->whereKey($mentor->id)->exists(), 404);
 
-        $blockers = $this->blockers($team, $user, $mentor);
+        $blockers = self::blockers($team, $user, $mentor);
         if ($blockers !== []) {
             return back()->withErrors(['apply' => $blockers[0]]);
         }
@@ -64,7 +63,18 @@ class MentorshipRequestController extends Controller
         ], ['pitch.min' => 'Tell the mentor a bit more (at least 80 characters).', 'video_url.regex' => 'Use a YouTube or Vimeo link.',
             'accept_terms.required' => 'Read the mentor\'s terms and tick the box to accept them.', 'accept_terms.accepted' => 'Read the mentor\'s terms and tick the box to accept them.']);
         unset($data['accept_terms']);
+        self::submit($team, $user, $mentor, $data);
 
+        return to_route('mentorship.teams.show', $team)->with('status', 'applied');
+    }
+
+    /**
+     * S25 Part C Sends an application to a mentor: used by the full form and by one-click apply.
+     *
+     * @param  array<string, mixed>  $data  pitch, and optionally video_url and venture_id
+     */
+    public static function submit(Team $team, User $user, MentorProfile $mentor, array $data): MentorshipRequest
+    {
         $offer = MentorOffers::forMentor($mentor->user_id);
         $guardian = $offer !== null && $offer->asksForSomething() && MentorOffers::isMinor($user);
         $match = MatchScore::for($team, $mentor);
@@ -79,7 +89,7 @@ class MentorshipRequestController extends Controller
 
         app(Notifier::class)->send($mentor->user, Category::Applications, $team->name.' applied for mentoring', 'Please reply within '.MentorshipRequest::REPLY_DAYS.' days.', '/mentor/inbox/'.$req->id, 'Review', urgent: true);
 
-        return to_route('mentorship.teams.show', $team)->with('status', 'applied');
+        return $req;
     }
 
     public function answer(Request $request, MentorshipRequest $mentorshipRequest): RedirectResponse
@@ -101,13 +111,15 @@ class MentorshipRequestController extends Controller
         return back();
     }
 
-    /** @return list<string> */
-    private function blockers(Team $team, User $lead, MentorProfile $mentor): array
+    /**
+     * What stops an application. S25 Part C The Foundation certificate no longer does: mentors see whether the
+     * applicant has it, so a new student can apply straight after sign-up.
+     *
+     * @return list<string>
+     */
+    public static function blockers(Team $team, User $lead, MentorProfile $mentor): array
     {
         $blockers = [];
-        if (! LearningRecord::hasFoundationCertificate($lead)) {
-            $blockers[] = 'The team lead needs the Foundation certificate first. It takes about an hour in the Learning Academy.';
-        }
         if ($team->activeMentorship() !== null) {
             $blockers[] = 'Your team already has a mentor.';
         }

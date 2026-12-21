@@ -30,7 +30,10 @@ final class NextStep
         }
 
         return match ($user->active_role) {
-            Role::Student->value => ['title' => 'Start the Foundation track', 'description' => 'Finish it to earn the certificate you need to apply to a mentor.', 'href' => '/learn', 'action' => 'Go to Learning Academy'],
+            // S25 Part C A student without a mentor sees the mentors who match their idea first.
+            Role::Student->value => $user->teams()->whereHas('mentorships', fn ($q) => $q->where('status', 'active'))->exists()
+                ? ['title' => 'Start the Foundation track', 'description' => 'Short courses that help you get the most from your mentor.', 'href' => '/learn', 'action' => 'Go to Learning Academy']
+                : ['title' => 'Find your mentor', 'description' => 'Vetted mentors who match your idea and the help you asked for. Apply in one click.', 'href' => '/mentors/for-you', 'action' => 'See mentors for you'],
             Role::Founder->value => ['title' => 'Register your venture', 'description' => 'Add your company, directors and documents in three steps.', 'href' => '/ventures/create', 'action' => 'Register venture'],
             Role::Mentor->value => ['title' => 'Apply to become a vetted mentor', 'description' => 'Tell us about your experience and add two references. Your vetting progress shows step by step.', 'href' => '/mentor/apply', 'action' => 'Apply or see progress'],
             Role::Investor->value => ['title' => 'Finish investor onboarding', 'description' => 'Tell us how you invest and what you look for. Data rooms open once you are verified.', 'href' => '/investor/onboarding', 'action' => 'Continue'],

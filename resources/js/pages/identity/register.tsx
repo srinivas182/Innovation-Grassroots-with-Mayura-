@@ -2,7 +2,6 @@ import { Head, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
     ArrowRight,
-    BadgeCheck,
     Briefcase,
     Building2,
     Check,
@@ -11,8 +10,10 @@ import {
     Landmark,
     Lightbulb,
     LoaderCircle,
+    MapPin,
     MessageCircle,
     Smartphone,
+    User,
     Users,
     type LucideIcon,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ import { FormEventHandler, useEffect, useMemo, useState } from 'react';
 import { FormStatus } from '@/components/auth/form-status';
 import { PasswordStrength } from '@/components/auth/password-strength';
 import { SocialButtons } from '@/components/auth/social-buttons';
+import { IndustryPicker } from '@/components/industry-picker';
 import InputError from '@/components/input-error';
 import { DataStatement, SIGN_UP_STATEMENT } from '@/components/privacy/data-statement';
 import TextLink from '@/components/text-link';
@@ -50,7 +52,25 @@ type RegisterForm = {
     invitation_code: string;
     accept_terms: boolean;
     accept_data: boolean;
+    // S25 Part B
+    industries: string[];
+    assistance: string[];
+    idea_summary: string;
+    organisation_id: string;
+    organisation_name: string;
+    gender: string;
+    country: string;
+    province: string;
+    municipality_code: string;
+    region: string;
+    city: string;
+    suburb: string;
+    street: string;
+    postal_code: string;
 };
+
+type Municipality = { code: string; name: string; district: string | null };
+type OrgOption = { id: number; name: string; type: string };
 
 interface RoleInfo {
     icon: LucideIcon;
@@ -106,25 +126,45 @@ const ROLE_INFO: Record<string, RoleInfo> = {
 };
 
 const PRIMARY = ['innovator', 'mentor', 'investor'];
-const STEPS = ['Your role', 'Your account', 'Finish'];
-const DRAFT_KEY = 'ge.signup.v1';
+/** S25 Part B Two paths: people choose one personal role, organisations one organisation role. */
+const PEOPLE = ['innovator', 'mentor', 'investor', 'idea_buyer'];
+const ORGANISATIONS = ['organisation_admin', 'corporate_admin', 'service_provider'];
+const ABROAD_OK = ['mentor', 'investor'];
+const NEEDS_INDUSTRIES = ['innovator', 'mentor', 'investor', 'idea_buyer'];
+const STEPS = ['Your role', 'About your role', 'Where you are', 'Your account'];
+const DRAFT_KEY = 'ge.signup.v2';
+const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-base md:text-sm';
 
 /** Which step each server field lives on, so an error returns the person to the right place. */
 const FIELD_STEP: Record<string, number> = {
     roles: 0,
-    innovator_type: 0,
-    institution: 0,
-    study_year: 0,
-    name: 1,
-    email: 1,
-    mobile: 1,
-    date_of_birth: 1,
-    password: 1,
-    password_confirmation: 1,
-    preferred_channel: 2,
-    invitation_code: 2,
-    accept_terms: 2,
-    accept_data: 2,
+    innovator_type: 1,
+    institution: 1,
+    study_year: 1,
+    industries: 1,
+    assistance: 1,
+    idea_summary: 1,
+    organisation_id: 1,
+    organisation_name: 1,
+    gender: 2,
+    country: 2,
+    province: 2,
+    municipality_code: 2,
+    region: 2,
+    city: 2,
+    suburb: 2,
+    street: 2,
+    postal_code: 2,
+    name: 3,
+    email: 3,
+    mobile: 3,
+    date_of_birth: 3,
+    password: 3,
+    password_confirmation: 3,
+    preferred_channel: 3,
+    invitation_code: 3,
+    accept_terms: 3,
+    accept_data: 3,
 };
 
 function ageFrom(dob: string): number | null {
@@ -139,8 +179,9 @@ function ageFrom(dob: string): number | null {
 }
 
 /** Turns "082 123 4567" or "82 123 4567" into +27821234567; anything starting with + is left for the server to check. */
-function toInternational(mobile: string): string {
+function toInternational(mobile: string, abroad = false): string {
     const trimmed = mobile.trim();
+    if (abroad) return `+${trimmed.replace(/\D/g, '')}`;
     if (trimmed.startsWith('+')) return trimmed;
     const digits = trimmed.replace(/\D/g, '');
     return digits ? `+27${digits.replace(/^27(?=\d{9}$)/, '').replace(/^0/, '')}` : '';
@@ -192,6 +233,7 @@ function RolePanel({ roles }: { roles: string[] }) {
 }
 
 function RoleCard({ value, selected, onToggle, large }: { value: string; selected: boolean; onToggle: () => void; large?: boolean }) {
+    // S25 Part B One main role: the cards behave as radio buttons.
     const info = ROLE_INFO[value];
     if (!info) return null;
     const Icon = info.icon;
@@ -199,7 +241,7 @@ function RoleCard({ value, selected, onToggle, large }: { value: string; selecte
     return (
         <button
             type="button"
-            role="checkbox"
+            role="radio"
             aria-checked={selected}
             onClick={onToggle}
             className={cn(
@@ -244,8 +286,8 @@ function Stepper({ step }: { step: number }) {
                 </span>
                 <span>{step < STEPS.length - 1 ? `Next: ${STEPS[step + 1]}` : 'Next: verify your phone'}</span>
             </div>
-            <div className="grid grid-cols-4 gap-1.5" aria-hidden>
-                {[0, 1, 2, 3].map((i) => (
+            <div className="grid grid-cols-5 gap-1.5" aria-hidden>
+                {[0, 1, 2, 3, 4].map((i) => (
                     <span key={i} className={cn('h-1.5 rounded-full transition-colors', i <= step ? 'bg-primary' : 'bg-muted')} />
                 ))}
             </div>
@@ -258,11 +300,25 @@ export default function Register({
     innovatorTypes,
     social = null,
     status,
+    industries = [],
+    assistance = {},
+    genders = {},
+    provinces = [],
+    municipalities = {},
+    countries = [],
+    organisations = { mentor: [], student: [] },
 }: {
     roles: Option[];
     innovatorTypes: Record<string, string>;
     social?: { provider: string; name: string; email: string } | null;
     status?: string | null;
+    industries?: string[];
+    assistance?: Record<string, string>;
+    genders?: Record<string, string>;
+    provinces?: { value: string; label: string }[];
+    municipalities?: Record<string, Municipality[]>;
+    countries?: { value: string; label: string }[];
+    organisations?: { mentor: OrgOption[]; student: OrgOption[] };
 }) {
     const invitation = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('invite') ?? '') : '';
     const draft = typeof window !== 'undefined' ? readDraft() : {};
@@ -277,7 +333,12 @@ export default function Register({
         // QA WEB-004 "Become a mentor", "I'm an investor" and the like arrive with ?role= and start with that role chosen.
         roles:
             draft.roles ??
-            (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).getAll('role').filter((r) => r in ROLE_INFO) : []),
+            (typeof window !== 'undefined'
+                ? new URLSearchParams(window.location.search)
+                      .getAll('role')
+                      .filter((r) => r in ROLE_INFO)
+                      .slice(0, 1)
+                : []),
         innovator_type: draft.innovator_type ?? '',
         institution: draft.institution ?? '',
         study_year: draft.study_year ?? '',
@@ -285,9 +346,29 @@ export default function Register({
         invitation_code: invitation || draft.invitation_code || '',
         accept_terms: false,
         accept_data: false,
+        industries: draft.industries ?? [],
+        assistance: draft.assistance ?? [],
+        idea_summary: draft.idea_summary ?? '',
+        organisation_id: draft.organisation_id ?? '',
+        organisation_name: draft.organisation_name ?? '',
+        gender: draft.gender ?? '',
+        country: draft.country ?? 'ZA',
+        province: draft.province ?? '',
+        municipality_code: draft.municipality_code ?? '',
+        region: draft.region ?? '',
+        city: draft.city ?? '',
+        suburb: draft.suburb ?? '',
+        street: draft.street ?? '',
+        postal_code: draft.postal_code ?? '',
     });
+    const role = data.roles[0] ?? '';
+    const [path, setPath] = useState<'person' | 'organisation'>(ORGANISATIONS.includes(role) ? 'organisation' : 'person');
+    const abroad = ABROAD_OK.includes(role) && data.country !== 'ZA';
+    const municipality = (municipalities[data.province] ?? []).find((m) => m.code === data.municipality_code);
+    const orgKind = role === 'mentor' ? 'mentor' : role === 'innovator' ? 'student' : null;
+    const orgOptions = orgKind ? organisations[orgKind] : [];
 
-    const [step, setStep] = useState(social && (draft.roles?.length ?? 0) > 0 ? 1 : 0);
+    const [step, setStep] = useState(0);
     const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
     const allErrors = { ...localErrors, ...errors } as Record<string, string | undefined>;
     const age = useMemo(() => ageFrom(data.date_of_birth), [data.date_of_birth]);
@@ -313,9 +394,9 @@ export default function Register({
         if (steps.length > 0) setStep(Math.min(...steps));
     }, [errors]);
 
-    const toggleRole = (value: string) => {
+    const chooseRole = (value: string) => {
         setLocalErrors({});
-        setData('roles', data.roles.includes(value) ? data.roles.filter((r) => r !== value) : [...data.roles, value]);
+        setData((d) => ({ ...d, roles: [value], organisation_id: '', country: ABROAD_OK.includes(value) ? d.country : 'ZA' }));
     };
 
     const check = (fields: Record<string, string | false>) => {
@@ -327,23 +408,44 @@ export default function Register({
     const next = () => {
         const ok =
             step === 0
-                ? check({
-                      roles: data.roles.length === 0 && 'Choose at least one way you want to use the platform.',
-                      innovator_type: data.roles.includes('innovator') && !data.innovator_type && 'Tell us which describes you.',
-                      institution:
-                          data.innovator_type === 'university' &&
-                          data.roles.includes('innovator') &&
-                          !data.institution.trim() &&
-                          'Which university or college?',
-                  })
-                : check({
-                      name: !data.name.trim() && 'Enter your full name.',
-                      email: !/^\S+@\S+\.\S+$/.test(data.email) && 'Enter a valid email address.',
-                      mobile: data.mobile.replace(/\D/g, '').length < 9 && 'Enter your mobile number, for example 082 123 4567.',
-                      date_of_birth: !data.date_of_birth && 'Enter your date of birth.',
-                      password: data.password.length < 8 && 'Use at least 8 characters.',
-                      password_confirmation: data.password !== data.password_confirmation && 'The two passwords do not match.',
-                  });
+                ? check({ roles: data.roles.length === 0 && 'Choose how you will use the platform.' })
+                : step === 1
+                  ? check({
+                        innovator_type: role === 'innovator' && !data.innovator_type && 'Tell us which describes you.',
+                        institution:
+                            data.innovator_type === 'university' &&
+                            role === 'innovator' &&
+                            !data.institution.trim() &&
+                            'Which university or college?',
+                        idea_summary: role === 'innovator' && data.idea_summary.trim().length < 10 && 'Describe your idea in a sentence or two.',
+                        industries: NEEDS_INDUSTRIES.includes(role) && data.industries.length === 0 && 'Choose at least one industry.',
+                        assistance:
+                            (role === 'innovator' || role === 'mentor') &&
+                            data.assistance.length === 0 &&
+                            (role === 'mentor' ? 'Choose at least one way you can help.' : 'Choose at least one kind of help you want.'),
+                        organisation_name: ORGANISATIONS.includes(role) && !data.organisation_name.trim() && 'Enter the name of your organisation.',
+                    })
+                  : step === 2
+                    ? check({
+                          gender: !data.gender && 'Choose an answer, or "Prefer not to say".',
+                          province: !abroad && !data.province && 'Choose your province.',
+                          municipality_code: !abroad && !data.municipality_code && 'Choose your municipality.',
+                          region: abroad && !data.region.trim() && 'Enter your state, province or region.',
+                          city: abroad && !data.city.trim() && 'Enter your city or town.',
+                          suburb: !abroad && !data.suburb.trim() && 'Enter your suburb, township or town.',
+                          street: !data.street.trim() && 'Enter your street address.',
+                          postal_code: abroad
+                              ? !data.postal_code.trim() && 'Enter your postal code.'
+                              : !/^\d{4}$/.test(data.postal_code.trim()) && 'A South African postal code has 4 digits.',
+                      })
+                    : check({
+                          name: !data.name.trim() && 'Enter your full name.',
+                          email: !/^\S+@\S+\.\S+$/.test(data.email) && 'Enter a valid email address.',
+                          mobile: data.mobile.replace(/\D/g, '').length < 9 && 'Enter your mobile number, for example 082 123 4567.',
+                          date_of_birth: !data.date_of_birth && 'Enter your date of birth.',
+                          password: data.password.length < 8 && 'Use at least 8 characters.',
+                          password_confirmation: data.password !== data.password_confirmation && 'The two passwords do not match.',
+                      });
         if (ok) setStep((s) => s + 1);
     };
 
@@ -355,13 +457,19 @@ export default function Register({
         }
         if (
             !check({
+                name: !data.name.trim() && 'Enter your full name.',
+                email: !/^\S+@\S+\.\S+$/.test(data.email) && 'Enter a valid email address.',
+                mobile: data.mobile.replace(/\D/g, '').length < 9 && 'Enter your mobile number.',
+                date_of_birth: !data.date_of_birth && 'Enter your date of birth.',
+                password: data.password.length < 8 && 'Use at least 8 characters.',
+                password_confirmation: data.password !== data.password_confirmation && 'The two passwords do not match.',
                 accept_terms: !data.accept_terms && 'Please accept the terms to continue.',
                 accept_data:
                     !data.accept_data && 'Tick the box to give us permission to hold your information. We cannot open an account without it.',
             })
         )
             return;
-        transform((d) => ({ ...d, mobile: toInternational(d.mobile) }));
+        transform((d) => ({ ...d, mobile: toInternational(d.mobile, abroad) }));
         post(route('register'), {
             onSuccess: () => {
                 try {
@@ -375,9 +483,10 @@ export default function Register({
     };
 
     const titles = [
-        ['Join Grassroots Enterprise', 'Free to join. Tell us how you will use the platform: you can pick more than one.'],
+        ['Join Grassroots Enterprise', 'Free to join. Are you joining as a person, or registering an organisation?'],
+        [ROLE_INFO[role]?.title ?? 'About your role', 'A few questions so we can match you with the right people.'],
+        ['Where you are', 'For matching and for our impact reports. Only HQ sees totals; nobody else sees your address.'],
         ['Create your account', 'You will use these details to log in.'],
-        ['Almost done', 'How should we send your codes and updates?'],
     ];
 
     return (
@@ -390,26 +499,65 @@ export default function Register({
             <form onSubmit={submit} noValidate className="grid gap-6">
                 {step === 0 && (
                     <>
+                        {/* S25 Part B First choose the path, then one role on it. */}
+                        <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="How are you joining?">
+                            {(
+                                [
+                                    ['person', User, 'Join as a person', 'Student, innovator, mentor, investor or idea buyer'],
+                                    [
+                                        'organisation',
+                                        Building2,
+                                        'Register an organisation',
+                                        'Support organisation, corporate, municipality or service provider',
+                                    ],
+                                ] as const
+                            ).map(([value, Icon, title, hint]) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={path === value}
+                                    onClick={() => {
+                                        setPath(value);
+                                        if (!(value === 'person' ? PEOPLE : ORGANISATIONS).includes(role)) setData('roles', []);
+                                    }}
+                                    className={cn(
+                                        'flex min-h-20 flex-col items-start gap-1 rounded-2xl border-2 p-4 text-left transition-colors',
+                                        path === value ? 'border-primary bg-primary/[0.06]' : 'border-border hover:border-primary/40',
+                                    )}
+                                >
+                                    <Icon className="text-primary size-5" aria-hidden />
+                                    <span className="font-semibold">{title}</span>
+                                    <span className="text-muted-foreground text-xs">{hint}</span>
+                                </button>
+                            ))}
+                        </div>
                         <fieldset className="grid gap-3">
-                            <legend className="sr-only">How will you use the platform?</legend>
-                            <div className="grid gap-3 sm:grid-cols-3">
-                                {PRIMARY.filter((v) => available.has(v)).map((v) => (
-                                    <RoleCard key={v} value={v} large selected={data.roles.includes(v)} onToggle={() => toggleRole(v)} />
-                                ))}
-                            </div>
-                            <p className="text-muted-foreground pt-2 text-xs font-semibold tracking-wider uppercase">Organisations &amp; partners</p>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                {roles
-                                    .map((r) => r.value)
-                                    .filter((v) => !PRIMARY.includes(v))
+                            <legend className="mb-2 text-sm font-semibold">{path === 'person' ? 'I am joining as' : 'We are'}</legend>
+                            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup">
+                                {(path === 'person' ? PEOPLE : ORGANISATIONS)
+                                    .filter((v) => available.has(v))
                                     .map((v) => (
-                                        <RoleCard key={v} value={v} selected={data.roles.includes(v)} onToggle={() => toggleRole(v)} />
+                                        <RoleCard
+                                            key={v}
+                                            value={v}
+                                            large={PRIMARY.includes(v)}
+                                            selected={role === v}
+                                            onToggle={() => chooseRole(v)}
+                                        />
                                     ))}
                             </div>
                             <InputError message={allErrors.roles} />
+                            <p className="text-muted-foreground text-xs">
+                                You can add another role later in Settings, for example a mentor who also invests.
+                            </p>
                         </fieldset>
+                    </>
+                )}
 
-                        {data.roles.includes('innovator') && (
+                {step === 1 && (
+                    <>
+                        {role === 'innovator' && (
                             <fieldset className="bg-muted/40 grid gap-4 rounded-2xl border p-4 sm:p-5">
                                 <legend className="sr-only">Which describes you?</legend>
                                 <p className="text-sm font-semibold">Which describes you?</p>
@@ -466,10 +614,281 @@ export default function Register({
                                 )}
                             </fieldset>
                         )}
+
+                        {role === 'innovator' && (
+                            <div className="grid gap-2">
+                                <Label htmlFor="idea_summary">Your idea in a sentence or two</Label>
+                                <textarea
+                                    id="idea_summary"
+                                    rows={3}
+                                    maxLength={280}
+                                    placeholder="For example: a solar fridge that lets spaza shops sell cold drinks without load-shedding losses"
+                                    value={data.idea_summary}
+                                    onChange={(e) => setData('idea_summary', e.target.value)}
+                                    className="border-input bg-background rounded-md border px-3 py-2 text-base md:text-sm"
+                                />
+                                <p className="text-muted-foreground text-xs">{data.idea_summary.length} of 280. Mentors see this when you apply.</p>
+                                <InputError message={allErrors.idea_summary} />
+                            </div>
+                        )}
+
+                        {NEEDS_INDUSTRIES.includes(role) && (
+                            <div className="grid gap-2">
+                                <Label>
+                                    {role === 'innovator'
+                                        ? 'Which industry is your idea in?'
+                                        : role === 'mentor'
+                                          ? 'Industries you mentor in'
+                                          : role === 'investor'
+                                            ? 'Industries you invest in'
+                                            : 'Industries you are interested in'}
+                                </Label>
+                                <IndustryPicker
+                                    name="Industries"
+                                    options={industries}
+                                    value={data.industries}
+                                    onChange={(v) => setData('industries', v)}
+                                    max={role === 'innovator' ? 3 : 10}
+                                    invalid={Boolean(allErrors.industries)}
+                                />
+                                <InputError message={allErrors.industries} />
+                            </div>
+                        )}
+
+                        {(role === 'innovator' || role === 'mentor') && (
+                            <div className="grid gap-2">
+                                <Label>{role === 'mentor' ? 'How you can help' : 'What help do you want from a mentor?'}</Label>
+                                <div
+                                    className="flex flex-wrap gap-2"
+                                    role="group"
+                                    aria-label={role === 'mentor' ? 'How you can help' : 'Help you want'}
+                                >
+                                    {Object.entries(assistance).map(([value, text]) => {
+                                        const on = data.assistance.includes(value);
+                                        return (
+                                            <button
+                                                key={value}
+                                                type="button"
+                                                aria-pressed={on}
+                                                onClick={() =>
+                                                    setData(
+                                                        'assistance',
+                                                        on ? data.assistance.filter((a) => a !== value) : [...data.assistance, value],
+                                                    )
+                                                }
+                                                className={cn(
+                                                    'min-h-11 rounded-full border px-4 text-sm transition-colors',
+                                                    on ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-muted',
+                                                )}
+                                            >
+                                                {text}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <InputError message={allErrors.assistance} />
+                            </div>
+                        )}
+
+                        {orgKind && (
+                            <div className="grid gap-2">
+                                <Label htmlFor="organisation_id">
+                                    {role === 'mentor'
+                                        ? 'Do you mentor with an organisation or service provider?'
+                                        : 'Are you part of a university, college, incubator or hub?'}{' '}
+                                    <span className="text-muted-foreground font-normal">(optional)</span>
+                                </Label>
+                                <select
+                                    id="organisation_id"
+                                    className={selectClass}
+                                    value={data.organisation_id}
+                                    onChange={(e) => setData('organisation_id', e.target.value)}
+                                >
+                                    <option value="">{orgOptions.length === 0 ? 'No registered organisations yet' : 'No, on my own'}</option>
+                                    {orgOptions.map((o) => (
+                                        <option key={o.id} value={String(o.id)}>
+                                            {o.name} ({o.type})
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="text-muted-foreground text-xs">
+                                    {data.organisation_id
+                                        ? 'The organisation will be asked to approve you. You can start using the platform straight away.'
+                                        : 'Only registered, checked organisations are listed.'}
+                                </p>
+                                <InputError message={allErrors.organisation_id} />
+                            </div>
+                        )}
+
+                        {ORGANISATIONS.includes(role) && (
+                            <div className="grid gap-2">
+                                <Label htmlFor="organisation_name">Organisation name</Label>
+                                <Input
+                                    id="organisation_name"
+                                    placeholder="As registered, for example Thusong Youth Hub NPC"
+                                    value={data.organisation_name}
+                                    onChange={(e) => setData('organisation_name', e.target.value)}
+                                    autoFocus
+                                />
+                                <p className="text-muted-foreground text-xs">
+                                    You will add the organisation details and documents after sign-up. HQ checks every organisation.
+                                </p>
+                                <InputError message={allErrors.organisation_name} />
+                            </div>
+                        )}
                     </>
                 )}
 
-                {step === 1 && (
+                {step === 2 && (
+                    <>
+                        <fieldset className="grid gap-2">
+                            <legend className="mb-1 text-sm font-semibold">Gender</legend>
+                            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Gender">
+                                {Object.entries(genders).map(([value, text]) => (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={data.gender === value}
+                                        onClick={() => setData('gender', value)}
+                                        className={cn(
+                                            'min-h-11 rounded-full border px-4 text-sm transition-colors',
+                                            data.gender === value
+                                                ? 'border-primary bg-primary text-primary-foreground'
+                                                : 'bg-background hover:bg-muted',
+                                        )}
+                                    >
+                                        {text}
+                                    </button>
+                                ))}
+                            </div>
+                            <InputError message={allErrors.gender} />
+                        </fieldset>
+
+                        {ABROAD_OK.includes(role) && (
+                            <div className="grid gap-2">
+                                <Label htmlFor="country">Country you live in</Label>
+                                <select
+                                    id="country"
+                                    className={selectClass}
+                                    value={data.country}
+                                    onChange={(e) => setData((d) => ({ ...d, country: e.target.value, province: '', municipality_code: '' }))}
+                                >
+                                    {countries.map((c) => (
+                                        <option key={c.value} value={c.value}>
+                                            {c.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                <InputError message={allErrors.country} />
+                            </div>
+                        )}
+
+                        {!abroad ? (
+                            <>
+                                <div className="grid gap-5 sm:grid-cols-2">
+                                    <div className="grid content-start gap-2">
+                                        <Label htmlFor="province">Province</Label>
+                                        <select
+                                            id="province"
+                                            className={selectClass}
+                                            value={data.province}
+                                            onChange={(e) => setData((d) => ({ ...d, province: e.target.value, municipality_code: '' }))}
+                                        >
+                                            <option value="">Choose a province</option>
+                                            {provinces.map((p) => (
+                                                <option key={p.value} value={p.value}>
+                                                    {p.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <InputError message={allErrors.province} />
+                                    </div>
+                                    <div className="grid content-start gap-2">
+                                        <Label htmlFor="municipality_code">Municipality</Label>
+                                        <select
+                                            id="municipality_code"
+                                            className={selectClass}
+                                            value={data.municipality_code}
+                                            disabled={!data.province}
+                                            onChange={(e) => setData('municipality_code', e.target.value)}
+                                        >
+                                            <option value="">{data.province ? 'Choose your municipality' : 'Choose a province first'}</option>
+                                            {(municipalities[data.province] ?? []).map((m) => (
+                                                <option key={m.code} value={m.code}>
+                                                    {m.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <InputError message={allErrors.municipality_code} />
+                                    </div>
+                                </div>
+                                {municipality && (
+                                    <p className="text-muted-foreground flex items-center gap-2 text-xs" role="status">
+                                        <MapPin className="size-3.5" aria-hidden />
+                                        {municipality.district ? `${municipality.district} District` : 'Metropolitan municipality'} ·{' '}
+                                        {provinces.find((p) => p.value === data.province)?.label} · South Africa
+                                    </p>
+                                )}
+                            </>
+                        ) : (
+                            <div className="grid gap-5 sm:grid-cols-2">
+                                <div className="grid content-start gap-2">
+                                    <Label htmlFor="region">State, province or region</Label>
+                                    <Input id="region" value={data.region} onChange={(e) => setData('region', e.target.value)} />
+                                    <InputError message={allErrors.region} />
+                                </div>
+                                <div className="grid content-start gap-2">
+                                    <Label htmlFor="city">City or town</Label>
+                                    <Input id="city" value={data.city} onChange={(e) => setData('city', e.target.value)} />
+                                    <InputError message={allErrors.city} />
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="street">Street address</Label>
+                            <Input
+                                id="street"
+                                autoComplete="address-line1"
+                                placeholder="For example 12 Vilakazi Street"
+                                value={data.street}
+                                onChange={(e) => setData('street', e.target.value)}
+                            />
+                            <InputError message={allErrors.street} />
+                        </div>
+                        <div className="grid items-start gap-5 sm:grid-cols-[1fr_9rem]">
+                            {!abroad && (
+                                <div className="grid content-start gap-2">
+                                    <Label htmlFor="suburb">Suburb, township or town</Label>
+                                    <Input
+                                        id="suburb"
+                                        autoComplete="address-level3"
+                                        placeholder="For example Orlando West"
+                                        value={data.suburb}
+                                        onChange={(e) => setData('suburb', e.target.value)}
+                                    />
+                                    <InputError message={allErrors.suburb} />
+                                </div>
+                            )}
+                            <div className="grid content-start gap-2">
+                                <Label htmlFor="postal_code">Postal code</Label>
+                                <Input
+                                    id="postal_code"
+                                    autoComplete="postal-code"
+                                    inputMode={abroad ? 'text' : 'numeric'}
+                                    maxLength={abroad ? 12 : 4}
+                                    placeholder={abroad ? '' : '1804'}
+                                    value={data.postal_code}
+                                    onChange={(e) => setData('postal_code', e.target.value)}
+                                />
+                                <InputError message={allErrors.postal_code} />
+                            </div>
+                        </div>
+                    </>
+                )}
+
+                {step === 3 && (
                     <>
                         {!social && <SocialButtons verb="Sign up" />}
                         <div className="grid gap-2">
@@ -500,15 +919,17 @@ export default function Register({
                             <div className="grid gap-2">
                                 <Label htmlFor="mobile">Mobile number</Label>
                                 <div className="border-input focus-within:ring-ring focus-within:ring-offset-background flex h-11 overflow-hidden rounded-md border focus-within:ring-2 focus-within:ring-offset-2">
-                                    <span className="bg-muted text-muted-foreground flex items-center gap-1.5 border-r px-3 text-sm font-medium">
-                                        <span aria-hidden>🇿🇦</span> +27
-                                    </span>
+                                    {!abroad && (
+                                        <span className="bg-muted text-muted-foreground flex items-center gap-1.5 border-r px-3 text-sm font-medium">
+                                            <span aria-hidden>🇿🇦</span> +27
+                                        </span>
+                                    )}
                                     <input
                                         id="mobile"
                                         type="tel"
                                         inputMode="tel"
                                         autoComplete="tel-national"
-                                        placeholder="82 123 4567"
+                                        placeholder={abroad ? '+44 7700 900123' : '82 123 4567'}
                                         value={data.mobile}
                                         onChange={(e) => setData('mobile', e.target.value)}
                                         className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent px-3 text-base outline-hidden md:text-sm"
@@ -559,11 +980,7 @@ export default function Register({
                             </div>
                         </div>
                         <PasswordStrength password={data.password} />
-                    </>
-                )}
 
-                {step === 2 && (
-                    <>
                         <fieldset className="grid gap-3">
                             <legend className="mb-1 text-sm font-semibold">Send my codes and reminders by</legend>
                             <div className="grid grid-cols-2 gap-3">
@@ -606,22 +1023,6 @@ export default function Register({
                                 onChange={(e) => setData('invitation_code', e.target.value)}
                             />
                             <InputError message={allErrors.invitation_code} />
-                        </div>
-
-                        <div className="bg-muted/40 grid gap-3 rounded-2xl border p-4">
-                            <p className="flex items-center gap-2 text-sm font-semibold">
-                                <BadgeCheck className="text-primary size-4" aria-hidden /> Your summary
-                            </p>
-                            <dl className="grid gap-1.5 text-sm sm:grid-cols-[8rem_1fr]">
-                                <dt className="text-muted-foreground">Roles</dt>
-                                <dd>{data.roles.map((r) => ROLE_INFO[r]?.title ?? r).join(', ')}</dd>
-                                <dt className="text-muted-foreground">Name</dt>
-                                <dd>{data.name}</dd>
-                                <dt className="text-muted-foreground">Email</dt>
-                                <dd className="break-all">{data.email}</dd>
-                                <dt className="text-muted-foreground">Mobile</dt>
-                                <dd>{toInternational(data.mobile).replace(/^\+27(\d{2})(\d{3})(\d{4})$/, '+27 $1 $2 $3')}</dd>
-                            </dl>
                         </div>
 
                         <label className="flex cursor-pointer items-start gap-3 text-sm">

@@ -7,11 +7,13 @@ use App\Modules\Identity\Enums\AccountStatus;
 use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\SignUpDetails;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
+    use SignUpDetails;
 
     protected function setUp(): void
     {
@@ -29,9 +31,11 @@ class RegistrationTest extends TestCase
             'date_of_birth' => now()->subYears(22)->toDateString(),
             'password' => 'password',
             'password_confirmation' => 'password',
-            'roles' => ['student', 'founder'],
+            'roles' => ['innovator'], 'innovator_type' => 'community', 'idea_summary' => 'Solar fridges for spaza shops.',
+            'industries' => ['energy'], 'assistance' => ['product_testing'],
             'preferred_channel' => 'whatsapp',
             'accept_terms' => true, 'accept_data' => true,
+            ...self::aboutYou(),
         ], $overrides);
     }
 
@@ -53,6 +57,7 @@ class RegistrationTest extends TestCase
         $this->assertSame('+27821234567', $user->mobile);
         $this->assertSame(AccountStatus::Active, $user->status);
         $this->assertSame(['founder', 'student'], collect($user->roleNames())->sort()->values()->all());
+        $this->assertSame('JHB', $user->profile?->municipality_code);
         $this->assertSame('student', $user->active_role);
         $this->assertNotNull($user->profile);
         $this->assertNotNull($user->terms_accepted_at);
@@ -65,7 +70,7 @@ class RegistrationTest extends TestCase
 
     public function test_under_18s_wait_for_guardian_consent(): void
     {
-        $this->post('/register', $this->payload(['date_of_birth' => now()->subYears(15)->toDateString(), 'roles' => ['student']]));
+        $this->post('/register', $this->payload(['date_of_birth' => now()->subYears(15)->toDateString()]));
 
         $user = User::where('email', 'thandi@example.com')->firstOrFail();
         $this->assertSame(AccountStatus::PendingGuardian, $user->status);

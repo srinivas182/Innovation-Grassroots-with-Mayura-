@@ -9,11 +9,13 @@ use App\Modules\Identity\Support\Consents;
 use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\SignUpDetails;
 use Tests\TestCase;
 
 class ConsentAndGuardianTest extends TestCase
 {
     use RefreshDatabase;
+    use SignUpDetails;
 
     protected function setUp(): void
     {
@@ -62,7 +64,7 @@ class ConsentAndGuardianTest extends TestCase
     {
         $this->post('/register', [
             'name' => 'Thandi M', 'email' => 't@example.com', 'mobile' => '0821234567', 'date_of_birth' => now()->subYears(22)->toDateString(),
-            'password' => 'password', 'password_confirmation' => 'password', 'roles' => ['student'], 'accept_terms' => true, 'accept_data' => true,
+            'password' => 'password', 'password_confirmation' => 'password', 'roles' => ['student'], 'accept_terms' => true, 'accept_data' => true, ...self::aboutYou(),
         ]);
         $user = User::where('email', 't@example.com')->firstOrFail();
 

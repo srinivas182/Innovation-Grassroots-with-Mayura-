@@ -8,11 +8,13 @@ use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialUser;
+use Tests\Concerns\SignUpDetails;
 use Tests\TestCase;
 
 class SocialSignInTest extends TestCase
 {
     use RefreshDatabase;
+    use SignUpDetails;
 
     protected function setUp(): void
     {
@@ -77,7 +79,7 @@ class SocialSignInTest extends TestCase
         $this->post('/register', [
             'name' => 'New Person', 'email' => 'new@example.com', 'mobile' => '082 123 4567',
             'date_of_birth' => now()->subYears(22)->toDateString(), 'password' => 'password', 'password_confirmation' => 'password',
-            'roles' => ['student'], 'preferred_channel' => 'whatsapp', 'accept_terms' => true, 'accept_data' => true,
+            'roles' => ['student'], 'preferred_channel' => 'whatsapp', 'accept_terms' => true, 'accept_data' => true, ...self::aboutYou(),
         ])->assertRedirect(route('identity.mobile.show'));
 
         $user = User::where('email', 'new@example.com')->firstOrFail();

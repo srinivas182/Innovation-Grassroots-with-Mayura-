@@ -30,14 +30,25 @@ interface Row {
     alerts?: string[];
 }
 
+interface JoinRequest {
+    id: number;
+    name: string;
+    kind: 'mentor' | 'student';
+    asked: string;
+    mentorStatus: string | null;
+}
+
 interface Props {
     organisation: { slug: string; name: string; code: string | null };
     mentors: Row[];
     quietDays: number;
+    joinRequests?: JoinRequest[];
 }
 
 /** S19.3 The organisation's own mentor community: load, activity, ratings and what their teams achieved. */
-export default function OrganisationMentors({ organisation, mentors, quietDays }: Props) {
+export default function OrganisationMentors({ organisation, mentors, quietDays, joinRequests = [] }: Props) {
+    const decide = (r: JoinRequest, approve: boolean) =>
+        router.post(route('mentorship.organisation.join-requests.decide', [organisation.slug, r.id]), { approve }, { preserveScroll: true });
     const invite = useForm({ email: '' });
     const send: FormEventHandler = (e) => {
         e.preventDefault();
@@ -59,6 +70,37 @@ export default function OrganisationMentors({ organisation, mentors, quietDays }
                     title="Your mentors"
                     description={`How each mentor in your community is doing. Alerts show mentors over capacity or without a session in ${quietDays} days; you also get them by notification every Monday.`}
                 />
+                {/* S25 Part B People who chose this organisation when they signed up. */}
+                <section aria-labelledby="join-h" className="space-y-2">
+                    <h2 id="join-h" className="font-semibold">
+                        Join requests
+                    </h2>
+                    {joinRequests.length === 0 ? (
+                        <p className="text-muted-foreground text-sm">
+                            Nobody is waiting. Mentors and students who choose {organisation.name} when they sign up appear here for you to approve.
+                        </p>
+                    ) : (
+                        <ul className="divide-y rounded-xl border">
+                            {joinRequests.map((r) => (
+                                <li key={r.id} className="flex flex-wrap items-center gap-3 p-3">
+                                    <div className="min-w-0 flex-1">
+                                        <p className="font-medium">{r.name}</p>
+                                        <p className="text-muted-foreground text-xs">
+                                            {r.kind === 'mentor' ? 'Mentor' : 'Student or innovator'} · asked {r.asked}
+                                            {r.mentorStatus ? ` · ${r.mentorStatus}` : ''}
+                                        </p>
+                                    </div>
+                                    <Button size="sm" onClick={() => decide(r, true)}>
+                                        Approve
+                                    </Button>
+                                    <Button size="sm" variant="outline" onClick={() => decide(r, false)}>
+                                        Decline
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
                 <div className="grid gap-4 md:grid-cols-2">
                     <form onSubmit={send} className="bg-card space-y-2 rounded-xl border p-4">
                         <Label htmlFor="invite-email">Invite a mentor by email</Label>

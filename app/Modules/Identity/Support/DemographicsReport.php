@@ -26,6 +26,12 @@ class DemographicsReport
 
     public const GROUPS = ['innovators' => 'Innovators (students and founders)', 'mentors' => 'Mentors'];
 
+    /** S25 Part B Extra groups on HQ's own report (not on an organisation's or a cohort's). */
+    public const HQ_GROUPS = ['investors' => 'Investors', 'all' => 'All members'];
+
+    /** Municipalities shown by name; the rest are added up as "Other municipalities". */
+    public const TOP_MUNICIPALITIES = 20;
+
     /**
      * @param  array{organisation?: Organisation|null, cohort?: Cohort|null, from?: Carbon|null, to?: Carbon|null}  $filters
      * @return array<string, array{label: string, total: int|string, answered: int|string, dimensions: array<string, array{label: string, rows: list<array{label: string, count: int|string, percent: int|null}>}>}>
@@ -33,7 +39,8 @@ class DemographicsReport
     public static function build(array $filters): array
     {
         $out = [];
-        foreach (self::GROUPS as $key => $label) {
+        $hq = empty($filters['organisation']) && empty($filters['cohort']);
+        foreach (self::GROUPS + ($hq ? self::HQ_GROUPS : []) as $key => $label) {
             $out[$key] = self::summarise(self::people($key, $filters), $label);
         }
 
@@ -57,23 +64,27 @@ class DemographicsReport
      */
     private static function summarise(Builder $query, string $label): array
     {
-        $users = $query->with(['profile:id,user_id,province'])->get(['users.id', 'users.date_of_birth']);
+        $users = $query->with(['profile:id,user_id,province,gender,country,municipality_code'])->get(['users.id', 'users.date_of_birth']);
         $demo = DB::table('demographics')->whereIn('user_id', $users->pluck('id'))->get()->keyBy('user_id');
-        $counts = ['age' => [], 'gender' => [], 'disability' => [], 'population_group' => [], 'province' => [], 'bbbee' => []];
+        $counts = ['age' => [], 'gender' => [], 'disability' => [], 'population_group' => [], 'province' => [], 'bbbee' => [], 'country' => [], 'municipality' => []];
         $answered = 0;
         foreach ($users as $u) {
             $d = $demo->get($u->id);
             $answered += $d ? 1 : 0;
+            // S25 Part B Gender is asked at sign-up; the optional demographics answer wins when both exist.
+            $gender = $d->gender ?? $u->profile->gender ?? null;
             // S23.4 B-BBEE categories come from the same consented answers: black people are African, Coloured and Indian.
             if ($d !== null && in_array($d->population_group, self::BLACK, true)) {
                 $age = $u->date_of_birth === null ? null : Carbon::parse($u->date_of_birth)->age;
                 self::bump($counts['bbbee'], 'black');
-                $d->gender === 'woman' && self::bump($counts['bbbee'], 'black_women');
+                $gender === 'woman' && self::bump($counts['bbbee'], 'black_women');
                 $age !== null && $age >= 18 && $age <= 35 && self::bump($counts['bbbee'], 'black_youth');
                 $d->disability === 'yes' && self::bump($counts['bbbee'], 'black_disabled');
             }
             self::bump($counts['age'], Demographics::ageBand($u->date_of_birth));
-            self::bump($counts['gender'], $d->gender ?? 'not_given');
+            self::bump($counts['gender'], $gender ?? 'not_given');
+            self::bump($counts['country'], $u->profile->country ?? 'not_given');
+            self::bump($counts['municipality'], $u->profile->municipality_code ?? 'not_given');
             self::bump($counts['disability'], $d->disability ?? 'not_given');
             self::bump($counts['population_group'], $d->population_group ?? 'not_given');
             self::bump($counts['province'], $u->profile->province ?? 'not_given');
@@ -88,6 +99,8 @@ class DemographicsReport
                 'disability' => self::dimension('Disability', Demographics::DISABILITY, $counts['disability'], $total),
                 'population_group' => self::dimension('Population group', Demographics::POPULATION_GROUP, $counts['population_group'], $total),
                 'province' => self::dimension('Province', collect(Province::cases())->mapWithKeys(fn (Province $p): array => [$p->value => $p->label()])->all(), $counts['province'], $total),
+                'municipality' => self::dimension('Municipality', self::municipalityLabels($counts['municipality']), $counts['municipality'], $total),
+                'country' => self::dimension('Country', array_intersect_key(Locations::COUNTRIES, $counts['country']), $counts['country'], $total),
                 'bbbee' => self::dimension('B-BBEE (from the answers above)', self::BBBEE, $counts['bbbee'], $total),
             ],
         ];
@@ -117,8 +130,11 @@ class DemographicsReport
      */
     private static function people(string $group, array $filters): Builder
     {
-        $roles = $group === 'mentors' ? [Role::Mentor->value] : [Role::Student->value, Role::Founder->value];
-        $q = User::query()->whereHas('roles', fn (Builder $r) => $r->whereIn('name', $roles));
+        $roles = match ($group) {
+            'mentors' => [Role::Mentor->value], 'investors' => [Role::Investor->value], 'all' => null,
+            default => [Role::Student->value, Role::Founder->value],
+        };
+        $q = $roles === null ? User::query() : User::query()->whereHas('roles', fn (Builder $r) => $r->whereIn('name', $roles));
         if (! empty($filters['from'])) {
             $q->where('users.created_at', '>=', $filters['from']);
         }
@@ -146,6 +162,31 @@ class DemographicsReport
                 $w->orWhereIn('users.id', DB::table('mentor_profiles')->where('home_organisation_id', $home->id)->select('user_id'));
             }
         });
+    }
+
+    /**
+     * The most common municipalities by name, district in brackets; the rest are added into one row. Changes the counts
+     * so the "other" row holds their total.
+     *
+     * @param  array<string, int>  $counts
+     * @return array<string, string>
+     */
+    private static function municipalityLabels(array &$counts): array
+    {
+        $named = array_diff_key($counts, ['not_given' => 1]);
+        arsort($named);
+        $labels = [];
+        foreach (array_slice($named, 0, self::TOP_MUNICIPALITIES, true) as $code => $n) {
+            $district = Locations::district((string) $code);
+            $labels[(string) $code] = (Locations::municipality((string) $code) ?? (string) $code).($district ? ' ('.$district.')' : '');
+        }
+        $rest = array_sum(array_diff_key($named, $labels));
+        if ($rest > 0) {
+            $counts['other_municipalities'] = $rest;
+            $labels['other_municipalities'] = 'Other municipalities';
+        }
+
+        return $labels;
     }
 
     /** @param array<string, int> $bucket */

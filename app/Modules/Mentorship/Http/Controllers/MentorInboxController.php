@@ -5,6 +5,9 @@ namespace App\Modules\Mentorship\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Enums\Role;
+use App\Modules\Identity\Models\Profile;
+use App\Modules\Identity\Support\Assistance;
+use App\Modules\Learning\Support\LearningRecord;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipRequest;
@@ -83,7 +86,10 @@ class MentorInboxController extends Controller
                 'terms' => $mentorshipRequest->offer_terms['summary'] ?? null,
                 'waitingForGuardian' => $mentorshipRequest->guardian_required && $mentorshipRequest->guardian_approved_at === null,
             ],
-            'team' => $mentorshipRequest->team->only(['name', 'description', 'sector', 'province', 'stage', 'languages']) + ['members' => $mentorshipRequest->team->members->pluck('name')],
+            'team' => $mentorshipRequest->team->only(['name', 'description', 'sector', 'province', 'stage', 'languages']) + ['members' => $mentorshipRequest->team->members->pluck('name'),
+                // S25 Part C The certificate no longer blocks applying, so the mentor sees whether the applicant has it.
+                'foundation' => ($lead = User::find($mentorshipRequest->submitted_by)) !== null && LearningRecord::hasFoundationCertificate($lead),
+                'helpWanted' => array_map(fn (string $h): string => Assistance::OPTIONS[$h] ?? $h, (array) Profile::where('user_id', $mentorshipRequest->submitted_by)->first()?->assistance)],
             'venture' => $venture === null ? null : [
                 'name' => $venture->name, 'tagline' => $venture->tagline,
                 'readiness' => ReadinessScore::for($venture, Pitch::where('venture_id', $venture->id)->first())['score'],

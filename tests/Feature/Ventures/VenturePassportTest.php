@@ -15,12 +15,14 @@ use App\Modules\Ventures\Models\VentureReview;
 use App\Modules\Ventures\Support\VenturePassport;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\SignUpDetails;
 use Tests\TestCase;
 
 /** S19.1 Students and innovators at sign-up, prototype evidence and the venture passport. */
 class VenturePassportTest extends TestCase
 {
     use RefreshDatabase;
+    use SignUpDetails;
 
     private User $founder;
 
@@ -40,7 +42,8 @@ class VenturePassportTest extends TestCase
     {
         auth()->logout();
         $payload = ['name' => 'Lerato Dube', 'email' => 'lerato@example.com', 'mobile' => '082 765 4321', 'date_of_birth' => now()->subYears(20)->toDateString(),
-            'password' => 'password', 'password_confirmation' => 'password', 'roles' => ['innovator'], 'accept_terms' => true, 'accept_data' => true];
+            'password' => 'password', 'password_confirmation' => 'password', 'roles' => ['innovator'], 'accept_terms' => true, 'accept_data' => true,
+            'idea_summary' => 'Clean water for villages.', 'industries' => ['water_sanitation'], 'assistance' => ['funding'], ...self::aboutYou()];
         $this->post('/register', $payload)->assertSessionHasErrors('innovator_type');
         $this->post('/register', [...$payload, 'innovator_type' => 'university'])->assertSessionHasErrors('institution');
         $this->post('/register', [...$payload, 'innovator_type' => 'university', 'institution' => 'University of Limpopo', 'study_year' => 3])->assertRedirect();

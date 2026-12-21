@@ -5,10 +5,13 @@ namespace App\Modules\Mentorship\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Ecosystem\Models\Organisation;
+use App\Modules\Ecosystem\Models\OrganisationJoinRequest;
+use App\Modules\Ecosystem\Support\OrganisationJoins;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\MentorRating;
 use App\Modules\Mentorship\Models\OrganisationMentor;
 use App\Modules\Mentorship\Models\Team;
+use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Mentorship\Support\OrganisationMentorStats;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
@@ -35,7 +38,23 @@ class OrganisationMentorController extends Controller
             'organisation' => ['slug' => $organisation->slug, 'name' => $organisation->name, 'code' => $organisation->mentor_code],
             'mentors' => OrganisationMentorStats::rows($organisation),
             'quietDays' => OrganisationMentorStats::QUIET_DAYS,
+            // S25 Part B Mentors and students who asked to belong to this organisation at sign-up.
+            'joinRequests' => OrganisationJoinRequest::with('user:id,name')->where('organisation_id', $organisation->id)
+                ->where('status', OrganisationJoinRequest::REQUESTED)->oldest()->get()
+                ->map(fn (OrganisationJoinRequest $r): array => ['id' => $r->id, 'name' => $r->user->name, 'kind' => $r->kind,
+                    'asked' => $r->created_at->format('j M Y'), 'mentorStatus' => $r->kind === OrganisationJoinRequest::MENTOR ? MentorVetting::statusFor($r->user) : null])->values(),
         ]);
+    }
+
+    /** S25 Part B An organisation admin approves or declines someone who asked to join at sign-up. */
+    public function decideJoin(Request $request, Organisation $organisation, OrganisationJoinRequest $joinRequest): RedirectResponse
+    {
+        $user = $this->admin($request, $organisation);
+        abort_unless($joinRequest->organisation_id === $organisation->id && $joinRequest->status === OrganisationJoinRequest::REQUESTED, 404);
+        $data = $request->validate(['approve' => ['required', 'boolean']]);
+        OrganisationJoins::decide($joinRequest, (bool) $data['approve'], $user);
+
+        return back()->with('success', $joinRequest->user->name.($data['approve'] ? ' approved.' : ' declined.'));
     }
 
     public function invite(Request $request, Organisation $organisation): RedirectResponse
