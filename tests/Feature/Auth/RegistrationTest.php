@@ -66,6 +66,11 @@ class RegistrationTest extends TestCase
         $messaging = app(FakeMessaging::class);
         $this->assertCount(1, $messaging->sentTo('+27821234567'));
         $this->assertDatabaseHas('audit_events', ['action' => 'user.registered', 'subject_id' => $user->id]);
+        // S26 Part A An email code goes out too, and the account waits for both.
+        $this->assertDatabaseHas('one_time_codes', ['user_id' => $user->id, 'purpose' => 'verify_email', 'channel' => 'email']);
+        $this->assertNull($user->email_verified_at);
+        $this->get('/dashboard')->assertRedirect(route('identity.mobile.show'));
+        $this->get(route('identity.mobile.show'))->assertInertia(fn ($page) => $page->where('emailDone', false)->where('mobileDone', false)->where('maskedEmail', 'th****@example.com'));
     }
 
     public function test_under_18s_wait_for_guardian_consent(): void
@@ -75,7 +80,7 @@ class RegistrationTest extends TestCase
         $user = User::where('email', 'thandi@example.com')->firstOrFail();
         $this->assertSame(AccountStatus::PendingGuardian, $user->status);
 
-        $user->forceFill(['mobile_verified_at' => now()])->save();
+        $user->forceFill(['mobile_verified_at' => now(), 'email_verified_at' => now()])->save();
         $this->actingAs($user)->get('/dashboard')->assertRedirect(route('identity.guardian.pending'));
         $this->actingAs($user)->get(route('identity.guardian.pending'))->assertOk();
     }

@@ -39,6 +39,9 @@ Route::middleware('auth')->group(function () {
     Route::get('verify-mobile', [MobileVerificationController::class, 'show'])->name('mobile.show');
     Route::post('verify-mobile', [MobileVerificationController::class, 'verify'])->middleware('throttle:10,1')->name('mobile.verify');
     Route::post('verify-mobile/send', [MobileVerificationController::class, 'send'])->middleware('throttle:5,1')->name('mobile.send');
+    // S26 Part A The email code, on the same screen as the phone code.
+    Route::post('verify-email', [MobileVerificationController::class, 'verifyEmail'])->middleware('throttle:10,1')->name('email-code.verify');
+    Route::post('verify-email/send', [MobileVerificationController::class, 'sendEmail'])->middleware('throttle:5,1')->name('email-code.send');
     Route::get('guardian-consent-pending', [GuardianInviteController::class, 'show'])->name('guardian.pending');
     Route::post('guardian-consent-pending', [GuardianInviteController::class, 'store'])->middleware('throttle:5,1')->name('guardian.invite');
     // S24 POPIA permission to hold personal information (outside account.ready, which sends people here).

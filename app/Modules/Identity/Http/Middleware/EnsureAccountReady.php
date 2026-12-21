@@ -23,7 +23,8 @@ class EnsureAccountReady
             return $next($request);
         }
 
-        if ($user->mobile_verified_at === null) {
+        // S26 Part A Every role confirms both the phone and the email address.
+        if ($user->mobile_verified_at === null || $user->email_verified_at === null) {
             return redirect()->route('identity.mobile.show');
         }
 

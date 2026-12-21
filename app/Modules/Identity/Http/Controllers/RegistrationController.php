@@ -10,6 +10,7 @@ use App\Modules\Ecosystem\Models\OrganisationJoinRequest;
 use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Ecosystem\Support\OrganisationJoins;
 use App\Modules\Identity\Actions\RegisterUser;
+use App\Modules\Identity\Actions\SendEmailCode;
 use App\Modules\Identity\Actions\SendOneTimeCode;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Enums\Role;
@@ -189,6 +190,10 @@ class RegistrationController extends Controller
         Auth::login($user);
 
         $sendCode->handle($user, OneTimeCode::VERIFY_MOBILE);
+        // S26 Part A The email code goes out at the same time (Google and Facebook sign-ups have a confirmed email already).
+        if ($user->email_verified_at === null) {
+            app(SendEmailCode::class)->handle($user);
+        }
 
         return to_route('identity.mobile.show');
     }
