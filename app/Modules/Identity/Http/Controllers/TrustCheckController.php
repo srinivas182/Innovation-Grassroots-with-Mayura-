@@ -4,6 +4,7 @@ namespace App\Modules\Identity\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Ecosystem\Support\CampusAmbassadors;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Identity\Models\MemberCheck;
@@ -32,7 +33,7 @@ class TrustCheckController extends Controller
         $id = IdentityVerification::where('user_id', $user->id)->latest('id')->first();
 
         return Inertia::render('identity/trust-check', [
-            'role' => ['value' => $role->value, 'label' => $role->label()],
+            'role' => ['value' => $role->value, 'label' => TrustCheck::roleLabel($check)],
             'status' => $check->status, 'statusLabel' => MemberCheck::STATUS_LABELS[$check->status] ?? $check->status,
             'note' => $check->decision_note,
             'steps' => array_map(fn (string $key, array $s): array => ['key' => $key] + $s, array_keys($steps = TrustCheck::steps($user, $check)), $steps),
@@ -41,7 +42,21 @@ class TrustCheckController extends Controller
             'documents' => $check->documents()->get()->map(fn (Document $d): array => ['id' => $d->id, 'name' => $d->original_name, 'kind' => $d->checklist_item]),
             'needsRegistration' => in_array($role, TrustCheck::ORGANISATION_ROLES, true),
             'isMentor' => $role === Role::Mentor,
+            // S27 Campus ambassadors without a campus (added the role later, or their campus was released) choose one here.
+            'campuses' => $role === Role::CampusAmbassador ? CampusAmbassadors::options() : [],
+            'campusId' => CampusAmbassadors::campusOf($user)?->id,
         ]);
+    }
+
+    public function campus(Request $request): RedirectResponse
+    {
+        $user = $this->user($request);
+        $check = $this->check($user);
+        abort_unless($check->role === Role::CampusAmbassador->value, 404);
+        $data = $request->validate(['campus_id' => ['required', 'integer', 'exists:campuses,id']], ['campus_id.required' => 'Choose your campus.']);
+        CampusAmbassadors::claim($user, (int) $data['campus_id']);
+
+        return back();
     }
 
     public function conduct(Request $request): RedirectResponse

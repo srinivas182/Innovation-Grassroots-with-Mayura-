@@ -109,7 +109,7 @@ class SimpleSignUpTest extends TestCase
         $this->assertNotContains(ProfileSteps::ROLE, $mentor->profile->completed_steps ?? []);
         auth()->logout();
 
-        $this->post('/register', $this->person('innovator', ['innovator_type' => 'community', 'idea_summary' => 'An idea from abroad.', 'industries' => ['ict'], 'assistance' => ['design'], ...$abroad]))
+        $this->post('/register', $this->person('innovator', ['innovator_type' => 'community', 'idea_summary' => 'An idea from abroad in rural Limpopo villages.', 'industries' => ['ict'], 'assistance' => ['design'], ...$abroad]))
             ->assertSessionHasErrors(['province', 'municipality_code', 'suburb']);
 
         // The organisation admin approves the mentor into its community.

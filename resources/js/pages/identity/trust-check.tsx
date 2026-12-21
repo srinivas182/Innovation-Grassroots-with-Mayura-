@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { BadgeCheck, Camera, CheckCircle2, Circle, Clock, FileUp, LoaderCircle, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 
+import CampusPicker, { type CampusOption } from '@/components/campus-picker';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -28,6 +29,8 @@ interface Props {
     documents: { id: number; name: string; kind: string | null }[];
     needsRegistration: boolean;
     isMentor: boolean;
+    campuses: CampusOption[];
+    campusId: number | null;
 }
 
 function FileField({
@@ -78,7 +81,20 @@ function FileField({
 }
 
 /** S26 Part B Verified member: the steps for this role. Until HQ approves, this is the page the person sees. */
-export default function TrustCheck({ role, status, statusLabel, note, steps, readyToSend, identity, documents, needsRegistration, isMentor }: Props) {
+export default function TrustCheck({
+    role,
+    status,
+    statusLabel,
+    note,
+    steps,
+    readyToSend,
+    identity,
+    documents,
+    needsRegistration,
+    isMentor,
+    campuses,
+    campusId,
+}: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const locked = status === 'submitted' || status === 'approved';
     const id = useForm<{ id_document: File | null; selfie: File | null; from: string }>({ id_document: null, selfie: null, from: 'trust' });
@@ -200,6 +216,19 @@ export default function TrustCheck({ role, status, statusLabel, note, steps, rea
                                 </form>
                             )}
                             {s.key === 'identity' && identity && <p className="text-muted-foreground text-xs">Uploaded · {identity.status}</p>}
+
+                            {!locked && s.key === 'campus' && (
+                                <div className="space-y-2">
+                                    <CampusPicker
+                                        forAmbassador
+                                        campuses={campuses}
+                                        value={campusId}
+                                        onChange={(campus_id) => router.post(route('identity.trust.campus'), { campus_id }, { preserveScroll: true })}
+                                        invalid={!!errors.campus_id}
+                                    />
+                                    <InputError message={errors.campus_id} />
+                                </div>
+                            )}
 
                             {!locked && s.key === 'conduct' && !s.passed && (
                                 <div className="space-y-2">

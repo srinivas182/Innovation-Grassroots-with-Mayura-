@@ -7,10 +7,12 @@ import {
     Check,
     GraduationCap,
     HandCoins,
+    HandHeart,
     Landmark,
     Lightbulb,
     LoaderCircle,
     MapPin,
+    Megaphone,
     MessageCircle,
     Smartphone,
     User,
@@ -23,9 +25,11 @@ import { AddressBox } from '@/components/address-box';
 import { FormStatus } from '@/components/auth/form-status';
 import { PasswordStrength } from '@/components/auth/password-strength';
 import { SocialButtons } from '@/components/auth/social-buttons';
+import CampusPicker, { type CampusOption } from '@/components/campus-picker';
 import { IndustryPicker } from '@/components/industry-picker';
 import InputError from '@/components/input-error';
 import { DataStatement, SIGN_UP_STATEMENT } from '@/components/privacy/data-statement';
+import { SearchSelect } from '@/components/search-select';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -68,6 +72,9 @@ type RegisterForm = {
     suburb: string;
     street: string;
     postal_code: string;
+    // S27
+    campus_id: string;
+    sponsor_type: string;
 };
 
 type Municipality = { code: string; name: string; district: string | null };
@@ -118,6 +125,18 @@ const ROLE_INFO: Record<string, RoleInfo> = {
         blurb: 'Challenges, pilots and suppliers.',
         gets: ['Post challenges and paid pilots', 'Find supplier-ready ventures', 'ESD spend and impact reporting'],
     },
+    campus_ambassador: {
+        icon: Megaphone,
+        title: 'Campus ambassador',
+        blurb: 'Bring students on your campus to the platform.',
+        gets: ['Your own campus and referral link', 'A leaderboard for your chapter', 'Rewards paid by sponsors'],
+    },
+    sponsor: {
+        icon: HandHeart,
+        title: 'Sponsor / funder',
+        blurb: 'Departments, SETAs, companies and foundations.',
+        gets: ['Fund campus ambassadors and programmes', 'Approve payouts in your sponsor portal', 'Impact reports with totals only'],
+    },
     service_provider: {
         icon: Briefcase,
         title: 'Service provider',
@@ -128,12 +147,14 @@ const ROLE_INFO: Record<string, RoleInfo> = {
 
 const PRIMARY = ['innovator', 'mentor', 'investor'];
 /** S25 Part B Two paths: people choose one personal role, organisations one organisation role. */
-const PEOPLE = ['innovator', 'mentor', 'investor', 'idea_buyer'];
-const ORGANISATIONS = ['organisation_admin', 'corporate_admin', 'service_provider'];
+const PEOPLE = ['innovator', 'mentor', 'investor', 'idea_buyer', 'campus_ambassador'];
+const ORGANISATIONS = ['organisation_admin', 'corporate_admin', 'sponsor', 'service_provider'];
 const ABROAD_OK = ['mentor', 'investor'];
 const NEEDS_INDUSTRIES = ['innovator', 'mentor', 'investor', 'idea_buyer'];
 const STEPS = ['Your role', 'About your role', 'Where you are', 'Your account'];
 const DRAFT_KEY = 'ge.signup.v2';
+/** S27 An idea needs enough words for a mentor to understand it. */
+const IDEA_MIN = 30;
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-base md:text-sm';
 
 /** Which step each server field lives on, so an error returns the person to the right place. */
@@ -147,6 +168,8 @@ const FIELD_STEP: Record<string, number> = {
     idea_summary: 1,
     organisation_id: 1,
     organisation_name: 1,
+    campus_id: 1,
+    sponsor_type: 1,
     gender: 2,
     country: 2,
     province: 2,
@@ -308,6 +331,8 @@ export default function Register({
     municipalities = {},
     countries = [],
     organisations = { mentor: [], student: [] },
+    campuses = [],
+    sponsorTypes = {},
 }: {
     roles: Option[];
     innovatorTypes: Record<string, string>;
@@ -320,6 +345,8 @@ export default function Register({
     municipalities?: Record<string, Municipality[]>;
     countries?: { value: string; label: string }[];
     organisations?: { mentor: OrgOption[]; student: OrgOption[] };
+    campuses?: CampusOption[];
+    sponsorTypes?: Record<string, string>;
 }) {
     const invitation = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('invite') ?? '') : '';
     const draft = typeof window !== 'undefined' ? readDraft() : {};
@@ -361,6 +388,8 @@ export default function Register({
         suburb: draft.suburb ?? '',
         street: draft.street ?? '',
         postal_code: draft.postal_code ?? '',
+        campus_id: draft.campus_id ?? '',
+        sponsor_type: draft.sponsor_type ?? '',
     });
     const role = data.roles[0] ?? '';
     const [path, setPath] = useState<'person' | 'organisation'>(ORGANISATIONS.includes(role) ? 'organisation' : 'person');
@@ -370,6 +399,13 @@ export default function Register({
     const orgOptions = orgKind ? organisations[orgKind] : [];
 
     const [step, setStep] = useState(0);
+    // S27 Each step starts at the top, so nobody has to scroll back up to find the first question.
+    useEffect(() => {
+        if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }, [step]);
+    const [notListed, setNotListed] = useState(Boolean(draft.institution) && !draft.campus_id);
+    const [partOf, setPartOf] = useState<'yes' | 'no' | ''>(draft.organisation_id || draft.organisation_name ? 'yes' : '');
+    const [orgOther, setOrgOther] = useState(!draft.organisation_id && Boolean(draft.organisation_name));
     const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
     const allErrors = { ...localErrors, ...errors } as Record<string, string | undefined>;
     const age = useMemo(() => ageFrom(data.date_of_birth), [data.date_of_birth]);
@@ -416,15 +452,20 @@ export default function Register({
                         institution:
                             data.innovator_type === 'university' &&
                             role === 'innovator' &&
-                            !data.institution.trim() &&
-                            'Which university or college?',
-                        idea_summary: role === 'innovator' && data.idea_summary.trim().length < 10 && 'Describe your idea in a sentence or two.',
+                            (notListed ? !data.institution.trim() : !data.campus_id) &&
+                            'Choose your university or college.',
+                        idea_summary:
+                            role === 'innovator' &&
+                            data.idea_summary.trim().length < IDEA_MIN &&
+                            `Describe your idea in at least ${IDEA_MIN} characters, so mentors understand it.`,
                         industries: NEEDS_INDUSTRIES.includes(role) && data.industries.length === 0 && 'Choose at least one industry.',
                         assistance:
                             (role === 'innovator' || role === 'mentor') &&
                             data.assistance.length === 0 &&
                             (role === 'mentor' ? 'Choose at least one way you can help.' : 'Choose at least one kind of help you want.'),
                         organisation_name: ORGANISATIONS.includes(role) && !data.organisation_name.trim() && 'Enter the name of your organisation.',
+                        campus_id: role === 'campus_ambassador' && !data.campus_id && 'Choose your campus.',
+                        sponsor_type: role === 'sponsor' && !data.sponsor_type && 'Choose what kind of organisation you are.',
                     })
                   : step === 2
                     ? check({
@@ -588,14 +629,35 @@ export default function Register({
                                 {data.innovator_type === 'university' && (
                                     <div className="grid items-start gap-3 sm:grid-cols-[1fr_9rem]">
                                         <div className="grid content-start gap-2">
-                                            <Label htmlFor="institution">University or college</Label>
-                                            <Input
-                                                id="institution"
-                                                placeholder="e.g. University of Johannesburg"
-                                                value={data.institution}
-                                                onChange={(e) => setData('institution', e.target.value)}
-                                            />
-                                            <InputError message={allErrors.institution} />
+                                            <Label htmlFor="institution">University or college campus</Label>
+                                            {notListed ? (
+                                                <Input
+                                                    id="institution"
+                                                    placeholder="Name of your college and campus"
+                                                    value={data.institution}
+                                                    onChange={(e) => setData('institution', e.target.value)}
+                                                />
+                                            ) : (
+                                                <CampusPicker
+                                                    id="institution"
+                                                    campuses={campuses}
+                                                    value={data.campus_id ? Number(data.campus_id) : null}
+                                                    onChange={(id) => setData((d) => ({ ...d, campus_id: String(id), institution: '' }))}
+                                                    province={data.province}
+                                                    invalid={!!allErrors.institution}
+                                                />
+                                            )}
+                                            <button
+                                                type="button"
+                                                className="text-primary justify-self-start text-xs underline"
+                                                onClick={() => {
+                                                    setNotListed((v) => !v);
+                                                    setData((d) => ({ ...d, campus_id: '', institution: '' }));
+                                                }}
+                                            >
+                                                {notListed ? 'Choose from the list instead' : 'My college is not on the list'}
+                                            </button>
+                                            <InputError message={allErrors.institution ?? allErrors.campus_id} />
                                         </div>
                                         <div className="grid content-start gap-2">
                                             <Label htmlFor="study_year">Year of study</Label>
@@ -628,7 +690,12 @@ export default function Register({
                                     onChange={(e) => setData('idea_summary', e.target.value)}
                                     className="border-input bg-background rounded-md border px-3 py-2 text-base md:text-sm"
                                 />
-                                <p className="text-muted-foreground text-xs">{data.idea_summary.length} of 280. Mentors see this when you apply.</p>
+                                <p className="text-muted-foreground text-xs">
+                                    {data.idea_summary.trim().length < IDEA_MIN
+                                        ? `At least ${IDEA_MIN} characters (${data.idea_summary.trim().length} so far).`
+                                        : `${data.idea_summary.length} of 280.`}{' '}
+                                    Mentors see this when you apply.
+                                </p>
                                 <InputError message={allErrors.idea_summary} />
                             </div>
                         )}
@@ -692,32 +759,104 @@ export default function Register({
                         )}
 
                         {orgKind && (
-                            <div className="grid gap-2">
-                                <Label htmlFor="organisation_id">
+                            <fieldset className="grid gap-2">
+                                <legend className="mb-2 text-sm font-medium">
                                     {role === 'mentor'
-                                        ? 'Do you mentor with an organisation or service provider?'
-                                        : 'Are you part of a university, college, incubator or hub?'}{' '}
+                                        ? 'Do you mentor with an organisation, such as an incubator or company?'
+                                        : 'Are you part of an incubator, hub or programme?'}{' '}
                                     <span className="text-muted-foreground font-normal">(optional)</span>
-                                </Label>
+                                </legend>
+                                <div className="grid grid-cols-2 gap-2" role="radiogroup">
+                                    {(['no', 'yes'] as const).map((answer) => (
+                                        <button
+                                            key={answer}
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={partOf === answer}
+                                            onClick={() => {
+                                                setPartOf(answer);
+                                                if (answer === 'no') {
+                                                    setOrgOther(false);
+                                                    setData((d) => ({ ...d, organisation_id: '', organisation_name: '' }));
+                                                }
+                                            }}
+                                            className={cn(
+                                                'h-11 rounded-md border text-sm font-medium',
+                                                partOf === answer ? 'border-primary bg-primary/5 ring-primary ring-1' : 'hover:bg-muted',
+                                            )}
+                                        >
+                                            {answer === 'yes' ? 'Yes' : 'No'}
+                                        </button>
+                                    ))}
+                                </div>
+                                {partOf === 'yes' && (
+                                    <div className="grid gap-2">
+                                        <SearchSelect
+                                            id="organisation_id"
+                                            options={[
+                                                ...orgOptions.map((o) => ({ value: String(o.id), label: o.name })),
+                                                { value: 'other', label: 'It is not on the list' },
+                                            ]}
+                                            value={data.organisation_id || (orgOther ? 'other' : '')}
+                                            onChange={(v) => {
+                                                setOrgOther(v === 'other');
+                                                setData((d) => ({ ...d, organisation_id: v === 'other' ? '' : v, organisation_name: '' }));
+                                            }}
+                                            placeholder="Type its name"
+                                        />
+                                        {orgOther && (
+                                            <Input
+                                                aria-label="Name of the incubator, hub or programme"
+                                                placeholder="Its name, for example Riversands Incubation Hub"
+                                                value={data.organisation_name}
+                                                onChange={(e) => setData('organisation_name', e.target.value)}
+                                            />
+                                        )}
+                                        <p className="text-muted-foreground text-xs">
+                                            {data.organisation_id
+                                                ? 'They will be asked to confirm you. You can start using the platform straight away.'
+                                                : 'Organisations HQ has checked are listed. If yours is not, type its name and HQ will invite them.'}
+                                        </p>
+                                    </div>
+                                )}
+                                <InputError message={allErrors.organisation_id ?? allErrors.organisation_name} />
+                            </fieldset>
+                        )}
+
+                        {role === 'campus_ambassador' && (
+                            <div className="grid gap-2">
+                                <Label htmlFor="campus_id">Your campus</Label>
+                                <CampusPicker
+                                    id="campus_id"
+                                    forAmbassador
+                                    campuses={campuses}
+                                    value={data.campus_id ? Number(data.campus_id) : null}
+                                    onChange={(id) => setData('campus_id', String(id))}
+                                    province={data.province}
+                                    invalid={!!allErrors.campus_id}
+                                />
+                                <InputError message={allErrors.campus_id} />
+                            </div>
+                        )}
+
+                        {role === 'sponsor' && (
+                            <div className="grid gap-2">
+                                <Label htmlFor="sponsor_type">What kind of organisation are you?</Label>
                                 <select
-                                    id="organisation_id"
+                                    id="sponsor_type"
                                     className={selectClass}
-                                    value={data.organisation_id}
-                                    onChange={(e) => setData('organisation_id', e.target.value)}
+                                    value={data.sponsor_type}
+                                    onChange={(e) => setData('sponsor_type', e.target.value)}
+                                    aria-invalid={!!allErrors.sponsor_type}
                                 >
-                                    <option value="">{orgOptions.length === 0 ? 'No registered organisations yet' : 'No, on my own'}</option>
-                                    {orgOptions.map((o) => (
-                                        <option key={o.id} value={String(o.id)}>
-                                            {o.name} ({o.type})
+                                    <option value="">Choose…</option>
+                                    {Object.entries(sponsorTypes).map(([value, label]) => (
+                                        <option key={value} value={value}>
+                                            {label}
                                         </option>
                                     ))}
                                 </select>
-                                <p className="text-muted-foreground text-xs">
-                                    {data.organisation_id
-                                        ? 'The organisation will be asked to approve you. You can start using the platform straight away.'
-                                        : 'Only registered, checked organisations are listed.'}
-                                </p>
-                                <InputError message={allErrors.organisation_id} />
+                                <InputError message={allErrors.sponsor_type} />
                             </div>
                         )}
 
@@ -829,20 +968,20 @@ export default function Register({
                                     </div>
                                     <div className="grid content-start gap-2">
                                         <Label htmlFor="municipality_code">Municipality</Label>
-                                        <select
+                                        <SearchSelect
                                             id="municipality_code"
-                                            className={selectClass}
+                                            options={(municipalities[data.province] ?? []).map((m) => ({
+                                                value: m.code,
+                                                label: m.name,
+                                                keywords: m.district ?? '',
+                                            }))}
                                             value={data.municipality_code}
                                             disabled={!data.province}
-                                            onChange={(e) => setData('municipality_code', e.target.value)}
-                                        >
-                                            <option value="">{data.province ? 'Choose your municipality' : 'Choose a province first'}</option>
-                                            {(municipalities[data.province] ?? []).map((m) => (
-                                                <option key={m.code} value={m.code}>
-                                                    {m.name}
-                                                </option>
-                                            ))}
-                                        </select>
+                                            invalid={!!allErrors.municipality_code}
+                                            onChange={(v) => setData('municipality_code', v)}
+                                            placeholder={data.province ? 'Type to search' : 'Choose a province first'}
+                                            empty="No municipality matches. Try the town or district."
+                                        />
                                         <InputError message={allErrors.municipality_code} />
                                     </div>
                                 </div>

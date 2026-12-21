@@ -126,7 +126,7 @@ class VerifiedMemberTest extends TestCase
 
     public function test_students_are_never_held_and_hq_can_ask_for_more(): void
     {
-        $student = $this->signUp('innovator', ['innovator_type' => 'community', 'idea_summary' => 'Water filters for schools.', 'industries' => ['water_sanitation'], 'assistance' => ['funding']]);
+        $student = $this->signUp('innovator', ['innovator_type' => 'community', 'idea_summary' => 'Water filters for schools in rural Limpopo villages.', 'industries' => ['water_sanitation'], 'assistance' => ['funding']]);
         $this->assertNull(MemberCheck::where('user_id', $student->id)->first());
         $this->actingAs($student)->get('/dashboard')->assertOk();
 

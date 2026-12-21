@@ -43,7 +43,7 @@ class RegistrationTest extends TestCase
     {
         $this->get('/register')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('identity/register')->has('roles', 7)->where('roles.0.value', 'innovator'));
+            ->assertInertia(fn ($page) => $page->component('identity/register')->has('roles', 9)->where('roles.0.value', 'innovator'));
     }
 
     public function test_new_users_can_register_and_get_a_code(): void

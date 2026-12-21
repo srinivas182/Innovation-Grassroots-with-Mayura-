@@ -27,6 +27,7 @@ interface Props {
         dateOfBirth: string | null;
         roles: string[];
         organisation: string | null;
+        campus?: string | null;
         address: string;
     };
     steps: { key: string; label: string; who: string; passed: boolean; hint: string }[];
@@ -77,6 +78,7 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
                         ['Date of birth', person.dateOfBirth],
                         ['Roles', person.roles.join(', ')],
                         ['Organisation', person.organisation],
+                        ['Campus', person.campus ?? null],
                         ['Address', person.address],
                     ].map(([k, v]) => (
                         <div key={k}>

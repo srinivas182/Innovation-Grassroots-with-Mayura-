@@ -78,7 +78,8 @@ export default function AuthBrandLayout({ children, title, description, wide = f
     return (
         <div className="bg-background grid min-h-svh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             {/* Brand panel */}
-            <aside className="bg-navy relative hidden overflow-hidden text-white lg:flex lg:flex-col">
+            {/* S27 The panel stays in view while a long form scrolls, with what you get at the top. */}
+            <aside className="bg-navy relative hidden overflow-hidden text-white lg:sticky lg:top-0 lg:flex lg:h-svh lg:flex-col">
                 <div
                     className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(14,124,102,0.55),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(245,165,36,0.18),transparent_50%)]"
                     aria-hidden
@@ -87,7 +88,7 @@ export default function AuthBrandLayout({ children, title, description, wide = f
                     className="absolute inset-0 [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:44px_44px] opacity-[0.045]"
                     aria-hidden
                 />
-                <div className="relative flex flex-1 flex-col justify-between gap-10 p-10 xl:p-14">
+                <div className="relative flex flex-1 flex-col gap-10 overflow-y-auto p-10 xl:p-14">
                     <Brand light />
                     {aside ?? (
                         <div className="space-y-10">
@@ -112,7 +113,7 @@ export default function AuthBrandLayout({ children, title, description, wide = f
                             <PassportPreview />
                         </div>
                     )}
-                    <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/60">
+                    <div className="mt-auto flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/60">
                         <span className="inline-flex items-center gap-1.5">
                             <ShieldCheck className="size-4" aria-hidden /> Built for POPIA
                         </span>

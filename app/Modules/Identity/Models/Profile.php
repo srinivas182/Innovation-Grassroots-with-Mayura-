@@ -19,6 +19,8 @@ use Illuminate\Support\Carbon;
  * @property list<string>|null $expertise
  * @property list<string>|null $sectors
  * @property string|null $organisation_type
+ * @property string|null $joined_as
+ * @property int|null $campus_id
  * @property string|null $organisation_name
  * @property string|null $gender
  * @property string|null $country
@@ -38,7 +40,7 @@ class Profile extends Model
 {
     protected $fillable = [
         'user_id', 'headline', 'bio', 'province', 'languages', 'interests', 'skills', 'expertise', 'sectors',
-        'organisation_type', 'organisation_name', 'innovator_type', 'institution', 'study_year', 'privacy', 'completed_steps', 'completed_at',
+        'organisation_type', 'organisation_name', 'joined_as', 'innovator_type', 'institution', 'campus_id', 'study_year', 'privacy', 'completed_steps', 'completed_at',
         // S25 Part B
         'gender', 'country', 'region', 'municipality_code', 'city', 'suburb', 'street', 'postal_code', 'assistance', 'idea_summary',
     ];

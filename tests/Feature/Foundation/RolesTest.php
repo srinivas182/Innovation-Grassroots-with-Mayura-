@@ -37,8 +37,10 @@ class RolesTest extends TestCase
     {
         $selfService = array_filter(Role::cases(), fn (Role $r): bool => $r->isSelfService());
 
-        $this->assertCount(8, $selfService);
+        $this->assertCount(9, $selfService);
         $this->assertFalse(Role::Admin->isSelfService());
+        // S27 Campus ambassadors sign up themselves and choose their campus.
+        $this->assertTrue(Role::CampusAmbassador->isSelfService());
         $this->assertTrue(Role::Guardian->isSupporting());
     }
 }
