@@ -2,6 +2,7 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
 import { ChipPicker, TagInput } from '@/components/chip-picker';
+import { IndustryPicker } from '@/components/industry-picker';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -160,14 +161,8 @@ export default function MentorProfile({ profile, listed, days, slots, languages,
                         <InputError message={form.errors.languages} />
                     </div>
                     <div className="grid gap-2">
-                        <Label>Sectors</Label>
-                        <ChipPicker
-                            name="Sectors"
-                            options={sectors}
-                            labelFor={pretty}
-                            value={form.data.sectors}
-                            onChange={(v) => form.setData('sectors', v)}
-                        />
+                        <Label>Industries</Label>
+                        <IndustryPicker name="Industries" options={sectors} value={form.data.sectors} onChange={(v) => form.setData('sectors', v)} />
                         <InputError message={form.errors.sectors} />
                     </div>
                     <div className="grid gap-2">

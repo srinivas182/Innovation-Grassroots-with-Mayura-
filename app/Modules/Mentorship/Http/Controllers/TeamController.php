@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Models\TeamGoal;
@@ -148,7 +149,7 @@ class TeamController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'sector' => ['nullable', Rule::in(ProfileWizardController::SECTORS)],
+            'sector' => ['nullable', Rule::in(Industries::slugs())],
             'province' => ['nullable', Rule::enum(Province::class)],
             'stage' => ['nullable', Rule::enum(VentureStage::class)],
             'languages' => ['nullable', 'array'],
@@ -160,7 +161,7 @@ class TeamController extends Controller
     private function options(): array
     {
         return [
-            'sectors' => ProfileWizardController::SECTORS, 'languages' => ProfileWizardController::LANGUAGES,
+            'sectors' => Industries::slugs(), 'languages' => ProfileWizardController::LANGUAGES,
             'provinces' => Province::options(), 'stages' => array_map(fn (VentureStage $s): string => $s->value, VentureStage::cases()),
         ];
     }

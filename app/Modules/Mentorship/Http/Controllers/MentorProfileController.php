@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Platform\Actions\RecordAuditEvent;
@@ -37,7 +38,7 @@ class MentorProfileController extends Controller
             ],
             'listed' => MentorVetting::listed()->where('user_id', $user->id)->exists(),
             'days' => self::DAYS, 'slots' => self::SLOTS,
-            'languages' => ProfileWizardController::LANGUAGES, 'sectors' => ProfileWizardController::SECTORS,
+            'languages' => ProfileWizardController::LANGUAGES, 'sectors' => Industries::slugs(),
             'provinces' => Province::options(),
             'stages' => array_map(fn (VentureStage $s): string => $s->value, VentureStage::cases()),
         ]);
@@ -56,7 +57,7 @@ class MentorProfileController extends Controller
             'languages' => ['required', 'array', 'min:1'],
             'languages.*' => [Rule::in(ProfileWizardController::LANGUAGES)],
             'sectors' => ['required', 'array', 'min:1'],
-            'sectors.*' => [Rule::in(ProfileWizardController::SECTORS)],
+            'sectors.*' => [Rule::in(Industries::slugs())],
             'stages' => ['nullable', 'array'],
             'stages.*' => [Rule::enum(VentureStage::class)],
             'expertise' => ['nullable', 'array', 'max:10'],

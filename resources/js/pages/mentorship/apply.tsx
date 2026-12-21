@@ -1,7 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
-import { ChipPicker, TagInput } from '@/components/chip-picker';
+import { TagInput } from '@/components/chip-picker';
+import { IndustryPicker } from '@/components/industry-picker';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -10,7 +11,6 @@ import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
-import { label } from '@/lib/labels';
 
 type Reference = { name: string; relationship: string; email: string; mobile: string };
 type ApplyForm = {
@@ -23,8 +23,6 @@ type ApplyForm = {
     references: Reference[];
     background_consent: boolean;
 };
-
-const pretty = (s: string) => label(s);
 
 export default function MentorApply({ conductAccepted, sectors }: { conductAccepted: boolean; sectors: string[] }) {
     const form = useForm<ApplyForm>({
@@ -126,14 +124,8 @@ export default function MentorApply({ conductAccepted, sectors }: { conductAccep
                         <InputError message={errors.expertise} />
                     </div>
                     <div className="grid gap-2">
-                        <Label>Sectors you know</Label>
-                        <ChipPicker
-                            name="Sectors"
-                            options={sectors}
-                            labelFor={pretty}
-                            value={form.data.sectors}
-                            onChange={(v) => form.setData('sectors', v)}
-                        />
+                        <Label>Industries you know</Label>
+                        <IndustryPicker name="Industries" options={sectors} value={form.data.sectors} onChange={(v) => form.setData('sectors', v)} />
                         <InputError message={errors.sectors} />
                     </div>
                     <fieldset className="space-y-3">

@@ -3,6 +3,7 @@
 // Identity module routes (Team A). Loaded with the "web" middleware and the "identity." name prefix.
 
 use App\Modules\Identity\Http\Controllers\Admin\ConsentRegisterController;
+use App\Modules\Identity\Http\Controllers\Admin\IndustryController;
 use App\Modules\Identity\Http\Controllers\Admin\KycQueueController;
 use App\Modules\Identity\Http\Controllers\Admin\UserController;
 use App\Modules\Identity\Http\Controllers\ConsentController;
@@ -94,6 +95,11 @@ Route::middleware('auth')->group(function () {
             Route::post('{user}/suspend', [UserController::class, 'suspend'])->name('suspend');
             Route::post('{user}/restore', [UserController::class, 'restore'])->name('restore');
         });
+
+        // S25 Part A The industries list HQ runs.
+        Route::get('admin/industries', [IndustryController::class, 'index'])->name('admin.industries');
+        Route::post('admin/industries', [IndustryController::class, 'store'])->name('admin.industries.store');
+        Route::patch('admin/industries/{industry}', [IndustryController::class, 'update'])->name('admin.industries.update');
 
         // S24 POPIA consent register.
         Route::get('admin/consents', [ConsentRegisterController::class, 'index'])->name('admin.consents');

@@ -5,7 +5,7 @@ namespace App\Modules\Investing\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Enums\Province;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Investing\Models\PitchLinkAnswer;
 use App\Modules\Investing\Models\WatchlistItem;
 use App\Modules\Investing\Support\AngelAcademy;
@@ -103,7 +103,7 @@ TXT;
             'pitches' => $page->through(fn (Venture $v): array => PitchFeed::card($v, $watching, $profile)),
             'filters' => (object) array_filter($filters, fn ($v): bool => filled($v)),
             'options' => [
-                'sectors' => ProfileWizardController::SECTORS, 'provinces' => Province::options(),
+                'sectors' => Industries::slugs(), 'provinces' => Province::options(),
                 'stages' => array_map(fn (VentureStage $s): string => $s->value, VentureStage::cases()),
                 'dealTypes' => collect(DealType::cases())->mapWithKeys(fn (DealType $d): array => [$d->value => $d->label()]),
                 'raise' => collect(PitchFeed::RAISE_SIZES)->map(fn (array $r): string => $r['label']),

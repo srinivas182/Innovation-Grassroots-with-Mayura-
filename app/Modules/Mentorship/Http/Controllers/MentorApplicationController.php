@@ -5,8 +5,8 @@ namespace App\Modules\Mentorship\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Enums\Role;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
 use App\Modules\Identity\Support\Consents;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Identity\Support\MobileNumber;
 use App\Modules\Learning\Enums\CourseTrack;
 use App\Modules\Learning\Models\Course;
@@ -37,7 +37,7 @@ class MentorApplicationController extends Controller
 
         return Inertia::render('mentorship/apply', [
             'conductAccepted' => Consents::acceptedConduct($user, Role::Mentor),
-            'sectors' => ProfileWizardController::SECTORS,
+            'sectors' => Industries::slugs(),
         ]);
     }
 
@@ -65,7 +65,7 @@ class MentorApplicationController extends Controller
             'expertise' => ['required', 'array', 'min:1', 'max:10'],
             'expertise.*' => ['string', 'max:40'],
             'sectors' => ['required', 'array', 'min:1'],
-            'sectors.*' => [Rule::in(ProfileWizardController::SECTORS)],
+            'sectors.*' => [Rule::in(Industries::slugs())],
             'linkedin_url' => ['nullable', 'url:https', 'max:255'],
             'references' => ['required', 'array', 'size:'.MentorVetting::REFERENCES_NEEDED],
             'references.*.name' => ['required', 'string', 'max:255'],

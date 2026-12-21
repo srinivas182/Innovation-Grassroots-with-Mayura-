@@ -166,7 +166,8 @@ class MilestoneReleaseTest extends TestCase
         foreach (EscrowPayment::all() as $p) {
             app(Escrow::class)->released($p, $this->admin, 'ESC');
         }
-        $this->travel(2)->months();
+        // A fixed day well after the update due date: adding months to the 29th to 31st can land on the 1st.
+        $this->travelTo(now()->startOfMonth()->addMonthsNoOverflow(2)->day(20));
         $this->artisan('milestones:watch')->assertSuccessful();
         $investor = EscrowPayment::firstOrFail()->commitment->user;
         $this->assertTrue(UserNotification::where('user_id', $investor->id)->where('title', 'Milestone 3 of Lima Water is at risk')->exists());

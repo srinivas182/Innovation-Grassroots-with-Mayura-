@@ -8,7 +8,7 @@ use App\Modules\Ecosystem\Models\Challenge;
 use App\Modules\Ecosystem\Models\ChallengeSubmission;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\Pilot;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Platform\Achievements\Achievements;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
@@ -244,7 +244,7 @@ class ChallengeAdminController extends Controller
             'title' => ['required', 'string', 'max:160'],
             'summary' => ['required', 'string', 'max:300'],
             'brief' => ['required', 'string', 'min:100', 'max:20000'],
-            'sector' => ['nullable', Rule::in(ProfileWizardController::SECTORS)],
+            'sector' => ['nullable', Rule::in(Industries::slugs())],
             'prize_description' => ['required', 'string', 'max:300'],
             'prize_value' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'criteria' => ['required', 'array', 'min:1', 'max:8'],
@@ -272,7 +272,7 @@ class ChallengeAdminController extends Controller
     /** @return array<string, mixed> */
     private function options(): array
     {
-        return ['sectors' => ProfileWizardController::SECTORS, 'pathways' => Challenge::PATHWAYS];
+        return ['sectors' => Industries::slugs(), 'pathways' => Challenge::PATHWAYS];
     }
 
     private function orgAdmin(Request $request, Organisation $organisation): User

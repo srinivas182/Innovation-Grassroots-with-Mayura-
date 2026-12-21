@@ -8,7 +8,7 @@ use App\Modules\Ecosystem\Enums\FundingType;
 use App\Modules\Ecosystem\Models\FundingApplication;
 use App\Modules\Ecosystem\Models\FundingProgramme;
 use App\Modules\Identity\Enums\Province;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Ventures\Enums\VentureStage;
 use App\Modules\Ventures\Models\Venture;
 use Illuminate\Http\Request;
@@ -25,7 +25,7 @@ class FundingHubController extends Controller
         $user = $request->user();
         $filters = $request->validate([
             'type' => ['nullable', Rule::enum(FundingType::class)],
-            'sector' => ['nullable', Rule::in(ProfileWizardController::SECTORS)],
+            'sector' => ['nullable', Rule::in(Industries::slugs())],
             'province' => ['nullable', Rule::enum(Province::class)],
             'stage' => ['nullable', Rule::enum(VentureStage::class)],
             'eligible' => ['nullable', 'boolean'],
@@ -53,7 +53,7 @@ class FundingHubController extends Controller
                 'stage' => $filters['stage'] ?? '', 'eligible' => (bool) ($filters['eligible'] ?? false),
             ],
             'types' => array_map(fn (FundingType $t): array => ['value' => $t->value, 'label' => $t->label()], FundingType::cases()),
-            'sectors' => ProfileWizardController::SECTORS,
+            'sectors' => Industries::slugs(),
             'provinces' => Province::options(),
             'stages' => array_map(fn (VentureStage $s): string => $s->value, VentureStage::cases()),
             'statuses' => FundingApplication::STATUSES,

@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Ecosystem\Enums\FundingType;
 use App\Modules\Ecosystem\Models\FundingProgramme;
 use App\Modules\Identity\Enums\Province;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\Enums\VentureStage;
 use Illuminate\Http\RedirectResponse;
@@ -103,7 +103,7 @@ class FundingProgrammeController extends Controller
             'provinces' => ['nullable', 'array'],
             'provinces.*' => [Rule::enum(Province::class)],
             'sectors' => ['nullable', 'array'],
-            'sectors.*' => [Rule::in(ProfileWizardController::SECTORS)],
+            'sectors.*' => [Rule::in(Industries::slugs())],
             'stages' => ['nullable', 'array'],
             'stages.*' => [Rule::enum(VentureStage::class)],
             'ownership' => ['nullable', Rule::in(['black_owned', 'women_owned', 'youth_owned'])],
@@ -130,7 +130,7 @@ class FundingProgrammeController extends Controller
     {
         return [
             'types' => array_map(fn (FundingType $t): array => ['value' => $t->value, 'label' => $t->label()], FundingType::cases()),
-            'provinces' => Province::options(), 'sectors' => ProfileWizardController::SECTORS,
+            'provinces' => Province::options(), 'sectors' => Industries::slugs(),
             'stages' => array_map(fn (VentureStage $s): string => $s->value, VentureStage::cases()),
         ];
     }

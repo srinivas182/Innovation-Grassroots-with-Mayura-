@@ -5,7 +5,7 @@ namespace App\Modules\Ventures\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Enums\Province;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Ventures\Actions\CreateVenture;
 use App\Modules\Ventures\Documents\DocumentStorage;
@@ -201,7 +201,7 @@ class VentureController extends Controller
             'founded_on' => ['nullable', 'date', 'before_or_equal:today'],
             'website' => ['nullable', 'url:http,https', 'max:255'],
             'stage' => ['required', Rule::enum(VentureStage::class)],
-            'sector' => ['nullable', Rule::in(ProfileWizardController::SECTORS)],
+            'sector' => ['nullable', Rule::in(Industries::slugs())],
             'province' => ['nullable', Rule::enum(Province::class)],
             // S23.4 Optional B-BBEE profile, for reporting only.
             'bbbee_level' => ['nullable', Rule::in(array_keys(Venture::BBBEE_LEVELS))],
@@ -230,7 +230,7 @@ class VentureController extends Controller
             'teams' => $this->ledTeams($user)->map(fn (Team $t): array => ['id' => $t->id, 'name' => $t->name])->values(),
             'canMarketReady' => $user->can('create', [Venture::class, VentureKind::MarketReady]),
             'provinces' => Province::options(),
-            'sectors' => ProfileWizardController::SECTORS,
+            'sectors' => Industries::slugs(),
             'stages' => array_map(fn (VentureStage $s): string => $s->value, VentureStage::cases()),
             'bbbeeLevels' => Venture::BBBEE_LEVELS,
         ];

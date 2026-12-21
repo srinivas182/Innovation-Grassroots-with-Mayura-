@@ -4,7 +4,7 @@ namespace App\Modules\Ventures\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\IdeaBank\IdeaBank;
 use App\Modules\Ventures\Models\Idea;
@@ -33,7 +33,7 @@ class IdeaController extends Controller
                 'unlocks' => IdeaUnlock::where('idea_id', $i->id)->whereNotNull('signed_at')->count(),
                 'offers' => IdeaOffer::where('idea_id', $i->id)->whereIn('status', ['open', 'accepted'])->count(),
             ])->values(),
-            'sectors' => ProfileWizardController::SECTORS,
+            'sectors' => Industries::slugs(),
             'deals' => Idea::DEALS,
             // S19.4 the Idea Bank opens with live challenges, the honest protection notice and the success-only fee.
             'challenges' => IdeaBank::openChallenges(),
@@ -65,7 +65,7 @@ class IdeaController extends Controller
                 'status' => IdeaOffer::STATUSES[$o->status] ?? $o->status, 'yourTurn' => $o->waiting_on === $idea->owner_id,
             ])->values(),
             'unlocks' => IdeaUnlock::where('idea_id', $idea->id)->whereNotNull('signed_at')->count(),
-            'sectors' => ProfileWizardController::SECTORS,
+            'sectors' => Industries::slugs(),
             'deals' => Idea::DEALS,
             'verifyUrl' => $idea->fingerprint === null ? null : route('ventures.idea-bank.verify', ['fingerprint' => $idea->fingerprint]),
             // S19.4 readiness with a guidance price, people who want to build it, the protection notice and the fee.
@@ -157,7 +157,7 @@ class IdeaController extends Controller
             'title' => ['required', 'string', 'max:160'],
             'teaser' => ['required', 'string', 'min:40', 'max:600'],
             'body' => ['required', 'string', 'min:200', 'max:30000'],
-            'sector' => ['required', Rule::in(ProfileWizardController::SECTORS)],
+            'sector' => ['required', Rule::in(Industries::slugs())],
             'deal' => ['required', Rule::in(array_keys(Idea::DEALS))],
             'asking_price' => ['nullable', 'integer', 'min:1000'],
         ]);

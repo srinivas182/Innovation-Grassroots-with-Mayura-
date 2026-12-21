@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Models\Profile;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Identity\Support\ProfileSteps;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use Illuminate\Http\RedirectResponse;
@@ -17,11 +18,6 @@ use Inertia\Response;
 /** Resumable profile wizard: every step saves on its own. */
 class ProfileWizardController extends Controller
 {
-    public const SECTORS = [
-        'agriculture', 'education', 'energy', 'finance', 'health', 'manufacturing', 'mining', 'retail',
-        'technology', 'tourism', 'transport', 'water_sanitation', 'creative', 'other',
-    ];
-
     public const LANGUAGES = [
         'English', 'isiZulu', 'isiXhosa', 'Afrikaans', 'Sepedi', 'Setswana', 'Sesotho', 'Xitsonga', 'siSwati',
         'Tshivenda', 'isiNdebele', 'South African Sign Language',
@@ -49,7 +45,7 @@ class ProfileWizardController extends Controller
             'roleFields' => ProfileSteps::roleFields($user),
             'provinces' => Province::options(),
             'languages' => self::LANGUAGES,
-            'sectors' => self::SECTORS,
+            'sectors' => Industries::slugs(),
         ]);
     }
 
@@ -102,7 +98,7 @@ class ProfileWizardController extends Controller
             'interests' => $tags, 'interests.*' => ['string', 'max:40'],
             'skills' => $tags, 'skills.*' => ['string', 'max:40'],
             'expertise' => ['required', 'array', 'min:1', 'max:10'], 'expertise.*' => ['string', 'max:40'],
-            'sectors' => ['required', 'array', 'min:1'], 'sectors.*' => [Rule::in(self::SECTORS)],
+            'sectors' => ['required', 'array', 'min:1'], 'sectors.*' => [Rule::in(Industries::slugs())],
             'organisation_type' => ['required', Rule::in(['incubator', 'university', 'tvet', 'school', 'ngo', 'government', 'corporate', 'municipality', 'service_provider', 'other'])],
             'organisation_name' => ['required', 'string', 'max:255'],
         ];

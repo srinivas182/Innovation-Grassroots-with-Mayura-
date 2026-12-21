@@ -111,7 +111,7 @@ class StoriesAndFundingReportTest extends TestCase
         $data = FundingReport::build('2027-q1');
         $this->assertSame([12, 12, 7800000], [$data['totals']['rounds'], $data['totals']['ventures'], $data['totals']['raised']]);
         $this->assertSame([['Gauteng', 6], ['Other', 6]], array_map(fn ($g) => [$g['label'], $g['ventures']], $data['byProvince']));
-        $this->assertSame([['Agriculture', 5], ['Other', 7]], array_map(fn ($g) => [$g['label'], $g['ventures']], $data['bySector']));
+        $this->assertSame([['Agriculture and farming', 5], ['Other', 7]], array_map(fn ($g) => [$g['label'], $g['ventures']], $data['bySector']));
         foreach (['byProvince', 'bySector', 'byStage'] as $key) {
             foreach ($data[$key] as $g) {
                 $this->assertGreaterThanOrEqual(5, $g['ventures']);

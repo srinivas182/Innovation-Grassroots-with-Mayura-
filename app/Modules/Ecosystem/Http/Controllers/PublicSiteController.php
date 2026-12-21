@@ -13,7 +13,7 @@ use App\Modules\Ecosystem\Support\ImpactMetrics;
 use App\Modules\Ecosystem\Support\PlatformGoals;
 use App\Modules\Ecosystem\Support\Seo;
 use App\Modules\Identity\Enums\Province;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Platform\Billing\Pricing;
 use App\Modules\Ventures\Enums\VentureStatus;
 use App\Modules\Ventures\Models\Venture;
@@ -58,14 +58,14 @@ class PublicSiteController extends Controller
     {
         $filters = $request->validate([
             'province' => ['nullable', Rule::enum(Province::class)],
-            'sector' => ['nullable', Rule::in(ProfileWizardController::SECTORS)],
+            'sector' => ['nullable', Rule::in(Industries::slugs())],
         ]);
 
         return Inertia::render('public/impact', [
             'impact' => $metrics->totals($filters),
             'filters' => ['province' => $filters['province'] ?? '', 'sector' => $filters['sector'] ?? ''],
             'provinces' => Province::options(),
-            'sectors' => ProfileWizardController::SECTORS,
+            'sectors' => Industries::slugs(),
             'updatedEvery' => ImpactMetrics::CACHE_SECONDS / 60,
             // S8-A1 goals the administrators chose to show publicly.
             'goals' => PlatformGoals::progress(publicOnly: true),

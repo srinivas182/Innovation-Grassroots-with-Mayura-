@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Enums\Role;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Investing\Support\InvestorAccess;
 use App\Modules\Investing\Support\InvestorOptions;
@@ -49,7 +49,7 @@ class InvestorOnboardingController extends Controller
                 'incomeBands' => array_keys(InvestorOptions::INCOME_BANDS), 'netWorthBands' => array_keys(InvestorOptions::NET_WORTH_BANDS),
                 'sources' => InvestorOptions::SOURCES_OF_FUNDS, 'dealTypes' => InvestorOptions::DEAL_TYPES, 'impactThemes' => InvestorOptions::IMPACT_THEMES,
                 'quiz' => array_map(fn (array $q): array => ['prompt' => $q[0], 'options' => $q[1]], InvestorOptions::quiz()),
-                'sectors' => ProfileWizardController::SECTORS, 'provinces' => Province::options(),
+                'sectors' => Industries::slugs(), 'provinces' => Province::options(),
                 'stages' => array_map(fn (VentureStage $s): string => $s->value, VentureStage::cases()),
             ],
             'matchCount' => $this->matchCount($request->only(['sectors', 'stages', 'provinces'])),
@@ -70,7 +70,7 @@ class InvestorOnboardingController extends Controller
             ], ['entity_name.required_if' => 'Enter the name of the fund, company or institution.']),
             'checks' => $this->validateChecks($request, $profile),
             default => $request->validate([
-                'sectors' => ['required', 'array', 'min:1'], 'sectors.*' => [Rule::in(ProfileWizardController::SECTORS)],
+                'sectors' => ['required', 'array', 'min:1'], 'sectors.*' => [Rule::in(Industries::slugs())],
                 'stages' => ['required', 'array', 'min:1'], 'stages.*' => [Rule::enum(VentureStage::class)],
                 'provinces' => ['nullable', 'array'], 'provinces.*' => [Rule::enum(Province::class)],
                 'deal_types' => ['required', 'array', 'min:1'], 'deal_types.*' => [Rule::in(InvestorOptions::DEAL_TYPES)],

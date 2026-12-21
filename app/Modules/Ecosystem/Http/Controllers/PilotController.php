@@ -11,7 +11,7 @@ use App\Modules\Ecosystem\Models\PilotMilestone;
 use App\Modules\Ecosystem\Support\PilotAgreements;
 use App\Modules\Ecosystem\Support\SupplierReadiness;
 use App\Modules\Identity\Enums\Province;
-use App\Modules\Identity\Http\Controllers\ProfileWizardController;
+use App\Modules\Identity\Support\Industries;
 use App\Modules\Platform\Achievements\Achievements;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
@@ -174,7 +174,7 @@ class PilotController extends Controller
             ]),
             'pilots' => Pilot::where('organisation_id', $organisation->id)->whereIn('status', ['invited', 'running', 'completed'])->with(['venture', 'team'])->latest()->get()
                 ->map(fn (Pilot $p): array => ['id' => $p->id, 'title' => $p->title, 'name' => $p->name(), 'status' => $p->status, 'statusLabel' => Pilot::STATUSES[$p->status] ?? $p->status]),
-            'options' => ['sectors' => ProfileWizardController::SECTORS, 'provinces' => Province::options()],
+            'options' => ['sectors' => Industries::slugs(), 'provinces' => Province::options()],
         ]);
     }
 
@@ -184,7 +184,7 @@ class PilotController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:160'], 'problem' => ['required', 'string', 'min:40', 'max:5000'],
             'success' => ['required', 'string', 'min:20', 'max:2000'], 'budget' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
-            'duration_weeks' => ['required', 'integer', 'between:1,104'], 'sector' => ['nullable', Rule::in(ProfileWizardController::SECTORS)],
+            'duration_weeks' => ['required', 'integer', 'between:1,104'], 'sector' => ['nullable', Rule::in(Industries::slugs())],
             'province' => ['nullable', 'string', 'max:40'], 'closes_at' => ['required', 'date', 'after:today'], 'publish' => ['boolean'],
         ], [], ['success' => 'what success looks like']);
         $brief = PilotBrief::create(collect($data)->except('publish')->all() + [
