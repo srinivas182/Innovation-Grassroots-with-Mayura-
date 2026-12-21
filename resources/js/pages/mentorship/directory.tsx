@@ -157,7 +157,7 @@ export default function MentorDirectory({ mentors, filters, team, myTeams, secto
                                         <Button asChild size="sm" variant="outline">
                                             <Link href={`/mentors/${m.id}`}>Portfolio</Link>
                                         </Button>
-                                        <label className="inline-flex items-center gap-1.5 text-xs">
+                                        <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs">
                                             <Checkbox
                                                 checked={picked.includes(m.id)}
                                                 onCheckedChange={() => pick(m.id)}

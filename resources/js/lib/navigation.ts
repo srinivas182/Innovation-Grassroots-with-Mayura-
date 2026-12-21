@@ -96,6 +96,7 @@ export const mainNavItems: NavItem[] = [
     },
     {
         title: 'Investment clubs',
+        short: 'Clubs',
         module: 'investing',
         url: '/investor/clubs',
         icon: UsersRound,
@@ -134,6 +135,7 @@ export const mainNavItems: NavItem[] = [
     },
     {
         title: 'My portfolio',
+        short: 'Portfolio',
         module: 'investing',
         url: '/investor/portfolio',
         icon: PieChart,
@@ -147,6 +149,7 @@ export const mainNavItems: NavItem[] = [
     },
     {
         title: 'Ideas looking for a team',
+        short: 'Join a team',
         module: 'idea_bank',
         url: '/idea-teams',
         icon: Users,
@@ -159,6 +162,7 @@ export const mainNavItems: NavItem[] = [
     },
     {
         title: 'Organisation',
+        short: 'Org',
         url: '/organisations',
         icon: Building2,
         roles: ['organisation_admin', 'corporate_admin', 'campus_ambassador'],

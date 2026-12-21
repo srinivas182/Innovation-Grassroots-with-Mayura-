@@ -104,15 +104,15 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                     label: 'Invest',
                     items: [
                         overview,
-                        { title: 'Discover pitches', url: '/investor/pitches', icon: Search },
-                        { title: 'Investing desk', url: '/investor', icon: Compass },
-                        { title: 'My portfolio', url: '/investor/portfolio', icon: PieChart },
+                        { title: 'Discover pitches', short: 'Pitches', url: '/investor/pitches', icon: Search },
+                        { title: 'Investing desk', short: 'Desk', url: '/investor', icon: Compass },
+                        { title: 'My portfolio', short: 'Portfolio', url: '/investor/portfolio', icon: PieChart },
                     ],
                 },
                 {
                     label: 'Invest together',
                     items: [
-                        { title: 'Investment clubs', url: '/investor/clubs', icon: UsersRound },
+                        { title: 'Investment clubs', short: 'Clubs', url: '/investor/clubs', icon: UsersRound },
                         { title: 'Syndicates', url: '/investor/syndicates', icon: Handshake },
                     ],
                 },
@@ -149,7 +149,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                 {
                     label: 'Grow',
                     items: [
-                        { title: 'Mentors for you', url: '/mentors/for-you', icon: UserCheck, module: 'mentorship' },
+                        { title: 'Mentors for you', short: 'Mentors', url: '/mentors/for-you', icon: UserCheck, module: 'mentorship' },
                         { title: 'Team', url: '/teams', icon: UsersRound, module: 'mentorship' },
                         { title: 'Pilots', url: '/pilots', icon: Target, module: 'pilots' },
                         { title: 'Service providers', url: '/providers', icon: Wrench, module: 'providers' },
@@ -189,10 +189,10 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                     label: 'Idea Bank',
                     items: [
                         overview,
-                        { title: 'Browse ideas', url: '/idea-bank', icon: Lightbulb },
+                        { title: 'Browse ideas', short: 'Ideas', url: '/idea-bank', icon: Lightbulb },
                         { title: 'My deals', url: '/idea-bank/deals', icon: Handshake },
                         { title: 'My interests', url: '/idea-bank/profile', icon: Target },
-                        { title: 'Check a registration', url: '/idea-bank/verify', icon: KeyRound },
+                        { title: 'Check a registration', short: 'Check', url: '/idea-bank/verify', icon: KeyRound },
                     ],
                 },
             ];
@@ -203,17 +203,17 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                     label: corporate ? 'Corporate' : 'Organisation',
                     items: [
                         overview,
-                        { title: 'Organisation', url: o ?? '/organisations', icon: Building2 },
+                        { title: 'Organisation', short: 'Org', url: o ?? '/organisations', icon: Building2 },
                         ...(o && corporate
                             ? [
                                   { title: 'Challenges', url: `${o}/challenges`, icon: Trophy },
                                   { title: 'Pilots', url: `${o}/pilots`, icon: Target },
-                                  { title: 'ESD and B-BBEE', url: `${o}/esd`, icon: BarChart3 },
+                                  { title: 'ESD and B-BBEE', short: 'ESD', url: `${o}/esd`, icon: BarChart3 },
                                   { title: 'Find suppliers', url: `${o}/suppliers`, icon: Search },
                               ]
                             : []),
-                        ...(o ? [{ title: 'Our mentors', url: `${o}/mentors`, icon: Users }] : []),
-                        ...(o ? [{ title: 'Demographics', url: `${o}/demographics`, icon: PieChart }] : []),
+                        ...(o ? [{ title: 'Our mentors', short: 'Mentors', url: `${o}/mentors`, icon: Users }] : []),
+                        ...(o ? [{ title: 'Demographics', short: 'Reports', url: `${o}/demographics`, icon: PieChart }] : []),
                         { title: 'New event', url: '/events/create', icon: CalendarDays },
                         ...(o && !corporate ? [{ title: 'Challenges', url: `${o}/challenges`, icon: Trophy }] : []),
                     ],
@@ -225,10 +225,10 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                     label: 'My practice',
                     items: [
                         overview,
-                        { title: 'Leads and quote requests', url: '/provider#leads', icon: Inbox },
-                        { title: 'My listing', url: '/provider', icon: Wrench },
-                        { title: 'Plan and billing', url: '/billing', icon: CreditCard },
-                        { title: 'Provider directory', url: '/providers', icon: Users },
+                        { title: 'Leads and quote requests', short: 'Leads', url: '/provider#leads', icon: Inbox },
+                        { title: 'My listing', short: 'Listing', url: '/provider', icon: Wrench },
+                        { title: 'Plan and billing', short: 'Billing', url: '/billing', icon: CreditCard },
+                        { title: 'Provider directory', short: 'Directory', url: '/providers', icon: Users },
                     ],
                 },
             ];
@@ -239,9 +239,16 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                     items: [
                         overview,
                         ...(ctx.chapter
-                            ? [{ title: 'Chapter and leaderboard', url: `/organisations/${ctx.chapter.slug}/chapter`, icon: Trophy }]
+                            ? [
+                                  {
+                                      title: 'Chapter and leaderboard',
+                                      short: 'Chapter',
+                                      url: `/organisations/${ctx.chapter.slug}/chapter`,
+                                      icon: Trophy,
+                                  },
+                              ]
                             : []),
-                        { title: 'Organisation', url: '/organisations', icon: Building2 },
+                        { title: 'Organisation', short: 'Org', url: '/organisations', icon: Building2 },
                     ],
                 },
             ];
@@ -269,7 +276,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         { title: 'Moderation', url: '/admin/moderation', icon: Flag },
                         { title: 'Reports', url: '/admin/reports', icon: FileBarChart },
                         { title: 'Analytics', url: '/admin/analytics', icon: BarChart3 },
-                        { title: 'Demographics', url: '/admin/reports/demographics', icon: PieChart },
+                        { title: 'Demographics', short: 'Reports', url: '/admin/reports/demographics', icon: PieChart },
                         { title: 'Consent register', url: '/admin/consents', icon: FileCheck },
                         { title: 'System status', url: '/admin/status', icon: Activity },
                     ],
@@ -354,8 +361,8 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         overview,
                         { title: 'Courses', url: '/learn/courses', icon: GraduationCap, module: 'learning' },
                         { title: 'My ideas', url: '/ideas', icon: Lightbulb, module: 'idea_bank' },
-                        { title: 'Ideas looking for a team', url: '/idea-teams', icon: UsersRound, module: 'idea_bank' },
-                        { title: 'Mentors for you', url: '/mentors/for-you', icon: UserCheck, module: 'mentorship' },
+                        { title: 'Ideas looking for a team', short: 'Join a team', url: '/idea-teams', icon: UsersRound, module: 'idea_bank' },
+                        { title: 'Mentors for you', short: 'Mentors', url: '/mentors/for-you', icon: UserCheck, module: 'mentorship' },
                         { title: 'Teams', url: '/teams', icon: Users, module: 'mentorship' },
                         { title: 'Co-founders', url: '/cofounders', icon: Handshake, module: 'cofounders' },
                     ],
