@@ -1,7 +1,7 @@
 /* global process */
 /**
  * S27 Phone-size check: opens every page the demo people can reach (public pages, then each role's menu) in a
- * 360 x 780 phone window and reports pages that scroll sideways, the elements that stick out, inputs that make iPhones
+ * phone window (360 and 412 px wide) and reports pages that scroll sideways, the elements that stick out, inputs that make iPhones
  * zoom (text under 16px) and buttons too small to tap. Saves a screenshot of every page with a problem.
  *
  *   php artisan migrate:fresh --seed && php artisan db:seed --class=DemoShowcaseSeeder
@@ -35,7 +35,9 @@ const SKIP = /\/(logout|r\/|storage\/|download|export|\.csv|\.pdf|invoice)/;
 mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
-const phone = { viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+/** Small Android (360) and large phone (412, Pixel 7): layouts wrap differently at each. */
+const WIDTHS = (process.env.WIDTHS ?? '360,412').split(',').map(Number);
+const phone = (width) => ({ viewport: { width, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const results = [];
 const seen = new Set();
 
@@ -44,10 +46,21 @@ async function login(page, who) {
     await page.fill('#email', `${who}@demo.grassroots.test`);
     await page.fill('#password', PASSWORD);
     await page.click('button[type=submit]');
-    await page.waitForURL((u) => !u.pathname.endsWith('/login'), { timeout: 15000 });
+    await page.waitForURL((u) => !u.pathname.endsWith('/login'), { timeout: 30000, waitUntil: 'commit' });
     if (page.url().includes('/login/code')) {
         await page.locator('#code').fill('123456');
-        await page.waitForURL((u) => !u.pathname.includes('/login'), { timeout: 15000 });
+        await page.waitForTimeout(500);
+        if (page.url().includes('/login/code'))
+            await page
+                .getByRole('button', { name: /Verify/ })
+                .click()
+                .catch(() => {});
+        await page
+            .waitForURL((u) => !u.pathname.includes('/login'), { timeout: 30000, waitUntil: 'commit' })
+            .catch(async (e) => {
+                await page.screenshot({ path: `${OUT}/sign-in-${who}.png` });
+                throw new Error(`Could not sign in as ${who} (still on ${page.url()}): ${e.message.split('\n')[0]}`);
+            });
     }
 }
 
@@ -57,8 +70,8 @@ async function links(page) {
     return [...new Set(hrefs.map((h) => h.replace(/^https?:\/\/[^/]+/, '').split('#')[0]).filter((h) => h.startsWith('/') && !SKIP.test(h)))];
 }
 
-async function check(page, path, who) {
-    const key = `${who}:${path}`;
+async function check(page, path, who, width) {
+    const key = `${who}:${width}:${path}`;
     if (seen.has(key)) return;
     seen.add(key);
     const response = await page.goto(B + path, { waitUntil: 'networkidle' }).catch(() => null);
@@ -108,8 +121,8 @@ async function check(page, path, who) {
         };
     });
     const failed = found.sideways || found.zoom.length > 0;
-    results.push({ who, path, failed, ...found });
-    if (failed) await page.screenshot({ path: `${OUT}/${who}${path.replace(/[^a-z0-9]+/gi, '_')}.png`, fullPage: true });
+    results.push({ who, width, path, failed, ...found });
+    if (failed) await page.screenshot({ path: `${OUT}/${who}-${width}${path.replace(/[^a-z0-9]+/gi, '_')}.png`, fullPage: true });
     process.stdout.write(failed ? 'x' : '.');
 }
 
@@ -125,11 +138,13 @@ async function sweep(who) {
         await deskPage.goto(`${B}/`, { waitUntil: 'networkidle' });
         paths = [...paths, ...(await links(deskPage))];
     }
-    const mobile = await browser.newContext({ ...phone, storageState: await desk.storageState() });
-    const page = await mobile.newPage();
-    for (const path of [...new Set(paths)].slice(0, 80)) await check(page, path, who);
+    for (const width of WIDTHS) {
+        const mobile = await browser.newContext({ ...phone(width), storageState: await desk.storageState() });
+        const page = await mobile.newPage();
+        for (const path of [...new Set(paths)].slice(0, 80)) await check(page, path, who, width);
+        await mobile.close();
+    }
     await desk.close();
-    await mobile.close();
 }
 
 for (const who of ['guest', ...(process.env.ONLY ? process.env.ONLY.split(',') : PEOPLE)]) {
@@ -137,16 +152,16 @@ for (const who of ['guest', ...(process.env.ONLY ? process.env.ONLY.split(',') :
     try {
         await sweep(who);
     } catch (e) {
-        results.push({ who, path: '(sign in)', failed: true, error: String(e).slice(0, 200) });
+        results.push({ who, path: '(stopped)', failed: true, error: String(e).split('\n')[0].slice(0, 200) });
     }
 }
 await browser.close();
 
 writeFileSync(`${OUT}/report.json`, JSON.stringify(results, null, 2));
 const bad = results.filter((r) => r.failed);
-console.log(`\n\n${results.length} pages checked at 360px, ${bad.length} with problems.`);
+console.log(`\n\n${results.length} page views checked at ${WIDTHS.join(' and ')}px, ${bad.length} with problems.`);
 for (const r of bad)
     console.log(
-        `- ${r.who} ${r.path}${r.error ? ' ' + r.error : ''}${r.sideways ? ` scrolls sideways (${r.scrollWidth}px): ${r.sticking.join(' | ')}` : ''}${r.zoom?.length ? ` small inputs: ${r.zoom.join(', ')}` : ''}`,
+        `- ${r.who} ${r.width ?? ''} ${r.path}${r.error ? ' ' + r.error : ''}${r.sideways ? ` scrolls sideways (${r.scrollWidth}px): ${r.sticking.join(' | ')}` : ''}${r.zoom?.length ? ` small inputs: ${r.zoom.join(', ')}` : ''}`,
     );
 process.exit(bad.length > 0 ? 1 : 0);

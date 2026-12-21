@@ -351,4 +351,9 @@
     textarea {
         font-size: 16px;
     }
+
+    /* A select is as wide as its longest option; never wider than its row. */
+    select {
+        max-width: 100%;
+    }
 }
