@@ -42,7 +42,7 @@ class WhatsAppMessagingTest extends TestCase
         $this->seed(RolesSeeder::class);
         $this->travelTo(Carbon::parse('2027-03-01 11:00')); // a Monday, outside quiet hours
         config(['services.whatsapp.app_secret' => 'app-secret', 'services.whatsapp.verify_token' => 'verify-me', 'services.sms.webhook_token' => 'sms-token']);
-        $this->learner = User::factory()->create(['name' => 'Lerato Dube', 'mobile' => self::PHONE, 'mobile_verified_at' => now()]);
+        $this->learner = User::factory()->create(['name' => 'Lerato Dube', 'email' => 'lerato@dube.co.za', 'mobile' => self::PHONE, 'mobile_verified_at' => now()]);
         $this->learner->assignRole('student');
     }
 

@@ -51,12 +51,12 @@ class MentorsForYouTest extends TestCase
     private function signUpStudent(): User
     {
         $this->post('/register', [
-            'name' => 'Thandi Mokoena', 'email' => 'thandi@example.com', 'mobile' => '082 123 4567', 'date_of_birth' => now()->subYears(21)->toDateString(),
+            'name' => 'Thandi Mokoena', 'email' => 'thandi@mokoena.co.za', 'mobile' => '082 123 4567', 'date_of_birth' => now()->subYears(21)->toDateString(),
             'password' => 'password', 'password_confirmation' => 'password', 'roles' => ['innovator'], 'innovator_type' => 'community',
             'idea_summary' => 'Solar fridges that keep spaza shop stock cold during load-shedding.', 'industries' => ['energy'],
             'assistance' => ['product_testing', 'funding'], 'accept_terms' => true, 'accept_data' => true, ...self::aboutYou(),
         ])->assertSessionHasNoErrors();
-        $user = User::where('email', 'thandi@example.com')->firstOrFail();
+        $user = User::where('email', 'thandi@mokoena.co.za')->firstOrFail();
         $user->forceFill(['mobile_verified_at' => now(), 'email_verified_at' => now()])->save();
 
         return $user;
@@ -129,7 +129,7 @@ class MentorsForYouTest extends TestCase
         $this->assertStringContainsString('Reason: Outside my sector or expertise. I only mentor hardware for now.', (string) $notice->body);
         $this->assertSame(['/mentors/for-you', 'Apply to another mentor'], [$notice->action_url, $notice->action_label]);
         $sent = collect(app('mailer')->getSymfonyTransport()->messages())->map(fn ($m) => $m->getOriginalMessage());
-        $this->assertTrue($sent->contains(fn ($m) => $m->getTo()[0]->getAddress() === 'thandi@example.com' && str_contains((string) $m->getSubject(), 'declined your application')));
+        $this->assertTrue($sent->contains(fn ($m) => $m->getTo()[0]->getAddress() === 'thandi@mokoena.co.za' && str_contains((string) $m->getSubject(), 'declined your application')));
         $this->actingAs($student)->post(route('mentorship.for-you.apply', $mentors[3]->id))->assertSessionHasNoErrors();
 
         // A mentor who does not reply in 7 days: the application lapses and the place frees up.
@@ -153,7 +153,7 @@ class MentorsForYouTest extends TestCase
     {
         config(['app.test_one_time_code' => '123456']);
         $this->post('/register', [
-            'name' => 'Thandi Mokoena', 'email' => 'thandi@example.com', 'mobile' => '082 123 4567', 'date_of_birth' => now()->subYears(21)->toDateString(),
+            'name' => 'Thandi Mokoena', 'email' => 'thandi@mokoena.co.za', 'mobile' => '082 123 4567', 'date_of_birth' => now()->subYears(21)->toDateString(),
             'password' => 'password', 'password_confirmation' => 'password', 'roles' => ['innovator'], 'innovator_type' => 'community',
             'idea_summary' => 'Solar fridges that keep spaza shop stock cold during load-shedding.', 'industries' => ['energy'],
             'assistance' => ['product_testing', 'funding'], 'accept_terms' => true, 'accept_data' => true, ...self::aboutYou(),
