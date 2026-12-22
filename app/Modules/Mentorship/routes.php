@@ -14,6 +14,7 @@ use App\Modules\Mentorship\Http\Controllers\MentorPortfolioController;
 use App\Modules\Mentorship\Http\Controllers\MentorProfileController;
 use App\Modules\Mentorship\Http\Controllers\MentorshipRequestController;
 use App\Modules\Mentorship\Http\Controllers\MentorWorkController;
+use App\Modules\Mentorship\Http\Controllers\MoneyRequestController;
 use App\Modules\Mentorship\Http\Controllers\OrganisationMentorController;
 use App\Modules\Mentorship\Http\Controllers\Talent\CofounderController;
 use App\Modules\Mentorship\Http\Controllers\Talent\JobController;
@@ -128,6 +129,13 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('teams/{team}/mentor-investment', [MentorOfferController::class, 'ledger'])->name('ledger');
     Route::post('teams/{team}/mentor-investment', [MentorOfferController::class, 'record'])->middleware('throttle:30,1')->name('ledger.record');
     Route::delete('teams/{team}/mentor-investment/{investment}', [MentorOfferController::class, 'forget'])->name('ledger.forget');
+    // S30 Money requests: the team asks, the mentor approves and pays outside the platform, the team confirms.
+    Route::post('teams/{team}/money', [MoneyRequestController::class, 'store'])->middleware('throttle:20,1')->name('money.store');
+    Route::post('teams/{team}/money/{money}/decide', [MoneyRequestController::class, 'decide'])->name('money.decide');
+    Route::post('teams/{team}/money/{money}/paid', [MoneyRequestController::class, 'paid'])->middleware('throttle:20,1')->name('money.paid');
+    Route::post('teams/{team}/money/{money}/confirm', [MoneyRequestController::class, 'confirm'])->name('money.confirm');
+    Route::post('teams/{team}/money/{money}/cancel', [MoneyRequestController::class, 'cancel'])->name('money.cancel');
+    Route::get('teams/{team}/money/{money}/{kind}', [MoneyRequestController::class, 'file'])->whereIn('kind', ['invoice', 'proof'])->name('money.file');
     Route::post('teams/{team}/mentor-investment/share', [MentorOfferController::class, 'share'])->name('ledger.share');
     Route::get('admin/mentor-investments', [MentorOfferController::class, 'admin'])->name('admin.investments');
     Route::post('admin/mentor-investments/{investment}', [MentorOfferController::class, 'verify'])->name('admin.investments.verify');
