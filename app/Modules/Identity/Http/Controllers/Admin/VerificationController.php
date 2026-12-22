@@ -131,7 +131,8 @@ class VerificationController extends Controller
                 'id' => $application->id, 'motivation' => $application->motivation, 'experience' => $application->experience,
                 'years' => $application->years_experience, 'linkedin' => $application->linkedin_url,
                 'references' => $application->references->map(fn (MentorReference $r): array => ['id' => $r->id, 'name' => $r->name, 'relationship' => $r->relationship,
-                    'mobile' => $r->mobile, 'email' => $r->email, 'checked' => $r->checked_at !== null])->values(),
+                    'mobile' => $r->mobile, 'email' => $r->email, 'checked' => $r->checked_at !== null,
+                    'checkedAt' => $r->checked_at?->format('j M Y'), 'checkedBy' => $r->checked_by ? User::find($r->checked_by)?->name : null])->values(),
             ],
             'criminalOptions' => MemberCheck::CRIMINAL,
         ]);

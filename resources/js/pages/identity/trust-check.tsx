@@ -95,6 +95,7 @@ export default function TrustCheck({
     campuses,
     campusId,
 }: Props) {
+    const [sending, setSending] = useState(false);
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const locked = status === 'submitted' || status === 'approved';
     const id = useForm<{ id_document: File | null; selfie: File | null; from: string }>({ id_document: null, selfie: null, from: 'trust' });
@@ -342,10 +343,14 @@ export default function TrustCheck({
                         <Button
                             size="lg"
                             className="h-11 w-full"
-                            disabled={!readyToSend}
-                            onClick={() => router.post(route('identity.trust.send'), {}, { preserveScroll: true })}
+                            disabled={!readyToSend || sending}
+                            onClick={() => {
+                                // S30 One press only: the button waits until HQ has it.
+                                setSending(true);
+                                router.post(route('identity.trust.send'), {}, { preserveScroll: true, onFinish: () => setSending(false) });
+                            }}
                         >
-                            Send to HQ for verification
+                            {sending ? 'Sending…' : 'Send to HQ for verification'}
                         </Button>
                         <InputError message={errors.send} />
                         {!readyToSend && <p className="text-muted-foreground text-center text-xs">Finish the steps marked "For you" first.</p>}

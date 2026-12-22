@@ -98,6 +98,11 @@ class TrustCheckController extends Controller
     public function send(Request $request): RedirectResponse
     {
         $user = $this->user($request);
+        // S30 A second press (double click, or a slow connection) finds it already sent: say so, never a 409 page.
+        $already = TrustCheck::start($user);
+        if ($already !== null && in_array($already->status, [MemberCheck::SUBMITTED, MemberCheck::APPROVED], true)) {
+            return back()->with('status', 'sent');
+        }
         $check = $this->check($user);
         if (! TrustCheck::readyToSend($user, $check)) {
             return back()->withErrors(['send' => 'Finish the steps marked "You" first.']);
