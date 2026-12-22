@@ -28,7 +28,7 @@ class Notifier
     /** Channels a person can choose per category (S17.1 adds push). */
     public const CHANNELS = ['email', 'sms', 'whatsapp', 'push'];
 
-    public function send(User $user, Category $category, string $title, ?string $body = null, ?string $actionUrl = null, ?string $actionLabel = null, bool $urgent = false): UserNotification
+    public function send(User $user, Category $category, string $title, ?string $body = null, ?string $actionUrl = null, ?string $actionLabel = null, bool $urgent = false, bool $alwaysEmail = false): UserNotification
     {
         $channels = self::channelsFor($user, $category);
         if ($urgent && ! in_array('push', $channels, true)) {
@@ -40,6 +40,10 @@ class Notifier
         }
         if ($user->daily_digest && ! $urgent && $category !== Category::Safeguarding) {
             $channels = array_values(array_diff($channels, ['email']));
+        }
+        // S29 Some news must arrive by email whatever the settings (a mentor's no, an application that lapsed). Unsubscribes still count.
+        if ($alwaysEmail && ! in_array('email', $channels, true)) {
+            $channels[] = 'email';
         }
 
         $notification = UserNotification::create([

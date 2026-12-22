@@ -31,6 +31,8 @@ interface Props {
     open: number;
     maxOpen: number;
     pitch: string;
+    applications: { id: number; mentor: string; status: string; daysLeft: number; canWithdraw: boolean }[];
+    replyDays: number;
 }
 
 const STATUS: Record<string, string> = {
@@ -41,10 +43,11 @@ const STATUS: Record<string, string> = {
     declined: 'Declined',
     withdrawn: 'Closed',
     expired: 'No reply in time',
+    lapsed: 'No reply in time',
 };
 
 /** S25 Part C Mentors that match the student's idea, best first, with one-click apply. */
-export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pitch }: Props) {
+export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pitch, applications, replyDays }: Props) {
     const { errors, flash } = usePage<{ errors: Record<string, string>; flash: { status?: string } }>().props;
     const [showPitch, setShowPitch] = useState(false);
     const [text, setText] = useState(pitch);
@@ -66,9 +69,74 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                     description="Vetted mentors ranked by how well they fit your idea: industry, the help you asked for, province and language. Apply to up to three at a time; when one says yes, the others are closed for you."
                 />
 
-                <section className="bg-card flex flex-wrap items-start gap-4 rounded-xl border p-4" aria-label="Your idea">
-                    <Lightbulb className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
-                    <div className="min-w-0 flex-1 space-y-1">
+                {flash?.status === 'applied' && (
+                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" role="status">
+                        Application sent. Mentors reply within 7 days, and you get an email either way.
+                    </p>
+                )}
+                {!mentor && (
+                    <section className="bg-card space-y-3 rounded-xl border p-4" aria-labelledby="apps-h">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <h2 id="apps-h" className="font-semibold">
+                                Your applications
+                            </h2>
+                            <span className="text-sm font-medium">
+                                {open} of {maxOpen} places used
+                            </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-1.5" aria-hidden>
+                            {Array.from({ length: maxOpen }, (_, i) => (
+                                <span key={i} className={i < open ? 'bg-primary h-2 rounded-full' : 'bg-muted h-2 rounded-full'} />
+                            ))}
+                        </div>
+                        {applications.length === 0 ? (
+                            <p className="text-muted-foreground text-sm">
+                                No applications yet. Choose up to {maxOpen} mentors below and press Apply.
+                            </p>
+                        ) : (
+                            <ul className="divide-y rounded-lg border">
+                                {applications.map((a) => (
+                                    <li key={a.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block font-medium">{a.mentor}</span>
+                                            <span className="text-muted-foreground text-xs">
+                                                {a.status === 'waitlisted'
+                                                    ? 'On the waitlist: this does not use one of your places'
+                                                    : a.status === 'question'
+                                                      ? 'The mentor asked a question: answer it on your team page'
+                                                      : `Waiting for a reply · ${a.daysLeft} ${a.daysLeft === 1 ? 'day' : 'days'} left`}
+                                            </span>
+                                        </span>
+                                        {a.canWithdraw && (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    window.confirm(
+                                                        `Withdraw your application to ${a.mentor}? The place frees up for another mentor.`,
+                                                    ) && router.post(route('mentorship.requests.withdraw', a.id), {}, { preserveScroll: true })
+                                                }
+                                            >
+                                                Withdraw
+                                            </Button>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        <p className="text-muted-foreground text-xs">
+                            Mentors reply within {replyDays} days. If one says no, or does not reply in time, you get an email and the place frees up
+                            for another mentor. When one says yes, your other applications close.
+                        </p>
+                    </section>
+                )}
+
+                <section
+                    className="bg-card flex flex-col items-start gap-3 rounded-xl border p-4 sm:flex-row sm:flex-wrap sm:gap-4"
+                    aria-label="Your idea"
+                >
+                    <Lightbulb className="text-primary mt-0.5 hidden size-5 shrink-0 sm:block" aria-hidden />
+                    <div className="w-full min-w-0 flex-1 space-y-1 sm:w-auto">
                         <p className="text-sm font-semibold">{team.idea ?? team.name}</p>
                         <p className="text-muted-foreground text-xs">
                             {team.sector ? `${label(team.sector)} · ` : ''}
@@ -96,11 +164,6 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                     )}
                 </section>
 
-                {flash?.status === 'applied' && (
-                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" role="status">
-                        Application sent. Mentors reply within 7 days; you will get a message.
-                    </p>
-                )}
                 <InputError message={errors.apply} />
                 {mentor && (
                     <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
@@ -112,11 +175,7 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                 )}
                 {!mentor && full && (
                     <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                        You have {maxOpen} open applications. Wait for a reply, or withdraw one on your{' '}
-                        <Link href={`/teams/${team.slug}`} className="underline">
-                            team page
-                        </Link>
-                        .
+                        All {maxOpen} places are in use. Wait for a reply, or withdraw one under Your applications.
                     </p>
                 )}
 

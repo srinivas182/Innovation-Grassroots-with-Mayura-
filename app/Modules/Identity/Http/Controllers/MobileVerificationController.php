@@ -28,7 +28,7 @@ class MobileVerificationController extends Controller
         $user = $request->user();
 
         if ($user->mobile_verified_at !== null && $user->email_verified_at !== null) {
-            return $this->next($user);
+            return $this->next($user, welcome: false);
         }
 
         // S26 Part A Every role confirms both the phone and the email address, on one screen.
@@ -93,8 +93,13 @@ class MobileVerificationController extends Controller
     }
 
     /** Where someone goes once both the phone and the email are confirmed. */
-    private function next(User $user): RedirectResponse
+    private function next(User $user, bool $welcome = true): RedirectResponse
     {
+        // S29 The first page after sign-up says thank you and what comes next (welcome banner).
+        if ($welcome) {
+            session()->flash('status', 'welcome');
+        }
+
         // S25 Part C A new student or innovator goes straight to the mentors who match their idea.
         if ($user->hasRole('student') && $user->profile?->idea_summary !== null && $user->status !== AccountStatus::PendingGuardian) {
             return to_route('mentorship.for-you');

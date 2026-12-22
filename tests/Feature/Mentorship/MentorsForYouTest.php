@@ -107,4 +107,61 @@ class MentorsForYouTest extends TestCase
         $mentor = $this->mentor(['energy'], ['funding']);
         $this->actingAs(User::findOrFail($mentor->user_id))->get('/mentors/for-you')->assertForbidden();
     }
+
+    public function test_three_places_emails_on_no_and_lapse_and_closed_applications_are_labelled(): void
+    {
+        // S29 Up to three applications at a time; a no or a silent mentor frees a place, by email; a yes closes the rest.
+        config(['mail.default' => 'array']);
+        $mentors = collect(range(1, 5))->map(fn () => $this->mentor(['energy'], ['funding']));
+        $student = $this->signUpStudent();
+        foreach ($mentors->take(3) as $m) {
+            $this->actingAs($student)->post(route('mentorship.for-you.apply', $m->id))->assertSessionHasNoErrors();
+        }
+        $this->actingAs($student)->post(route('mentorship.for-you.apply', $mentors[3]->id))->assertSessionHasErrors('apply');
+        $this->actingAs($student)->get('/mentors/for-you')->assertInertia(fn (Assert $p) => $p->where('open', 3)->has('applications', 3)
+            ->where('applications.0.daysLeft', MentorshipRequest::REPLY_DAYS));
+
+        // A no: the student is emailed the reason, and a place frees up.
+        $first = MentorshipRequest::where('mentor_id', $mentors[0]->user_id)->sole();
+        $this->actingAs(User::findOrFail($mentors[0]->user_id))->post(route('mentorship.inbox.decide', $first),
+            ['decision' => 'decline', 'reason' => 'not_my_sector', 'note' => 'I only mentor hardware for now.'])->assertSessionHasNoErrors();
+        $notice = UserNotification::where('user_id', $student->id)->where('title', 'like', '%declined your application')->sole();
+        $this->assertStringContainsString('Reason: Outside my sector or expertise. I only mentor hardware for now.', (string) $notice->body);
+        $this->assertSame(['/mentors/for-you', 'Apply to another mentor'], [$notice->action_url, $notice->action_label]);
+        $sent = collect(app('mailer')->getSymfonyTransport()->messages())->map(fn ($m) => $m->getOriginalMessage());
+        $this->assertTrue($sent->contains(fn ($m) => $m->getTo()[0]->getAddress() === 'thandi@example.com' && str_contains((string) $m->getSubject(), 'declined your application')));
+        $this->actingAs($student)->post(route('mentorship.for-you.apply', $mentors[3]->id))->assertSessionHasNoErrors();
+
+        // A mentor who does not reply in 7 days: the application lapses and the place frees up.
+        $silent = MentorshipRequest::where('mentor_id', $mentors[1]->user_id)->sole();
+        $silent->forceFill(['expires_at' => now()->subMinute()])->save();
+        $this->artisan('mentorship:lapse-requests')->assertSuccessful();
+        $this->assertSame(['lapsed', 'lapsed'], [$silent->fresh()?->status, $silent->fresh()?->closed_reason]);
+        $this->actingAs($student)->get('/mentors/for-you')->assertInertia(fn (Assert $p) => $p->where('open', 2));
+
+        // A yes closes the others, and those mentors see why in their inbox, with nothing to do.
+        $yes = MentorshipRequest::where('mentor_id', $mentors[2]->user_id)->sole();
+        $this->actingAs(User::findOrFail($mentors[2]->user_id))->post(route('mentorship.inbox.decide', $yes), ['decision' => 'accept'])->assertSessionHasNoErrors();
+        $closed = MentorshipRequest::where('mentor_id', $mentors[3]->user_id)->sole();
+        $this->assertSame(['withdrawn', 'matched'], [$closed->status, $closed->closed_reason]);
+        $this->actingAs(User::findOrFail($mentors[3]->user_id))->get('/mentor/inbox')->assertInertia(fn (Assert $p) => $p
+            ->has('requests', 0)->where('closed.0.reason', 'Team found another mentor'));
+        $this->actingAs(User::findOrFail($mentors[3]->user_id))->post(route('mentorship.inbox.decide', $closed), ['decision' => 'accept'])->assertStatus(409);
+    }
+
+    public function test_the_first_page_after_sign_up_says_thank_you(): void
+    {
+        config(['app.test_one_time_code' => '123456']);
+        $this->post('/register', [
+            'name' => 'Thandi Mokoena', 'email' => 'thandi@example.com', 'mobile' => '082 123 4567', 'date_of_birth' => now()->subYears(21)->toDateString(),
+            'password' => 'password', 'password_confirmation' => 'password', 'roles' => ['innovator'], 'innovator_type' => 'community',
+            'idea_summary' => 'Solar fridges that keep spaza shop stock cold during load-shedding.', 'industries' => ['energy'],
+            'assistance' => ['product_testing', 'funding'], 'accept_terms' => true, 'accept_data' => true, ...self::aboutYou(),
+        ])->assertSessionHasNoErrors();
+        $this->post(route('identity.mobile.verify'), ['code' => '123456'])->assertSessionHasNoErrors();
+        $this->post(route('identity.email-code.send'));
+        $response = $this->post(route('identity.email-code.verify'), ['email_code' => '123456']);
+        $response->assertSessionHas('status', 'welcome');
+        $this->assertSame(route('mentorship.for-you'), $response->headers->get('Location'));
+    }
 }

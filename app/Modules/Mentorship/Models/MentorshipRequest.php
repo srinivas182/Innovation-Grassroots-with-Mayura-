@@ -17,6 +17,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $venture_id
  * @property int $submitted_by
  * @property string $status
+ * @property string|null $closed_reason
+ * @property Carbon|null $updated_at
  * @property string $pitch
  * @property string|null $video_url
  * @property int $match_score
@@ -41,6 +43,12 @@ class MentorshipRequest extends Model
 
     public const MAX_OPEN = 3;
 
+    /** S29 Applications that use one of the three places. A waitlist place does not: the team may apply elsewhere meanwhile. */
+    public const COUNTS_TO_LIMIT = ['open', 'question'];
+
+    /** S29 Why an application closed without this mentor's decision. */
+    public const CLOSED_REASONS = ['matched' => 'Team found another mentor', 'withdrawn' => 'Team withdrew it', 'lapsed' => 'No reply within 7 days'];
+
     public const REPLY_DAYS = 7;
 
     public const DECLINE_REASONS = [
@@ -51,7 +59,7 @@ class MentorshipRequest extends Model
         'other' => 'Other',
     ];
 
-    protected $fillable = [
+    protected $fillable = ['closed_reason',
         'team_id', 'mentor_id', 'venture_id', 'submitted_by', 'status', 'pitch', 'video_url', 'match_score', 'question', 'answer',
         'decline_reason', 'decline_note', 'submitted_at', 'expires_at', 'responded_at', 'offer_terms', 'guardian_required', 'guardian_approved_at',
     ];
