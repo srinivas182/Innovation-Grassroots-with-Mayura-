@@ -9,6 +9,7 @@ use App\Modules\Mentorship\Models\MentorInvestment;
 use App\Modules\Mentorship\Models\MentorOffer;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Models\MoneyRequest;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Support\MentorOffers;
 use App\Modules\Mentorship\Support\MentorVetting;
@@ -126,6 +127,12 @@ class MentorOfferController extends Controller
             'entries' => $entries->map(fn (MentorInvestment $i): array => [...$i->toRow(), 'mentor' => $i->mentor->name, 'mine' => $i->mentor_id === $user->id]),
             'total' => (int) $entries->sum('amount'), 'verified' => (int) $entries->whereNotNull('verified_at')->sum('amount'),
             'categories' => MentorInvestment::CATEGORIES,
+            // S30 Money requests, newest first, and whether this person can ask (a team member with a mentor).
+            'requests' => MoneyRequest::with(['requester:id,name', 'team:id,slug'])->where('team_id', $team->id)
+                ->when($isMentor && ! $team->isMember($user), fn ($q) => $q->where('mentor_id', $user->id))->latest()->get()
+                ->map(fn (MoneyRequest $m): array => MoneyRequestController::row($m, $user))->values(),
+            'canRequest' => $team->isMember($user) && $team->activeMentorship() !== null,
+            'payees' => MoneyRequest::PAYEES,
         ]);
     }
 
@@ -176,6 +183,11 @@ class MentorOfferController extends Controller
             'entries' => MentorInvestment::with(['mentor:id,name', 'team:id,name'])->orderByRaw('verified_at is not null')->latest()->limit(100)->get()
                 ->map(fn (MentorInvestment $i): array => [...$i->toRow(), 'mentor' => $i->mentor->name, 'team' => $i->team->name]),
             'rules' => MentorOffers::rules(),
+            // S30 Payments a team says it did not receive: HQ follows them up.
+            'problems' => MoneyRequest::with(['team:id,name,slug', 'mentor:id,name'])->where('status', 'problem')->latest('updated_at')->get()
+                ->map(fn (MoneyRequest $m): array => ['id' => $m->id, 'team' => $m->team->name, 'teamSlug' => $m->team->slug, 'mentor' => $m->mentor->name,
+                    'amount' => $m->amount, 'reference' => $m->payment_reference, 'paidOn' => $m->paid_on?->format('j M Y'), 'note' => $m->problem_note,
+                    'proofUrl' => $m->proof_path ? route('mentorship.money.file', [$m->team->slug, $m->id, 'proof'], false) : null])->values(),
         ]);
     }
 

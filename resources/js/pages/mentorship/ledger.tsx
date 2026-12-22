@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
+import { MoneyRequests, type MoneyRequestRow } from '@/components/money-requests';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -33,10 +34,13 @@ interface Props {
     total: number;
     verified: number;
     categories: Record<string, string>;
+    requests: MoneyRequestRow[];
+    canRequest: boolean;
+    payees: Record<string, string>;
 }
 
 /** S19.2 What the team's mentors put in. The team sees every entry; the lead decides whether investors see the total. */
-export default function Ledger({ team, isMentor, isLead, entries, total, verified, categories }: Props) {
+export default function Ledger({ team, isMentor, isLead, entries, total, verified, categories, requests, canRequest, payees }: Props) {
     const zar = useMoney();
     const form = useForm<{ category: string; amount: string; spent_on: string; description: string; receipt: File | null }>({
         category: 'prototype',
@@ -60,8 +64,8 @@ export default function Ledger({ team, isMentor, isLead, entries, total, verifie
             <Head title={`Mentor investment · ${team.name}`} />
             <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
                 <PageHeader
-                    title="Mentor investment"
-                    description={`Money and paid work the mentors put into ${team.name}. Self-declared; entries with a receipt our team has checked are marked.`}
+                    title="Mentor money"
+                    description={`Ask your mentor for money, and see what the mentors have put into ${team.name}. Entries with a receipt HQ has checked are marked.`}
                 />
                 <div className="grid gap-3 sm:grid-cols-2">
                     <div className="bg-card rounded-xl border p-4">
@@ -73,6 +77,15 @@ export default function Ledger({ team, isMentor, isLead, entries, total, verifie
                         <p className="font-display text-2xl font-semibold">{zar(verified)}</p>
                     </div>
                 </div>
+                <MoneyRequests
+                    teamSlug={team.slug}
+                    requests={requests}
+                    canRequest={canRequest}
+                    isMentor={isMentor}
+                    categories={categories}
+                    payees={payees}
+                />
+                <h2 className="font-semibold">Recorded investment</h2>
                 {isLead && (
                     <label className="bg-card flex items-start gap-3 rounded-xl border p-4 text-sm">
                         <Checkbox

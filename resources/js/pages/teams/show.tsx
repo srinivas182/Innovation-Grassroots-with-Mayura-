@@ -127,7 +127,7 @@ export default function TeamPage({
                             )}
                             {hasWorkspace && (
                                 <Button asChild variant="outline">
-                                    <Link href={`/teams/${team.slug}/mentor-investment`}>Mentor investment</Link>
+                                    <Link href={`/teams/${team.slug}/mentor-investment`}>Mentor money</Link>
                                 </Button>
                             )}
                             {team.isLead && (
