@@ -5,10 +5,13 @@ namespace Tests\Feature\Identity;
 use App\Models\User;
 use App\Modules\Identity\Models\MemberCheck;
 use App\Modules\Mentorship\Models\MentorApplication;
+use App\Modules\Platform\Integrations\Contracts\SmsGateway;
+use App\Modules\Platform\Integrations\Data\MessageReceipt;
 use App\Modules\Platform\Models\UserNotification;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\SignUpDetails;
@@ -167,5 +170,31 @@ class VerifiedMemberTest extends TestCase
             ->where('steps', fn ($steps) => collect($steps)->firstWhere('key', 'identity')['remarks'][0]['body'] === 'ID photo is blurred; ask again.'));
         $this->actingAs($mentor)->post("/admin/verifications/{$check->id}/remarks", ['step' => 'identity', 'body' => 'Hi'])->assertRedirect();
         $this->assertSame(1, $check->remarks()->count());
+    }
+
+    public function test_an_email_or_whatsapp_provider_failure_never_breaks_hq_approval(): void
+    {
+        // 22 Dec: approving a mentor on the test server gave a 500 once real email was switched on.
+        $mentor = $this->signUp('investor', ['industries' => ['energy']]);
+        $this->doMySteps($mentor);
+        $this->actingAs($mentor)->post(route('identity.trust.send'))->assertSessionHasNoErrors();
+        $check = MemberCheck::where('user_id', $mentor->id)->sole();
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/criminal", ['result' => 'clear', 'reference' => 'SAPS-7']);
+        $mentor->forceFill(['notification_channels' => ['account' => ['email', 'sms', 'whatsapp']]])->save();
+
+        Mail::shouldReceive('raw')->andThrow(new \RuntimeException('Brevo: sender not verified'));
+        $this->app->instance(SmsGateway::class, new class implements SmsGateway
+        {
+            public function send(string $to, string $text): MessageReceipt
+            {
+                throw new \RuntimeException('SMS provider down');
+            }
+        });
+
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'approve'])
+            ->assertRedirect(route('identity.admin.verifications.index'));
+        $this->assertSame(MemberCheck::APPROVED, $check->fresh()?->status);
+        $this->assertNotNull($mentor->fresh()?->verified_at);
+        $this->assertTrue(UserNotification::where('user_id', $mentor->id)->where('title', 'You are a Verified member')->exists());
     }
 }
