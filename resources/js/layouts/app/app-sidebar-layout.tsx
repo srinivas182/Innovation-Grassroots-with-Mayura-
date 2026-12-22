@@ -4,6 +4,7 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { MobileTabBar } from '@/components/mobile-tab-bar';
 import { ReportProblem } from '@/components/uat/report-problem';
+import { WelcomeBanner } from '@/components/welcome-banner';
 import { tabItems, type NavContext } from '@/lib/role-navigation';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
@@ -22,6 +23,7 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: { child
                     </p>
                 ) : null}
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
+                <WelcomeBanner />
                 <div className="pb-20 md:pb-16">{children}</div>
             </AppContent>
             <ReportProblem />

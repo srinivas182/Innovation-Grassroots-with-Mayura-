@@ -17,7 +17,15 @@ interface Row {
     waitlistPosition: number | null;
 }
 
-export default function MentorInbox({ requests, hasRoom }: { requests: Row[]; hasRoom: boolean }) {
+export default function MentorInbox({
+    requests,
+    hasRoom,
+    closed = [],
+}: {
+    requests: Row[];
+    hasRoom: boolean;
+    closed?: { id: number; team: string; reason: string; at: string | null }[];
+}) {
     return (
         <AppLayout
             breadcrumbs={[
@@ -56,6 +64,22 @@ export default function MentorInbox({ requests, hasRoom }: { requests: Row[]; ha
                             </li>
                         ))}
                     </ul>
+                )}
+                {closed.length > 0 && (
+                    <section aria-labelledby="closed-h" className="space-y-2">
+                        <h2 id="closed-h" className="text-sm font-semibold">
+                            Closed in the last 30 days: nothing to do
+                        </h2>
+                        <ul className="divide-y rounded-xl border">
+                            {closed.map((c) => (
+                                <li key={c.id} className="text-muted-foreground flex flex-wrap items-center gap-3 p-3 text-sm">
+                                    <span className="text-foreground flex-1">{c.team}</span>
+                                    <Badge variant="neutral">{c.reason}</Badge>
+                                    <span className="text-xs">{c.at}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
                 )}
             </div>
         </AppLayout>

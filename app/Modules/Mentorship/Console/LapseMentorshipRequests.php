@@ -21,10 +21,14 @@ class LapseMentorshipRequests extends Command
             ->chunkById(200, function ($rows) use ($notifier, &$count): void {
                 foreach ($rows as $request) {
                     /** @var MentorshipRequest $request */
-                    $request->update(['status' => 'lapsed']);
+                    $request->update(['status' => 'lapsed', 'closed_reason' => 'lapsed']);
+                    // S29 The place frees up straight away, so a mentor who never replies cannot hold a student back.
                     foreach ($request->team->members as $member) {
-                        $notifier->send($member, Category::Applications, $request->mentor->name.' did not reply in time', 'Your application has lapsed. Apply to another mentor.', '/mentors?team='.$request->team->slug, 'Find a mentor');
+                        $notifier->send($member, Category::Applications, $request->mentor->name.' did not reply within '.MentorshipRequest::REPLY_DAYS.' days',
+                            'Your application closed, so you can apply to another mentor (up to '.MentorshipRequest::MAX_OPEN.' at a time).', '/mentors/for-you', 'Apply to another mentor', alwaysEmail: true);
                     }
+                    $notifier->send($request->mentor, Category::Applications, 'An application from '.$request->team->name.' closed',
+                        'You did not reply within '.MentorshipRequest::REPLY_DAYS.' days, so the team can apply elsewhere.', '/mentor/inbox');
                     $count++;
                 }
             });

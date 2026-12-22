@@ -106,7 +106,7 @@ class MentorshipRequestController extends Controller
     public function withdraw(Request $request, MentorshipRequest $mentorshipRequest): RedirectResponse
     {
         abort_unless($mentorshipRequest->team->isLead($this->user($request)) && in_array($mentorshipRequest->status, MentorshipRequest::OPEN, true), 403);
-        $mentorshipRequest->update(['status' => 'withdrawn']);
+        $mentorshipRequest->update(['status' => 'withdrawn', 'closed_reason' => 'withdrawn']);
 
         return back();
     }
@@ -123,7 +123,7 @@ class MentorshipRequestController extends Controller
         if ($team->activeMentorship() !== null) {
             $blockers[] = 'Your team already has a mentor.';
         }
-        if ($team->requests()->whereIn('status', MentorshipRequest::OPEN)->count() >= MentorshipRequest::MAX_OPEN) {
+        if ($team->requests()->whereIn('status', MentorshipRequest::COUNTS_TO_LIMIT)->count() >= MentorshipRequest::MAX_OPEN) {
             $blockers[] = 'You already have '.MentorshipRequest::MAX_OPEN.' open applications. Wait for a reply or withdraw one.';
         }
         if ($team->requests()->where('mentor_id', $mentor->user_id)->whereIn('status', MentorshipRequest::OPEN)->exists()) {

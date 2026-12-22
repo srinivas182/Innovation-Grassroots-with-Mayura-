@@ -58,7 +58,15 @@ class MentorInboxController extends Controller
         $rows = MentorshipRequest::with('team:id,name,slug,sector,province')->where('mentor_id', $mentor->id)
             ->whereIn('status', MentorshipRequest::OPEN)->orderByRaw("case status when 'waitlisted' then 1 else 0 end")->orderBy('expires_at')->get();
 
+        // S29 Applications that closed in the last 30 days without this mentor's decision, so nothing is left hanging.
+        $closed = MentorshipRequest::with('team:id,name')->where('mentor_id', $mentor->id)->whereNotNull('closed_reason')
+            ->where('updated_at', '>=', now()->subDays(30))->latest('updated_at')->limit(20)->get();
+
         return Inertia::render('mentorship/inbox', [
+            'closed' => $closed->map(fn (MentorshipRequest $r): array => [
+                'id' => $r->id, 'team' => $r->team->name, 'reason' => MentorshipRequest::CLOSED_REASONS[$r->closed_reason] ?? $r->closed_reason,
+                'at' => $r->updated_at?->format('j M'),
+            ])->values(),
             'requests' => $rows->map(fn (MentorshipRequest $r): array => [
                 'id' => $r->id, 'team' => $r->team->name, 'sector' => $r->team->sector, 'province' => $r->team->province,
                 'status' => $r->status, 'match' => $r->match_score, 'daysLeft' => max(0, (int) now()->diffInDays($r->expires_at, false)),
@@ -79,6 +87,7 @@ class MentorInboxController extends Controller
         return Inertia::render('mentorship/review', [
             'request' => [
                 'id' => $mentorshipRequest->id, 'status' => $mentorshipRequest->status, 'pitch' => $mentorshipRequest->pitch,
+                'closedReason' => $mentorshipRequest->closed_reason !== null ? (MentorshipRequest::CLOSED_REASONS[$mentorshipRequest->closed_reason] ?? null) : null,
                 'videoUrl' => $mentorshipRequest->video_url, 'match' => $mentorshipRequest->match_score,
                 'question' => $mentorshipRequest->question, 'answer' => $mentorshipRequest->answer,
                 'submittedAt' => $mentorshipRequest->submitted_at->format('j M Y'), 'expiresAt' => $mentorshipRequest->expires_at->format('j M Y'),
@@ -134,8 +143,8 @@ class MentorInboxController extends Controller
                 // Accepting one mentor withdraws the team's other open applications.
                 $others = $team->requests()->whereIn('status', MentorshipRequest::OPEN)->where('id', '!=', $mentorshipRequest->id)->with('mentor')->get();
                 foreach ($others as $other) {
-                    $other->update(['status' => 'withdrawn']);
-                    $notifier->send($other->mentor, Category::Applications, $team->name.' found a mentor', 'Their application to you was withdrawn automatically.', '/mentor/inbox');
+                    $other->update(['status' => 'withdrawn', 'closed_reason' => 'matched']);
+                    $notifier->send($other->mentor, Category::Applications, $team->name.' found a mentor', 'Their application to you closed automatically; there is nothing to do.', '/mentor/inbox');
                 }
             });
             app(RecordAuditEvent::class)->handle('mentorship.accepted', $mentorshipRequest);
@@ -155,7 +164,14 @@ class MentorInboxController extends Controller
                 default => $mentor->name.' asked your team a question',
             };
             foreach ($team->members as $member) {
-                $notifier->send($member, Category::Applications, $title, $data['note'] ?? null, $teamUrl, 'View');
+                if ($data['decision'] === 'decline') {
+                    // S29 A no always reaches the student by email, with the reason, and frees a place to apply to another mentor.
+                    $reason = MentorshipRequest::DECLINE_REASONS[$data['reason']] ?? null;
+                    $notifier->send($member, Category::Applications, $title, trim(($reason ? 'Reason: '.$reason.'. ' : '').($data['note'] ?? '')
+                        .' You can now apply to another mentor (up to '.MentorshipRequest::MAX_OPEN.' at a time).'), '/mentors/for-you', 'Apply to another mentor', alwaysEmail: true);
+                } else {
+                    $notifier->send($member, Category::Applications, $title, $data['note'] ?? null, $teamUrl, 'View');
+                }
             }
         }
 

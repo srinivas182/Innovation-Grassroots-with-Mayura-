@@ -13,6 +13,7 @@ interface Props {
     request: {
         id: number;
         status: string;
+        closedReason?: string | null;
         pitch: string;
         videoUrl: string | null;
         match: number;
@@ -105,50 +106,57 @@ export default function Review({ request, team, venture, hasRoom, reasons }: Pro
                         <span className="block">{request.answer ? `They answered: ${request.answer}` : 'Waiting for their answer.'}</span>
                     </p>
                 )}
-                <section className="bg-card space-y-3 rounded-xl border p-4">
-                    <h2 className="font-semibold">Your decision</h2>
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="reason">Reason (needed to decline)</Label>
-                        <select
-                            id="reason"
-                            className="border-input bg-background h-11 rounded-md border px-3 text-sm"
-                            value={form.data.reason}
-                            onChange={(e) => form.setData('reason', e.target.value)}
-                        >
-                            <option value="">Choose</option>
-                            {Object.entries(reasons).map(([k, l]) => (
-                                <option key={k} value={k}>
-                                    {l}
-                                </option>
-                            ))}
-                        </select>
-                        <InputError message={form.errors.reason} />
-                    </div>
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="note">Note or question for the team</Label>
-                        <Textarea id="note" rows={3} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
-                        <InputError message={form.errors.note ?? errors.decision} />
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button disabled={!hasRoom || form.processing} onClick={() => decide('accept')}>
-                            Accept team
-                        </Button>
-                        <Button variant="outline" disabled={form.processing} onClick={() => decide('question')}>
-                            Ask a question
-                        </Button>
-                        <Button variant="outline" disabled={form.processing} onClick={() => decide('waitlist')}>
-                            Waitlist
-                        </Button>
-                        <Button variant="destructive" disabled={form.processing} onClick={() => decide('decline')}>
-                            Decline
-                        </Button>
-                    </div>
-                    {!hasRoom && (
-                        <p className="text-muted-foreground text-xs">
-                            You are at capacity. Waitlist the team, or raise your capacity in your mentor profile.
-                        </p>
-                    )}
-                </section>
+                {!['open', 'question', 'waitlisted'].includes(request.status) ? (
+                    // S29 Closed applications show why, with nothing left to do.
+                    <p className="bg-muted rounded-lg p-3 text-sm" role="status">
+                        This application is closed{request.closedReason ? `: ${request.closedReason}` : ''}. There is nothing to do.
+                    </p>
+                ) : (
+                    <section className="bg-card space-y-3 rounded-xl border p-4">
+                        <h2 className="font-semibold">Your decision</h2>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="reason">Reason (needed to decline)</Label>
+                            <select
+                                id="reason"
+                                className="border-input bg-background h-11 rounded-md border px-3 text-sm"
+                                value={form.data.reason}
+                                onChange={(e) => form.setData('reason', e.target.value)}
+                            >
+                                <option value="">Choose</option>
+                                {Object.entries(reasons).map(([k, l]) => (
+                                    <option key={k} value={k}>
+                                        {l}
+                                    </option>
+                                ))}
+                            </select>
+                            <InputError message={form.errors.reason} />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="note">Note or question for the team</Label>
+                            <Textarea id="note" rows={3} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
+                            <InputError message={form.errors.note ?? errors.decision} />
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            <Button disabled={!hasRoom || form.processing} onClick={() => decide('accept')}>
+                                Accept team
+                            </Button>
+                            <Button variant="outline" disabled={form.processing} onClick={() => decide('question')}>
+                                Ask a question
+                            </Button>
+                            <Button variant="outline" disabled={form.processing} onClick={() => decide('waitlist')}>
+                                Waitlist
+                            </Button>
+                            <Button variant="destructive" disabled={form.processing} onClick={() => decide('decline')}>
+                                Decline
+                            </Button>
+                        </div>
+                        {!hasRoom && (
+                            <p className="text-muted-foreground text-xs">
+                                You are at capacity. Waitlist the team, or raise your capacity in your mentor profile.
+                            </p>
+                        )}
+                    </section>
+                )}
             </div>
         </AppLayout>
     );

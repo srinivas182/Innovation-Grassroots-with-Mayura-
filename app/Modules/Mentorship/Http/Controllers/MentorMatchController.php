@@ -34,7 +34,15 @@ class MentorMatchController extends Controller
             'team' => ['slug' => $team->slug, 'name' => $team->name, 'idea' => $team->description, 'sector' => $team->sector],
             'mentors' => MentorMatches::for($user, $team),
             'mentor' => ($m = $team->activeMentorship()) === null ? null : ['name' => $m->mentor->name],
-            'open' => $team->requests()->whereIn('status', MentorshipRequest::OPEN)->count(),
+            'open' => $team->requests()->whereIn('status', MentorshipRequest::COUNTS_TO_LIMIT)->count(),
+            // S29 The student's live applications, with days left and a withdraw button, on this page.
+            'applications' => $team->requests()->with('mentor:id,name')->whereIn('status', MentorshipRequest::OPEN)->orderBy('expires_at')->get()
+                ->map(fn (MentorshipRequest $r): array => [
+                    'id' => $r->id, 'mentor' => $r->mentor->name, 'status' => $r->status,
+                    'daysLeft' => max(0, (int) ceil(now()->diffInHours($r->expires_at, false) / 24)),
+                    'canWithdraw' => $team->isLead($user),
+                ])->values(),
+            'replyDays' => MentorshipRequest::REPLY_DAYS,
             'maxOpen' => MentorshipRequest::MAX_OPEN,
             'pitch' => MentorMatches::pitch($user, $team),
         ]);
