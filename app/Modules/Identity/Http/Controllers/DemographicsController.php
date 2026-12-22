@@ -92,6 +92,10 @@ class DemographicsController extends Controller
         }
         $filters = $this->filters($request, $organisation);
         $report = DemographicsReport::build($filters);
+        // S28 One group only, when the page was filtered to one.
+        if ($request->filled('group') && isset($report[(string) $request->query('group')])) {
+            $report = [(string) $request->query('group') => $report[(string) $request->query('group')]];
+        }
         $book = new XlsxWriter;
         foreach ($report as $group) {
             $book->sheet(mb_substr($group['label'], 0, 30), ['Question', 'Answer', 'People', '% of group'], DemographicsReport::rows($group));

@@ -99,18 +99,28 @@ class SimpleSignUpTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_mentors_and_investors_may_live_abroad_but_students_may_not(): void
+    public function test_only_investors_may_live_abroad(): void
     {
+        // S28 Investors may live anywhere; mentors, students and every other role live in South Africa.
         $abroad = ['country' => 'GB', 'region' => 'England', 'city' => 'London', 'street' => '10 Fleet Street', 'postal_code' => 'EC4Y 1AA', 'province' => '', 'municipality_code' => '', 'suburb' => ''];
-        $this->post('/register', $this->person('mentor', ['industries' => ['finance'], 'assistance' => ['funding'], 'mobile' => '+44 7700 900123', 'organisation_id' => $this->hub->id, ...$abroad]))
+        $this->post('/register', $this->person('investor', ['industries' => ['finance'], 'mobile' => '+44 7700 900999', 'email' => 'investor.abroad@example.com', ...$abroad]))
             ->assertSessionHasNoErrors();
-        $mentor = User::where('mobile', '+447700900123')->firstOrFail();
-        $this->assertSame(['GB', 'England', 'London', null], [$mentor->profile?->country, $mentor->profile?->region, $mentor->profile?->city, $mentor->profile?->province]);
-        $this->assertNotContains(ProfileSteps::ROLE, $mentor->profile->completed_steps ?? []);
+        $investor = User::where('mobile', '+447700900999')->firstOrFail();
+        $this->assertSame(['GB', 'England', 'London', null], [$investor->profile?->country, $investor->profile?->region, $investor->profile?->city, $investor->profile?->province]);
         auth()->logout();
 
+        $this->post('/register', $this->person('mentor', ['industries' => ['finance'], 'assistance' => ['funding'], 'mobile' => '+44 7700 900123', ...$abroad]))
+            ->assertSessionHasErrors(['province', 'municipality_code', 'suburb', 'mobile']);
         $this->post('/register', $this->person('innovator', ['innovator_type' => 'community', 'idea_summary' => 'An idea from abroad in rural Limpopo villages.', 'industries' => ['ict'], 'assistance' => ['design'], ...$abroad]))
             ->assertSessionHasErrors(['province', 'municipality_code', 'suburb']);
+        $this->assertGuest();
+
+        $details = $this->person('mentor', ['industries' => ['finance'], 'assistance' => ['funding'], 'organisation_id' => $this->hub->id]);
+        $this->post('/register', $details)->assertSessionHasNoErrors();
+        $mentor = User::where('email', $details['email'])->firstOrFail();
+        $this->assertSame('ZA', $mentor->profile?->country);
+        $this->assertNotContains(ProfileSteps::ROLE, $mentor->profile->completed_steps ?? []);
+        auth()->logout();
 
         // The organisation admin approves the mentor into its community.
         $join = OrganisationJoinRequest::where('user_id', $mentor->id)->sole();

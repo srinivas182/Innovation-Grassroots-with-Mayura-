@@ -36,6 +36,59 @@ class AddressLookup
         return self::ask('search', ['q' => $query, 'format' => 'jsonv2', 'addressdetails' => 1, 'limit' => 1] + ($country ? ['countrycodes' => $country] : []));
     }
 
+    /** South Africa's bounding box (west, south, east, north), so suggestions stay in the country. */
+    private const ZA_BOX = '16.3,-35.0,33.0,-22.1';
+
+    /**
+     * S28 Suggestions while typing. Nominatim's policy forbids search-as-you-type, so suggestions come from Photon (also
+     * built on OpenStreetMap, made for type-ahead), cached for 30 days. South African addresses only unless $za is false.
+     *
+     * @return list<array<string, string|null>>
+     */
+    public static function suggest(string $query, bool $za = true): array
+    {
+        $query = trim(Str::limit($query, 120, ''));
+        if (mb_strlen($query) < 3 || ! config('services.geocoder.enabled') || ! config('services.geocoder.suggest_url')) {
+            return [];
+        }
+        $params = ['q' => $query, 'limit' => 8, 'lang' => 'en'] + ($za ? ['bbox' => self::ZA_BOX] : []);
+
+        return Cache::remember('geocode:suggest:'.md5((string) json_encode($params)), now()->addDays(30), function () use ($params, $za): array {
+            try {
+                $response = Http::timeout(5)->withHeaders(['User-Agent' => 'GrassrootsEnterprise/1.0 ('.(config('services.geocoder.email') ?: 'no-email').')'])
+                    ->get((string) config('services.geocoder.suggest_url'), $params);
+            } catch (Throwable) {
+                return [];
+            }
+            if (! $response->successful()) {
+                return [];
+            }
+            $out = [];
+            foreach ((array) $response->json('features', []) as $feature) {
+                $p = (array) ($feature['properties'] ?? []);
+                $country = strtolower((string) ($p['countrycode'] ?? ''));
+                if ($za && $country !== 'za') {
+                    continue;
+                }
+                $label = implode(', ', array_unique(array_filter([
+                    trim(($p['housenumber'] ?? '').' '.($p['street'] ?? '')) ?: null, $p['name'] ?? null, $p['district'] ?? $p['locality'] ?? null,
+                    $p['city'] ?? null, $p['state'] ?? null, $za ? null : ($p['country'] ?? null),
+                ])));
+                $fields = self::fields(['display_name' => $label, 'address' => array_filter([
+                    'house_number' => $p['housenumber'] ?? null, 'road' => $p['street'] ?? (($p['osm_key'] ?? '') === 'highway' ? ($p['name'] ?? null) : null),
+                    'suburb' => $p['district'] ?? $p['locality'] ?? null, 'city' => $p['city'] ?? null, 'county' => $p['county'] ?? null,
+                    'state' => $p['state'] ?? null, 'postcode' => $p['postcode'] ?? null, 'country_code' => $country,
+                ])]);
+                $out[$label] = $fields;
+                if (count($out) === 5) {
+                    break;
+                }
+            }
+
+            return array_values($out);
+        });
+    }
+
     /** @return array<string, string|null>|null */
     public static function reverse(float $lat, float $lon): ?array
     {

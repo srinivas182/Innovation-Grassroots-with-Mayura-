@@ -1,5 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { CheckCircle2, Circle, ExternalLink, FileText } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Circle, ExternalLink, FileText, MessageSquare } from 'lucide-react';
+import { useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +10,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
+
+type Doc = { id: number; name: string; kind: string; type: string; url: string };
+type Evidence = { text?: string; doc?: Doc; link?: { label: string; url: string } };
 
 interface Props {
     check: {
@@ -30,7 +35,15 @@ interface Props {
         campus?: string | null;
         address: string;
     };
-    steps: { key: string; label: string; who: string; passed: boolean; hint: string }[];
+    steps: {
+        key: string;
+        label: string;
+        who: string;
+        passed: boolean;
+        hint: string;
+        evidence: Evidence[];
+        remarks: { id: number; body: string; by: string; at: string | null }[];
+    }[];
     canApprove: boolean;
     documents: { id: number; name: string; kind: string; type: string; url: string }[];
     mentor: {
@@ -92,17 +105,12 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
                     <h2 id="steps-h" className="font-semibold">
                         Steps
                     </h2>
+                    <p className="text-muted-foreground text-xs">
+                        Open a step to see what it rests on and to add a remark. Remarks are for staff only.
+                    </p>
                     <ul className="divide-y rounded-xl border">
                         {steps.map((s) => (
-                            <li key={s.key} className="flex items-start gap-3 p-3 text-sm">
-                                {s.passed ? (
-                                    <CheckCircle2 className="mt-0.5 size-4 text-emerald-600" aria-label="Done" />
-                                ) : (
-                                    <Circle className="text-muted-foreground mt-0.5 size-4" aria-label="Not done" />
-                                )}
-                                <span className="flex-1">{s.label}</span>
-                                <span className="text-muted-foreground text-xs">{s.who === 'HQ' ? 'Staff' : 'Applicant'}</span>
-                            </li>
+                            <StepRow key={s.key} checkId={check.id} step={s} />
                         ))}
                     </ul>
                 </section>
@@ -197,7 +205,7 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
                             : 'Approval is blocked until a result is recorded.'}
                     </p>
                     <form
-                        className="grid gap-3 sm:grid-cols-2"
+                        className="grid items-start gap-3 sm:grid-cols-2"
                         onSubmit={(e) => {
                             e.preventDefault();
                             criminal.post(`/admin/verifications/${check.id}/criminal`, { preserveScroll: true });
@@ -278,5 +286,116 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
                 )}
             </div>
         </AppLayout>
+    );
+}
+
+/** S28 One step: open it to see the ID photo, the date the code of conduct was accepted and so on, and to add staff remarks. */
+function StepRow({ checkId, step }: { checkId: number; step: Props['steps'][number] }) {
+    const [open, setOpen] = useState(false);
+    const remark = useForm({ step: step.key, body: '' });
+    return (
+        <li className="text-sm">
+            <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpen((o) => !o)}
+                className="hover:bg-muted/50 flex w-full items-start gap-3 p-3 text-left"
+            >
+                {step.passed ? (
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-label="Done" />
+                ) : (
+                    <Circle className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-label="Not done" />
+                )}
+                <span className="flex-1">{step.label}</span>
+                {step.remarks.length > 0 && (
+                    <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                        <MessageSquare className="size-3.5" aria-hidden />
+                        {step.remarks.length}
+                    </span>
+                )}
+                <span className="text-muted-foreground text-xs">{step.who === 'HQ' ? 'Staff' : 'Applicant'}</span>
+                <ChevronDown className={cn('text-muted-foreground size-4 shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
+            </button>
+            {open && (
+                <div className="bg-muted/30 space-y-3 border-t px-3 py-3 sm:pl-10">
+                    {step.evidence.length > 0 && (
+                        <ul className="grid gap-3 sm:grid-cols-2">
+                            {step.evidence.map((e, i) => (
+                                <li key={i} className={e.doc ? undefined : 'sm:col-span-2'}>
+                                    {e.text && <p>{e.text}</p>}
+                                    {e.link && (
+                                        <a
+                                            href={e.link.url}
+                                            target={e.link.url.startsWith('#') ? undefined : '_blank'}
+                                            rel="noreferrer"
+                                            className="text-primary underline"
+                                        >
+                                            {e.link.label}
+                                        </a>
+                                    )}
+                                    {e.doc && (
+                                        <a
+                                            href={e.doc.url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="bg-background block overflow-hidden rounded-lg border"
+                                        >
+                                            {e.doc.type.startsWith('image/') ? (
+                                                <img
+                                                    src={e.doc.url}
+                                                    alt={`${e.doc.kind}: ${e.doc.name}`}
+                                                    className="bg-muted h-56 w-full object-contain"
+                                                />
+                                            ) : (
+                                                <span className="bg-muted flex h-20 items-center justify-center">
+                                                    <FileText className="text-muted-foreground size-7" aria-hidden />
+                                                </span>
+                                            )}
+                                            <span className="flex items-center gap-2 p-2 text-xs">
+                                                <span className="flex-1 truncate">{e.doc.name}</span>
+                                                <ExternalLink className="size-3.5" aria-hidden />
+                                            </span>
+                                        </a>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    {step.remarks.length > 0 && (
+                        <ul className="space-y-2">
+                            {step.remarks.map((r) => (
+                                <li key={r.id} className="bg-background rounded-md border p-2">
+                                    <p className="whitespace-pre-line">{r.body}</p>
+                                    <p className="text-muted-foreground mt-1 text-xs">
+                                        {r.by}
+                                        {r.at ? `, ${r.at}` : ''}
+                                    </p>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    <form
+                        className="flex flex-col gap-2 sm:flex-row sm:items-start"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            remark.post(`/admin/verifications/${checkId}/remarks`, { preserveScroll: true, onSuccess: () => remark.reset('body') });
+                        }}
+                    >
+                        <div className="flex-1">
+                            <Input
+                                aria-label={`Remark on ${step.label}`}
+                                placeholder="Add a remark, e.g. ID photo is blurred"
+                                value={remark.data.body}
+                                onChange={(e) => remark.setData('body', e.target.value)}
+                            />
+                            <InputError message={remark.errors.body} />
+                        </div>
+                        <Button type="submit" variant="outline" disabled={remark.processing || !remark.data.body.trim()}>
+                            Add remark
+                        </Button>
+                    </form>
+                </div>
+            )}
+        </li>
     );
 }

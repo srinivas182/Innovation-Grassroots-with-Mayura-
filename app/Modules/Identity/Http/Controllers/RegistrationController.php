@@ -82,10 +82,20 @@ class RegistrationController extends Controller
     public function store(Request $request, RegisterUser $register, SendOneTimeCode $sendCode): RedirectResponse
     {
         $role = (string) collect((array) $request->input('roles'))->first();
-        // S25 Part B Mentors and investors may live outside South Africa; everyone else gives a South African address.
-        $abroadAllowed = in_array($role, [Role::Mentor->value, Role::Investor->value], true);
+        // S25 Part B, narrowed in S28: only investors may live outside South Africa; everyone else gives a South African address.
+        $abroadAllowed = $role === Role::Investor->value;
         $country = $abroadAllowed ? strtoupper((string) $request->input('country', 'ZA')) : 'ZA';
         $local = $country === 'ZA';
+        // S28 A form keeps answers from a role the person looked at first (a student's university, a campus); only the
+        // chosen role's answers count, so a hidden answer can never block sign-up.
+        $notFor = array_merge(
+            $role === self::INNOVATOR ? [] : ['innovator_type', 'institution', 'study_year', 'idea_summary'],
+            in_array($role, [self::INNOVATOR, Role::CampusAmbassador->value], true) ? [] : ['campus_id'],
+            $role === self::SPONSOR ? [] : ['sponsor_type'],
+        );
+        foreach ($notFor as $field) {
+            $request->request->remove($field);
+        }
         $request->merge([
             'country' => $country,
             'mobile' => $local ? (MobileNumber::normalise((string) $request->input('mobile')) ?? $request->input('mobile'))

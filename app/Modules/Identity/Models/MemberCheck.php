@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Ventures\Models\Document;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Carbon;
 
@@ -69,5 +70,11 @@ class MemberCheck extends Model
     public function documents(): MorphMany
     {
         return $this->morphMany(Document::class, 'documentable');
+    }
+
+    /** @return HasMany<MemberCheckRemark, $this> S28 Staff remarks, step by step. */
+    public function remarks(): HasMany
+    {
+        return $this->hasMany(MemberCheckRemark::class);
     }
 }

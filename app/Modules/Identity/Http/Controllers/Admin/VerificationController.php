@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Ecosystem\Support\CampusAmbassadors;
 use App\Modules\Identity\Enums\Role;
+use App\Modules\Identity\Models\Consent;
 use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Identity\Models\MemberCheck;
+use App\Modules\Identity\Models\MemberCheckRemark;
+use App\Modules\Identity\Support\Consents;
 use App\Modules\Identity\Support\Locations;
 use App\Modules\Identity\Support\TrustCheck;
 use App\Modules\Mentorship\Models\MentorApplication;
@@ -16,6 +19,7 @@ use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Document;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -32,12 +36,15 @@ class VerificationController extends Controller
         Gate::authorize('staff');
         $filters = $request->validate([
             'role' => ['nullable', Rule::in(TrustCheck::roleValues())],
-            'status' => ['nullable', Rule::in(array_keys(MemberCheck::STATUS_LABELS))],
+            'status' => ['nullable', Rule::in(['open', ...array_keys(MemberCheck::STATUS_LABELS)])],
         ]);
-        $status = $filters['status'] ?? MemberCheck::SUBMITTED;
+        // S28 Everyone not yet decided by default, so a new sign-up shows up straight away (still on their steps, or sent).
+        $status = $filters['status'] ?? 'open';
+        $statuses = $status === 'open' ? [MemberCheck::SUBMITTED, MemberCheck::IN_PROGRESS, MemberCheck::MORE_INFO] : [$status];
         $rows = MemberCheck::with('user:id,name,created_at')
             ->when($filters['role'] ?? null, fn ($q, $r) => $q->where('role', $r))
-            ->where('status', $status)
+            ->whereIn('status', $statuses)
+            ->orderByRaw("case status when 'submitted' then 0 when 'more_info' then 1 else 2 end")
             ->orderByRaw('submitted_at is null')->oldest('submitted_at')->oldest('id')->limit(200)->get();
 
         return Inertia::render('admin/verifications/index', [
@@ -46,10 +53,11 @@ class VerificationController extends Controller
                 'sent' => $c->submitted_at?->format('j M Y'), 'waitingDays' => $c->submitted_at === null ? null : (int) $c->submitted_at->diffInDays(now()),
                 'joined' => $c->user->created_at?->format('j M Y'),
                 'passed' => collect($steps = TrustCheck::steps($c->user, $c))->where('passed', true)->count(), 'total' => count($steps),
-                'criminal' => $c->criminal_result,
+                'criminal' => $c->criminal_result, 'status' => MemberCheck::STATUS_LABELS[$c->status] ?? $c->status,
             ])->values(),
-            'counts' => collect(MemberCheck::STATUS_LABELS)->map(fn (string $label, string $key): array => ['key' => $key, 'label' => $label,
-                'count' => MemberCheck::where('status', $key)->when($filters['role'] ?? null, fn ($q, $r) => $q->where('role', $r))->count()])->values(),
+            'counts' => collect(['open' => 'All open'] + MemberCheck::STATUS_LABELS)->map(fn (string $label, string $key): array => ['key' => $key, 'label' => $label,
+                'count' => MemberCheck::whereIn('status', $key === 'open' ? [MemberCheck::SUBMITTED, MemberCheck::IN_PROGRESS, MemberCheck::MORE_INFO] : [$key])
+                    ->when($filters['role'] ?? null, fn ($q, $r) => $q->where('role', $r))->count()])->values(),
             'roles' => array_map(fn (Role $r): array => ['value' => $r->value, 'label' => $r->label()], TrustCheck::ROLES),
             'filters' => ['role' => $filters['role'] ?? '', 'status' => $status],
         ]);
@@ -63,6 +71,36 @@ class VerificationController extends Controller
         $id = IdentityVerification::with('documents')->where('user_id', $person->id)->latest('id')->first();
         $application = MentorApplication::with('references')->where('user_id', $person->id)->latest('id')->first();
         $doc = fn (Document $d, string $kind): array => ['id' => $d->id, 'name' => $d->original_name, 'kind' => $kind, 'type' => $d->mime_type, 'url' => $storage->temporaryLink($d)];
+        $remarks = $check->remarks()->with('author:id,name')->latest()->get()->groupBy('step');
+        $conduct = Consent::where('user_id', $person->id)->where('purpose', Consents::conductPurpose($check->role))->first();
+        $idDocs = $id?->documents->map(fn (Document $d): array => $doc($d, 'ID document or selfie'))->all() ?? [];
+        // S28 What each step rests on, so staff can open it from the step itself.
+        $evidence = [
+            'contact' => [
+                ['text' => 'Mobile '.($person->mobile ?? '—').($person->mobile_verified_at ? ' confirmed '.$person->mobile_verified_at->format('j M Y H:i') : ' not confirmed')],
+                ['text' => 'Email '.$person->email.($person->email_verified_at ? ' confirmed '.Carbon::parse($person->email_verified_at)->format('j M Y H:i') : ' not confirmed')],
+            ],
+            'identity' => $idDocs !== [] ? array_map(fn (array $d): array => ['doc' => $d], $idDocs)
+                : [['text' => $person->verified_at !== null ? 'Verified before this check; no documents on file.' : 'Nothing uploaded yet.']],
+            'conduct' => [
+                ['text' => $conduct?->granted_at !== null ? 'Accepted '.$conduct->granted_at->format('j M Y H:i').' (version '.$conduct->version.')' : 'Not accepted yet.'],
+                ['link' => ['label' => 'Read the code of conduct', 'url' => '/code-of-conduct']],
+            ],
+            'criminal_consent' => [['text' => $check->criminal_consent_at !== null ? 'Permission given '.$check->criminal_consent_at->format('j M Y H:i') : 'Not given yet.']],
+            'application' => $application === null ? [['text' => 'Not sent yet.']] : [
+                ['text' => 'Sent '.$application->submitted_at->format('j M Y').' · '.$application->years_experience.' years of experience'],
+                ['link' => ['label' => 'Read the application', 'url' => '#mentor-h']],
+            ],
+            'references' => $application === null ? [] : $application->references->map(fn (MentorReference $r): array => [
+                'text' => $r->name.' ('.$r->relationship.') '.$r->mobile.($r->checked_at !== null ? ' · called '.$r->checked_at->format('j M Y') : ' · not called yet'),
+            ])->values()->all(),
+            'registration' => $check->documents()->where('checklist_item', 'registration')->get()->map(fn (Document $d): array => ['doc' => $doc($d, 'Registration')])->all()
+                ?: [['text' => 'Nothing uploaded yet.']],
+            'campus' => [['text' => CampusAmbassadors::campusOf($person)?->label() ?? 'No campus chosen.']],
+            'criminal' => [['text' => $check->criminal_result !== null
+                ? (MemberCheck::CRIMINAL[$check->criminal_result] ?? $check->criminal_result).' · ref '.$check->criminal_reference.($check->criminal_checked_at ? ' · '.$check->criminal_checked_at->format('j M Y') : '')
+                : 'No result yet. Record it under Criminal record check below.']],
+        ];
 
         return Inertia::render('admin/verifications/show', [
             'check' => [
@@ -78,7 +116,12 @@ class VerificationController extends Controller
                 'address' => implode(', ', array_filter([$profile?->street, $profile?->suburb, $profile?->city, $profile?->postal_code,
                     $profile?->country !== null ? Locations::country($profile->country) : null])),
             ],
-            'steps' => array_map(fn (string $key, array $s): array => ['key' => $key] + $s, array_keys($steps = TrustCheck::steps($person, $check)), $steps),
+            'steps' => array_map(fn (string $key, array $s): array => ['key' => $key] + $s + [
+                'evidence' => $evidence[$key] ?? [],
+                'remarks' => $remarks->get($key, collect())->map(fn (MemberCheckRemark $r): array => [
+                    'id' => $r->id, 'body' => $r->body, 'by' => $r->author->name ?? 'Staff', 'at' => $r->created_at?->format('j M Y H:i'),
+                ])->values(),
+            ], array_keys($steps = TrustCheck::steps($person, $check)), $steps),
             'canApprove' => TrustCheck::readyToApprove($person, $check),
             'documents' => [
                 ...($id?->documents->map(fn (Document $d): array => $doc($d, 'ID and selfie'))->all() ?? []),
@@ -92,6 +135,19 @@ class VerificationController extends Controller
             ],
             'criminalOptions' => MemberCheck::CRIMINAL,
         ]);
+    }
+
+    /** S28 A staff remark on one step (staff only). */
+    public function remark(Request $request, MemberCheck $check): RedirectResponse
+    {
+        Gate::authorize('staff');
+        $data = $request->validate([
+            'step' => ['required', 'string', Rule::in(array_keys(TrustCheck::steps($check->user, $check)))],
+            'body' => ['required', 'string', 'max:1000'],
+        ], ['body.required' => 'Write the remark first.']);
+        $check->remarks()->create($data + ['user_id' => $request->user()?->id]);
+
+        return back();
     }
 
     public function criminal(Request $request, MemberCheck $check): RedirectResponse

@@ -59,7 +59,7 @@ export default function Conflicts({
                             form.post(route('platform.conflicts.store'), { preserveScroll: true, onSuccess: () => form.reset() });
                         }}
                     >
-                        <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="grid items-start gap-3 sm:grid-cols-2">
                             <div className="grid gap-1.5">
                                 <Label htmlFor="subject_type">Who or what</Label>
                                 <select

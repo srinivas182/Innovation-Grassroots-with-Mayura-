@@ -111,7 +111,7 @@ export default function FundingEdit({ programme: p, types, provinces, sectors, s
             <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
                 <PageHeader eyebrow="Funding Hub" title={p?.name ?? 'New programme'} />
                 <form onSubmit={submit} className="bg-card space-y-5 rounded-xl border p-4 md:p-6">
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid items-start gap-4 sm:grid-cols-2">
                         <div className="grid gap-1.5">
                             <Label htmlFor="name">Name</Label>
                             <Input id="name" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />

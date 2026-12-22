@@ -36,11 +36,11 @@ Step 1 asks one question: **Join as a person** or **Register an organisation**, 
   legal and compliance, finance and bookkeeping, technical / engineering, design and branding, operations and supply
   chain, leadership and personal growth.
 - **About you** step: gender (Woman, Man, Non-binary, Another identity, Prefer not to say) and address.
-  - Country: South Africa only, except mentors and investors, who may pick another country.
+  - Country: South Africa only, except investors, who may pick another country (S28; mentors were allowed abroad until then).
   - South Africa: province, then a searchable municipality list (all 213 metro and local municipalities, from the
     Municipal Demarcation Board codes); district and metro are filled in from the code. Street, suburb/town and postal
     code are typed. Other countries: region/state, city, postal code, street.
-  - Mobile: South African numbers as before; mentors and investors outside South Africa may give an international
+  - Mobile: South African numbers as before; investors outside South Africa may give an international
     number.
 - Stored on `profiles`: `gender`, `country`, `province`, `municipality_code`, `district_code`, `city`, `suburb`,
   `street`, `postal_code`, `assistance_needed`, `idea_summary`. Gender also fills the demographics form.

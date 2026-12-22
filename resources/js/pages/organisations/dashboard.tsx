@@ -189,7 +189,7 @@ export default function OrganisationDashboard({ organisation: o, licence, stats,
                 {flash?.status === 'organisation-saved' && <p className="text-sm text-green-700">Saved.</p>}
                 {editing && (
                     <form onSubmit={saveDetails} className="bg-card space-y-4 rounded-xl border p-4">
-                        <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="grid items-start gap-3 sm:grid-cols-2">
                             <div className="grid gap-1.5">
                                 <Label htmlFor="name">Name</Label>
                                 <Input id="name" value={details.data.name} onChange={(e) => details.setData('name', e.target.value)} />

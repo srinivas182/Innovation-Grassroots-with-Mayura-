@@ -50,12 +50,14 @@ use App\Modules\Mentorship\Models\VentureJob;
 use App\Modules\Platform\Models\SafeguardingCase;
 use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Platform\Operations\ContentReport;
+use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\PrototypeEvidence;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Models\VentureReview;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
 
@@ -339,12 +341,21 @@ class DemoShowcaseSeeder extends Seeder
             ]);
         }
         Consents::set($q['mentor'], Consents::conductPurpose('mentor'), true);
-        IdentityVerification::firstOrCreate(['user_id' => $q['mentor']->id], ['subject' => 'person', 'status' => 'submitted',
+        $mentorId = IdentityVerification::firstOrCreate(['user_id' => $q['mentor']->id], ['subject' => 'person', 'status' => 'submitted',
             'provider_reference' => 'demo-ref-2', 'provider_status' => 'review', 'submitted_at' => now()->subDays(2)]);
 
-        IdentityVerification::firstOrCreate(['user_id' => $q['investor']->id], ['subject' => 'person', 'status' => 'submitted',
+        $investorId = IdentityVerification::firstOrCreate(['user_id' => $q['investor']->id], ['subject' => 'person', 'status' => 'submitted',
             'provider_reference' => 'demo-ref-1', 'provider_status' => 'review', 'applicant_note' => 'Passport used because my ID book is being replaced.',
             'submitted_at' => now()->subDay()]);
+        // S28 Sample ID and selfie pictures (clearly marked DEMO), so HQ can open them from the verification steps.
+        foreach ([[$mentorId, $q['mentor']], [$investorId, $q['investor']]] as [$verification, $person]) {
+            if ($verification->documents()->exists()) {
+                continue;
+            }
+            foreach (['DEMO ID DOCUMENT' => 'demo-id.png', 'DEMO SELFIE' => 'demo-selfie.png'] as $text => $file) {
+                app(DocumentStorage::class)->store($this->demoPicture($text.' - '.$person->name, $file), $verification, $person);
+            }
+        }
 
         // S26 Part B Verified member: the demo people are verified already; Lindiwe and Sizwe wait in HQ's Verifications
         // with permission for the criminal record check given, so staff can record a result and approve.
@@ -720,5 +731,18 @@ class DemoShowcaseSeeder extends Seeder
             ]);
             $i++;
         }
+    }
+
+    /** S28 A plain sample picture for demo uploads (never a real document). */
+    private function demoPicture(string $text, string $name): UploadedFile
+    {
+        $image = imagecreatetruecolor(640, 400);
+        imagefill($image, 0, 0, (int) imagecolorallocate($image, 226, 240, 236));
+        imagerectangle($image, 10, 10, 629, 389, (int) imagecolorallocate($image, 15, 118, 110));
+        imagestring($image, 5, 30, 190, $text, (int) imagecolorallocate($image, 15, 23, 42));
+        $path = tempnam(sys_get_temp_dir(), 'demo').'.png';
+        imagepng($image, $path);
+
+        return new UploadedFile($path, $name, 'image/png', null, true);
     }
 }

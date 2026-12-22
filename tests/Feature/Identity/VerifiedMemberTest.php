@@ -139,4 +139,33 @@ class VerifiedMemberTest extends TestCase
         $this->actingAs($buyer)->get('/trust-check')->assertInertia(fn (Assert $p) => $p->where('status', 'more_info')->where('note', 'The selfie is blurred.'));
         $this->actingAs($buyer)->get('/idea-bank')->assertRedirect(route('identity.trust.show'));
     }
+
+    public function test_hq_sees_new_sign_ups_opens_each_step_and_leaves_remarks(): void
+    {
+        // S28 A mentor whose form still holds a student's answers (university, no campus) signs up fine.
+        $mentor = $this->signUp('mentor', ['industries' => ['agriculture'], 'assistance' => ['product_testing', 'product_building', 'business_development', 'research', 'business_model', 'funding'],
+            'innovator_type' => 'university', 'institution' => '', 'study_year' => 2, 'campus_id' => 9999, 'sponsor_type' => 'nonsense']);
+        $check = MemberCheck::where('user_id', $mentor->id)->sole();
+
+        // Not sent yet, and already in HQ's list.
+        $this->actingAs($this->staff)->get('/admin/verifications')->assertInertia(fn (Assert $p) => $p
+            ->where('filters.status', 'open')->where('rows.0.name', 'Ayanda Mentor')->where('rows.0.status', 'Not sent yet'));
+
+        $this->doMySteps($mentor);
+        $this->actingAs($this->staff)->get("/admin/verifications/{$check->id}")->assertInertia(fn (Assert $p) => $p
+            ->where('steps', function ($steps) {
+                $by = collect($steps)->keyBy('key');
+
+                return count($by['identity']['evidence']) === 2 && isset($by['identity']['evidence'][0]['doc']['url'])
+                    && str_starts_with($by['conduct']['evidence'][0]['text'], 'Accepted ')
+                    && str_starts_with($by['criminal_consent']['evidence'][0]['text'], 'Permission given ');
+            }));
+
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/remarks", ['step' => 'identity', 'body' => 'ID photo is blurred; ask again.'])->assertSessionHasNoErrors();
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/remarks", ['step' => 'nonsense', 'body' => 'x'])->assertSessionHasErrors('step');
+        $this->actingAs($this->staff)->get("/admin/verifications/{$check->id}")->assertInertia(fn (Assert $p) => $p
+            ->where('steps', fn ($steps) => collect($steps)->firstWhere('key', 'identity')['remarks'][0]['body'] === 'ID photo is blurred; ask again.'));
+        $this->actingAs($mentor)->post("/admin/verifications/{$check->id}/remarks", ['step' => 'identity', 'body' => 'Hi'])->assertRedirect();
+        $this->assertSame(1, $check->remarks()->count());
+    }
 }

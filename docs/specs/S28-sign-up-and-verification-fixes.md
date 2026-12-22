@@ -1,0 +1,22 @@
+# S28 Sign-up and verification fixes (22 Dec feedback)
+
+- **Country:** only investors may live outside South Africa. Every other role, mentors included, is South Africa only.
+- **Address box:**
+  - suggestions appear while typing (Photon, OpenStreetMap data, which allows type-ahead). South African addresses only, except for investors. Results are cached, and requests are limited to 60 a minute per person (`GEOCODER_SUGGEST_URL`; leave it empty to switch suggestions off). Pressing Enter still uses Nominatim.
+  - "Use my location" outside South Africa says so and asks the person to type a South African address.
+- **Mobile:** only digits can be typed.
+  - South Africa: 9 digits after +27, or 10 with the leading 0, spaced as `082 123 4567`.
+  - International (investors abroad): + and up to 15 digits.
+  - The same limits apply to the guardian's number and to mentor references.
+- **"Create my account" jumped back to step 2:** the form sent answers from another role the person had looked at first (a student's university). This blocked sign-up with an error that step 2 does not show.
+  - The server now ignores other roles' answers, and the page sends only the chosen role's.
+  - Any server error that no field on the current step shows is listed at the top of the page.
+- **Paired fields:** fields shown side by side (Password and Confirm, and about 20 other forms) line up at the top when one of them shows an error.
+- **HQ Verifications:**
+  - the list shows everyone not yet decided by default ("All open"), so a new sign-up appears straight away;
+  - each step opens to show what it rests on: confirmation times, the ID document and selfie, when the code of conduct was accepted (with its version), the consent date, the application, the references, the registration documents, the campus and the criminal check result;
+  - staff can add remarks on each step. Remarks are staff only and are never shown to the member;
+  - the demo mentor and investor now have sample ID pictures, clearly marked DEMO.
+- **Demographics:**
+  - one even row of filters;
+  - a new Group filter (all groups, or one) that shows only that group's section, stays in the address and limits the Excel export to that group.

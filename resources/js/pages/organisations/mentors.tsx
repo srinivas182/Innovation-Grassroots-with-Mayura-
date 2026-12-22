@@ -101,7 +101,7 @@ export default function OrganisationMentors({ organisation, mentors, quietDays, 
                         </ul>
                     )}
                 </section>
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid items-start gap-4 md:grid-cols-2">
                     <form onSubmit={send} className="bg-card space-y-2 rounded-xl border p-4">
                         <Label htmlFor="invite-email">Invite a mentor by email</Label>
                         <div className="flex gap-2">
