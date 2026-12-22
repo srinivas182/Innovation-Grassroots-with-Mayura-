@@ -1,11 +1,10 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, ChevronDown, Circle, ExternalLink, FileText, MessageSquare } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
@@ -52,7 +51,16 @@ interface Props {
         experience: string;
         years: number;
         linkedin: string | null;
-        references: { id: number; name: string; relationship: string; mobile: string; email: string | null; checked: boolean }[];
+        references: {
+            id: number;
+            name: string;
+            relationship: string;
+            mobile: string;
+            email: string | null;
+            checked: boolean;
+            checkedAt: string | null;
+            checkedBy: string | null;
+        }[];
     } | null;
     criminalOptions: Record<string, string>;
 }
@@ -168,27 +176,7 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
                         <h3 className="text-sm font-medium">References: call each and tick when done</h3>
                         <ul className="divide-y rounded-xl border">
                             {mentor.references.map((r) => (
-                                <li key={r.id} className="flex items-center gap-3 p-3 text-sm">
-                                    <Checkbox
-                                        checked={r.checked}
-                                        disabled={decided}
-                                        onCheckedChange={(v) =>
-                                            router.patch(
-                                                route('mentorship.admin.reference', [mentor.id, r.id]),
-                                                { checked: v === true },
-                                                { preserveScroll: true },
-                                            )
-                                        }
-                                        aria-label={`Reference ${r.name} called`}
-                                    />
-                                    <span className="flex-1">
-                                        <span className="font-medium">{r.name}</span> · {r.relationship}
-                                        <span className="text-muted-foreground block text-xs">
-                                            {r.mobile}
-                                            {r.email ? ` · ${r.email}` : ''}
-                                        </span>
-                                    </span>
-                                </li>
+                                <ReferenceRow key={r.id} applicationId={mentor.id} r={r} decided={decided} />
                             ))}
                         </ul>
                     </section>
@@ -396,6 +384,75 @@ function StepRow({ checkId, step }: { checkId: number; step: Props['steps'][numb
                     </form>
                 </div>
             )}
+        </li>
+    );
+}
+
+/**
+ * S30 One reference: a clear "Mark as called" button (the whole row, not a small box), the result straight away, and any
+ * error said on the row, so a tick can never fail silently.
+ */
+function ReferenceRow({
+    applicationId,
+    r,
+    decided,
+}: {
+    applicationId: number;
+    r: {
+        id: number;
+        name: string;
+        relationship: string;
+        mobile: string;
+        email: string | null;
+        checked: boolean;
+        checkedAt: string | null;
+        checkedBy: string | null;
+    };
+    decided: boolean;
+}) {
+    const [checked, setChecked] = useState(r.checked);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    useEffect(() => setChecked(r.checked), [r.checked]);
+    const toggle = () => {
+        const next = !checked;
+        setChecked(next);
+        setBusy(true);
+        setError(null);
+        router.patch(
+            route('mentorship.admin.reference', [applicationId, r.id]),
+            { checked: next },
+            {
+                preserveScroll: true,
+                onError: (errors) => {
+                    setChecked(!next);
+                    setError(Object.values(errors)[0] ?? 'Could not save. Try again.');
+                },
+                onFinish: () => setBusy(false),
+            },
+        );
+    };
+    return (
+        <li className="flex flex-wrap items-center gap-3 p-3 text-sm">
+            {checked ? (
+                <CheckCircle2 className="size-5 shrink-0 text-emerald-600" aria-hidden />
+            ) : (
+                <Circle className="text-muted-foreground size-5 shrink-0" aria-hidden />
+            )}
+            <span className="min-w-0 flex-1">
+                <span className="font-medium">{r.name}</span> · {r.relationship}
+                <span className="text-muted-foreground block text-xs">
+                    <a href={`tel:${r.mobile}`} className="underline">
+                        {r.mobile}
+                    </a>
+                    {r.email ? ` · ${r.email}` : ''}
+                    {checked && r.checkedAt ? ` · called ${r.checkedAt}${r.checkedBy ? ` by ${r.checkedBy}` : ''}` : ''}
+                </span>
+                {error && <span className="block text-xs text-red-600">{error}</span>}
+            </span>
+            <Button size="sm" variant={checked ? 'outline' : 'default'} disabled={decided || busy} onClick={toggle} aria-pressed={checked}>
+                {checked ? 'Called ✓ (undo)' : 'Mark as called'}
+            </Button>
         </li>
     );
 }

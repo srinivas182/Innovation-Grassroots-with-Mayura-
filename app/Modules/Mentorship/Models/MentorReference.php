@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $email
  * @property string $mobile
  * @property Carbon|null $checked_at
+ * @property int|null $checked_by
  */
 class MentorReference extends Model
 {

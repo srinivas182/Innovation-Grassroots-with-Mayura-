@@ -115,6 +115,8 @@ class VerifiedMemberTest extends TestCase
             'references' => [['name' => 'A', 'relationship' => 'Colleague', 'mobile' => '0831112222'], ['name' => 'B', 'relationship' => 'Client', 'mobile' => '0831113333']],
         ])->assertSessionHasNoErrors();
         $this->actingAs($mentor)->post(route('identity.trust.send'))->assertSessionHasNoErrors();
+        // QA 22 Dec: a second press while the first was still sending showed a 409 page. Now it just says it is sent.
+        $this->actingAs($mentor)->from('/trust-check')->post(route('identity.trust.send'))->assertRedirect('/trust-check')->assertSessionHas('status', 'sent');
 
         $check = MemberCheck::where('user_id', $mentor->id)->sole();
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/criminal", ['result' => 'clear', 'reference' => 'SAPS-3']);
@@ -123,6 +125,8 @@ class VerifiedMemberTest extends TestCase
         foreach ($application->references as $ref) {
             $this->actingAs($this->staff)->patch(route('mentorship.admin.reference', [$application->id, $ref->id]), ['checked' => true]);
         }
+        $this->actingAs($this->staff)->get("/admin/verifications/{$check->id}")->assertInertia(fn (Assert $p) => $p
+            ->where('mentor.references.0.checked', true)->where('mentor.references.0.checkedAt', now()->format('j M Y'))->where('mentor.references.0.checkedBy', $this->staff->name));
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'approve'])->assertSessionHasNoErrors();
         $this->assertSame([MentorApplication::APPROVED, 'passed'], [$application->fresh()?->status, $application->fresh()?->background_check]);
     }

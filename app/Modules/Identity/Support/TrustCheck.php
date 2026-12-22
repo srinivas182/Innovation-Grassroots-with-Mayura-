@@ -17,6 +17,8 @@ use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use Illuminate\Support\Facades\DB;
 
+use function Illuminate\Support\defer;
+
 /**
  * S26 Part B "Verified member": one check for every role except students and innovators, because every one of them
  * works near students. HQ approves once every step has passed, and never without a criminal record check result.
@@ -140,9 +142,13 @@ class TrustCheck
     {
         $check->update(['status' => MemberCheck::SUBMITTED, 'submitted_at' => now()]);
         app(RecordAuditEvent::class)->handle('trust_check.submitted', $check);
-        foreach (User::role([Role::Admin->value, Role::Moderator->value])->get() as $staff) {
-            app(Notifier::class)->send($staff, Category::Account, $user->name.' sent their verification', Role::from($check->role)->label().' · review the documents and record the criminal check.', '/admin/verifications/'.$check->id, 'Review');
-        }
+        // S30 Staff are told after the page has answered, so emailing every staff member never makes the person wait.
+        $label = Role::from($check->role)->label();
+        defer(function () use ($user, $check, $label): void {
+            foreach (User::role([Role::Admin->value, Role::Moderator->value])->get() as $staff) {
+                app(Notifier::class)->send($staff, Category::Account, $user->name.' sent their verification', $label.' · review the documents and record the criminal check.', '/admin/verifications/'.$check->id, 'Review');
+            }
+        });
     }
 
     /** HQ's decision. Approving verifies the person, their ID, their mentor application and their organisations. */
