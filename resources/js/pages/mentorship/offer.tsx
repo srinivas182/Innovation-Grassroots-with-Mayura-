@@ -155,7 +155,7 @@ export default function MentorOfferPage({ offer, preview, rules, kinds, services
                             </label>
                         ))}
                         {form.data.ask === 'equity' && (
-                            <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="grid items-start gap-4 sm:grid-cols-2">
                                 <div className="grid gap-1.5">
                                     <Label htmlFor="equity">Shares (%), at most {rules.equity_cap}%</Label>
                                     <Input
@@ -180,7 +180,7 @@ export default function MentorOfferPage({ offer, preview, rules, kinds, services
                             </div>
                         )}
                         {form.data.ask === 'revenue_share' && (
-                            <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="grid items-start gap-4 sm:grid-cols-2">
                                 <div className="grid gap-1.5">
                                     <Label htmlFor="rev">Share of revenue (%), at most {rules.revenue_share_cap_percent}%</Label>
                                     <Input

@@ -83,7 +83,7 @@ export default function MentorProfile({ profile, listed, days, slots, languages,
                         <Textarea id="bio" rows={5} value={form.data.bio} onChange={(e) => form.setData('bio', e.target.value)} />
                         <InputError message={form.errors.bio} />
                     </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid items-start gap-4 sm:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="capacity">Teams at once</Label>
                             <Input

@@ -1,3 +1,4 @@
+import { typeMobile } from '@/lib/phone';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
@@ -100,7 +101,7 @@ export default function MentorApply({
                         />
                         <InputError message={errors.experience} />
                     </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid items-start gap-4 sm:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="years">Years of experience</Label>
                             <Input
@@ -163,9 +164,20 @@ export default function MentorApply({
                                     <Input
                                         id={`ref-mobile-${i}`}
                                         type="tel"
+                                        inputMode="tel"
+                                        maxLength={20}
                                         placeholder={abroad ? '+44 7700 900123' : '082 123 4567'}
                                         value={r.mobile}
-                                        onChange={(e) => setRef(i, { mobile: e.target.value })}
+                                        onChange={(e) =>
+                                            setRef(i, {
+                                                mobile: typeMobile(
+                                                    e.target.value,
+                                                    abroad &&
+                                                        e.target.value.trim().startsWith('+') &&
+                                                        !e.target.value.replace(/\s/g, '').startsWith('+27'),
+                                                ),
+                                            })
+                                        }
                                     />
                                     <InputError message={errors[`references.${i}.mobile`]} />
                                 </div>

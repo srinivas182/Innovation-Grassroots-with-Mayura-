@@ -38,6 +38,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import AuthLayout from '@/layouts/auth-layout';
+import { completeSouthAfricanMobile, typeMobile } from '@/lib/phone';
 import { cn } from '@/lib/utils';
 
 type Option = { value: string; label: string; hint: string | null };
@@ -149,7 +150,8 @@ const PRIMARY = ['innovator', 'mentor', 'investor'];
 /** S25 Part B Two paths: people choose one personal role, organisations one organisation role. */
 const PEOPLE = ['innovator', 'mentor', 'investor', 'idea_buyer', 'campus_ambassador'];
 const ORGANISATIONS = ['organisation_admin', 'corporate_admin', 'sponsor', 'service_provider'];
-const ABROAD_OK = ['mentor', 'investor'];
+/** S28 Only investors may live outside South Africa. */
+const ABROAD_OK = ['investor'];
 const NEEDS_INDUSTRIES = ['innovator', 'mentor', 'investor', 'idea_buyer'];
 const STEPS = ['Your role', 'About your role', 'Where you are', 'Your account'];
 const DRAFT_KEY = 'ge.signup.v2';
@@ -430,7 +432,7 @@ export default function Register({
 
     // A server error sends the person back to the step that holds the field.
     useEffect(() => {
-        const steps = Object.keys(errors).map((f) => FIELD_STEP[f] ?? 2);
+        const steps = Object.keys(errors).map((f) => FIELD_STEP[f.split('.')[0]] ?? STEPS.length - 1);
         if (steps.length > 0) setStep(Math.min(...steps));
     }, [errors]);
 
@@ -486,7 +488,11 @@ export default function Register({
                     : check({
                           name: !data.name.trim() && 'Enter your full name.',
                           email: !/^\S+@\S+\.\S+$/.test(data.email) && 'Enter a valid email address.',
-                          mobile: data.mobile.replace(/\D/g, '').length < 9 && 'Enter your mobile number, for example 082 123 4567.',
+                          mobile: abroad
+                              ? !/^\+[1-9]\d{7,14}$/.test(data.mobile.replace(/\s/g, '')) &&
+                                'Enter your number with its country code, for example +44 7700 900123.'
+                              : !completeSouthAfricanMobile(data.mobile) &&
+                                'Enter a South African mobile number: 10 digits, for example 082 123 4567.',
                           date_of_birth: !data.date_of_birth && 'Enter your date of birth.',
                           password: data.password.length < 8 && 'Use at least 8 characters.',
                           password_confirmation: data.password !== data.password_confirmation && 'The two passwords do not match.',
@@ -504,7 +510,9 @@ export default function Register({
             !check({
                 name: !data.name.trim() && 'Enter your full name.',
                 email: !/^\S+@\S+\.\S+$/.test(data.email) && 'Enter a valid email address.',
-                mobile: data.mobile.replace(/\D/g, '').length < 9 && 'Enter your mobile number.',
+                mobile:
+                    !(abroad ? /^\+[1-9]\d{7,14}$/.test(data.mobile.replace(/\s/g, '')) : completeSouthAfricanMobile(data.mobile)) &&
+                    'Enter your mobile number.',
                 date_of_birth: !data.date_of_birth && 'Enter your date of birth.',
                 password: data.password.length < 8 && 'Use at least 8 characters.',
                 password_confirmation: data.password !== data.password_confirmation && 'The two passwords do not match.',
@@ -514,7 +522,14 @@ export default function Register({
             })
         )
             return;
-        transform((d) => ({ ...d, mobile: toInternational(d.mobile, abroad) }));
+        transform((d) => {
+            // S28 Send only the chosen role's answers (the form keeps others the person looked at first).
+            const sent: Record<string, unknown> = { ...d, mobile: toInternational(d.mobile, abroad) };
+            if (role !== 'innovator') for (const f of ['innovator_type', 'institution', 'study_year', 'idea_summary']) delete sent[f];
+            if (role !== 'innovator' && role !== 'campus_ambassador') delete sent.campus_id;
+            if (role !== 'sponsor') delete sent.sponsor_type;
+            return sent as typeof d;
+        });
         post(route('register'), {
             onSuccess: () => {
                 try {
@@ -538,6 +553,17 @@ export default function Register({
         <AuthLayout title={titles[step][0]} description={titles[step][1]} wide aside={<RolePanel roles={data.roles} />}>
             <Head title="Create account" />
             <Stepper step={step} />
+            {/* S28 Server answers that no box on this step shows still get said, so "Create my account" never just jumps back. */}
+            {Object.keys(errors).length > 0 && (
+                <div role="alert" className="border-destructive/40 bg-destructive/5 text-destructive mb-6 rounded-md border p-3 text-sm">
+                    <p className="font-medium">Please check these and try again:</p>
+                    <ul className="mt-1 list-disc pl-5">
+                        {[...new Set(Object.values(errors))].map((m) => (
+                            <li key={m}>{m}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
 
             <FormStatus message={social ? `Connected with ${social.provider}. Finish a few details to create your account.` : status} tone="info" />
 
@@ -974,7 +1000,7 @@ export default function Register({
                         />
                         {!abroad ? (
                             <>
-                                <div className="grid gap-5 sm:grid-cols-2">
+                                <div className="grid items-start gap-5 sm:grid-cols-2">
                                     <div className="grid content-start gap-2">
                                         <Label htmlFor="province">Province</Label>
                                         <select
@@ -1020,7 +1046,7 @@ export default function Register({
                                 )}
                             </>
                         ) : (
-                            <div className="grid gap-5 sm:grid-cols-2">
+                            <div className="grid items-start gap-5 sm:grid-cols-2">
                                 <div className="grid content-start gap-2">
                                     <Label htmlFor="region">State, province or region</Label>
                                     <Input id="region" value={data.region} onChange={(e) => setData('region', e.target.value)} />
@@ -1091,7 +1117,7 @@ export default function Register({
                             />
                             <InputError message={allErrors.name} />
                         </div>
-                        <div className="grid gap-5 sm:grid-cols-2">
+                        <div className="grid items-start gap-5 sm:grid-cols-2">
                             <div className="grid gap-2">
                                 <Label htmlFor="email">Email address</Label>
                                 <Input
@@ -1119,7 +1145,8 @@ export default function Register({
                                         autoComplete="tel-national"
                                         placeholder={abroad ? '+44 7700 900123' : '82 123 4567'}
                                         value={data.mobile}
-                                        onChange={(e) => setData('mobile', e.target.value)}
+                                        onChange={(e) => setData('mobile', typeMobile(e.target.value, abroad))}
+                                        maxLength={abroad ? 20 : 16}
                                         className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent px-3 text-base outline-hidden md:text-sm"
                                     />
                                 </div>
@@ -1143,7 +1170,7 @@ export default function Register({
                                 </p>
                             )}
                         </div>
-                        <div className="grid gap-5 sm:grid-cols-2">
+                        <div className="grid items-start gap-5 sm:grid-cols-2">
                             <div className="grid gap-2">
                                 <Label htmlFor="password">Password</Label>
                                 <PasswordInput

@@ -122,7 +122,7 @@ export default function FundingHub({ programmes, applications, filters, types, s
                                             <Trash2 className="size-4" />
                                         </Button>
                                     </div>
-                                    <div className="grid gap-3 sm:grid-cols-2">
+                                    <div className="grid items-start gap-3 sm:grid-cols-2">
                                         <div className="grid gap-1.5">
                                             <Label htmlFor={`status-${a.id}`}>Status</Label>
                                             <select

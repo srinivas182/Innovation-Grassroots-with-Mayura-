@@ -40,6 +40,7 @@ Route::middleware('guest')->group(function () {
 
 // S26 Part C Address look-up for the sign-up and profile address box (no account needed: it is used during sign-up).
 Route::get('address-lookup', AddressLookupController::class)->middleware('throttle:10,1')->name('address.lookup');
+Route::get('address-suggest', [AddressLookupController::class, 'suggest'])->middleware('throttle:60,1')->name('address.suggest');
 
 Route::middleware('auth')->group(function () {
     Route::get('verify-mobile', [MobileVerificationController::class, 'show'])->name('mobile.show');
@@ -102,6 +103,7 @@ Route::middleware('auth')->group(function () {
         Route::post('trust-check/send', [TrustCheckController::class, 'send'])->name('trust.send');
         Route::get('admin/verifications', [VerificationController::class, 'index'])->name('admin.verifications.index');
         Route::get('admin/verifications/{check}', [VerificationController::class, 'show'])->name('admin.verifications.show');
+        Route::post('admin/verifications/{check}/remarks', [VerificationController::class, 'remark'])->name('admin.verifications.remark');
         Route::post('admin/verifications/{check}/criminal', [VerificationController::class, 'criminal'])->name('admin.verifications.criminal');
         Route::post('admin/verifications/{check}/decision', [VerificationController::class, 'decide'])->name('admin.verifications.decide');
 

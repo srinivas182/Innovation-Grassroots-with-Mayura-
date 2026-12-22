@@ -219,7 +219,7 @@ function ChecksStep({ profile, options, verified, quizResult }: Pick<Props, 'pro
                 ))}
                 <InputError message={errors.quiz_answers} />
             </fieldset>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid items-start gap-3 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                     <Label htmlFor="source_of_funds">Where does the money come from?</Label>
                     <select
@@ -368,7 +368,7 @@ function PreferencesStep({ profile, options, matchCount }: Pick<Props, 'profile'
                 />
                 <InputError message={errors.deal_types} />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid items-start gap-3 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                     <Label htmlFor="ticket_min">Smallest investment (R)</Label>
                     <Input

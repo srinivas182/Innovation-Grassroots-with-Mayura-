@@ -17,6 +17,7 @@ interface Row {
     passed: number;
     total: number;
     criminal: string | null;
+    status?: string;
 }
 
 interface Props {
@@ -84,6 +85,7 @@ export default function Verifications({ rows, counts, roles, filters }: Props) {
                                         <span className="text-muted-foreground text-xs">
                                             {r.role} · joined {r.joined}
                                             {r.sent ? ` · sent ${r.sent}` : ''}
+                                            {r.status ? ` · ${r.status}` : ''}
                                         </span>
                                     </span>
                                     <Badge variant={r.criminal === 'clear' ? 'success' : r.criminal === 'record' ? 'danger' : 'neutral'}>

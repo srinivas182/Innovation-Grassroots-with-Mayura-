@@ -220,7 +220,7 @@ export default function ProfileWizard({ step, steps, completedSteps, profile, ro
                                 </div>
                             )}
                             {has('organisation_type') && (
-                                <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="grid items-start gap-4 sm:grid-cols-2">
                                     <div className="grid gap-2">
                                         <Label htmlFor="organisation_type">Organisation type</Label>
                                         <select

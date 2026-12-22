@@ -73,7 +73,7 @@ export default function PageEdit({ page }: Props) {
                 )}
                 {flash?.status === 'page-saved' && <p className="text-sm text-green-700">Saved.</p>}
                 <form onSubmit={submit} className="bg-card space-y-5 rounded-xl border p-4 md:p-6">
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid items-start gap-4 sm:grid-cols-2">
                         <div className="grid gap-1.5">
                             <Label htmlFor="title">Title</Label>
                             <Input id="title" value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} />

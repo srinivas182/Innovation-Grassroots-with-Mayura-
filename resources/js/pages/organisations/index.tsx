@@ -84,7 +84,7 @@ export default function Organisations({
                         <Input id="name" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />
                         <InputError message={form.errors.name} />
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid items-start gap-3 sm:grid-cols-2">
                         <div className="grid gap-1.5">
                             <Label htmlFor="type">Type</Label>
                             <select id="type" className={selectClass} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)}>
@@ -123,7 +123,7 @@ export default function Organisations({
                         <p className="text-muted-foreground text-xs">Our team checks this before your page goes public.</p>
                         <InputError message={form.errors.registration_number} />
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid items-start gap-3 sm:grid-cols-2">
                         <div className="grid gap-1.5">
                             <Label htmlFor="website">Website</Label>
                             <Input

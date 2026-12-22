@@ -197,7 +197,7 @@ function CompanyStep({ venture, teams, canMarketReady, provinces, sectors, stage
                 <InputError message={form.errors.description} />
             </div>
             {marketReady && (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid items-start gap-4 sm:grid-cols-2">
                     <div className="grid gap-2">
                         <Label htmlFor="legal_name">Registered company name</Label>
                         <Input id="legal_name" value={form.data.legal_name} onChange={(e) => form.setData('legal_name', e.target.value)} />

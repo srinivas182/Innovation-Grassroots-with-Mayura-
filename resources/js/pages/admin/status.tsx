@@ -108,7 +108,7 @@ export default function AdminStatus({
                 <section className="space-y-3 rounded-xl border p-4">
                     <h2 className="text-lg font-semibold">Post an incident</h2>
                     <form
-                        className="grid gap-3 sm:grid-cols-2"
+                        className="grid items-start gap-3 sm:grid-cols-2"
                         onSubmit={(e) => {
                             e.preventDefault();
                             form.post(route('platform.admin.status.store'), { preserveScroll: true, onSuccess: () => form.reset() });

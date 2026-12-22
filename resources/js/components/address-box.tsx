@@ -1,5 +1,5 @@
-import { LoaderCircle, LocateFixed, Search } from 'lucide-react';
-import { useState } from 'react';
+import { LoaderCircle, LocateFixed, MapPin, Search } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -16,13 +16,61 @@ export interface FoundAddress {
 }
 
 /**
- * S26 Part C One box for the address: type it and press Enter, or tap the location icon. Our server looks it up once on
+ * S26 Part C One box for the address: type it and press Enter, or tap the location icon. S28: suggestions appear while
+ * typing (South African addresses only, unless this person may live abroad). Our server looks it up once on
  * OpenStreetMap and the province, municipality, suburb and postal code are filled in below, where they stay editable.
  */
 export function AddressBox({ abroad = false, onFound }: { abroad?: boolean; onFound: (a: FoundAddress) => void }) {
     const [query, setQuery] = useState('');
     const [busy, setBusy] = useState<'search' | 'locate' | null>(null);
     const [message, setMessage] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
+    const [suggestions, setSuggestions] = useState<FoundAddress[]>([]);
+    const [open, setOpen] = useState(false);
+    const [active, setActive] = useState(-1);
+    const listId = useId();
+    const picked = useRef('');
+
+    // Suggestions while typing: wait for a pause, ask our server (which caches), ignore answers to older text.
+    useEffect(() => {
+        const q = query.trim();
+        if (q.length < 3 || q === picked.current) {
+            setSuggestions([]);
+            return;
+        }
+        const controller = new AbortController();
+        const timer = window.setTimeout(async () => {
+            try {
+                const res = await fetch(`/address-suggest?${new URLSearchParams({ q, ...(abroad ? { abroad: '1' } : {}) }).toString()}`, {
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                });
+                if (!res.ok) return;
+                const body = (await res.json()) as { suggestions: FoundAddress[] };
+                setSuggestions(body.suggestions ?? []);
+                setActive(-1);
+                setOpen(true);
+            } catch {
+                /* typing on, or offline: Enter still works */
+            }
+        }, 400);
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [query, abroad]);
+
+    const choose = (a: FoundAddress) => {
+        picked.current = a.display ?? '';
+        setQuery(a.display ?? '');
+        setSuggestions([]);
+        setOpen(false);
+        onFound(a);
+        const gaps = [!a.postal_code && 'postal code', !a.municipality_code && !abroad && 'municipality', !a.street && 'street'].filter(Boolean);
+        setMessage({
+            tone: gaps.length ? 'warn' : 'ok',
+            text: gaps.length ? `Please add the ${gaps.join(' and ')} below.` : 'Check the details below.',
+        });
+    };
 
     const lookup = async (params: Record<string, string>, kind: 'search' | 'locate') => {
         setBusy(kind);
@@ -94,16 +142,36 @@ export function AddressBox({ abroad = false, onFound }: { abroad?: boolean; onFo
                     type="search"
                     enterKeyHint="search"
                     autoComplete="street-address"
-                    placeholder="Street and area, then Enter"
+                    placeholder="Start typing your address"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    role="combobox"
+                    aria-expanded={open && suggestions.length > 0}
+                    aria-controls={listId}
+                    aria-autocomplete="list"
+                    onChange={(e) => {
+                        picked.current = '';
+                        setMessage(null);
+                        setQuery(e.target.value);
+                    }}
+                    onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+                    onFocus={() => suggestions.length && setOpen(true)}
                     onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
+                        if (e.key === 'ArrowDown' && suggestions.length) {
                             e.preventDefault();
-                            search();
+                            setOpen(true);
+                            setActive((a) => Math.min(a + 1, suggestions.length - 1));
+                        } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            setActive((a) => Math.max(a - 1, 0));
+                        } else if (e.key === 'Escape') {
+                            setOpen(false);
+                        } else if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (open && suggestions[active]) choose(suggestions[active]);
+                            else search();
                         }
                     }}
-                    className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent px-2 text-base outline-hidden md:text-sm"
+                    className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent px-2 text-base outline-hidden focus-visible:ring-0 focus-visible:outline-none md:text-sm"
                 />
                 {busy === 'search' && <LoaderCircle className="text-muted-foreground mr-2 size-4 animate-spin" aria-label="Looking up" />}
                 <button
@@ -122,12 +190,37 @@ export function AddressBox({ abroad = false, onFound }: { abroad?: boolean; onFo
                     <span className="hidden sm:inline">Use my location</span>
                 </button>
             </div>
+            {open && suggestions.length > 0 && (
+                <ul
+                    id={listId}
+                    role="listbox"
+                    aria-label="Suggested addresses"
+                    className="bg-popover relative z-30 -mt-1 overflow-hidden rounded-md border shadow-lg"
+                >
+                    {suggestions.map((a, i) => (
+                        <li
+                            key={`${a.display}-${i}`}
+                            role="option"
+                            aria-selected={i === active}
+                            onPointerDown={(e) => e.preventDefault()}
+                            onClick={() => choose(a)}
+                            onMouseEnter={() => setActive(i)}
+                            className={cn('flex cursor-pointer items-start gap-2 px-3 py-2.5 text-sm', i === active && 'bg-muted')}
+                        >
+                            <MapPin className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
+                            <span>{a.display}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
             {message && (
                 <p role="status" className={cn('text-xs', message.tone === 'ok' ? 'text-emerald-700' : 'text-amber-800')}>
                     {message.text}
                 </p>
             )}
-            <p className="text-muted-foreground text-xs">Address look-up by OpenStreetMap. You can also fill in the boxes below yourself.</p>
+            <p className="text-muted-foreground text-xs">
+                Choose a suggestion, or press Enter. Address data © OpenStreetMap. You can also fill in the boxes below yourself.
+            </p>
         </div>
     );
 }

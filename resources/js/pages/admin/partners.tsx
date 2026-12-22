@@ -257,7 +257,7 @@ function PartnerCard({ p, roles, users }: { p: Partner; roles: Record<string, st
                 {text('fee_note', 'Who pays the fee, and anything else about it')}
             </div>
             {p.fields.length > 0 && (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid items-start gap-3 sm:grid-cols-2">
                     {p.fields.map((f) => (
                         <div key={f.name} className="grid gap-1.5">
                             <Label htmlFor={`${p.key}-${f.name}`}>{f.label}</Label>

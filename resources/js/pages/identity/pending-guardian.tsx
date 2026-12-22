@@ -1,3 +1,4 @@
+import { typeMobile } from '@/lib/phone';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import { FormEventHandler } from 'react';
@@ -62,7 +63,8 @@ export default function PendingGuardian({ invitation, relationships }: Props) {
                         inputMode="tel"
                         placeholder="082 123 4567"
                         value={form.data.guardian_mobile}
-                        onChange={(e) => form.setData('guardian_mobile', e.target.value)}
+                        onChange={(e) => form.setData('guardian_mobile', typeMobile(e.target.value))}
+                        maxLength={16}
                     />
                     <InputError message={form.errors.guardian_mobile} />
                 </div>

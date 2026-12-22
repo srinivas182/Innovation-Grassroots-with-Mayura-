@@ -88,7 +88,7 @@ function PrototypeSection({ venture, prototype, prototypeLevels }: Pick<Props, '
                     ))}
                 </ul>
             )}
-            <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+            <form onSubmit={submit} className="grid items-start gap-3 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                     <Label htmlFor="proto-level">How far is it?</Label>
                     <select
@@ -245,7 +245,7 @@ function DealSection({ venture, pitch, dealTypes, fees }: Pick<Props, 'venture' 
                 />
                 <InputError message={errors.amount} />
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid items-start gap-4 sm:grid-cols-2">
                 {TERM_FIELDS[form.data.deal_type].map((f) => (
                     <div key={f.key} className="grid gap-1.5">
                         <Label htmlFor={f.key}>

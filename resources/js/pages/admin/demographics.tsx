@@ -18,7 +18,7 @@ interface Props {
     filters: { organisation: string | null; cohort: string | null; from: string | null; to: string | null };
 }
 
-const selectClass = 'border-input bg-background h-11 rounded-md border px-3 text-sm';
+const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
 
 /** S22.1 Demographics of innovators and mentors, totals only, small groups hidden. */
 export default function DemographicsReport({ report, scope, organisations, cohorts, filters }: Props) {
@@ -28,9 +28,21 @@ export default function DemographicsReport({ report, scope, organisations, cohor
         from: filters.from ?? '',
         to: filters.to ?? '',
     });
+    // S28 Which group to show; kept in the address so the view can be shared or bookmarked.
+    const [group, setGroup] = useState(() => {
+        const wanted = typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('group') ?? '');
+        return wanted in report ? wanted : '';
+    });
+    const chooseGroup = (value: string) => {
+        setGroup(value);
+        const url = new URL(window.location.href);
+        if (value) url.searchParams.set('group', value);
+        else url.searchParams.delete('group');
+        window.history.replaceState(window.history.state, '', url);
+    };
     const base = scope ? `/organisations/${scope.slug}/demographics` : '/admin/reports/demographics';
     const clean = Object.fromEntries(Object.entries(f).filter(([, v]) => v !== ''));
-    const exportQuery = new URLSearchParams({ ...clean, ...(scope ? { scope: scope.slug } : {}) }).toString();
+    const exportQuery = new URLSearchParams({ ...clean, ...(scope ? { scope: scope.slug } : {}), ...(group ? { group } : {}) }).toString();
 
     return (
         <AppLayout breadcrumbs={[{ title: 'Demographics', href: base }]}>
@@ -48,10 +60,22 @@ export default function DemographicsReport({ report, scope, organisations, cohor
                         </Button>
                     }
                 />
-                <div className="flex flex-wrap items-end gap-2 text-sm">
+                {/* S28 One even row of filters (labels on top, fields the same height), and a group filter: all groups, or one. */}
+                <div className="bg-card grid items-end gap-3 rounded-xl border p-4 text-sm sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]">
+                    <label className="grid gap-1.5">
+                        <span className="font-medium">Group</span>
+                        <select className={selectClass} value={group} onChange={(e) => chooseGroup(e.target.value)}>
+                            <option value="">All groups</option>
+                            {Object.entries(report).map(([key, g]) => (
+                                <option key={key} value={key}>
+                                    {g.label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
                     {!scope && (
-                        <label className="space-y-1">
-                            <span className="block">Organisation</span>
+                        <label className="grid gap-1.5">
+                            <span className="font-medium">Organisation</span>
                             <select
                                 className={selectClass}
                                 value={f.organisation}
@@ -67,8 +91,8 @@ export default function DemographicsReport({ report, scope, organisations, cohor
                         </label>
                     )}
                     {cohorts.length > 0 && (
-                        <label className="space-y-1">
-                            <span className="block">Cohort</span>
+                        <label className="grid gap-1.5">
+                            <span className="font-medium">Cohort</span>
                             <select className={selectClass} value={f.cohort} onChange={(e) => setF({ ...f, cohort: e.target.value })}>
                                 <option value="">All cohorts</option>
                                 {cohorts.map((o) => (
@@ -79,21 +103,23 @@ export default function DemographicsReport({ report, scope, organisations, cohor
                             </select>
                         </label>
                     )}
-                    <label className="space-y-1">
-                        <span className="block">Joined from</span>
-                        <DateInput value={f.from} onValue={(v) => setF({ ...f, from: v })} />
+                    <label className="grid gap-1.5">
+                        <span className="font-medium">Joined from</span>
+                        <DateInput value={f.from} onValue={(v) => setF({ ...f, from: v })} showHint={false} className="h-11" />
                     </label>
-                    <label className="space-y-1">
-                        <span className="block">to</span>
-                        <DateInput value={f.to} onValue={(v) => setF({ ...f, to: v })} />
+                    <label className="grid gap-1.5">
+                        <span className="font-medium">Joined to</span>
+                        <DateInput value={f.to} onValue={(v) => setF({ ...f, to: v })} showHint={false} className="h-11" />
                     </label>
-                    <Button variant="outline" onClick={() => router.get(base, clean, { preserveScroll: true })}>
+                    <Button className="h-11" onClick={() => router.get(base, { ...clean, ...(group ? { group } : {}) }, { preserveScroll: true })}>
                         Apply
                     </Button>
                 </div>
-                {Object.entries(report).map(([key, g]) => (
-                    <DemographicGroup key={key} group={g} />
-                ))}
+                {Object.entries(report)
+                    .filter(([key]) => group === '' || key === group)
+                    .map(([key, g]) => (
+                        <DemographicGroup key={key} group={g} />
+                    ))}
             </div>
         </AppLayout>
     );

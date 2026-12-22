@@ -21,6 +21,8 @@ return [
         'url' => env('GEOCODER_URL', 'https://nominatim.openstreetmap.org'),
         'email' => env('GEOCODER_EMAIL', env('MAIL_FROM_ADDRESS')),
         'enabled' => (bool) env('GEOCODER_ENABLED', true),
+        // S28 Suggestions while typing (Photon, OpenStreetMap data, allows type-ahead). Empty turns suggestions off.
+        'suggest_url' => env('GEOCODER_SUGGEST_URL', 'https://photon.komoot.io/api'),
     ],
 
     'postmark' => [

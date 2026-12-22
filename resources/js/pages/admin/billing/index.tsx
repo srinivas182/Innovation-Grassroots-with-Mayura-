@@ -108,7 +108,7 @@ function MethodCard({ m }: { m: Method }) {
                 {!m.configured && m.key !== 'eft' && <Badge variant="neutral">Not configured</Badge>}
             </div>
             {m.fields.length > 0 && (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid items-start gap-3 sm:grid-cols-2">
                     {m.fields.map((f) => (
                         <div key={f.name} className="grid gap-1.5">
                             <Label htmlFor={`${m.key}-${f.name}`}>{f.label}</Label>
@@ -339,7 +339,7 @@ function Settings({ settings, note }: { settings: Record<string, string | number
             }}
         >
             <h2 className="font-semibold">Seller details on invoices</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid items-start gap-3 sm:grid-cols-2">
                 {text('legal_name', 'Legal name')}
                 {text('registration_number', 'Company registration number')}
                 {text('email', 'Billing email', 'email')}
