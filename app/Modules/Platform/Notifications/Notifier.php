@@ -10,8 +10,10 @@ use App\Modules\Platform\Integrations\Contracts\WhatsAppGateway;
 use App\Modules\Platform\Messaging\Models\MessageOptOut;
 use App\Modules\Platform\Models\UserNotification;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
+use Throwable;
 
 /**
  * Sends a notification: always in-app, plus the person's chosen channels. Quiet hours are 21:00–07:00
@@ -74,7 +76,12 @@ class Notifier
         $text = $notification->title.($notification->body ? ': '.$notification->body : '');
         $link = $notification->action_url ? url($notification->action_url) : url('/notifications');
         // Push goes first, so WhatsApp can be the fallback for urgent alerts.
-        $pushed = in_array('push', $channels, true) ? $this->push($user, $notification) : 0;
+        try {
+            $pushed = in_array('push', $channels, true) ? $this->push($user, $notification) : 0;
+        } catch (Throwable $e) {
+            report($e);
+            $pushed = 0;
+        }
         if (in_array('whatsapp_fallback', $channels, true)) {
             $channels = array_values(array_diff($channels, ['whatsapp_fallback']));
             if ($pushed === 0) {
@@ -83,20 +90,32 @@ class Notifier
         }
 
         foreach ($channels as $channel) {
-            match ($channel) {
-                // ★ S6-A2: email opt-outs are respected, except safeguarding alerts.
-                // Accounts made at a hub without an email address have none to send to (S7-B2).
-                'email' => str_ends_with($user->email, '.invalid') || ($notification->category !== Category::Safeguarding && MessageOptOut::isOptedOut('email', $user->email)) ? null
-                    : Mail::raw($text."\n\n".$link."\n\nStop these emails: ".URL::signedRoute('platform.unsubscribe.email', ['user' => $user->id]), fn ($m) => $m->to($user->email)->subject($notification->title)),
-                'sms' => $user->mobile_verified_at !== null && $user->mobile ? app(SmsGateway::class)->send($user->mobile, $text.' '.$link) : null,
-                'whatsapp' => $user->mobile_verified_at !== null && $user->mobile ? app(WhatsAppGateway::class)->sendTemplate($user->mobile, 'notification', ['title' => $notification->title, 'link' => $link]) : null,
-                default => null,
-            };
+            // A provider that is down or misconfigured (email, SMS, WhatsApp) must never break what the person was doing:
+            // the notification is already saved in the app, so the failure is logged and the next channel is tried.
+            try {
+                $this->sendOn($channel, $user, $notification, $text, $link);
+            } catch (Throwable $e) {
+                report($e);
+                Log::warning('Notification channel failed.', ['channel' => $channel, 'notification' => $notification->id, 'error' => $e->getMessage()]);
+            }
         }
 
         if ($notification->pending_channels !== null) {
             $notification->update(['pending_channels' => null]);
         }
+    }
+
+    private function sendOn(string $channel, User $user, UserNotification $notification, string $text, string $link): void
+    {
+        match ($channel) {
+            // ★ S6-A2: email opt-outs are respected, except safeguarding alerts.
+            // Accounts made at a hub without an email address have none to send to (S7-B2).
+            'email' => str_ends_with($user->email, '.invalid') || ($notification->category !== Category::Safeguarding && MessageOptOut::isOptedOut('email', $user->email)) ? null
+                : Mail::raw($text."\n\n".$link."\n\nStop these emails: ".URL::signedRoute('platform.unsubscribe.email', ['user' => $user->id]), fn ($m) => $m->to($user->email)->subject($notification->title)),
+            'sms' => $user->mobile_verified_at !== null && $user->mobile ? app(SmsGateway::class)->send($user->mobile, $text.' '.$link) : null,
+            'whatsapp' => $user->mobile_verified_at !== null && $user->mobile ? app(WhatsAppGateway::class)->sendTemplate($user->mobile, 'notification', ['title' => $notification->title, 'link' => $link]) : null,
+            default => null,
+        };
     }
 
     /** S17.1 Pushes to every signed-in phone that allows it; forgets phones the app was removed from. Returns how many took it. */
