@@ -95,7 +95,7 @@ function Window({ url, children, className }: { url: string; children: ReactNode
     return (
         <div
             className={cn(
-                'overflow-hidden rounded-2xl border border-slate-200 bg-white text-[#0B1B2B] shadow-[0_30px_80px_-20px_rgba(11,27,43,0.45)]',
+                'overflow-hidden rounded-2xl border border-slate-200 bg-white text-[#0B1B2B] shadow-[0_30px_80px_-20px_rgba(11,27,43,0.45)] dark:border-white/10 dark:bg-[#12283b] dark:text-white',
                 className,
             )}
         >
@@ -103,7 +103,9 @@ function Window({ url, children, className }: { url: string; children: ReactNode
                 <span className="size-2.5 rounded-full bg-slate-300" />
                 <span className="size-2.5 rounded-full bg-slate-300" />
                 <span className="size-2.5 rounded-full bg-slate-300" />
-                <span className="ml-3 truncate rounded-md bg-white px-3 py-0.5 text-[11px] text-slate-500 ring-1 ring-slate-200">{url}</span>
+                <span className="ml-3 truncate rounded-md bg-white px-3 py-0.5 text-[11px] text-slate-600 ring-1 ring-slate-200 dark:bg-white/10 dark:text-slate-300 dark:ring-white/10">
+                    {url}
+                </span>
             </div>
             {children}
         </div>
@@ -187,7 +189,7 @@ function HeroProduct() {
                                 key={i}
                                 className={cn(
                                     'flex size-7 items-center justify-center rounded-lg',
-                                    i === 0 ? 'bg-emerald-50 text-emerald-700 dark:text-emerald-300' : 'text-slate-400',
+                                    i === 0 ? 'bg-emerald-50 text-emerald-700 dark:text-emerald-300' : 'text-slate-400 dark:text-slate-300',
                                 )}
                             >
                                 <I className="size-4" />
@@ -197,7 +199,7 @@ function HeroProduct() {
                     <div className="space-y-4 p-5">
                         <div className="flex items-start justify-between gap-3">
                             <div>
-                                <p className="text-xs text-slate-500">Good morning, Thandi</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-300">Good morning, Thandi</p>
                                 <p className="font-display text-lg font-semibold">Team SolarCool</p>
                             </div>
                             <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
@@ -211,14 +213,14 @@ function HeroProduct() {
                                 ['Goals', '2 of 3', 'on track'],
                             ].map(([label, big, small]) => (
                                 <div key={label} className="rounded-xl bg-slate-50 p-2.5 text-slate-900 dark:bg-white/5 dark:text-slate-200">
-                                    <p className="text-[10px] text-slate-500">{label}</p>
+                                    <p className="text-[10px] text-slate-500 dark:text-slate-300">{label}</p>
                                     <p className="font-display text-base font-semibold">{big}</p>
-                                    <p className="truncate text-[10px] text-slate-500">{small}</p>
+                                    <p className="truncate text-[10px] text-slate-500 dark:text-slate-300">{small}</p>
                                 </div>
                             ))}
                         </div>
                         <div className="rounded-xl border border-slate-100 p-3">
-                            <div className="flex items-center justify-between text-[11px] text-slate-500">
+                            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-300">
                                 <span>Pilot customers per month</span>
                                 <span className="font-medium text-emerald-700 dark:text-emerald-300">+38%</span>
                             </div>
@@ -239,11 +241,11 @@ function HeroProduct() {
                     </div>
                 </div>
             </Window>
-            <div className="absolute -bottom-14 -left-8 hidden w-60 rounded-2xl bg-white p-4 text-[#0B1B2B] shadow-2xl ring-1 ring-slate-200 sm:block">
+            <div className="absolute -bottom-14 -left-8 hidden w-60 rounded-2xl bg-white p-4 text-[#0B1B2B] shadow-2xl ring-1 ring-slate-200 sm:block dark:bg-[#12283b] dark:text-white dark:ring-white/10">
                 <div className="flex items-center gap-2 text-xs font-semibold">
                     <BadgeCheck className="size-4 text-emerald-600 dark:text-emerald-300" /> Venture passport
                 </div>
-                <p className="mt-1 text-[11px] text-slate-500">Prototype verified by mentor · 46 mentor hours</p>
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-300">Prototype verified by mentor · 46 mentor hours</p>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 text-slate-900 dark:bg-white/5 dark:text-slate-200">
                     <div className="h-full w-[78%] rounded-full bg-gradient-to-r from-emerald-500 to-teal-400" />
                 </div>
@@ -270,14 +272,14 @@ function CoursesMock() {
                     <div key={t as string} className="rounded-xl border border-slate-100 p-3">
                         <div className="flex items-center justify-between text-sm">
                             <span className="font-medium">{t}</span>
-                            <span className="text-xs text-slate-500">{p === 100 ? 'Certificate earned' : `${p}%`}</span>
+                            <span className="text-xs text-slate-500 dark:text-slate-300">{p === 100 ? 'Certificate earned' : `${p}%`}</span>
                         </div>
                         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 text-slate-900 dark:bg-white/5 dark:text-slate-200">
                             <div className={cn('h-full rounded-full', p === 100 ? 'bg-amber' : 'bg-primary')} style={{ width: `${p}%` }} />
                         </div>
                     </div>
                 ))}
-                <p className="flex items-center gap-2 text-xs text-slate-500">
+                <p className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-300">
                     <MessageCircle className="text-primary size-4" /> The same lessons work on WhatsApp, on low data.
                 </p>
             </div>
@@ -292,7 +294,7 @@ function OfferMock() {
                 <div className="flex items-start justify-between gap-3">
                     <div>
                         <p className="font-semibold">T. Mokoena</p>
-                        <p className="text-xs text-slate-500">AgriTech, CleanTech, Gauteng</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-300">AgriTech, CleanTech, Gauteng</p>
                     </div>
                     <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                         Vetted
@@ -306,9 +308,9 @@ function OfferMock() {
                         ['Reached market', '6', 'verified'],
                     ].map(([label, big, small]) => (
                         <div key={label} className="rounded-xl bg-slate-50 p-3 text-slate-900 dark:bg-white/5 dark:text-slate-200">
-                            <dt className="text-[11px] text-slate-500">{label}</dt>
+                            <dt className="text-[11px] text-slate-500 dark:text-slate-300">{label}</dt>
                             <dd className="font-display text-lg font-semibold">{big}</dd>
-                            <dd className="text-xs text-slate-500">{small}</dd>
+                            <dd className="text-xs text-slate-500 dark:text-slate-300">{small}</dd>
                         </div>
                     ))}
                 </dl>
@@ -321,7 +323,7 @@ function PortfolioMock() {
     return (
         <Window url="grassrootsenterprise.co.za/portfolio">
             <table className="w-full text-sm">
-                <thead className="text-left text-[11px] text-slate-500">
+                <thead className="text-left text-[11px] text-slate-500 dark:text-slate-300">
                     <tr>
                         {['Venture', 'Invested', 'Stake', 'Goals', 'Last update'].map((h) => (
                             <th key={h} className="px-4 py-2.5 font-medium">
@@ -347,7 +349,11 @@ function PortfolioMock() {
                                     {goals}
                                 </span>
                             </td>
-                            <td className={update === 'Overdue' ? 'px-4 py-3 text-red-700 dark:text-red-300' : 'px-4 py-3 text-slate-500'}>
+                            <td
+                                className={
+                                    update === 'Overdue' ? 'px-4 py-3 text-red-700 dark:text-red-300' : 'px-4 py-3 text-slate-500 dark:text-slate-300'
+                                }
+                            >
                                 {update}
                             </td>
                         </tr>
@@ -370,7 +376,7 @@ function CommunityMock() {
                     ].map(([l, v]) => (
                         <div key={l} className="rounded-xl bg-slate-50 p-3 text-slate-900 dark:bg-white/5 dark:text-slate-200">
                             <p className="font-display text-xl font-semibold">{v}</p>
-                            <p className="text-[11px] text-slate-500">{l}</p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-300">{l}</p>
                         </div>
                     ))}
                 </div>
@@ -382,7 +388,7 @@ function CommunityMock() {
                     ].map(([n, teams, state]) => (
                         <li key={n as string} className="flex items-center gap-3 rounded-lg border border-slate-100 px-3 py-2">
                             <span className="font-medium">{n}</span>
-                            <span className="text-xs text-slate-500">{plural(Number(teams), 'team')}</span>
+                            <span className="text-xs text-slate-500 dark:text-slate-300">{plural(Number(teams), 'team')}</span>
                             <span
                                 className={cn(
                                     'ml-auto text-xs',
@@ -494,7 +500,7 @@ function AudienceSwitcher() {
                     </ul>
                     <Link
                         href="/register"
-                        className="bg-primary mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl px-6 font-semibold text-white hover:brightness-110"
+                        className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#0b7f67] px-6 font-semibold text-white hover:brightness-110"
                     >
                         {a.cta}
                     </Link>
@@ -589,7 +595,7 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                             <Link
                                 href="/register?role=innovator"
-                                className="bg-primary inline-flex min-h-13 items-center justify-center gap-2 rounded-xl px-7 text-base font-semibold text-white shadow-lg shadow-emerald-900/30 hover:brightness-110"
+                                className="inline-flex min-h-13 items-center justify-center gap-2 rounded-xl bg-[#0b7f67] px-7 text-base font-semibold text-white shadow-lg shadow-emerald-900/30 hover:brightness-110"
                             >
                                 Join free as a student or innovator
                             </Link>
@@ -658,7 +664,7 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                                 <span
                                     className={cn(
                                         'relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full font-semibold ring-8 ring-[var(--color-surface)]',
-                                        i === STEPS.length - 1 ? 'bg-amber text-[#0B1B2B]' : 'bg-primary text-white',
+                                        i === STEPS.length - 1 ? 'bg-amber text-[#0B1B2B]' : 'bg-[#0b7f67] text-white',
                                     )}
                                 >
                                     {i + 1}
@@ -812,7 +818,10 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                                 role="radio"
                                 aria-checked={billing === b}
                                 onClick={() => setBilling(b)}
-                                className={cn('min-h-10 rounded-full px-5', billing === b ? 'bg-white shadow-sm' : 'text-muted-foreground')}
+                                className={cn(
+                                    'min-h-10 rounded-full px-5',
+                                    billing === b ? 'dark:bg-card bg-white shadow-sm' : 'text-muted-foreground',
+                                )}
                             >
                                 {b === 'monthly' ? 'Monthly' : 'Yearly'}
                                 {b === 'yearly' && yearlySaving > 0 && <span className="text-primary ml-1.5 text-xs">save {yearlySaving}%</span>}
@@ -881,7 +890,7 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                                     href={p.href}
                                     className={cn(
                                         'mt-8 inline-flex min-h-12 w-full items-center justify-center rounded-xl font-semibold',
-                                        p.featured ? 'bg-primary text-white hover:brightness-110' : 'hover:bg-muted border',
+                                        p.featured ? 'bg-[#0b7f67] text-white hover:brightness-110' : 'hover:bg-muted border',
                                     )}
                                 >
                                     {p.cta}
@@ -906,7 +915,7 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                             .
                         </p>
                     </div>
-                    <div className="divide-y rounded-3xl border bg-white">
+                    <div className="dark:bg-card divide-y rounded-3xl border bg-white">
                         {faqs.map((f) => (
                             <details key={f.question} className="group px-6">
                                 <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 font-semibold">
@@ -944,7 +953,7 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                             <Link
                                 href="/register"
-                                className="bg-primary inline-flex min-h-13 items-center justify-center rounded-xl px-7 font-semibold text-white hover:brightness-110"
+                                className="inline-flex min-h-13 items-center justify-center rounded-xl bg-[#0b7f67] px-7 font-semibold text-white hover:brightness-110"
                             >
                                 Create a free account
                             </Link>

@@ -87,7 +87,7 @@ export default function Cases({
                 ) : (
                     <ul className="divide-y rounded-xl border">
                         {cases.map((c) => (
-                            <li key={c.id} className={cn('space-y-1 p-4 text-sm', c.kind === 'safeguarding' && 'bg-red-50/40')}>
+                            <li key={c.id} className={cn('space-y-1 p-4 text-sm', c.kind === 'safeguarding' && 'bg-red-50/40 dark:bg-red-950/30')}>
                                 <div className="flex flex-wrap items-center gap-2">
                                     <Link href={`/admin/cases/${c.id}`} className="font-semibold hover:underline">
                                         #{c.id} {c.subject ?? c.reason}

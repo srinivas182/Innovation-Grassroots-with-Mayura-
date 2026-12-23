@@ -120,3 +120,33 @@ Team goals stay too: they are the results reported to sponsors and cohorts.
 | Milestone reviews | Due → Evidence → Mentor → Decision → Released | Founder, mentor, staff |
 
 Inbox and "Do this now" also now carry: an answer from founders (investor, for a week), a buyer's offer waiting for the inventor, and links straight to the deal page.
+
+## Proof and ratings after S41a–S41d (23 Dec 2026)
+
+| Check | Goal | Result |
+|---|---|---|
+| Accessibility (axe, WCAG 2.1 AA), every page of every demo role, phone width, light | 0 problems | 423 page views, 0 problems |
+| The same in dark | 0 problems | 3 pages had contrast problems (home page CTA and preview, HQ cases list); fixed and rechecked clean |
+| Taps from Home to each main task, phone (`scripts/qa/tap-count.mjs`) | 3 or fewer | 35 tasks, all 1 or 2 |
+| Phone page speed (`scripts/qa/page-speed.mjs`, Lighthouse mobile) | 90 or more | 84–92 on this test machine (login 91, Inbox 92; homes and workspace 84–89). Accessibility 98–100 |
+| Team test (workbook: 11 roles × 5 tasks, 3 testers) | All finished alone | Waiting for the team |
+
+Speed: the main code is React, Inertia and axios (about 120 KB compressed) and every page is drawn in the browser.
+The next step to 90+ everywhere is server-side rendering (Inertia SSR is configured but no SSR process runs in Docker):
+a separate, tested change to the Docker setup.
+
+| Role | After S41 | Now | What still holds it back |
+|---|---|---|---|
+| Learner | 8 | 9* | – |
+| Mentor | 8 | 9* | – |
+| Founder | 7.5 | 9* | Venture sub-pages (data room, pitch) are still long |
+| Service provider | 7.5 | 9* | – |
+| Parent / guardian | 7.5 | 9* | – |
+| Investor | 8 | 8.5 | Clubs and syndicates pages are dense |
+| HQ | 8 | 8.5 | Some admin lists have no filters on phones |
+| Corporate / municipality | 7.5 | 8.5 | Pilots and suppliers pages are plain lists |
+| Campus ambassador | 7.5 | 8.5 | Rewards page is a table |
+| Idea buyer | 7 | 8.5 | Idea Bank browsing has few filters |
+| Support organisation | 7.5 | 8 | Cohort and programme pages are tables |
+
+\* Confirmed only once the team test shows every task of that role finished without help.
