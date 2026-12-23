@@ -7,6 +7,7 @@ use App\Modules\Identity\Support\Consents;
 use App\Modules\Learning\Actions\IssueCertificate;
 use App\Modules\Learning\Models\Course;
 use App\Modules\Mentorship\Models\MentorApplication;
+use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Platform\Achievements\Achievement;
 use Database\Seeders\FoundationTrackSeeder;
@@ -211,5 +212,35 @@ class MentorVettingTest extends TestCase
         $this->assertStringContainsString('R2.3 million', (string) $lesson->body);
         $this->assertStringNotContainsString('Draft lesson', (string) $lesson->body);
         $this->assertGreaterThan(800, strlen((string) $lesson->body));
+    }
+
+    /** QA 23 Dec: approval pre-fills the profile; the mentor and HQ see what is left before students can find the mentor. */
+    public function test_approved_mentor_sees_what_is_left_and_profile_is_prefilled(): void
+    {
+        $mentor = $this->mentor(['verified_at' => now()]);
+        $mentor->profile()->updateOrCreate([], ['languages' => ['English'], 'province' => 'gauteng']);
+        $application = $this->applyAs($mentor);
+        $staff = $this->staff();
+        foreach ($application->references as $reference) {
+            $this->actingAs($staff)->patch(route('mentorship.admin.reference', [$application, $reference]), ['checked' => true]);
+        }
+        $this->actingAs($staff)->patch(route('mentorship.admin.background', $application), ['result' => 'passed']);
+        $this->actingAs($staff)->post(route('mentorship.admin.decide', $application), ['decision' => 'approve'])->assertRedirect();
+
+        $profile = MentorProfile::where('user_id', $mentor->id)->firstOrFail();
+        $this->assertSame(['transport', 'retail'], $profile->sectors);
+        $this->assertSame(['English'], $profile->languages);
+        $this->assertNotNull($profile->bio);
+        $this->assertSame(['onboarding', 'profile'], array_column(MentorVetting::toBeShown($mentor), 'key'));
+        $this->assertFalse(MentorVetting::listed()->where('user_id', $mentor->id)->exists());
+
+        $this->actingAs($mentor)->get(route('mentorship.status'))
+            ->assertInertia(fn ($page) => $page->where('toBeShown.0.key', 'onboarding')->where('toBeShown.0.href', '/learn/courses/mentor-onboarding'));
+
+        $this->passOnboarding($mentor);
+        $this->assertSame(['profile'], array_column(MentorVetting::toBeShown($mentor), 'key'));
+        $this->completeProfile($mentor);
+        $this->assertSame([], MentorVetting::toBeShown($mentor));
+        $this->assertTrue(MentorVetting::listed()->where('user_id', $mentor->id)->exists());
     }
 }

@@ -13,6 +13,7 @@ use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Support\GoalRollup;
 use App\Modules\Mentorship\Support\MentorCapacity;
+use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Ai\DashboardCopilot;
 use App\Modules\Platform\Notifications\Category;
@@ -37,6 +38,7 @@ class MentorInboxController extends Controller
         return Inertia::render('mentorship/dashboard', [
             'briefing' => DashboardCopilot::state($mentor, 'mentor'),
             'capacity' => $profile->capacity ?? 0,
+            'toBeShown' => MentorVetting::toBeShown($mentor),
             'active' => MentorCapacity::active($mentor),
             'waiting' => MentorshipRequest::where('mentor_id', $mentor->id)->whereIn('status', ['open', 'question'])->count(),
             'waitlisted' => MentorshipRequest::where('mentor_id', $mentor->id)->where('status', 'waitlisted')->count(),

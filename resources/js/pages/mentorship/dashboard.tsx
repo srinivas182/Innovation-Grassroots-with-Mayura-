@@ -1,4 +1,5 @@
 import { DashboardBriefing, type Briefing } from '@/components/ai/dashboard-briefing';
+import { ToBeShown, type ToBeShownItem } from '@/components/mentorship/to-be-shown';
 import { Head, Link } from '@inertiajs/react';
 import { Inbox, MessageSquare, Users } from 'lucide-react';
 
@@ -11,6 +12,7 @@ import AppLayout from '@/layouts/app-layout';
 import { plural } from '@/lib/labels';
 
 interface Props {
+    toBeShown: ToBeShownItem[];
     briefing: Briefing;
     capacity: number;
     active: number;
@@ -20,7 +22,7 @@ interface Props {
     teams: { slug: string; name: string; since: string; members: string[]; venture: string | null; lastMessageAt: string | null }[];
 }
 
-export default function MentorDashboard({ capacity, active, waiting, waitlisted, goals, teams, briefing }: Props) {
+export default function MentorDashboard({ capacity, active, waiting, waitlisted, goals, teams, briefing, toBeShown }: Props) {
     return (
         <AppLayout breadcrumbs={[{ title: 'Mentoring', href: '/mentor/dashboard' }]}>
             <Head title="Mentoring" />
@@ -44,6 +46,7 @@ export default function MentorDashboard({ capacity, active, waiting, waitlisted,
                         </div>
                     }
                 />
+                {toBeShown.length > 0 && <ToBeShown items={toBeShown} />}
                 <DashboardBriefing context="mentor" briefing={briefing} title="Your week: AI briefing" />
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                     <StatTile

@@ -29,6 +29,12 @@ class MentorProfileController extends Controller
     {
         $user = $this->mentor($request);
         $profile = MentorProfile::firstOrNew(['user_id' => $user->id], ['capacity' => 2]);
+        // QA 23 Dec: empty fields start from the sign-up and mentor-form answers.
+        foreach (MentorVetting::suggestedProfile($user) as $field => $value) {
+            if ($value !== null && in_array($profile->{$field}, [null, [], ''], true)) {
+                $profile->{$field} = $value;
+            }
+        }
 
         return Inertia::render('mentorship/profile', [
             'profile' => [
@@ -37,6 +43,7 @@ class MentorProfileController extends Controller
                 'sectors' => $profile->sectors ?? [], 'stages' => $profile->stages ?? [], 'expertise' => $profile->expertise ?? [], 'province' => $profile->province ?? '',
             ],
             'listed' => MentorVetting::listed()->where('user_id', $user->id)->exists(),
+            'toBeShown' => MentorVetting::toBeShown($user),
             'days' => self::DAYS, 'slots' => self::SLOTS,
             'languages' => ProfileWizardController::LANGUAGES, 'sectors' => Industries::slugs(),
             'provinces' => Province::options(),

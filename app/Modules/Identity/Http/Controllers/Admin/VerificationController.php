@@ -15,6 +15,7 @@ use App\Modules\Identity\Support\Locations;
 use App\Modules\Identity\Support\TrustCheck;
 use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorReference;
+use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Document;
@@ -129,7 +130,7 @@ class VerificationController extends Controller
                 ...$check->documents()->get()->map(fn (Document $d): array => $doc($d, $d->checklist_item === 'police_clearance' ? 'Police clearance' : 'Registration'))->all(),
             ],
             'mentor' => $application === null ? null : [
-                'id' => $application->id, 'motivation' => $application->motivation, 'experience' => $application->experience,
+                'id' => $application->id, 'toBeShown' => MentorVetting::toBeShown($person), 'motivation' => $application->motivation, 'experience' => $application->experience,
                 'years' => $application->years_experience, 'linkedin' => $application->linkedin_url,
                 'references' => $application->references->map(fn (MentorReference $r): array => ['id' => $r->id, 'name' => $r->name, 'relationship' => $r->relationship,
                     'mobile' => $r->mobile, 'email' => $r->email, 'checked' => $r->checked_at !== null,

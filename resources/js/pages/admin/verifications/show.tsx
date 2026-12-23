@@ -1,3 +1,4 @@
+import { ToBeShown, type ToBeShownItem } from '@/components/mentorship/to-be-shown';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, ChevronDown, Circle, ExternalLink, FileText, MessageSquare } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -47,6 +48,7 @@ interface Props {
     documents: { id: number; name: string; kind: string; type: string; url: string }[];
     mentor: {
         id: number;
+        toBeShown: ToBeShownItem[];
         motivation: string;
         experience: string;
         years: number;
@@ -223,6 +225,7 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
                         <h2 id="mentor-h" className="font-semibold">
                             Mentor application
                         </h2>
+                        {check.status === 'approved' && <ToBeShown items={mentor.toBeShown} staff />}
                         <div className="bg-card space-y-2 rounded-xl border p-4 text-sm">
                             <p>
                                 <strong>{mentor.years} years</strong> of experience

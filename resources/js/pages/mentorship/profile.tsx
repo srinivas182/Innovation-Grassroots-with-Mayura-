@@ -1,3 +1,4 @@
+import { ToBeShown, type ToBeShownItem } from '@/components/mentorship/to-be-shown';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
@@ -31,6 +32,7 @@ type ProfileForm = {
 interface Props {
     profile: ProfileForm;
     listed: boolean;
+    toBeShown: ToBeShownItem[];
     days: string[];
     slots: string[];
     languages: string[];
@@ -42,7 +44,7 @@ interface Props {
 const DAY = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' } as Record<string, string>;
 const pretty = (s: string) => label(s);
 
-export default function MentorProfile({ profile, listed, days, slots, languages, sectors, provinces, stages }: Props) {
+export default function MentorProfile({ profile, listed, toBeShown, days, slots, languages, sectors, provinces, stages }: Props) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm<ProfileForm>({ ...profile, availability: Array.isArray(profile.availability) ? {} : profile.availability });
     const toggleSlot = (day: string, slot: string) => {
@@ -67,6 +69,7 @@ export default function MentorProfile({ profile, listed, days, slots, languages,
                     actions={listed ? <Badge variant="success">Listed</Badge> : <Badge variant="neutral">Not listed yet</Badge>}
                 />
                 {flash?.status === 'profile-saved' && <p className="text-sm text-green-700">Profile saved.</p>}
+                <ToBeShown items={toBeShown} />
                 <form onSubmit={submit} className="bg-card space-y-5 rounded-xl border p-4 md:p-6">
                     <div className="grid gap-2">
                         <Label htmlFor="headline">Headline</Label>

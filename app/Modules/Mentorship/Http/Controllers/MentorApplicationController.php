@@ -141,6 +141,7 @@ class MentorApplicationController extends Controller
             'steps' => collect(MentorVetting::steps($user, $application))->map(fn (array $s, string $key): array => ['key' => $key] + $s)->values(),
             'onboardingSlug' => $onboarding?->slug,
             'listed' => MentorVetting::listed()->where('user_id', $user->id)->exists(),
+            'toBeShown' => MentorVetting::toBeShown($user),
         ]);
     }
 
