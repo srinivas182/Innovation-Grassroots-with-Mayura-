@@ -10,6 +10,7 @@ use App\Modules\Identity\Support\Industries;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Models\TeamGoal;
+use App\Modules\Mentorship\Support\Workspace;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\Enums\VentureStage;
@@ -53,14 +54,21 @@ class TeamController extends Controller
         return to_route('mentorship.teams.show', $team);
     }
 
-    public function show(Request $request, Team $team): Response
+    public function show(Request $request, Team $team): Response|RedirectResponse
     {
         $user = $this->user($request);
         abort_unless($team->isMember($user) || $user->can('staff') || $team->activeMentorship()?->mentor_id === $user->id, 403);
         $team->load('members:id,name');
         $mentorship = $team->activeMentorship();
+        $inWorkspace = $request->routeIs('mentorship.workspace.team');
+        // S41b Once a mentor has accepted, everything about the team lives in its workspace.
+        if ($mentorship !== null && ! $inWorkspace) {
+            return to_route('mentorship.workspace.overview', $team);
+        }
+        abort_if($inWorkspace && $mentorship === null, 404);
 
         return Inertia::render('teams/show', [
+            'workspace' => $inWorkspace ? Workspace::frame($team, $user) : null,
             'team' => $team->only(['slug', 'name', 'description', 'sector', 'province', 'stage', 'languages']) + [
                 'inviteCode' => $team->isLead($user) ? $team->invite_code : null,
                 'inviteLink' => $team->isLead($user) ? route('mentorship.teams.index', ['code' => $team->invite_code]) : null,

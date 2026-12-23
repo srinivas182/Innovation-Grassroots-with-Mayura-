@@ -9,8 +9,13 @@ use App\Modules\Investing\Milestones\MilestonePlan;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\InvestorQuestion;
 use App\Modules\Mentorship\Models\MentorApplication;
+use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\MoneyRequest;
+use App\Modules\Mentorship\Models\PlanMilestone;
+use App\Modules\Mentorship\Models\PlanTask;
+use App\Modules\Mentorship\Models\Team;
+use App\Modules\Mentorship\Models\TeamPlan;
 use App\Modules\Platform\Operations\OperationsOverview;
 use App\Modules\Ventures\Models\IdeaOffer;
 use Illuminate\Support\Facades\Cache;
@@ -79,7 +84,24 @@ final class ActionInbox
         }
         foreach (MoneyRequest::with('mentor:id,name', 'team:id,slug')->where('status', 'paid')->whereIn('team_id', $teamIds)->limit(10)->get() as $m) {
             $items[] = self::item('money-'.$m->id, $m->mentor->name.' says the money is paid',
-                'Check it arrived, then confirm or report a problem.', '/teams/'.$m->team->slug, 'Confirm', true, $m->paid_at);
+                'Check it arrived, then confirm or report a problem.', '/teams/'.$m->team->slug.'/workspace/money', 'Confirm', true, $m->paid_at);
+        }
+        // S41b Team plan: changes asked, milestones to sign as done, a plan to sign, and the person's own late tasks.
+        $teams = Team::whereIn('id', $teamIds)->get(['id', 'slug', 'name'])->keyBy('id');
+        foreach (PlanMilestone::whereIn('team_id', $teamIds)->where('status', '!=', 'done')
+            ->where(fn ($q) => $q->whereNotNull('review_note')->orWhere(fn ($r) => $r->where('status', 'review')->whereNull('team_signed_at')))->limit(10)->get() as $pm) {
+            $t = $teams[$pm->team_id];
+            $items[] = $pm->review_note !== null
+                ? self::item('plan-changes-'.$pm->id, 'Your mentor asked for changes: '.$pm->title, $pm->review_note, '/teams/'.$t->slug.'/workspace/plan/'.$pm->id, 'Open', true, $pm->updated_at)
+                : self::item('plan-sign-'.$pm->id, 'Sign “'.$pm->title.'” as done', 'Every task is ticked. Sign it so your mentor can approve it.', '/teams/'.$t->slug.'/workspace/plan/'.$pm->id, 'Sign', false, $pm->updated_at);
+        }
+        foreach (TeamPlan::whereIn('team_id', $teamIds)->whereNull('team_signed_at')->get() as $tp) {
+            if (PlanMilestone::where('team_id', $tp->team_id)->exists() && $teams[$tp->team_id]->activeMentorship() !== null) {
+                $items[] = self::item('plan-'.$tp->team_id, 'Sign your team plan', 'You and your mentor both sign the plan to agree it.', '/teams/'.$teams[$tp->team_id]->slug.'/workspace/plan', 'Sign', false, $tp->updated_at);
+            }
+        }
+        foreach (PlanTask::with('milestone:id,team_id')->where('owner_id', $user->id)->whereNull('done_at')->whereNotNull('due_on')->where('due_on', '<', today())->limit(10)->get() as $task) {
+            $items[] = self::item('task-'.$task->id, 'Late: '.$task->title, 'It was due '.$task->due_on?->format('j M').'.', '/teams/'.$teams[$task->milestone->team_id]->slug.'/workspace/plan/'.$task->plan_milestone_id, 'Open', true, $task->due_on);
         }
         foreach (QuoteRequest::with('provider:id,business_name')->where('user_id', $user->id)->where('status', 'quoted')->limit(10)->get() as $q) {
             $items[] = self::item('quote-'.$q->id, 'Quote received from '.$q->provider->business_name, 'Compare it and accept or decline.', '/quotes', 'View quote', false, $q->quoted_at);
@@ -119,7 +141,17 @@ final class ActionInbox
         }
         foreach (MoneyRequest::with('team:id,name,slug')->where('mentor_id', $user->id)->where('status', 'requested')->limit(10)->get() as $m) {
             $items[] = self::item('money-'.$m->id, $m->team->name.' asked for money', 'R'.number_format($m->amount, 0, '.', ' ').' with an invoice.',
-                '/teams/'.$m->team->slug, 'Review', true, $m->created_at);
+                '/teams/'.$m->team->slug.'/workspace/money', 'Review', true, $m->created_at);
+        }
+        // S41b Team plans waiting for the mentor: milestones signed as done, and plans to sign.
+        foreach (Mentorship::with('team:id,slug,name')->where('mentor_id', $user->id)->where('status', 'active')->get() as $ms) {
+            foreach (PlanMilestone::where('team_id', $ms->team_id)->where('status', 'review')->whereNotNull('team_signed_at')->whereNull('mentor_signed_at')->limit(10)->get() as $pm) {
+                $items[] = self::item('plan-review-'.$pm->id, 'Milestone to approve: '.$pm->title, $ms->team->name.' signed it as done.', '/teams/'.$ms->team->slug.'/workspace/plan/'.$pm->id, 'Review', true, $pm->team_signed_at);
+            }
+            $tp = TeamPlan::where('team_id', $ms->team_id)->first();
+            if ($tp !== null && $tp->mentor_signed_at === null && PlanMilestone::where('team_id', $ms->team_id)->exists()) {
+                $items[] = self::item('plan-'.$ms->team_id, 'Sign '.$ms->team->name.'’s plan', 'Check the milestones and sign to agree the plan.', '/teams/'.$ms->team->slug.'/workspace/plan', 'Sign', false, $tp->updated_at);
+            }
         }
         foreach (Milestone::with('plan.venture:id,name')->where('mentor_id', $user->id)->where('status', 'submitted')->whereNull('recommended_at')->limit(10)->get() as $ms) {
             $items[] = self::item('milestone-'.$ms->id, 'Milestone to review: '.$ms->title, $ms->plan->venture->name.' sent evidence.', '/mentor/milestones', 'Review', false, $ms->submitted_at);

@@ -190,7 +190,7 @@ class OrganisationsTest extends TestCase
             ->where('goals.0.current', 4)->where('goals.0.progress', 20)->where('goals.0.teams', 1)
             ->where('report.mentored', 1)->where('report.jobs', 4)->where('teams.0.mentor', $mentor->user->name));
 
-        $this->actingAs($lead)->get(route('mentorship.teams.show', $team))->assertInertia(fn ($p) => $p->where('goals.0.progress', 80)->where('canEditGoals', true));
+        $this->actingAs($lead)->get(route('mentorship.workspace.team', $team))->assertInertia(fn ($p) => $p->where('goals.0.progress', 80)->where('canEditGoals', true));
     }
 
     public function test_impact_report_exports_csv_for_org_admins_only(): void
