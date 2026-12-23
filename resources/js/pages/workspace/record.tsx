@@ -1,0 +1,182 @@
+import { router, useForm } from '@inertiajs/react';
+import { Check, Download, FileCheck2, PenLine, QrCode } from 'lucide-react';
+import { useState } from 'react';
+
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Ring, StatTiles } from '@/components/ux/charts';
+import { type WorkspaceFrame, WorkspaceShell } from '@/components/workspace/workspace-shell';
+import { cn } from '@/lib/utils';
+
+type Signer = { name: string; at: string; current: boolean } | null;
+interface Item {
+    key: string;
+    group: string;
+    title: string;
+    statement: string;
+    signable: boolean;
+    team: Signer;
+    mentor: Signer;
+    note: string | null;
+    complete: boolean;
+}
+interface Props extends WorkspaceFrame {
+    side: 'team' | 'mentor' | null;
+    groups: Record<string, string>;
+    items: Item[];
+    summary: { items: number; signed: number; sessions: number; hours: number; milestones: number };
+    records: { code: string; issuedAt: string; signed: number; items: number; checkUrl: string }[];
+}
+
+/** S42–S43 The signed evidence of the mentorship, item by item, and the Mentorship Record PDF with a QR check. */
+export default function Record({ side, groups, items, summary, records, ...frame }: Props) {
+    const percent = summary.items ? Math.round((summary.signed / summary.items) * 100) : 0;
+
+    return (
+        <WorkspaceShell frame={frame} title="Record">
+            <section className="bg-card space-y-3 rounded-2xl border p-4 md:flex md:items-center md:gap-4 md:space-y-0 md:p-5">
+                <div className="flex min-w-0 flex-1 items-center gap-4">
+                    <Ring percent={percent} size={64} label="Items signed by both" />
+                    <div className="min-w-0 flex-1">
+                        <h2 className="font-semibold">Mentorship Record</h2>
+                        <p className="text-muted-foreground text-sm">
+                            {summary.signed} of {summary.items} items signed by both of you. The PDF has every item, who signed it and when, and a QR
+                            code anyone can scan to check it.
+                        </p>
+                    </div>
+                </div>
+                {side && (
+                    <Button className="w-full md:w-auto" onClick={() => router.post(route('mentorship.workspace.record.issue', frame.team.slug))}>
+                        <Download className="size-4" /> Download the record
+                    </Button>
+                )}
+            </section>
+
+            <StatTiles
+                items={[
+                    { label: 'Sessions', value: String(summary.sessions) },
+                    { label: 'Hours', value: String(summary.hours) },
+                    { label: 'Milestones done', value: String(summary.milestones) },
+                ]}
+            />
+
+            {Object.entries(groups).map(([g, label]) => {
+                const list = items.filter((i) => i.group === g);
+                if (list.length === 0) return null;
+                return (
+                    <section key={g} className="space-y-2" aria-labelledby={`g-${g}`}>
+                        <h2 id={`g-${g}`} className="font-semibold">
+                            {label}
+                        </h2>
+                        <ul className="space-y-2">
+                            {list.map((i) => (
+                                <ItemCard key={i.key} item={i} side={side} slug={frame.team.slug} />
+                            ))}
+                        </ul>
+                    </section>
+                );
+            })}
+
+            {records.length > 0 && (
+                <section className="space-y-2" aria-labelledby="issued">
+                    <h2 id="issued" className="font-semibold">
+                        Records issued
+                    </h2>
+                    <ul className="bg-card divide-y rounded-2xl border text-sm">
+                        {records.map((r) => (
+                            <li key={r.code} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+                                <FileCheck2 aria-hidden="true" className="size-4 text-[#0b7f67]" />
+                                <span className="min-w-0 flex-1">
+                                    {r.issuedAt} · {r.signed}/{r.items} signed · code <span className="font-mono">{r.code}</span>
+                                </span>
+                                <a
+                                    className="inline-flex min-h-10 items-center gap-1 font-medium text-[#0b5f46] underline dark:text-emerald-200"
+                                    href={`/teams/${frame.team.slug}/workspace/record/${r.code}`}
+                                >
+                                    <Download aria-hidden="true" className="size-4" /> PDF
+                                </a>
+                                <a
+                                    className="inline-flex min-h-10 items-center gap-1 font-medium text-[#0b5f46] underline dark:text-emerald-200"
+                                    href={r.checkUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    <QrCode aria-hidden="true" className="size-4" /> Check
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+        </WorkspaceShell>
+    );
+}
+
+function SignedBy({ who, s }: { who: string; s: Signer }) {
+    return (
+        <span className={cn('inline-flex items-center gap-1 text-xs', s?.current ? 'text-[#0b5f46] dark:text-emerald-200' : 'text-muted-foreground')}>
+            {s?.current ? <Check aria-hidden="true" className="size-3.5" /> : <PenLine aria-hidden="true" className="size-3.5" />}
+            {who}: {s ? `${s.name}, ${s.at}${s.current ? '' : ' (before a change)'}` : 'not signed yet'}
+        </span>
+    );
+}
+
+function ItemCard({ item: i, side, slug }: { item: Item; side: Props['side']; slug: string }) {
+    const [open, setOpen] = useState(false);
+    const form = useForm<{ item: string; confirm: boolean }>({ item: i.key, confirm: false });
+    const mine = side ? i[side] : null;
+    const canSign = i.signable && side !== null && !mine?.current;
+    const investment = i.key.startsWith('investment:');
+
+    return (
+        <li className={cn('bg-card rounded-2xl border p-3', canSign && 'border-[#E8A33D]')}>
+            <button type="button" className="flex w-full items-start gap-3 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
+                <span
+                    className={cn(
+                        'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full',
+                        i.complete ? 'bg-[#0b7f67] text-white' : 'bg-muted',
+                    )}
+                    aria-label={i.complete ? 'Signed by both' : 'Not complete'}
+                >
+                    {i.complete && <Check className="size-4" aria-hidden="true" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium">{i.title}</span>
+                    <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                        {!investment && <SignedBy who="Team" s={i.team} />}
+                        <SignedBy who="Mentor" s={i.mentor} />
+                    </span>
+                    {i.note && <span className="text-muted-foreground mt-1 block text-xs">{i.note}</span>}
+                </span>
+            </button>
+            {(open || canSign) && (
+                <div className="mt-3 space-y-2 border-t pt-3">
+                    <p className="bg-muted/50 rounded-xl p-3 text-sm whitespace-pre-line">{i.statement}</p>
+                    {canSign && (
+                        <form
+                            className="space-y-2"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                form.post(route('mentorship.workspace.record.sign', slug), { preserveScroll: true });
+                            }}
+                        >
+                            <label className="flex items-start gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    className="mt-1 size-4"
+                                    checked={form.data.confirm}
+                                    onChange={(e) => form.setData('confirm', e.target.checked)}
+                                />
+                                I have read this and it is correct.
+                            </label>
+                            <InputError message={form.errors.confirm} />
+                            <Button type="submit" size="sm" disabled={!form.data.confirm || form.processing}>
+                                <PenLine className="size-4" /> Sign
+                            </Button>
+                        </form>
+                    )}
+                </div>
+            )}
+        </li>
+    );
+}

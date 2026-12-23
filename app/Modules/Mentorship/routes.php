@@ -22,11 +22,14 @@ use App\Modules\Mentorship\Http\Controllers\TeamController;
 use App\Modules\Mentorship\Http\Controllers\TeamGoalController;
 use App\Modules\Mentorship\Http\Controllers\Workspace\MentorSessionsController;
 use App\Modules\Mentorship\Http\Controllers\Workspace\PlanController;
+use App\Modules\Mentorship\Http\Controllers\Workspace\RecordController;
 use App\Modules\Mentorship\Http\Controllers\Workspace\TeamworkController;
 use App\Modules\Mentorship\Http\Controllers\Workspace\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 // S5-B2 Public mentor portfolios (vetted mentors only).
+// S43 Public check of a Mentorship Record (the QR on the PDF).
+Route::get('records/{code}', [RecordController::class, 'check'])->where('code', '[A-Za-z0-9]{6,16}')->middleware('throttle:30,1')->name('records.check');
 Route::get('mentors/{mentor}', MentorPortfolioController::class)->where('mentor', '[0-9]+')->middleware('throttle:60,1')->name('portfolio');
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
@@ -85,6 +88,11 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::patch('tasks/{task}', [PlanController::class, 'updateTask'])->name('plan.tasks.update');
         Route::delete('tasks/{task}', [PlanController::class, 'destroyTask'])->name('plan.tasks.destroy');
         Route::get('team', [TeamController::class, 'show'])->name('team');
+        // S42–S43 The signed record of the mentorship.
+        Route::get('record', [RecordController::class, 'index'])->name('record');
+        Route::post('record/sign', [RecordController::class, 'sign'])->middleware('throttle:30,1')->name('record.sign');
+        Route::post('record/issue', [RecordController::class, 'issue'])->middleware('throttle:6,1')->name('record.issue');
+        Route::get('record/{code}', [RecordController::class, 'download'])->name('record.download');
         Route::get('money', [MentorOfferController::class, 'ledger'])->name('money');
         Route::get('meetings', [WorkspaceController::class, 'meetings'])->name('meetings');
         Route::post('meetings', [WorkspaceController::class, 'book'])->middleware('throttle:10,1')->name('meetings.book');
