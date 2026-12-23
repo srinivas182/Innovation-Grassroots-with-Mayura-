@@ -32,6 +32,7 @@ const TABS = [
     ['Money', '/money', 'money'],
     ['Files', '/files', null],
     ['Team', '/team', null],
+    ['Record', '/record', null],
 ] as const;
 
 /** Header, tabs and breadcrumbs shared by every workspace page. */

@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Modules\Mentorship\Http\Controllers\Workspace;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Mentorship\Models\MentorshipRecord;
+use App\Modules\Mentorship\Models\Team;
+use App\Modules\Mentorship\Support\MentorshipEvidence;
+use App\Modules\Mentorship\Support\MentorshipRecordPdf;
+use App\Modules\Mentorship\Support\Workspace;
+use App\Modules\Platform\Notifications\Category;
+use App\Modules\Platform\Notifications\Notifier;
+use App\Modules\Ventures\Documents\DocumentStorage;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * S42–S43 The workspace's Record tab: every item of evidence with both sides' signatures, click-to-sign for the
+ * agreement and monthly hours, and the Mentorship Record PDF with a QR check.
+ */
+class RecordController extends Controller
+{
+    public function index(Request $request, Team $team): Response
+    {
+        $user = $this->viewer($request, $team);
+        $m = Workspace::mentorship($team);
+        abort_if($m === null, 404);
+        $items = MentorshipEvidence::items($m);
+
+        return Inertia::render('workspace/record', Workspace::frame($team, $user) + [
+            'side' => MentorshipEvidence::side($user, $m),
+            'groups' => MentorshipEvidence::GROUPS,
+            'items' => array_map(fn (array $i): array => $i + ['complete' => MentorshipEvidence::complete($i)], $items),
+            'summary' => MentorshipEvidence::summary($m),
+            'records' => MentorshipRecord::where('mentorship_id', $m->id)->latest('id')->limit(5)->get()->map(fn (MentorshipRecord $r): array => [
+                'code' => $r->code, 'issuedAt' => $r->issued_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'),
+                'signed' => $r->summary['signed'], 'items' => $r->summary['items'], 'checkUrl' => '/records/'.$r->code,
+            ]),
+        ]);
+    }
+
+    public function sign(Request $request, Team $team): RedirectResponse
+    {
+        $user = $this->participant($request, $team);
+        $m = Workspace::mentorship($team);
+        abort_if($m === null, 404);
+        $data = $request->validate(['item' => ['required', 'string', 'max:40'], 'confirm' => ['accepted']], ['confirm.accepted' => 'Tick that you have read it and it is correct.']);
+        MentorshipEvidence::sign($m, $data['item'], $user, $request->ip(), $request->userAgent());
+        $other = MentorshipEvidence::side($user, $m) === 'mentor' ? $team->members()->get() : collect([$m->mentor]);
+        foreach ($other as $person) {
+            app(Notifier::class)->send($person, Category::Mentoring, $user->name.' signed part of your mentorship record', 'Open the Record tab to read and sign it too.',
+                '/teams/'.$team->slug.'/workspace/record', 'Open');
+        }
+
+        return back();
+    }
+
+    public function issue(Request $request, Team $team, MentorshipRecordPdf $pdf): RedirectResponse
+    {
+        $user = $this->participant($request, $team);
+        $m = Workspace::mentorship($team);
+        abort_if($m === null, 404);
+        $record = $pdf->issue($m, $user);
+
+        return to_route('mentorship.workspace.record.download', [$team, $record->code]);
+    }
+
+    public function download(Request $request, Team $team, string $code, DocumentStorage $storage): StreamedResponse
+    {
+        $user = $this->viewer($request, $team);
+        $record = MentorshipRecord::with('document', 'mentorship')->where('code', $code)->firstOrFail();
+        abort_unless($record->mentorship->team_id === $team->id && $record->document !== null, 404);
+
+        return $storage->download($record->document, $user);
+    }
+
+    /** Public: anyone with the code (from the QR) can check a record is genuine. Only names, dates and counts. */
+    public function check(string $code): Response
+    {
+        $record = MentorshipRecord::where('code', strtoupper($code))->first();
+
+        return Inertia::render('records/check', ['code' => strtoupper($code), 'record' => $record === null ? null : $record->summary + [
+            'issuedAt' => $record->issued_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'), 'fingerprint' => $record->content_hash,
+            'active' => $record->mentorship->status === 'active',
+        ]]);
+    }
+
+    private function viewer(Request $request, Team $team): User
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless(Workspace::canView($user, $team), 403);
+
+        return $user;
+    }
+
+    private function participant(Request $request, Team $team): User
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless(Workspace::canTakePart($user, $team), 403);
+
+        return $user;
+    }
+}

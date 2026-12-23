@@ -16,6 +16,7 @@ use App\Modules\Mentorship\Models\PlanMilestone;
 use App\Modules\Mentorship\Models\PlanTask;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Models\TeamPlan;
+use App\Modules\Mentorship\Support\MentorshipEvidence;
 use App\Modules\Platform\Operations\OperationsOverview;
 use App\Modules\Ventures\Models\IdeaOffer;
 use Illuminate\Support\Facades\Cache;
@@ -95,6 +96,9 @@ final class ActionInbox
                 ? self::item('plan-changes-'.$pm->id, 'Your mentor asked for changes: '.$pm->title, $pm->review_note, '/teams/'.$t->slug.'/workspace/plan/'.$pm->id, 'Open', true, $pm->updated_at)
                 : self::item('plan-sign-'.$pm->id, 'Sign “'.$pm->title.'” as done', 'Every task is ticked. Sign it so your mentor can approve it.', '/teams/'.$t->slug.'/workspace/plan/'.$pm->id, 'Sign', false, $pm->updated_at);
         }
+        foreach (Mentorship::with('team:id,slug,name')->whereIn('team_id', $teamIds)->where('status', 'active')->get() as $ms) {
+            array_push($items, ...self::recordToSign($ms, 'team'));
+        }
         foreach (TeamPlan::whereIn('team_id', $teamIds)->whereNull('team_signed_at')->get() as $tp) {
             if (PlanMilestone::where('team_id', $tp->team_id)->exists() && $teams[$tp->team_id]->activeMentorship() !== null) {
                 $items[] = self::item('plan-'.$tp->team_id, 'Sign your team plan', 'You and your mentor both sign the plan to agree it.', '/teams/'.$teams[$tp->team_id]->slug.'/workspace/plan', 'Sign', false, $tp->updated_at);
@@ -136,6 +140,23 @@ final class ActionInbox
         return $items;
     }
 
+    /**
+     * S42 Statements in a mentorship record waiting for this person's signature: one inbox item per mentorship.
+     *
+     * @return list<Item>
+     */
+    private static function recordToSign(Mentorship $ms, string $side): array
+    {
+        $waiting = array_filter(MentorshipEvidence::items($ms), fn (array $i): bool => $i['signable'] && ! ($i[$side]['current'] ?? false)
+            && ($i['key'] === 'agreement' || $i['key'] < 'hours:'.now()->format('Y-m')));
+        if ($waiting === []) {
+            return [];
+        }
+
+        return [self::item('record-'.$ms->id, 'Sign your mentorship record: '.count($waiting).' '.(count($waiting) === 1 ? 'item' : 'items'),
+            implode(', ', array_column($waiting, 'title')), '/teams/'.$ms->team->slug.'/workspace/record', 'Sign', false, $ms->started_at)];
+    }
+
     /** @return list<Item> */
     private static function mentor(User $user): array
     {
@@ -154,6 +175,7 @@ final class ActionInbox
             foreach (PlanMilestone::where('team_id', $ms->team_id)->where('status', 'review')->whereNotNull('team_signed_at')->whereNull('mentor_signed_at')->limit(10)->get() as $pm) {
                 $items[] = self::item('plan-review-'.$pm->id, 'Milestone to approve: '.$pm->title, $ms->team->name.' signed it as done.', '/teams/'.$ms->team->slug.'/workspace/plan/'.$pm->id, 'Review', true, $pm->team_signed_at);
             }
+            array_push($items, ...self::recordToSign($ms, 'mentor'));
             $tp = TeamPlan::where('team_id', $ms->team_id)->first();
             if ($tp !== null && $tp->mentor_signed_at === null && PlanMilestone::where('team_id', $ms->team_id)->exists()) {
                 $items[] = self::item('plan-'.$ms->team_id, 'Sign '.$ms->team->name.'’s plan', 'Check the milestones and sign to agree the plan.', '/teams/'.$ms->team->slug.'/workspace/plan', 'Sign', false, $tp->updated_at);

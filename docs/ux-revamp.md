@@ -150,3 +150,11 @@ a separate, tested change to the Docker setup.
 | Support organisation | 7.5 | 8 | Cohort and programme pages are tables |
 
 \* Confirmed only once the team test shows every task of that role finished without help.
+## S42–S43 Signed evidence pack (Mentorship Record)
+
+A **Record** tab in the team workspace lists everything the mentorship can prove, grouped as Agreement, Project plan, Milestones, Money and Hours, with who signed each and when.
+
+- **Click-to-sign** (both sides, with "I have read this and it is correct"): the mentorship agreement (accepted application, the terms both saw, both profiles) and one hours statement a month (each finished session and its length). The words signed are kept with their SHA-256 fingerprint; if the words change later (a session added to a signed month), the item shows "Changed since it was signed: sign again".
+- **Already signed elsewhere** and gathered here: the project plan and each finished milestone (Plan tab), money the mentor marked paid and the team confirmed received, and what the mentor put in (with HQ's receipt check).
+- **Mentorship Record PDF**: every item and signature, totals on the cover, and a QR code to `/records/{code}`, a public page that confirms the record is genuine with names, dates and counts only (no amounts, bank or contact details). Each download issues a new record with its own code; earlier ones stay checkable. Stored as a team document.
+- Inbox: "Sign your mentorship record: N items" for the agreement and past months' hours.
