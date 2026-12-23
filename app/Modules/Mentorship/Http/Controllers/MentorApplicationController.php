@@ -5,6 +5,7 @@ namespace App\Modules\Mentorship\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Enums\Role;
+use App\Modules\Identity\Models\MemberCheck;
 use App\Modules\Identity\Support\Assistance;
 use App\Modules\Identity\Support\Consents;
 use App\Modules\Identity\Support\Industries;
@@ -106,7 +107,16 @@ class MentorApplicationController extends Controller
             app(RecordAuditEvent::class)->handle('mentor.applied', $application);
         });
 
-        return to_route('mentorship.status')->with('status', 'applied');
+        // QA 23 Dec: back to the Verified member steps, where "Send to HQ for verification" is, while the check is open.
+        return $this->checkStillOpen($user) ? to_route('identity.trust.show')->with('status', 'applied') : to_route('mentorship.status')->with('status', 'applied');
+    }
+
+    /** True while the person's Verified member check is not yet with HQ or approved: that page is where they finish. */
+    private function checkStillOpen(User $user): bool
+    {
+        $check = MemberCheck::where('user_id', $user->id)->where('role', Role::Mentor->value)->first();
+
+        return $check !== null && in_array($check->status, [MemberCheck::IN_PROGRESS, MemberCheck::MORE_INFO], true);
     }
 
     public function status(Request $request): Response|RedirectResponse
@@ -116,6 +126,9 @@ class MentorApplicationController extends Controller
 
         if ($application === null) {
             return to_route('mentorship.apply');
+        }
+        if ($this->checkStillOpen($user)) {
+            return to_route('identity.trust.show');
         }
 
         $onboarding = Course::published()->where('track', CourseTrack::Mentor->value)->orderBy('position')->first();

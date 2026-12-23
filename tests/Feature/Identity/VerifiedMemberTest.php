@@ -113,7 +113,9 @@ class VerifiedMemberTest extends TestCase
             'motivation' => str_repeat('I want to help young founders grow. ', 3), 'experience' => str_repeat('Twenty years in energy finance. ', 3),
             'years_experience' => 20, 'expertise' => ['Funding'], 'sectors' => ['energy'], 'background_consent' => true,
             'references' => [['name' => 'A', 'relationship' => 'Colleague', 'mobile' => '0831112222'], ['name' => 'B', 'relationship' => 'Client', 'mobile' => '0831113333']],
-        ])->assertSessionHasNoErrors();
+        ])->assertSessionHasNoErrors()->assertRedirect(route('identity.trust.show'));
+        // QA 23 Dec: the old vetting page sends an unfinished mentor back to the Verified member steps.
+        $this->actingAs($mentor)->get('/mentor/status')->assertRedirect(route('identity.trust.show'));
         $this->actingAs($mentor)->post(route('identity.trust.send'))->assertSessionHasNoErrors();
         // QA 22 Dec: a second press while the first was still sending showed a 409 page. Now it just says it is sent.
         $this->actingAs($mentor)->from('/trust-check')->post(route('identity.trust.send'))->assertRedirect('/trust-check')->assertSessionHas('status', 'sent');
@@ -122,9 +124,13 @@ class VerifiedMemberTest extends TestCase
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/criminal", ['result' => 'clear', 'reference' => 'SAPS-3']);
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'approve'])->assertSessionHasErrors('decision');
         $application = MentorApplication::where('user_id', $mentor->id)->sole();
+        // QA 23 Dec: references are saved with a POST on the verification page (and the method override works too).
         foreach ($application->references as $ref) {
-            $this->actingAs($this->staff)->patch(route('mentorship.admin.reference', [$application->id, $ref->id]), ['checked' => true]);
+            $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/references/{$ref->id}", ['checked' => true])->assertSessionHasNoErrors();
         }
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/references/{$application->references[0]->id}", ['checked' => false, '_method' => 'POST']);
+        $this->assertNull($application->references[0]->fresh()?->checked_at);
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/references/{$application->references[0]->id}", ['checked' => true]);
         $this->actingAs($this->staff)->get("/admin/verifications/{$check->id}")->assertInertia(fn (Assert $p) => $p
             ->where('mentor.references.0.checked', true)->where('mentor.references.0.checkedAt', now()->format('j M Y'))->where('mentor.references.0.checkedBy', $this->staff->name));
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'approve'])->assertSessionHasNoErrors();
