@@ -9,6 +9,7 @@ use App\Modules\Investing\Milestones\MilestonePlan;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\InvestorQuestion;
 use App\Modules\Mentorship\Models\MentorApplication;
+use App\Modules\Mentorship\Models\MentorFundMentor;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\MoneyRequest;
@@ -169,6 +170,11 @@ final class ActionInbox
         foreach (MoneyRequest::with('team:id,name,slug')->where('mentor_id', $user->id)->where('status', 'requested')->limit(10)->get() as $m) {
             $items[] = self::item('money-'.$m->id, $m->team->name.' asked for money', 'R'.number_format($m->amount, 0, '.', ' ').' with an invoice.',
                 '/teams/'.$m->team->slug.'/workspace/money', 'Review', true, $m->created_at);
+        }
+        // S44 Invitations to mentor for a fund.
+        foreach (MentorFundMentor::with('fund.organisation', 'fund.owner')->where('mentor_id', $user->id)->where('status', 'invited')->limit(5)->get() as $fm) {
+            $items[] = self::item('fund-'.$fm->id, $fm->fund->funderName().' invites you to “'.$fm->fund->name.'”', 'Join or decline. Any stake you earn would be held by the funder.',
+                '/funds', 'Decide', false, $fm->created_at);
         }
         // S41b Team plans waiting for the mentor: milestones signed as done, and plans to sign.
         foreach (Mentorship::with('team:id,slug,name')->where('mentor_id', $user->id)->where('status', 'active')->get() as $ms) {

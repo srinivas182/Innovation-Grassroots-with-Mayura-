@@ -66,7 +66,18 @@ export function Ring({ percent, size = 64, label }: { percent: number; size?: nu
 /** S36 Two to four big numbers in tiles. */
 export function StatTiles({ items }: { items: { label: string; value: string }[] }) {
     return (
-        <dl className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(items.length, 4)}, minmax(0, 1fr))` }}>
+        <dl
+            className={cn(
+                'grid gap-2',
+                items.length >= 4
+                    ? 'grid-cols-2 md:grid-cols-4'
+                    : items.length === 3
+                      ? 'grid-cols-3'
+                      : items.length === 2
+                        ? 'grid-cols-2'
+                        : 'grid-cols-1',
+            )}
+        >
             {items.map((s) => (
                 <div key={s.label} className="bg-muted/60 rounded-xl px-3 py-2.5">
                     <dd className="text-xl font-bold tabular-nums md:text-2xl">{s.value}</dd>

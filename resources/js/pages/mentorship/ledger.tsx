@@ -40,17 +40,34 @@ interface Props {
     payees: Record<string, string>;
     /** S41b Shown as the workspace's Money tab. */
     workspace: WorkspaceFrame | null;
+    fund: { name: string; funder: string } | null;
+    stake: string | null;
 }
 
 /** S19.2 What the team's mentors put in. The team sees every entry; the lead decides whether investors see the total. */
-export default function Ledger({ team, isMentor, isLead, entries, total, verified, categories, requests, canRequest, payees, workspace }: Props) {
+export default function Ledger({
+    team,
+    isMentor,
+    isLead,
+    entries,
+    total,
+    verified,
+    categories,
+    requests,
+    canRequest,
+    payees,
+    workspace,
+    fund,
+    stake,
+}: Props) {
     const zar = useMoney();
-    const form = useForm<{ category: string; amount: string; spent_on: string; description: string; receipt: File | null }>({
+    const form = useForm<{ category: string; amount: string; spent_on: string; description: string; receipt: File | null; own_money: boolean }>({
         category: 'prototype',
         amount: '',
         spent_on: '',
         description: '',
         receipt: null,
+        own_money: false,
     });
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -59,6 +76,16 @@ export default function Ledger({ team, isMentor, isLead, entries, total, verifie
 
     const body = (
         <>
+            {(stake || fund) && (
+                <p className="rounded-2xl bg-sky-50 p-3 text-sm text-sky-950 dark:bg-sky-950/40 dark:text-sky-100">
+                    {fund && (
+                        <>
+                            Your spending counts against “{fund.name}”, funded by {fund.funder}.{' '}
+                        </>
+                    )}
+                    {stake}
+                </p>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
                 <div className="bg-card rounded-xl border p-4">
                     <p className="text-muted-foreground text-xs">Total put in</p>
@@ -70,6 +97,7 @@ export default function Ledger({ team, isMentor, isLead, entries, total, verifie
                 </div>
             </div>
             <MoneyRequests
+                fund={fund}
                 teamSlug={team.slug}
                 requests={requests}
                 canRequest={canRequest}
@@ -165,6 +193,17 @@ export default function Ledger({ team, isMentor, isLead, entries, total, verifie
                         <Input id="desc" value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />
                         <InputError message={form.errors.description} />
                     </div>
+                    {fund && (
+                        <label className="flex items-start gap-2 text-sm sm:col-span-2">
+                            <input
+                                type="checkbox"
+                                className="mt-1 size-4"
+                                checked={form.data.own_money}
+                                onChange={(e) => form.setData('own_money', e.target.checked)}
+                            />
+                            <span>My own money, not from “{fund.name}”</span>
+                        </label>
+                    )}
                     <div className="sm:col-span-2">
                         <Button type="submit" disabled={form.processing}>
                             Add

@@ -38,6 +38,8 @@ interface Props {
     isMentor: boolean;
     categories: Record<string, string>;
     payees: Record<string, string>;
+    /** S44 The fund this mentor spends from, if any. */
+    fund?: { name: string; funder: string } | null;
 }
 
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
@@ -55,7 +57,7 @@ const TONE: Record<string, 'neutral' | 'info' | 'warning' | 'success' | 'danger'
  * S30 Money from the mentor: the team asks with the invoice, the mentor approves and pays outside the platform with
  * proof of payment, the team confirms it arrived. Steps are shown on each request, so everyone knows who acts next.
  */
-export function MoneyRequests({ teamSlug, requests, canRequest, isMentor, categories, payees }: Props) {
+export function MoneyRequests({ teamSlug, requests, canRequest, isMentor, categories, payees, fund = null }: Props) {
     const zar = useMoney();
     const [asking, setAsking] = useState(false);
     const ask = useForm({
@@ -231,16 +233,28 @@ export function MoneyRequests({ teamSlug, requests, canRequest, isMentor, catego
             <ul className="space-y-3">
                 {requests.length === 0 && !asking && <li className="text-muted-foreground rounded-xl border p-4 text-sm">No money requests yet.</li>}
                 {requests.map((r) => (
-                    <RequestCard key={r.id} r={r} teamSlug={teamSlug} isMentor={isMentor} zar={zar} />
+                    <RequestCard key={r.id} r={r} teamSlug={teamSlug} isMentor={isMentor} zar={zar} fund={fund} />
                 ))}
             </ul>
         </section>
     );
 }
 
-function RequestCard({ r, teamSlug, isMentor, zar }: { r: MoneyRequestRow; teamSlug: string; isMentor: boolean; zar: (n: number) => string }) {
+function RequestCard({
+    r,
+    teamSlug,
+    isMentor,
+    zar,
+    fund,
+}: {
+    r: MoneyRequestRow;
+    teamSlug: string;
+    isMentor: boolean;
+    zar: (n: number) => string;
+    fund: Props['fund'];
+}) {
     const decide = useForm({ decision: '', note: '' });
-    const pay = useForm({ paid_on: '', payment_reference: '', proof: null as File | null });
+    const pay = useForm({ paid_on: '', payment_reference: '', proof: null as File | null, own_money: false as boolean });
     const confirm = useForm({ received: true as boolean, note: '' });
     const [notReceived, setNotReceived] = useState(false);
     const url = (action: string) => route(`mentorship.money.${action}`, [teamSlug, r.id]);
@@ -342,6 +356,19 @@ function RequestCard({ r, teamSlug, isMentor, zar }: { r: MoneyRequestRow; teamS
                         />
                         <InputError message={pay.errors.payment_reference} />
                     </div>
+                    {fund && (
+                        <label className="flex items-start gap-2 text-sm sm:col-span-2">
+                            <input
+                                type="checkbox"
+                                className="mt-1 size-4"
+                                checked={pay.data.own_money}
+                                onChange={(e) => pay.setData('own_money', e.target.checked)}
+                            />
+                            <span>
+                                Paid with my own money, not from “{fund.name}” ({fund.funder})
+                            </span>
+                        </label>
+                    )}
                     <div className="grid gap-1">
                         <Label htmlFor={`proof-${r.id}`}>Proof of payment</Label>
                         <Input

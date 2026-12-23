@@ -180,6 +180,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         { title: 'Profile', url: '/mentor/profile', icon: UserCheck },
                         { title: 'Offer and terms', url: '/mentor/offer', icon: HandCoins },
                         { title: 'Investment ledger', url: '/mentor/investments', icon: Coins },
+                        { title: 'Funds', url: '/funds', icon: HandCoins },
                         { title: 'Organisations', url: '/mentor/organisations', icon: Building2 },
                         { title: 'Judging', url: '/judging', icon: Flag, module: 'challenges' },
                     ],
@@ -215,6 +216,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                               ]
                             : []),
                         ...(o ? [{ title: 'Our mentors', short: 'Mentors', url: `${o}/mentors`, icon: Users }] : []),
+                        { title: 'Mentor funds', short: 'Funds', url: '/funds', icon: HandCoins },
                         ...(o ? [{ title: 'Demographics', short: 'Reports', url: `${o}/demographics`, icon: PieChart }] : []),
                         { title: 'New event', url: '/events/create', icon: CalendarDays },
                         ...(o && !corporate ? [{ title: 'Challenges', url: `${o}/challenges`, icon: Trophy }] : []),
@@ -445,7 +447,15 @@ export function navGroups(ctx: NavContext | null | undefined, modules: Record<st
         ? [{ label: 'Licensed partner', items: [{ title: 'Partner portal', url: '/partner', icon: Landmark }] }]
         : [];
     const sponsor: NavGroup[] = context.sponsorPortal
-        ? [{ label: 'Sponsor', items: [{ title: 'Sponsor portal', url: '/sponsor', icon: HandCoins }] }]
+        ? [
+              {
+                  label: 'Sponsor',
+                  items: [
+                      { title: 'Sponsor portal', url: '/sponsor', icon: HandCoins },
+                      { title: 'Mentor funds', url: '/funds', icon: Coins },
+                  ],
+              },
+          ]
         : [];
     return [
         ...groups,

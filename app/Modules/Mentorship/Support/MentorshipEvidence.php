@@ -4,6 +4,7 @@ namespace App\Modules\Mentorship\Support;
 
 use App\Models\User;
 use App\Modules\Mentorship\Models\Meeting;
+use App\Modules\Mentorship\Models\MentorFund;
 use App\Modules\Mentorship\Models\MentorInvestment;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
@@ -69,7 +70,8 @@ final class MentorshipEvidence
         }
         foreach (MentorInvestment::where('team_id', $m->team_id)->where('mentor_id', $m->mentor_id)->whereNotIn('id', MoneyRequest::where('team_id', $m->team_id)->whereNotNull('mentor_investment_id')->pluck('mentor_investment_id'))->orderBy('spent_on')->get() as $i) {
             $items[] = ['key' => 'investment:'.$i->id, 'group' => 'money', 'title' => 'R'.number_format($i->amount, 0, '.', ' ').' put in by the mentor',
-                'statement' => $i->description.' ('.$i->spent_on->format('j M Y').')', 'signable' => false, 'team' => null,
+                'statement' => $i->description.' ('.$i->spent_on->format('j M Y').')'.($i->mentor_fund_id !== null && ($f = MentorFund::find($i->mentor_fund_id)) !== null ? '. Paid from “'.$f->name.'”, funded by '.$f->funderName().'.' : ''),
+                'signable' => false, 'team' => null,
                 'mentor' => ['name' => $m->mentor->name, 'at' => $i->spent_on->format('j M Y'), 'current' => true],
                 'note' => $i->verified_at !== null ? 'Receipt checked by HQ on '.$i->verified_at->format('j M Y') : 'Receipt not checked yet'];
         }
@@ -149,6 +151,8 @@ final class MentorshipEvidence
         } else {
             $lines[] = 'Terms: mentoring with nothing asked in return.';
         }
+        // S45 Whose name any stake under these terms goes under: the funder, or the mentor with their own money.
+        $lines[] = Funds::stakeSentence($m);
         $lines[] = 'Both sides agree to meet as planned, keep each other’s information private, and record money and hours here.';
 
         return implode("\n", $lines);

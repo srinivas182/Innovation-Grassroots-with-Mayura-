@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $description
  * @property string|null $receipt_path
  * @property Carbon|null $verified_at
+ * @property int|null $mentor_fund_id
  * @property int|null $verified_by
  */
 class MentorInvestment extends Model
@@ -27,7 +28,7 @@ class MentorInvestment extends Model
     public const CATEGORIES = ['cash' => 'Cash to the team', 'design' => 'Design', 'rnd' => 'Research and development', 'prototype' => 'Prototype materials and build',
         'legal' => 'Legal and registration', 'marketing' => 'Marketing', 'other' => 'Other'];
 
-    protected $fillable = ['mentor_id', 'team_id', 'category', 'amount', 'spent_on', 'description', 'receipt_path', 'verified_at', 'verified_by'];
+    protected $fillable = ['mentor_id', 'team_id', 'category', 'amount', 'spent_on', 'description', 'receipt_path', 'verified_at', 'verified_by', 'mentor_fund_id'];
 
     protected function casts(): array
     {

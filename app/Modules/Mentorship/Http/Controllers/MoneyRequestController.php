@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Mentorship\Models\MentorInvestment;
 use App\Modules\Mentorship\Models\MoneyRequest;
 use App\Modules\Mentorship\Models\Team;
+use App\Modules\Mentorship\Support\Funds;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
@@ -100,6 +101,7 @@ class MoneyRequestController extends Controller
             Storage::disk(DocumentStorage::disk())->delete($money->proof_path);
         }
         $money->update(['status' => 'paid', 'paid_on' => $data['paid_on'], 'payment_reference' => $data['payment_reference'], 'paid_at' => now(), 'problem_note' => null,
+            'mentor_fund_id' => $request->boolean('own_money') ? null : Funds::activeFor($mentor->id)?->id,
             'proof_path' => $request->file('proof')?->store('mentor-money/proofs', ['disk' => DocumentStorage::disk()])]);
         app(RecordAuditEvent::class)->handle('mentor_money.paid', $money, [], ['reference' => $money->payment_reference]);
         $this->tellTeam($team, [$mentor->name.' paid R'.number_format($money->amount, 0, '.', ' '), 'Check that it arrived, then confirm it on the Mentor money page.']);
@@ -122,7 +124,7 @@ class MoneyRequestController extends Controller
                 $entry = MentorInvestment::create([
                     'mentor_id' => $money->mentor_id, 'team_id' => $money->team_id, 'category' => $money->category, 'amount' => $money->amount,
                     'spent_on' => $money->paid_on, 'description' => mb_substr($money->purpose.' (paid to '.($money->payee === 'supplier' ? $money->supplier_name : 'the team lead').', ref '.$money->payment_reference.')', 0, 300),
-                    'receipt_path' => $money->proof_path,
+                    'receipt_path' => $money->proof_path, 'mentor_fund_id' => $money->mentor_fund_id,
                 ]);
                 $money->update(['status' => 'received', 'received_at' => now(), 'mentor_investment_id' => $entry->id]);
             });

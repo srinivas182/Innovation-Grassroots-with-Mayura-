@@ -11,6 +11,7 @@ use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MoneyRequest;
 use App\Modules\Mentorship\Models\Team;
+use App\Modules\Mentorship\Support\Funds;
 use App\Modules\Mentorship\Support\MentorOffers;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Mentorship\Support\Workspace;
@@ -135,6 +136,9 @@ class MentorOfferController extends Controller
                 ->map(fn (MoneyRequest $m): array => MoneyRequestController::row($m, $user))->values(),
             'canRequest' => $team->isMember($user) && $team->activeMentorship() !== null,
             'payees' => MoneyRequest::PAYEES,
+            // S44 Whose money this is, and whose name a stake goes under.
+            'fund' => $isMentor && ($f = Funds::activeFor($user->id)) !== null ? ['name' => $f->name, 'funder' => $f->funderName()] : null,
+            'stake' => ($ms = Workspace::mentorship($team)) !== null ? Funds::stakeSentence($ms) : null,
         ]);
     }
 
@@ -150,7 +154,10 @@ class MentorOfferController extends Controller
             'receipt' => ['nullable', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png'],
         ]);
         $path = $request->file('receipt')?->store('mentor-receipts', ['disk' => DocumentStorage::disk()]);
-        MentorInvestment::create([...collect($data)->except('receipt')->all(), 'mentor_id' => $user->id, 'team_id' => $team->id, 'receipt_path' => $path ?: null]);
+        // S44 Money from the mentor's fund unless they say it is their own.
+        $fund = $request->boolean('own_money') ? null : Funds::activeFor($user->id);
+        MentorInvestment::create([...collect($data)->except('receipt')->all(), 'mentor_id' => $user->id, 'team_id' => $team->id, 'receipt_path' => $path ?: null,
+            'mentor_fund_id' => $fund?->id]);
 
         return back();
     }
