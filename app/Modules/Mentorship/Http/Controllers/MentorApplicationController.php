@@ -10,11 +10,14 @@ use App\Modules\Identity\Support\Assistance;
 use App\Modules\Identity\Support\Consents;
 use App\Modules\Identity\Support\Industries;
 use App\Modules\Identity\Support\MobileNumber;
+use App\Modules\Investing\Milestones\MilestoneReviews;
 use App\Modules\Learning\Enums\CourseTrack;
 use App\Modules\Learning\Models\Course;
 use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Notifications\Category;
+use App\Modules\Platform\Notifications\Notifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -93,7 +96,7 @@ class MentorApplicationController extends Controller
             'background_consent.accepted' => 'A background check is required for every mentor.',
         ], ['references.*.name' => 'name', 'references.*.relationship' => 'relationship', 'references.*.mobile' => 'mobile']);
 
-        DB::transaction(function () use ($user, $data): void {
+        $application = DB::transaction(function () use ($user, $data): MentorApplication {
             $application = MentorApplication::create([
                 'user_id' => $user->id, 'status' => MentorApplication::SUBMITTED,
                 'motivation' => $data['motivation'], 'experience' => $data['experience'],
@@ -105,7 +108,17 @@ class MentorApplicationController extends Controller
                 $application->references()->create(array_intersect_key($ref, array_flip(['name', 'relationship', 'email', 'mobile'])));
             }
             app(RecordAuditEvent::class)->handle('mentor.applied', $application);
+
+            return $application;
         });
+        // QA 23 Dec: someone HQ already verified sends the mentor form afterwards. It needs HQ's own approval under
+        // Mentors, so HQ is told instead of the form waiting silently.
+        if ($user->verified_at !== null) {
+            foreach (MilestoneReviews::staff() as $staff) {
+                app(Notifier::class)->send($staff, Category::Applications, 'Mentor form waiting: '.$user->name,
+                    'Already a verified member. Check references and approve under Mentors.', '/admin/mentors/'.$application->id, 'Review', urgent: true);
+            }
+        }
 
         // QA 23 Dec: back to the Verified member steps, where "Send to HQ for verification" is, while the check is open.
         return $this->checkStillOpen($user) ? to_route('identity.trust.show')->with('status', 'applied') : to_route('mentorship.status')->with('status', 'applied');

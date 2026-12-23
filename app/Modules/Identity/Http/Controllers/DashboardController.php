@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Ecosystem\Models\CheckinSurvey;
 use App\Modules\Identity\Home\ActionInbox;
 use App\Modules\Identity\Home\Home;
+use App\Modules\Identity\Home\Journeys;
 use App\Modules\Identity\Support\NextStep;
 use App\Modules\Mentorship\Support\MentorMatches;
 use Illuminate\Http\Request;
@@ -26,6 +27,9 @@ class DashboardController extends Controller
             'home' => Home::build($user),
             // S36 The one thing to do first, at the top of every home page.
             'now' => ActionInbox::first($user),
+            // S37 The role's journey, and the mentor once one has accepted.
+            'journey' => Journeys::for($user, Home::roleFor($user)),
+            'yourMentor' => in_array(Home::roleFor($user), ['student', 'founder'], true) ? MentorMatches::yourMentor($user) : null,
             'nextStep' => NextStep::for($user),
             'profileProgress' => (int) round(count($user->profile->completed_steps ?? []) / 2 * 100),
             // S11.2 A check-in waiting to be answered.

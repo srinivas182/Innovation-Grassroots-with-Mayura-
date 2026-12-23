@@ -17,6 +17,10 @@ use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Learning\Models\LessonProgress;
 use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorProfile;
+use App\Modules\Mentorship\Models\MentorshipRequest;
+use App\Modules\Mentorship\Models\Team;
+use App\Modules\Platform\Notifications\Category;
+use App\Modules\Platform\Notifications\Notifier;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -128,7 +132,11 @@ final class MentorVetting
         $profile = MentorProfile::where('user_id', $user->id)->first();
         $missing = [];
         if ($user->verified_at === null || ! $approved) {
-            $missing[] = ['key' => 'approval', 'label' => 'Approved by HQ', 'hint' => 'HQ checks your identity, references and criminal record.', 'href' => null];
+            // QA 23 Dec: verified already, mentor form still with HQ: say so, so nobody waits without knowing why.
+            $formWaiting = $user->verified_at !== null && MentorApplication::where('user_id', $user->id)->where('status', MentorApplication::SUBMITTED)->exists();
+            $missing[] = $formWaiting
+                ? ['key' => 'approval', 'label' => 'HQ to approve your mentor form', 'hint' => 'You are verified. HQ has your mentor form and has been told; this usually takes two working days.', 'href' => null]
+                : ['key' => 'approval', 'label' => 'Approved by HQ', 'hint' => 'HQ checks your identity, references and criminal record.', 'href' => null];
         }
         if (! self::finishedOnboarding($user)) {
             $slug = Course::published()->where('track', CourseTrack::Mentor->value)->orderBy('position')->value('slug');
@@ -260,5 +268,35 @@ final class MentorVetting
     private static function join(array $items): string
     {
         return count($items) < 2 ? implode('', $items) : implode(', ', array_slice($items, 0, -1)).' and '.end($items);
+    }
+
+    /**
+     * S37 The first time a mentor is listed, they hear "Students can now see you", and students whose idea is in one of
+     * the mentor's industries, with no mentor and a free application place, hear that a matching mentor joined. Once.
+     */
+    public static function announceIfListed(User $mentor): void
+    {
+        $profile = MentorProfile::where('user_id', $mentor->id)->first();
+        if ($profile === null || $profile->listed_announced_at !== null || ! self::listed()->whereKey($profile->id)->exists()) {
+            return;
+        }
+        $profile->forceFill(['listed_announced_at' => now()])->save();
+        $notifier = app(Notifier::class);
+        $notifier->send($mentor, Category::Applications, 'Students can now see you', 'You are listed under Mentors for you. Applications reach your Inbox.', '/mentor/dashboard', 'Open', urgent: true);
+
+        $sectors = (array) $profile->sectors;
+        if ($sectors === []) {
+            return;
+        }
+        $teams = Team::with('members')->whereIn('sector', $sectors)
+            ->whereDoesntHave('mentorships', fn ($q) => $q->where('status', 'active'))
+            ->whereHas('requests', fn ($q) => $q->whereIn('status', MentorshipRequest::COUNTS_TO_LIMIT), '<', MentorshipRequest::MAX_OPEN)
+            ->latest('id')->limit(200)->get();
+        foreach ($teams as $team) {
+            foreach ($team->members as $member) {
+                $notifier->send($member, Category::Applications, 'A mentor in your industry joined: '.$mentor->name,
+                    $profile->headline ?? 'Vetted by HQ and taking teams.', '/mentors/for-you', 'See and apply');
+            }
+        }
     }
 }

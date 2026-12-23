@@ -167,6 +167,7 @@ class TrustCheck
                     $application->update(['status' => MentorApplication::APPROVED, 'background_check' => 'passed', 'decided_by' => $staff->id, 'decided_at' => now()]);
                     Achievements::issue($person, 'mentor_accreditation', 'Accredited mentor: identity, references, background check, training and code of conduct', 'Grassroots Enterprise', $application);
                     MentorVetting::prefillProfile($person);
+                    MentorVetting::announceIfListed($person);
                 }
                 // S27 Campus ambassadors get their campus chapter; sponsors their organisation and sponsor portal.
                 CampusAmbassadors::activate($person, $staff);

@@ -11,6 +11,7 @@ use App\Modules\Learning\Support\LearningRecord;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipRequest;
+use App\Modules\Mentorship\Support\ApplicationThread;
 use App\Modules\Mentorship\Support\GoalRollup;
 use App\Modules\Mentorship\Support\MentorCapacity;
 use App\Modules\Mentorship\Support\MentorVetting;
@@ -40,7 +41,8 @@ class MentorInboxController extends Controller
             'capacity' => $profile->capacity ?? 0,
             'toBeShown' => MentorVetting::toBeShown($mentor),
             'active' => MentorCapacity::active($mentor),
-            'waiting' => MentorshipRequest::where('mentor_id', $mentor->id)->whereIn('status', ['open', 'question'])->count(),
+            // QA 23 Dec: only applications waiting for the mentor's reply, not questions waiting on the team.
+            'waiting' => MentorshipRequest::where('mentor_id', $mentor->id)->where('status', 'open')->count(),
             'waitlisted' => MentorshipRequest::where('mentor_id', $mentor->id)->where('status', 'waitlisted')->count(),
             'goals' => GoalRollup::for(Mentorship::where('mentor_id', $mentor->id)->where('status', 'active')->pluck('team_id')),
             'teams' => Mentorship::with(['team.members:id,name', 'team.ventures:id,team_id,name,slug'])->where('mentor_id', $mentor->id)->where('status', 'active')->get()
@@ -105,6 +107,10 @@ class MentorInboxController extends Controller
                 'name' => $venture->name, 'tagline' => $venture->tagline,
                 'readiness' => ReadinessScore::for($venture, Pitch::where('venture_id', $venture->id)->first())['score'],
             ],
+            // S37 The application as a conversation.
+            'entries' => ApplicationThread::entries($mentorshipRequest->loadMissing('mentor:id,name'), 'mentor'),
+            'stage' => ApplicationThread::stage($mentorshipRequest),
+            'stages' => ApplicationThread::STAGES,
             'hasRoom' => $profile !== null && MentorCapacity::hasRoom($profile),
             'reasons' => MentorshipRequest::DECLINE_REASONS,
         ]);
@@ -174,7 +180,7 @@ class MentorInboxController extends Controller
                 } else {
                     // QA 23 Dec: a question is answered on Mentors for you, under Your applications.
                     $notifier->send($member, Category::Applications, $title, $data['note'] ?? null,
-                        $data['decision'] === 'question' ? '/mentors/for-you#your-applications' : $teamUrl, $data['decision'] === 'question' ? 'Answer' : 'View');
+                        $data['decision'] === 'question' ? '/mentors/applications/'.$mentorshipRequest->id : $teamUrl, $data['decision'] === 'question' ? 'Answer' : 'View');
                 }
             }
         }

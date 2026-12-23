@@ -32,6 +32,8 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('mentors', MentorDirectoryController::class)->name('directory');
     // S25 Part C Mentors matched to a student's idea, with one-click apply.
     Route::get('mentors/for-you', [MentorMatchController::class, 'index'])->name('for-you');
+    // S37 One application as a conversation.
+    Route::get('mentors/applications/{mentorshipRequest}', [MentorMatchController::class, 'application'])->name('application');
     Route::post('mentors/for-you/{mentor}', [MentorMatchController::class, 'apply'])->middleware('throttle:20,1')->name('for-you.apply');
 
     // S7-B2 optional advisor agreements.

@@ -3,6 +3,7 @@
 namespace App\Modules\Mentorship;
 
 use App\Models\User;
+use App\Modules\Learning\Models\Certificate;
 use App\Modules\Mentorship\Console\ConvertMentorOffers;
 use App\Modules\Mentorship\Console\LapseMentorshipRequests;
 use App\Modules\Mentorship\Console\NudgeAtRiskGoals;
@@ -36,6 +37,12 @@ class MentorshipServiceProvider extends ModuleServiceProvider
 
         // S7-B2: a signed advisor agreement starts, and advisory shares become a declared conflict.
         Event::listen(LegalDocumentSigned::class, [AdvisorController::class, 'onSigned']);
+        // S37 Finishing Mentor onboarding can be the last step before a mentor is listed.
+        Event::listen('learning.certificate_issued', function (Certificate $certificate): void {
+            if ($certificate->user->hasRole('mentor')) {
+                Support\MentorVetting::announceIfListed($certificate->user);
+            }
+        });
 
         // S19.2 what mentors put in, on the venture passport, when the team agreed to show it.
         VenturePassport::extend('mentor_investment', function (Venture $venture): array {

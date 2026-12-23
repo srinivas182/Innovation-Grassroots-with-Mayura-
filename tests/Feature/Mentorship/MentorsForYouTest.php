@@ -230,10 +230,51 @@ class MentorsForYouTest extends TestCase
         $this->assertSame([], ActionInbox::for($match->user, 'mentor'));
 
         $this->actingAs($student)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
-            ->where('now.key', 'question-'.$request->id)->where('now.href', '/mentors/for-you#your-applications')
+            ->where('now.key', 'question-'.$request->id)->where('now.href', '/mentors/applications/'.$request->id)
             ->where('nav.counts./inbox', 1));
         $this->actingAs($student)->get('/inbox')->assertOk()->assertInertia(fn (Assert $page) => $page->component('inbox')->has('items', 1)
             ->where('items.0.detail', 'How many customers have you spoken to?'));
         $this->actingAs($student)->get('/me')->assertOk()->assertInertia(fn (Assert $page) => $page->component('me')->where('roleLabel', 'Learner'));
+    }
+
+    /** S37 The application as a conversation for the team (with answer box) and the mentor; the journey on home. */
+    public function test_application_conversation_and_journey(): void
+    {
+        $match = $this->mentor(['energy'], ['funding']);
+        $student = $this->signUpStudent();
+        $team = MentorMatches::teamFor($student) ?? MentorMatches::soloTeam($student, $student->profile);
+        $this->actingAs($student)->post(route('mentorship.for-you.apply', $match), ['pitch' => MentorMatches::pitch($student, $team)]);
+        $request = MentorshipRequest::where('mentor_id', $match->user_id)->firstOrFail();
+        $this->actingAs($match->user)->post(route('mentorship.inbox.decide', $request), ['decision' => 'question', 'note' => 'How many customers so far?'])->assertRedirect();
+
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $student->id, 'action_url' => '/mentors/applications/'.$request->id]);
+        $this->actingAs($student)->get('/mentors/applications/'.$request->id)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('mentorship/application')->where('stage', 1)->where('request.canAnswer', true)
+            ->where('entries.1.label', 'Question for you')->where('entries.1.waiting', true));
+        $this->actingAs($student)->post(route('mentorship.requests.answer', $request), ['answer' => 'Twelve spaza owners.']);
+        $this->actingAs($match->user)->get('/mentor/inbox/'.$request->id)->assertInertia(fn (Assert $page) => $page
+            ->where('stage', 2)->where('entries.2.text', 'Twelve spaza owners.')->where('entries.2.waiting', true));
+
+        $other = User::factory()->create();
+        $this->actingAs($other)->get('/mentors/applications/'.$request->id)->assertForbidden();
+
+        $this->actingAs($student)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+            ->where('journey.steps.3', 'Mentor')->where('journey.current', 1)->where('yourMentor', null));
+        $this->actingAs($match->user)->post(route('mentorship.inbox.decide', $request), ['decision' => 'accept']);
+        $this->actingAs($student)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('yourMentor.name', $match->user->name));
+        $this->actingAs($student)->get('/mentors/for-you')->assertInertia(fn (Assert $page) => $page->where('mentor.userId', $match->user_id));
+    }
+
+    /** S37 When a mentor is first listed they are told, and students in that industry without a mentor are told once. */
+    public function test_new_listing_is_announced_once(): void
+    {
+        $student = $this->signUpStudent();
+        $profile = $this->mentor(['energy'], []);
+        $profile->update(['listed_announced_at' => null]);
+        MentorVetting::announceIfListed($profile->user);
+        MentorVetting::announceIfListed($profile->user);
+
+        $this->assertSame(1, UserNotification::where('user_id', $profile->user_id)->where('title', 'Students can now see you')->count());
+        $this->assertSame(1, UserNotification::where('user_id', $student->id)->where('title', 'like', 'A mentor in your industry joined%')->count());
     }
 }

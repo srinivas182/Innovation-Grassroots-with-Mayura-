@@ -98,6 +98,23 @@ class MentorMatches
         ];
     }
 
+    /**
+     * S37 The student's or founder's mentor, for the home page once one has accepted.
+     *
+     * @return array{name: string, userId: int, since: string, headline: string|null, team: string}|null
+     */
+    public static function yourMentor(User $user): ?array
+    {
+        $team = self::teamFor($user);
+        $m = $team?->activeMentorship();
+        if ($team === null || $m === null) {
+            return null;
+        }
+
+        return ['name' => $m->mentor->name, 'userId' => $m->mentor_id, 'since' => $m->started_at->format('j M Y'),
+            'headline' => MentorProfile::where('user_id', $m->mentor_id)->value('headline'), 'team' => $team->slug];
+    }
+
     /** The application text from the sign-up answers: the idea, then the help wanted. At least 80 characters. */
     public static function pitch(User $user, Team $team): string
     {
