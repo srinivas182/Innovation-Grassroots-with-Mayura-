@@ -70,7 +70,7 @@ class IdeaTeamController extends Controller
         if ($data['decision'] === 'accept') {
             if ($interest->role === 'cofounder') {
                 $team = Team::firstOrCreate(['slug' => 'idea-'.$idea->slug], ['name' => Str::limit($idea->title, 60, ''), 'created_by' => $user->id,
-                    'invite_code' => Str::upper(Str::random(8)), 'sector' => $idea->sector]);
+                    'invite_code' => Team::newInviteCode(), 'sector' => $idea->sector]);
                 $team->members()->syncWithoutDetaching([$user->id => ['role' => 'lead', 'joined_at' => now()], $person->id => ['role' => 'member', 'joined_at' => now()]]);
                 app(Notifier::class)->send($person, Category::Ventures, $user->name.' accepted you as a co-founder', 'You are now in the team for "'.$idea->title.'". Their email: '.$user->email,
                     '/teams/'.$team->slug, 'Open the team');

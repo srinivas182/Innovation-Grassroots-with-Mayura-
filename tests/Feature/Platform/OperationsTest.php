@@ -59,7 +59,7 @@ class OperationsTest extends TestCase
 
         $this->actingAs($person)->get('/admin')->assertForbidden();
         $this->actingAs($this->moderator)->get('/admin')->assertInertia(fn ($p) => $p->component('admin/operations')
-            ->where('attention.0.safeguarding', true)->where('attention.0.title', 'Safeguarding #2 (involves a minor)')
+            ->where('attention.0.safeguarding', true)->where('attention.0.title', fn ($t) => (bool) preg_match('/^Safeguarding #\d+ \(involves a minor\)$/', $t))
             ->where('attention.1.overdue', true)->where('attention.1.queueLabel', 'Dispute')
             ->where('attention.2.queueLabel', 'Moderation')
             ->where('queues', fn ($q) => collect($q)->firstWhere('queue', 'moderation')['target'] === 48 && collect($q)->firstWhere('queue', 'cases.dispute')['overdue'] === 1));

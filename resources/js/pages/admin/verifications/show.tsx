@@ -28,7 +28,7 @@ interface Props {
         name: string;
         email: string;
         mobile: string | null;
-        dateOfBirth: string | null;
+        age: number | null;
         roles: string[];
         organisation: string | null;
         campus?: string | null;
@@ -96,7 +96,7 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
                     {[
                         ['Email', person.email],
                         ['Mobile', person.mobile],
-                        ['Date of birth', person.dateOfBirth],
+                        ['Age', person.age !== null ? `${person.age} years` : null],
                         ['Roles', person.roles.join(', ')],
                         ['Organisation', person.organisation],
                         ['Campus', person.campus ?? null],
@@ -118,7 +118,13 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
                     </p>
                     <ul className="divide-y rounded-xl border">
                         {steps.map((s) => (
-                            <StepRow key={s.key} checkId={check.id} step={s} />
+                            <StepRow
+                                key={s.key}
+                                checkId={check.id}
+                                step={s}
+                                references={s.key === 'references' ? (mentor?.references ?? []) : []}
+                                decided={decided}
+                            />
                         ))}
                     </ul>
                 </section>
@@ -173,12 +179,7 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
                             <p className="whitespace-pre-line">{mentor.experience}</p>
                             <p className="text-muted-foreground whitespace-pre-line">{mentor.motivation}</p>
                         </div>
-                        <h3 className="text-sm font-medium">References: call each and tick when done</h3>
-                        <ul className="divide-y rounded-xl border">
-                            {mentor.references.map((r) => (
-                                <ReferenceRow key={r.id} checkId={check.id} r={r} decided={decided} />
-                            ))}
-                        </ul>
+                        <p className="text-muted-foreground text-xs">Mark the references as called under Steps, in “References called”.</p>
                     </section>
                 )}
 
@@ -278,8 +279,18 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
 }
 
 /** S28 One step: open it to see the ID photo, the date the code of conduct was accepted and so on, and to add staff remarks. */
-function StepRow({ checkId, step }: { checkId: number; step: Props['steps'][number] }) {
-    const [open, setOpen] = useState(false);
+function StepRow({
+    checkId,
+    step,
+    references,
+    decided,
+}: {
+    checkId: number;
+    step: Props['steps'][number];
+    references: NonNullable<Props['mentor']>['references'];
+    decided: boolean;
+}) {
+    const [open, setOpen] = useState(references.length > 0 && !step.passed);
     const remark = useForm({ step: step.key, body: '' });
     return (
         <li className="text-sm">
@@ -306,7 +317,15 @@ function StepRow({ checkId, step }: { checkId: number; step: Props['steps'][numb
             </button>
             {open && (
                 <div className="bg-muted/30 space-y-3 border-t px-3 py-3 sm:pl-10">
-                    {step.evidence.length > 0 && (
+                    {/* QA 23 Dec: references are marked as called right here, in their step. */}
+                    {references.length > 0 && (
+                        <ul className="bg-background divide-y rounded-lg border">
+                            {references.map((r) => (
+                                <ReferenceRow key={r.id} checkId={checkId} r={r} decided={decided} />
+                            ))}
+                        </ul>
+                    )}
+                    {references.length === 0 && step.evidence.length > 0 && (
                         <ul className="grid gap-3 sm:grid-cols-2">
                             {step.evidence.map((e, i) => (
                                 <li key={i} className={e.doc ? undefined : 'sm:col-span-2'}>
