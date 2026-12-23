@@ -122,4 +122,32 @@ class MentorFundsTest extends TestCase
         $this->assertSame(['left', 'active'], MentorFundMentor::orderBy('id')->pluck('status')->all());
         $this->assertSame('Second', Funds::stakeHolder($this->m)['fund']);
     }
+
+    public function test_reports_by_month_and_quarter_suppliers_csv_and_the_mentors_contribution(): void
+    {
+        $fund = $this->orgFund();
+        MentorFundMentor::create(['mentor_fund_id' => $fund->id, 'mentor_id' => $this->mentor->id, 'status' => 'active', 'joined_at' => now()]);
+        MentorInvestment::create(['mentor_id' => $this->mentor->id, 'team_id' => $this->team->id, 'category' => 'prototype', 'amount' => 3000, 'spent_on' => now(),
+            'description' => '=HYPERLINK("x") parts', 'mentor_fund_id' => $fund->id]);
+        MoneyRequest::create(['team_id' => $this->team->id, 'mentor_id' => $this->mentor->id, 'requested_by' => $this->lead->id, 'category' => 'prototype', 'amount' => 1500,
+            'purpose' => 'Pump', 'payee' => 'supplier', 'supplier_name' => 'Joburg Pumps', 'status' => 'received', 'paid_on' => now(), 'paid_at' => now(),
+            'bank_details' => ['bank' => 'FNB', 'holder' => 'Joburg Pumps', 'account' => '62000000000', 'branch' => '250655'], 'mentor_fund_id' => $fund->id]);
+
+        $page = $this->actingAs($this->admin)->get("/funds/{$fund->id}");
+        $page->assertInertia(fn (Assert $p) => $p->has('periods.months', 12)->has('periods.quarters', 4)->where('periods.months.11.amount', 3000)
+            ->where('suppliers.0.supplier', 'Joburg Pumps')->where('suppliers.0.confirmed', true));
+        $this->assertStringNotContainsString('62000000000', (string) $page->getContent());
+
+        $csv = $this->actingAs($this->admin)->get("/funds/{$fund->id}/export.csv");
+        $csv->assertOk()->assertHeader('Content-Type', 'text/csv; charset=utf-8');
+        $this->assertStringContainsString("'=HYPERLINK", (string) $csv->getContent());
+        $this->actingAs($this->lead)->get("/funds/{$fund->id}/export.csv")->assertForbidden();
+
+        // The mentor sees their contribution; the funder's admin can open it; an outsider cannot.
+        $this->actingAs($this->mentor)->get('/mentor/contribution')->assertInertia(fn (Assert $p) => $p->component('mentorship/contribution')
+            ->where('totals.funding', 3000)->where('teams.0.name', 'SolarCool')->where('own', true));
+        $this->actingAs($this->admin)->get("/mentors/{$this->mentor->id}/contribution")->assertOk();
+        $this->actingAs($this->lead)->get("/mentors/{$this->mentor->id}/contribution")->assertForbidden();
+        $this->actingAs($this->mentor)->get('/mentor/contribution.csv')->assertOk();
+    }
 }

@@ -8,6 +8,7 @@ use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Models\Profile;
 use App\Modules\Identity\Support\Industries;
 use App\Modules\Identity\Support\ProfileSteps;
+use App\Modules\Mentorship\Support\JourneyCertificates;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -78,6 +79,8 @@ class ProfileWizardController extends Controller
         app(RecordAuditEvent::class)->handle('profile.updated', $profile, $before, $data);
 
         if ($complete) {
+            JourneyCertificates::profileComplete($user);
+
             return to_route('dashboard')->with('status', 'profile-complete');
         }
 

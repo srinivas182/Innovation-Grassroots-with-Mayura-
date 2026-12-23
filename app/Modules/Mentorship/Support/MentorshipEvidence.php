@@ -32,7 +32,7 @@ use Illuminate\Support\Collection;
  */
 final class MentorshipEvidence
 {
-    public const GROUPS = ['agreement' => 'Agreement', 'plan' => 'Project plan', 'milestones' => 'Milestones', 'money' => 'Money', 'hours' => 'Hours'];
+    public const GROUPS = ['agreement' => 'Agreement', 'plan' => 'Project plan', 'milestones' => 'Milestones', 'journey' => 'Journey steps', 'money' => 'Money', 'hours' => 'Hours'];
 
     /** @return list<Item> */
     public static function items(Mentorship $m): array
@@ -59,6 +59,16 @@ final class MentorshipEvidence
             $items[] = ['key' => 'milestone:'.$p->id, 'group' => 'milestones', 'title' => $p->title,
                 'statement' => ($p->done_when ? 'Done when: '.$p->done_when."\n" : '').$p->tasks->map(fn ($t): string => '- '.$t->title)->implode("\n"),
                 'signable' => false, 'team' => self::by($p->team_signed_by, $p->team_signed_at, $fmt), 'mentor' => self::by($p->mentor_signed_by, $p->mentor_signed_at, $fmt), 'note' => null];
+        }
+
+        // S47 Journey steps both sides confirm: prototype complete, moved to Venture Builder. Certificates follow.
+        foreach (JourneyCertificates::confirmable($m) as $step) {
+            $item = self::clickToSign($m, $step['key'], 'journey', $step['title'], $step['statement'], $signed->get($step['key']), $fmt);
+            if (! $step['ready']) {
+                $item['signable'] = false;
+                $item['note'] = $step['why'];
+            }
+            $items[] = $item;
         }
 
         // Money: confirmed on both sides in the money requests; HQ checks the mentor's receipts.
@@ -106,6 +116,7 @@ final class MentorshipEvidence
             'signed_at' => now(), 'ip_address' => $ip, 'user_agent' => $agent === null ? null : mb_substr($agent, 0, 255),
         ]);
         TeamPlanBoard::log($m->team, $user, 'signed “'.$item['title'].'” for the mentorship record');
+        JourneyCertificates::afterSignature($m, $key);
     }
 
     /**

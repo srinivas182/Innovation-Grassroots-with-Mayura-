@@ -11,11 +11,13 @@ use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\Team;
+use App\Modules\Platform\Achievements\Achievement;
 use App\Modules\Platform\Messaging\MessagingRules;
 use App\Modules\Platform\Models\UserNotification;
 use Database\Seeders\FoundationTrackSeeder;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class MatchingTest extends TestCase
@@ -26,6 +28,7 @@ class MatchingTest extends TestCase
     {
         parent::setUp();
         $this->seed([RolesSeeder::class, FoundationTrackSeeder::class]);
+        Storage::fake('documents');
     }
 
     /** A fully vetted, listed mentor. */
@@ -153,6 +156,15 @@ class MatchingTest extends TestCase
 
         $this->actingAs($mentorUser)->get(route('mentorship.dashboard'))->assertInertia(fn ($p) => $p->where('active', 1)->has('teams', 1));
         $this->actingAs(User::findOrFail($m2->user_id))->get(route('mentorship.inbox.show', $r1))->assertForbidden();
+
+        // S47 Acceptance certificates for the team and the mentor, and the acceptance document.
+        $this->assertSame(2, Achievement::where('type', 'mentorship_accepted')->count());
+        $this->assertNotNull($team->activeMentorship()?->acceptance_document_id);
+        $this->actingAs($lead)->get('/teams/'.$team->slug.'/workspace/record')->assertInertia(fn ($p) => $p->where('certificates.0.label', 'Mentorship accepted')
+            ->where('acceptance', '/teams/'.$team->slug.'/workspace/record/acceptance'));
+        $pdf = $this->actingAs($lead)->get('/teams/'.$team->slug.'/workspace/record/acceptance');
+        $pdf->assertOk();
+        $this->assertStringStartsWith('%PDF', $pdf->streamedContent());
     }
 
     public function test_mentor_cannot_exceed_capacity_and_can_waitlist(): void

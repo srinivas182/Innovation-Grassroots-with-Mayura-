@@ -5,6 +5,7 @@
 use App\Modules\Mentorship\Http\Controllers\Admin\GoalsController;
 use App\Modules\Mentorship\Http\Controllers\Admin\MentorVettingController;
 use App\Modules\Mentorship\Http\Controllers\AdvisorController;
+use App\Modules\Mentorship\Http\Controllers\ContributionController;
 use App\Modules\Mentorship\Http\Controllers\FundController;
 use App\Modules\Mentorship\Http\Controllers\MentorApplicationController;
 use App\Modules\Mentorship\Http\Controllers\MentorDirectoryController;
@@ -93,6 +94,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::get('record', [RecordController::class, 'index'])->name('record');
         Route::post('record/sign', [RecordController::class, 'sign'])->middleware('throttle:30,1')->name('record.sign');
         Route::post('record/issue', [RecordController::class, 'issue'])->middleware('throttle:6,1')->name('record.issue');
+        Route::get('record/acceptance', [RecordController::class, 'acceptance'])->name('record.acceptance');
         Route::get('record/{code}', [RecordController::class, 'download'])->name('record.download');
         Route::get('money', [MentorOfferController::class, 'ledger'])->name('money');
         Route::get('meetings', [WorkspaceController::class, 'meetings'])->name('meetings');
@@ -123,6 +125,12 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('funds/{fund}', [FundController::class, 'show'])->name('funds.show');
     Route::post('funds/{fund}/mentors', [FundController::class, 'invite'])->middleware('throttle:30,1')->name('funds.invite');
     Route::post('funds/{fund}/close', [FundController::class, 'close'])->name('funds.close');
+    Route::get('funds/{fund}/export.csv', [FundController::class, 'csv'])->middleware('throttle:20,1')->name('funds.csv');
+    // S48 A mentor's contribution: their own, or (for their organisation, funder or staff) any mentor's.
+    Route::get('mentor/contribution', [ContributionController::class, 'show'])->name('contribution');
+    Route::get('mentor/contribution.csv', [ContributionController::class, 'csv'])->middleware('throttle:20,1')->name('contribution.csv');
+    Route::get('mentors/{mentor}/contribution', [ContributionController::class, 'show'])->whereNumber('mentor')->name('contribution.of');
+    Route::get('mentors/{mentor}/contribution.csv', [ContributionController::class, 'csv'])->whereNumber('mentor')->middleware('throttle:20,1')->name('contribution.of.csv');
     Route::post('fund-memberships/{membership}', [FundController::class, 'respond'])->name('funds.respond');
     Route::get('mentor/sessions', [MentorSessionsController::class, 'sessions'])->name('mentor.sessions');
     Route::put('mentor/meeting-link', [MentorSessionsController::class, 'updateLink'])->name('mentor.meeting-link');

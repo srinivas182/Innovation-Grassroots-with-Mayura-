@@ -7,11 +7,15 @@ use App\Models\User;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Mentorship\Models\MentorFund;
 use App\Modules\Mentorship\Models\MentorFundMentor;
+use App\Modules\Mentorship\Models\MentorInvestment;
+use App\Modules\Mentorship\Models\MoneyRequest;
+use App\Modules\Mentorship\Support\FundingReport;
 use App\Modules\Mentorship\Support\Funds;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -70,13 +74,27 @@ class FundController extends Controller
         return Inertia::render('funds/show', [
             'fund' => $this->row($fund) + ['purpose' => $fund->purpose, 'department' => $fund->department],
             'report' => Funds::report($fund),
+            // S48 Money by month and quarter, supplier payments, and the full history as CSV.
+            'periods' => FundingReport::periods(MentorInvestment::where('mentor_fund_id', $fund->id)->get()),
+            'suppliers' => FundingReport::suppliers(MoneyRequest::where('mentor_fund_id', $fund->id)),
             'mentors' => $fund->mentors()->with('mentor:id,name')->orderByRaw("case status when 'active' then 0 when 'invited' then 1 else 2 end")->get()
-                ->map(fn (MentorFundMentor $m): array => ['id' => $m->id, 'name' => $m->mentor->name, 'status' => $m->status, 'since' => $m->joined_at?->format('j M Y')])->values(),
+                ->map(fn (MentorFundMentor $m): array => ['id' => $m->id, 'name' => $m->mentor->name, 'status' => $m->status, 'since' => $m->joined_at?->format('j M Y'),
+                    'contribution' => '/mentors/'.$m->mentor_id.'/contribution'])->values(),
             'canManage' => Funds::canManage($user, $fund),
             'legal' => Funds::LEGAL_NOTE,
             'stakeRule' => $fund->funder_kind === 'organisation'
                 ? 'Any stake these mentors earn under agreed terms is held by '.$fund->funderName().', not by the mentors.'
                 : 'Any stake these mentors earn under agreed terms is held by '.$fund->funderName().', not by the mentors working under you.',
+        ]);
+    }
+
+    public function csv(Request $request, MentorFund $fund): \Illuminate\Http\Response
+    {
+        abort_unless(Funds::canView($this->user($request), $fund), 403);
+
+        return response(FundingReport::csv(MentorInvestment::where('mentor_fund_id', $fund->id)->orderBy('spent_on')->get()), 200, [
+            'Content-Type' => 'text/csv; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="fund-'.Str::slug($fund->name).'-'.now()->format('Y-m-d').'.csv"',
         ]);
     }
 

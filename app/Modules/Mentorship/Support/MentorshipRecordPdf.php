@@ -57,7 +57,7 @@ final class MentorshipRecordPdf
         $pdf->SetTitle($latin('Mentorship Record: '.$s['team']));
 
         // Cover: who, since when, totals, and the QR code to check it.
-        $this->qr($pdf, self::checkUrl($record), 152, 16, 40);
+        self::qr($pdf, self::checkUrl($record), 152, 16, 40);
         $pdf->SetTextColor(11, 127, 103);
         $pdf->SetFont('Helvetica', 'B', 9);
         $pdf->Cell(0, 5, 'GRASSROOTS ENTERPRISE', 0, 1);
@@ -111,7 +111,7 @@ final class MentorshipRecordPdf
     }
 
     /** Draws the QR code as squares, so the PDF needs no image library. */
-    private function qr(FPDF $pdf, string $text, float $x, float $y, float $size): void
+    public static function qr(FPDF $pdf, string $text, float $x, float $y, float $size): void
     {
         $matrix = (new QRCode(new QROptions(['addQuietzone' => false])))->addByteSegment($text)->getQRMatrix();
         $n = $matrix->getSize();

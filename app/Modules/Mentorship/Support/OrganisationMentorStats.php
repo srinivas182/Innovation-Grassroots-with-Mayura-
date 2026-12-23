@@ -31,7 +31,7 @@ final class OrganisationMentorStats
             ->whereIn('status', [OrganisationMentor::ACTIVE, OrganisationMentor::INVITED])->orderBy('status')->get();
         $rows = [];
         foreach ($members as $member) {
-            $rows[] = ['membershipId' => $member->id, 'name' => $member->mentor->name, 'email' => $member->mentor->email, 'status' => $member->status,
+            $rows[] = ['membershipId' => $member->id, 'mentorId' => $member->mentor_id, 'name' => $member->mentor->name, 'email' => $member->mentor->email, 'status' => $member->status,
                 'joined' => $member->joined_at?->format('j M Y')] + ($member->status === OrganisationMentor::ACTIVE ? self::stats($member->mentor_id) : []);
         }
 

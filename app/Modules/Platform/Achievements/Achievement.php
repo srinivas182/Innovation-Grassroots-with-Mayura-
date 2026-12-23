@@ -31,6 +31,12 @@ class Achievement extends Model
         'challenge_winner' => 'Challenge winner',
         'challenge_shortlist' => 'Challenge shortlist',
         'programme_completion' => 'Programme completed',
+        // S47 The learner–mentor journey (minutes 23 Dec 2026).
+        'profile_complete' => 'Profile completed',
+        'mentorship_accepted' => 'Mentorship accepted',
+        'milestone_done' => 'Milestone completed',
+        'prototype_complete' => 'Prototype completed',
+        'venture_builder' => 'Moved to Venture Builder',
     ];
 
     protected $fillable = ['user_id', 'type', 'code', 'title', 'subject_name', 'issuer', 'subject_type', 'subject_id', 'issued_at', 'revoked_at'];

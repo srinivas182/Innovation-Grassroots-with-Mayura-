@@ -14,12 +14,14 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property Carbon $started_at
  * @property Carbon|null $ended_at
+ * @property int|null $mentorship_request_id
+ * @property int|null $acceptance_document_id
  * @property-read Team $team
  * @property-read User $mentor
  */
 class Mentorship extends Model
 {
-    protected $fillable = ['team_id', 'mentor_id', 'mentorship_request_id', 'status', 'started_at', 'ended_at'];
+    protected $fillable = ['team_id', 'mentor_id', 'mentorship_request_id', 'status', 'started_at', 'ended_at', 'acceptance_document_id'];
 
     protected function casts(): array
     {

@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Mentorship\Models\MentorshipRecord;
 use App\Modules\Mentorship\Models\Team;
+use App\Modules\Mentorship\Support\JourneyCertificates;
 use App\Modules\Mentorship\Support\MentorshipEvidence;
 use App\Modules\Mentorship\Support\MentorshipRecordPdf;
 use App\Modules\Mentorship\Support\Workspace;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\Documents\DocumentStorage;
+use App\Modules\Ventures\Models\Document;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -36,6 +38,9 @@ class RecordController extends Controller
             'groups' => MentorshipEvidence::GROUPS,
             'items' => array_map(fn (array $i): array => $i + ['complete' => MentorshipEvidence::complete($i)], $items),
             'summary' => MentorshipEvidence::summary($m),
+            // S47 Certificates of the journey, and the acceptance certificate made when the mentor accepted.
+            'certificates' => JourneyCertificates::forMentorship($m),
+            'acceptance' => $m->acceptance_document_id !== null ? '/teams/'.$team->slug.'/workspace/record/acceptance' : null,
             'records' => MentorshipRecord::where('mentorship_id', $m->id)->latest('id')->limit(5)->get()->map(fn (MentorshipRecord $r): array => [
                 'code' => $r->code, 'issuedAt' => $r->issued_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'),
                 'signed' => $r->summary['signed'], 'items' => $r->summary['items'], 'checkUrl' => '/records/'.$r->code,
@@ -76,6 +81,16 @@ class RecordController extends Controller
         abort_unless($record->mentorship->team_id === $team->id && $record->document !== null, 404);
 
         return $storage->download($record->document, $user);
+    }
+
+    public function acceptance(Request $request, Team $team, DocumentStorage $storage): StreamedResponse
+    {
+        $user = $this->viewer($request, $team);
+        $m = Workspace::mentorship($team);
+        $doc = $m?->acceptance_document_id !== null ? Document::find($m->acceptance_document_id) : null;
+        abort_if($doc === null, 404);
+
+        return $storage->download($doc, $user);
     }
 
     /** Public: anyone with the code (from the QR) can check a record is genuine. Only names, dates and counts. */

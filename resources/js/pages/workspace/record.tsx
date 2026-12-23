@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { Check, Download, FileCheck2, PenLine, QrCode } from 'lucide-react';
+import { Award, Check, Download, FileCheck2, PenLine, QrCode } from 'lucide-react';
 import { useState } from 'react';
 
 import InputError from '@/components/input-error';
@@ -26,10 +26,12 @@ interface Props extends WorkspaceFrame {
     items: Item[];
     summary: { items: number; signed: number; sessions: number; hours: number; milestones: number };
     records: { code: string; issuedAt: string; signed: number; items: number; checkUrl: string }[];
+    certificates: { type: string; label: string; title: string; holder: string; code: string; issuedAt: string }[];
+    acceptance: string | null;
 }
 
 /** S42–S43 The signed evidence of the mentorship, item by item, and the Mentorship Record PDF with a QR check. */
-export default function Record({ side, groups, items, summary, records, ...frame }: Props) {
+export default function Record({ side, groups, items, summary, records, certificates, acceptance, ...frame }: Props) {
     const percent = summary.items ? Math.round((summary.signed / summary.items) * 100) : 0;
 
     return (
@@ -76,6 +78,51 @@ export default function Record({ side, groups, items, summary, records, ...frame
                     </section>
                 );
             })}
+
+            {/* S47 Certificates of the journey: each has a code anyone can check. */}
+            <section className="space-y-2" aria-labelledby="certs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="certs" className="font-semibold">
+                        Certificates
+                    </h2>
+                    {acceptance && (
+                        <a
+                            className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-[#0b5f46] underline dark:text-emerald-200"
+                            href={acceptance}
+                        >
+                            <Download aria-hidden="true" className="size-4" /> Acceptance certificate (PDF)
+                        </a>
+                    )}
+                </div>
+                {certificates.length === 0 ? (
+                    <p className="text-muted-foreground bg-card rounded-2xl border p-4 text-sm">
+                        Certificates appear here as you go: profile complete, mentor onboarding, mentorship accepted, each milestone, prototype
+                        complete and the move to Venture Builder.
+                    </p>
+                ) : (
+                    <ul className="bg-card divide-y rounded-2xl border text-sm">
+                        {certificates.map((c) => (
+                            <li key={c.code} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
+                                <Award aria-hidden="true" className="size-4 shrink-0 text-[#b45309] dark:text-amber-300" />
+                                <span className="min-w-0 flex-1">
+                                    <span className="block font-medium">{c.label}</span>
+                                    <span className="text-muted-foreground block text-xs">
+                                        {c.holder} · {c.issuedAt} · {c.title}
+                                    </span>
+                                </span>
+                                <a
+                                    className="inline-flex min-h-10 items-center font-mono text-xs text-[#0b5f46] underline dark:text-emerald-200"
+                                    href={`/certificates/${c.code}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    {c.code}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
 
             {records.length > 0 && (
                 <section className="space-y-2" aria-labelledby="issued">

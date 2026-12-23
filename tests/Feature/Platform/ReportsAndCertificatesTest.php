@@ -64,7 +64,7 @@ class ReportsAndCertificatesTest extends TestCase
         $staff = User::factory()->create();
         $staff->assignRole('moderator');
         $this->actingAs($staff)->get('/admin/reports')->assertOk()->assertInertia(fn ($p) => $p->component('admin/reports')
-            ->has('groups', 4)->where('groups.0.reports.0.title', 'Demographics of innovators and mentors')->has('certificates', 6));
+            ->has('groups', 4)->where('groups.0.reports.0.title', 'Demographics of innovators and mentors')->has('certificates', 11));
         $member = User::factory()->create();
         $member->assignRole('student');
         $this->actingAs($member)->get('/admin/reports')->assertForbidden();

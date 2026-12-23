@@ -54,6 +54,8 @@ use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Models\TeamGoal;
 use App\Modules\Mentorship\Models\TeamPlan;
 use App\Modules\Mentorship\Models\VentureJob;
+use App\Modules\Mentorship\Support\AcceptancePdf;
+use App\Modules\Mentorship\Support\JourneyCertificates;
 use App\Modules\Platform\Models\SafeguardingCase;
 use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Platform\Operations\ContentReport;
@@ -138,6 +140,7 @@ class DemoShowcaseSeeder extends Seeder
         $this->sponsorDemo($people);
         $this->teamPlan($people);
         $this->mentorFund($people);
+        $this->acceptances();
         // S24 Demo people have given POPIA permission (under-18s through their guardian), so they can sign straight in.
         User::query()->each(function (User $u): void {
             if (DataConsent::current($u) === null) {
@@ -813,5 +816,26 @@ class DemoShowcaseSeeder extends Seeder
             'name' => 'Township prototypes 2027', 'purpose' => 'Prototype parts, testing and travel for teams our mentors work with.', 'pledged' => 150000, 'status' => 'active']);
         MentorFundMentor::create(['mentor_fund_id' => $fund->id, 'mentor_id' => $people['mentor']->id, 'status' => 'active', 'invited_by' => $partner->id, 'joined_at' => now()->subMonths(2)]);
         MentorInvestment::where('mentor_id', $people['mentor']->id)->update(['mentor_fund_id' => $fund->id]);
+    }
+
+    /**
+     * S47 The demo mentorships as if accepted in the app: the accepted application with the terms the team saw, the
+     * acceptance certificates and the acceptance certificate PDF.
+     */
+    private function acceptances(): void
+    {
+        foreach (Mentorship::with('team.members', 'mentor')->whereNull('mentorship_request_id')->get() as $m) {
+            $lead = $m->team->members->first();
+            if ($lead === null) {
+                continue;
+            }
+            $r = MentorshipRequest::create(['team_id' => $m->team_id, 'mentor_id' => $m->mentor_id, 'submitted_by' => $lead->id, 'status' => 'accepted',
+                'pitch' => 'We are building '.$m->team->name.' and want help to test the prototype with real customers and get ready to raise.', 'match_score' => 80,
+                'submitted_at' => $m->started_at->copy()->subDays(3), 'expires_at' => $m->started_at->copy()->addDays(4), 'responded_at' => $m->started_at,
+                'offer_terms' => MentorOffer::where('mentor_id', $m->mentor_id)->first()?->terms(), 'guardian_required' => false]);
+            $m->update(['mentorship_request_id' => $r->id]);
+            JourneyCertificates::accepted($r, $m);
+            app(AcceptancePdf::class)->issue($r, $m, $m->mentor);
+        }
     }
 }

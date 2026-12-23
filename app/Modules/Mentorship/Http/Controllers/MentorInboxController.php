@@ -11,8 +11,10 @@ use App\Modules\Learning\Support\LearningRecord;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipRequest;
+use App\Modules\Mentorship\Support\AcceptancePdf;
 use App\Modules\Mentorship\Support\ApplicationThread;
 use App\Modules\Mentorship\Support\GoalRollup;
+use App\Modules\Mentorship\Support\JourneyCertificates;
 use App\Modules\Mentorship\Support\MentorCapacity;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Platform\Actions\RecordAuditEvent;
@@ -156,6 +158,11 @@ class MentorInboxController extends Controller
                 }
             });
             app(RecordAuditEvent::class)->handle('mentorship.accepted', $mentorshipRequest);
+            // S47 Acceptance certificates for every member and the mentor, and the acceptance document.
+            if (($accepted = Mentorship::where('mentorship_request_id', $mentorshipRequest->id)->first()) !== null) {
+                JourneyCertificates::accepted($mentorshipRequest, $accepted);
+                app(AcceptancePdf::class)->issue($mentorshipRequest, $accepted, $mentor);
+            }
             foreach ($team->members as $member) {
                 $notifier->send($member, Category::Mentoring, $mentor->name.' is now your mentor', 'Say hello and plan your first session.', '/messages?to='.$mentor->id, 'Message mentor', urgent: true);
             }

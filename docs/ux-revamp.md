@@ -184,3 +184,13 @@ A **Record** tab in the team workspace lists everything the mentorship can prove
 - **Duration of support** in the mentor's terms: "for N months" or "as long as the team needs". Shown on the offer card, in the terms a team accepts when applying, and in the agreement.
 - **Add to calendar** on every booked session (workspace, session page, mentor's Sessions, Overview): Google Calendar, Outlook.com, Outlook (work or school), and an .ics file for phone and Apple calendars with a one-hour reminder. Two-way sync needs the client's own Google and Microsoft app keys (later add-on).
 - **Criminal background check**: HQ can attach the evidence (provider report or clearance certificate) with the result, reference and remarks. A provider slot (`integrations.background`, driver `manual` until a screening company such as MIE is contracted) is ready for an API driver.
+
+### S47 Certificates for every step
+- New certificate types (each with a code checked at `/certificates/{code}`, and listed on Learn and the Record tab): **Profile completed**, **Mentorship accepted**, **Milestone completed**, **Prototype completed**, **Moved to Venture Builder**. Mentor onboarding keeps its course certificate.
+- **Acceptance certificate (PDF)** made when the mentor accepts: learners, mentor, innovation, the terms the team accepted when applying (hours, duration, money, stake, other conditions), the date, and the stake holder; QR to the mentor's certificate code. Download it from the Record tab.
+- **Both sides confirm**: milestones (team signs, mentor approves); prototype complete and the move to Venture Builder are click-to-sign on the Record tab once the facts exist (a working prototype at level 3 or more; a registered venture). When both have signed, every member and the mentor get the certificate.
+
+### S48 Funding reports and mentor contribution
+- **Funds** (funder's report): money **by month** (last 12) **and quarter** (last 4), **supplier payments** (supplier, team, amount, date, whether the team confirmed; no bank details), and **every spend as CSV**. Each mentor's name opens their contribution.
+- **My contribution** (mentor menu) and `/mentors/{id}/contribution` for the mentor's organisation admins, the funder and staff: teams, sessions and hours, money put in, milestones done; team by team with plan progress; money by month and quarter; supplier payments; CSV of the money history. Organisation admins open it from Our mentors.
+- CSV cells that start with =, +, - or @ are written as text, so spreadsheets do not run them as formulas.

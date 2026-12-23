@@ -14,6 +14,7 @@ use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Models\TeamPlan;
 use App\Modules\Mentorship\Models\TeamQuestion;
 use App\Modules\Mentorship\Models\WeeklyUpdate;
+use App\Modules\Mentorship\Support\JourneyCertificates;
 use App\Modules\Mentorship\Support\TeamPlanBoard;
 use App\Modules\Mentorship\Support\TeamPlanTemplates;
 use App\Modules\Mentorship\Support\Workspace;
@@ -332,6 +333,7 @@ class PlanController extends Controller
         TeamPlanBoard::teamSigns($milestone, $user);
         if ($milestone->mentor_signed_at !== null) {
             $milestone->update(['status' => 'done']);
+            JourneyCertificates::milestoneDone($milestone);
         }
 
         return back();
