@@ -3,14 +3,22 @@
 namespace App\Modules\Identity\Home;
 
 use App\Models\User;
+use App\Modules\Ecosystem\Models\Challenge;
+use App\Modules\Ecosystem\Models\Cohort;
+use App\Modules\Ecosystem\Models\CohortParticipant;
+use App\Modules\Ecosystem\Models\EsdContribution;
+use App\Modules\Ecosystem\Models\Organisation;
+use App\Modules\Ecosystem\Models\Pilot;
 use App\Modules\Investing\Fica\FicaCheck;
 use App\Modules\Investing\Http\Controllers\InvestorPortfolioController;
 use App\Modules\Investing\Milestones\Milestone;
 use App\Modules\Investing\Milestones\MilestonePlan;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Support\InvestorAccess;
+use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Support\LearningRecord;
 use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Models\OrganisationMentor;
 use App\Modules\Mentorship\Support\MentorMatches;
 use App\Modules\Mentorship\Support\MentorVetting;
 use Throwable;
@@ -32,6 +40,7 @@ final class Journeys
                 'student' => self::builder($user, $role),
                 'mentor' => self::mentor($user),
                 'investor' => self::investor($user),
+                'organisation_admin', 'corporate_admin' => self::organisation($user, $role === 'corporate_admin'),
                 default => null,
             };
         } catch (Throwable $e) {
@@ -94,6 +103,31 @@ final class Journeys
         ];
 
         return ['title' => 'Investor steps', 'steps' => ['Set up', 'Verified', 'Readiness', 'Invest', 'Portfolio'], 'current' => self::firstOpen($done)];
+    }
+
+    /**
+     * S39 Support organisation: set up, verified by HQ, mentors joined, a cohort running, impact shared (a participant
+     * certified). Corporates and municipalities: set up, verified, a challenge, a pilot, ESD spend recorded.
+     *
+     * @return Journey|null
+     */
+    private static function organisation(User $user, bool $corporate): ?array
+    {
+        $org = OrganisationHome::pick(Organisation::whereHas('members', fn ($q) => $q->where('users.id', $user->id)->where('organisation_user.role', 'admin'))->get(), $corporate);
+        if ($org === null) {
+            return null;
+        }
+        if ($corporate) {
+            $done = [true, $org->verified_at !== null, Challenge::where('organisation_id', $org->id)->exists(),
+                Pilot::where('organisation_id', $org->id)->exists(), EsdContribution::where('organisation_id', $org->id)->exists()];
+
+            return ['title' => 'Your programme', 'steps' => ['Set up', 'Verified', 'Challenge', 'Pilot', 'ESD spend'], 'current' => self::firstOpen($done)];
+        }
+        $cohortIds = Cohort::whereIn('programme_id', $org->programmes()->select('id'))->pluck('id');
+        $done = [true, $org->verified_at !== null, OrganisationMentor::where('organisation_id', $org->id)->where('status', OrganisationMentor::ACTIVE)->exists(),
+            $cohortIds->isNotEmpty(), Certificate::whereIn('user_id', CohortParticipant::whereIn('cohort_id', $cohortIds)->select('user_id'))->exists()];
+
+        return ['title' => 'Your programme', 'steps' => ['Set up', 'Verified', 'Mentors', 'Cohort', 'Impact'], 'current' => self::firstOpen($done)];
     }
 
     /** @param list<bool> $done */
