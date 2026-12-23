@@ -69,7 +69,7 @@ export default function VerifyMobile({ maskedMobile, channel, status, mobileDone
     };
 
     const Done = ({ text }: { text: string }) => (
-        <p className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <p className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
             <CheckCircle2 className="size-5" aria-hidden /> {text}
         </p>
     );

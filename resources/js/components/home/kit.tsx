@@ -60,15 +60,15 @@ export const ICONS: Record<string, LucideIcon> = {
 
 /** Solid chart colours that read on light and dark cards. */
 export const SOLID: Record<Tone, string> = {
-    green: '#0e9e80',
-    teal: '#12a3a3',
-    blue: '#3b7be8',
+    green: '#0b7f67',
+    teal: '#0e7f7f',
+    blue: '#2f6bd6',
     violet: '#7a5de6',
     amber: '#e5a02a',
     orange: '#e2683b',
     rose: '#d4497f',
     red: '#d4524b',
-    slate: '#9fb3c2',
+    slate: '#5f7282',
 };
 
 export const tone = (t?: string | null): Tone => (t && t in SOLID ? (t as Tone) : 'slate');

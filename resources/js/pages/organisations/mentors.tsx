@@ -139,7 +139,10 @@ export default function OrganisationMentors({ organisation, mentors, quietDays, 
                     </div>
                 </div>
                 {flagged.length > 0 && (
-                    <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+                    <div
+                        className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
+                        role="status"
+                    >
                         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                         {flagged.length} {flagged.length === 1 ? 'mentor needs' : 'mentors need'} attention.
                     </div>
@@ -174,7 +177,7 @@ export default function OrganisationMentors({ organisation, mentors, quietDays, 
                                             <Badge variant="neutral">Invited</Badge>
                                         ) : (
                                             (m.alerts ?? []).map((a) => (
-                                                <span key={a} className="block text-xs text-amber-800">
+                                                <span key={a} className="block text-xs text-amber-800 dark:text-amber-300">
                                                     {a}
                                                 </span>
                                             ))

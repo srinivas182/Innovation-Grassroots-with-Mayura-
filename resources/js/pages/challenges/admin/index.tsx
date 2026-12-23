@@ -32,7 +32,7 @@ export default function ChallengeAdmin({
                     description="Ask young innovators to solve a real problem. Winners go on to mentoring, a pilot or investors."
                 />
                 {!organisation.verified && (
-                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         You can prepare challenges now. They go public once our team verifies your organisation.
                     </p>
                 )}

@@ -82,7 +82,7 @@ export default function AdminAi({ prompts, stats, recent, purpose, driver }: Pro
                     title="AI instructions and outputs"
                     description={`Driver: ${driver}. Every AI output starts as a labelled draft that a person edits and keeps, or discards.`}
                 />
-                {flash?.status && <p className="text-sm text-green-700">Saved.</p>}
+                {flash?.status && <p className="text-sm text-green-700 dark:text-green-300">Saved.</p>}
                 <section className="space-y-2">
                     <h2 className="font-semibold">Last 90 days</h2>
                     <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto rounded-xl border">

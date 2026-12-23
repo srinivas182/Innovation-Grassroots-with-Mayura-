@@ -39,3 +39,26 @@ The stake agreed between mentor and learner (for example 3% or 8%) is always in 
 
 The platform never holds the money: funders pay suppliers or students directly once the mentor approves. Holding
 stakes on others' behalf needs South African legal advice (FSCA / FAIS) before real money moves.
+
+## S41 checks and ratings (23 Dec 2026)
+
+- Phone sweep: 418 page views at 360px across all 13 demo accounts and guests: no sideways scrolling, no form fields
+  under 16px.
+- Laptop sweep: the same 418 page views at 1280px: no sideways scrolling.
+- Contrast scan of the main pages for learner, mentor, investor, founder and HQ, light and dark: every text at
+  4.5:1 or better (3:1 for large text). Pale panels and coloured text now carry dark-mode colours; the destructive
+  red and some chart colours were darkened to carry white text.
+
+| Role | Before | After S41 | What still holds it back |
+|---|---|---|---|
+| Learner | 4 | 8 | Learning Academy pages keep the older card style |
+| Mentor | 5 | 8 | Offer and terms, and the investment ledger, are long forms |
+| Founder | 5 | 7.5 | Venture sub-pages (pitch, data room, investors) are text-heavy; investor questions are not yet a conversation |
+| Investor | 5 | 8 | Clubs and syndicates pages are dense |
+| HQ | 6 | 8 | Some admin lists have no filters on phones |
+| Support organisation | 5 | 7.5 | Cohort and programme pages are tables |
+| Corporate / municipality | 5 | 7.5 | Challenge judging is long on phones |
+| Campus ambassador | 5 | 7.5 | Leaderboard is a table on phones |
+| Service provider | 5 | 7.5 | Writing a quote is a long form |
+| Idea buyer | 5 | 7 | Deal pages are text-heavy |
+| Parent / guardian | 5 | 7.5 | Per-child cards could show a journey |

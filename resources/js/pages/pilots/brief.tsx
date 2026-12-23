@@ -45,7 +45,7 @@ export default function Brief({ brief, isAdmin, ventures, applications }: Props)
             <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
                 <BriefCard brief={brief} />
                 {isAdmin && !brief.published && (
-                    <div className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+                    <div className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         <span className="flex-1">This brief is a draft. Ventures cannot see it yet.</span>
                         <Button size="sm" onClick={() => router.post(route('ecosystem.pilots.publish', brief.slug))}>
                             Publish
@@ -106,7 +106,10 @@ export default function Brief({ brief, isAdmin, ventures, applications }: Props)
                             <h2 className="font-semibold">Apply</h2>
                             {/* QA E2E-21 A clear confirmation after sending. */}
                             {flash?.status === 'pilot-applied' && (
-                                <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">
+                                <p
+                                    role="status"
+                                    className="rounded-lg bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950/40 dark:text-green-300"
+                                >
                                     Application sent. The organisation has been told and will let you know; you can follow it under Pilots.
                                 </p>
                             )}

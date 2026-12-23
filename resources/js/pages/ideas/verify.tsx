@@ -35,11 +35,13 @@ export default function IdeaVerify({ fingerprint, found }: { fingerprint: string
                 </form>
                 {fingerprint !== '' &&
                     (found ? (
-                        <p className="rounded-xl bg-emerald-50 p-4 text-emerald-900">
+                        <p className="rounded-xl bg-emerald-50 p-4 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
                             “{found.title}” was registered on {found.registeredAt}.
                         </p>
                     ) : (
-                        <p className="rounded-xl bg-amber-50 p-4 text-amber-900">No idea with that fingerprint is registered.</p>
+                        <p className="rounded-xl bg-amber-50 p-4 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                            No idea with that fingerprint is registered.
+                        </p>
                     ))}
             </div>
         </PublicLayout>

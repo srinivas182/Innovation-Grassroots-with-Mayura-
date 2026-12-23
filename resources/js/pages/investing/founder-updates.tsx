@@ -101,7 +101,7 @@ function Funded({
             {period?.owed && (
                 <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
                     <h2 className="font-semibold">{current ? `Edit the ${period.label} update` : `Send the ${period.label} update`}</h2>
-                    {flash === 'update-sent' && <p className="text-green-700">Sent. Your investors and mentor have it.</p>}
+                    {flash === 'update-sent' && <p className="text-green-700 dark:text-green-300">Sent. Your investors and mentor have it.</p>}
                     <div className="grid gap-3 sm:grid-cols-4">
                         {(
                             [
@@ -187,7 +187,7 @@ function Funded({
                                 </tbody>
                             </table>
                         </div>
-                        {flash === 'plan-saved' && <p className="text-green-700">Plan saved.</p>}
+                        {flash === 'plan-saved' && <p className="text-green-700 dark:text-green-300">Plan saved.</p>}
                         <Button variant="outline" onClick={savePlan}>
                             Save the plan
                         </Button>

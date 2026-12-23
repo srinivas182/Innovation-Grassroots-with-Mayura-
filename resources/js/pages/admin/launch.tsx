@@ -99,7 +99,7 @@ export default function Launch({
                     <Button type="submit" disabled={form.processing}>
                         Save
                     </Button>
-                    {flash?.status === 'launch-saved' && <p className="text-green-700">Saved.</p>}
+                    {flash?.status === 'launch-saved' && <p className="text-green-700 dark:text-green-300">Saved.</p>}
                 </form>
             </div>
         </AppLayout>

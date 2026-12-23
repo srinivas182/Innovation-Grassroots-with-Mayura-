@@ -131,7 +131,7 @@ export default function ReviewWorkspace({ review, listing, areas, grades, messag
                     {review.assignee && <Badge variant="neutral">With {review.assignee}</Badge>}
                 </div>
                 {conflicts.length > 0 && (
-                    <div className="flex gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+                    <div className="flex gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900 dark:bg-red-950/40 dark:text-red-300">
                         <ShieldAlert className="size-5 shrink-0" />
                         <div>
                             <p className="font-semibold">You have a conflict of interest. Another reviewer must handle this pitch.</p>
@@ -175,7 +175,7 @@ export default function ReviewWorkspace({ review, listing, areas, grades, messag
                                 ))}
                             </select>
                             {draft ? (
-                                <div className="space-y-2 rounded-lg border border-violet-300 bg-violet-50 p-3 text-violet-950">
+                                <div className="space-y-2 rounded-lg border border-violet-300 bg-violet-50 p-3 text-violet-950 dark:bg-violet-950/40 dark:text-violet-300">
                                     <p className="flex items-center gap-1 text-xs font-medium">
                                         <Sparkles className="size-3.5" /> AI first draft: edit before using
                                     </p>
@@ -213,7 +213,7 @@ export default function ReviewWorkspace({ review, listing, areas, grades, messag
                                 value={assessment.data.thesis}
                                 onChange={(e) => assessment.setData('thesis', e.target.value)}
                             />
-                            {flash?.status === 'assessment-saved' && <p className="text-xs text-green-700">Saved.</p>}
+                            {flash?.status === 'assessment-saved' && <p className="text-xs text-green-700 dark:text-green-300">Saved.</p>}
                             <Button
                                 size="sm"
                                 disabled={locked}

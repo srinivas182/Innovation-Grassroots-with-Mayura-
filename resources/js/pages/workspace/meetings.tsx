@@ -37,7 +37,7 @@ export default function Meetings(props: Props) {
     return (
         <WorkspaceShell frame={props} title="Meetings">
             {flash?.status === 'meeting-booked' && (
-                <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+                <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                     Booked. Everyone gets a WhatsApp reminder a day and an hour before.
                 </p>
             )}

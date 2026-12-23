@@ -70,7 +70,9 @@ export default function Security({
                     {social.length > 0 && (
                         <section className="space-y-4">
                             <HeadingSmall title="Connected accounts" description="Log in with one click. Your password keeps working too." />
-                            {flash?.status === 'social-linked' && <p className="text-sm font-medium text-emerald-700">Connected.</p>}
+                            {flash?.status === 'social-linked' && (
+                                <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">Connected.</p>
+                            )}
                             <InputError message={errors.social} />
                             <ul className="divide-y rounded-lg border">
                                 {social.map((s) => (
@@ -135,7 +137,7 @@ export default function Security({
                             </Button>
                             <InputError message={form.errors.password} className="sm:col-span-2" />
                             {flash?.status === 'sessions-ended' && (
-                                <p className="text-sm text-green-700 sm:col-span-2">Other devices have been signed out.</p>
+                                <p className="text-sm text-green-700 sm:col-span-2 dark:text-green-300">Other devices have been signed out.</p>
                             )}
                         </form>
                     </section>

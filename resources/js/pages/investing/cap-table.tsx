@@ -115,7 +115,7 @@ export default function CapTable({ venture, rounds, exits, kinds, funded, adviso
                     <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
                         <h2 className="font-semibold">Record an exit</h2>
                         <p className="text-muted-foreground">Our team checks it with you before it shows on investors&apos; portfolios.</p>
-                        {flash?.status === 'exit-recorded' && <p className="text-green-700">Recorded. We will be in touch.</p>}
+                        {flash?.status === 'exit-recorded' && <p className="text-green-700 dark:text-green-300">Recorded. We will be in touch.</p>}
                         <div className="grid gap-3 sm:grid-cols-3">
                             <label className="space-y-1">
                                 <span>What happened</span>

@@ -100,7 +100,7 @@ export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offer
                                     Unlock with an NDA
                                 </Button>
                             )}
-                            {errors.unlock && <p className="text-red-700">{errors.unlock}</p>}
+                            {errors.unlock && <p className="text-red-700 dark:text-red-300">{errors.unlock}</p>}
                         </section>
                     )
                 )}
@@ -162,7 +162,7 @@ export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offer
                             <span>Terms (optional)</span>
                             <Textarea rows={3} value={form.data.terms} onChange={(e) => form.setData('terms', e.target.value)} />
                         </label>
-                        <div className="rounded-lg bg-sky-50 p-3 text-sky-900">
+                        <div className="rounded-lg bg-sky-50 p-3 text-sky-900 dark:bg-sky-950/40 dark:text-sky-300">
                             Platform commission: {commissionPercent}% of the agreed price, paid by you. On this offer that is{' '}
                             <strong>{rand(commission)}</strong>, on top of {rand(amount)} to the innovator. Once both sign, you pay both into escrow;
                             the idea is transferred, and the innovator paid, when the funds arrive.

@@ -45,7 +45,7 @@ export default function Assist({ organisation, assisted, provinces }: Props) {
                     description="We send a link to their phone so they choose their own password. You never see or type it."
                 />
                 {flash?.status === 'assisted-created' && (
-                    <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
+                    <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
                         Account started. Ask them to open the link on their phone now.
                     </p>
                 )}

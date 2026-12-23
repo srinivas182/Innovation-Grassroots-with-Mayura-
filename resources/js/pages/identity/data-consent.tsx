@@ -31,7 +31,7 @@ export default function DataConsentPage({ statement, version, renewal, deletionR
             <Head title="Permission to hold your information" />
             <div className="space-y-5">
                 {deletionRequestedOn && (
-                    <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                    <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         You asked us to close your account on {deletionRequestedOn}. Our team will finish this within 30 days and let you know. If you
                         changed your mind, give permission below and nothing will be deleted.
                     </p>

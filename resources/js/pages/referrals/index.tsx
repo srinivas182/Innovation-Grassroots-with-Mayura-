@@ -41,7 +41,7 @@ export default function Referrals({ link, counts, points, badges, alumni, reward
                     <StatTile label="Points" value={`${points}`} />
                 </div>
                 {counts.flagged > 0 && (
-                    <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                    <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         {counts.flagged} sign-up{counts.flagged === 1 ? '' : 's'} did not pass our checks and do not count unless our team clears
                         them.
                     </p>
@@ -57,7 +57,7 @@ export default function Referrals({ link, counts, points, badges, alumni, reward
                     </div>
                 )}
                 {reward.coupon && (
-                    <section className="flex items-start gap-3 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
+                    <section className="flex items-start gap-3 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
                         <Gift className="mt-0.5 size-5 shrink-0" aria-hidden />
                         <p>
                             {reward.coupon.used ? (

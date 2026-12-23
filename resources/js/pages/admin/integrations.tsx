@@ -358,7 +358,7 @@ function Panel({ card, result }: { card: IntegrationCard; result: TestResult | n
                 </div>
             )}
             {card.kind === 'escrow' && (card.missingChecks?.length ?? 0) > 0 && (
-                <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                     Live mode needs: {card.missingChecks?.join('; ')}. Record these in Admin → Investment partners.
                 </p>
             )}
@@ -457,7 +457,7 @@ function Panel({ card, result }: { card: IntegrationCard; result: TestResult | n
                         {c.ok ? (
                             <CheckCircle2 className="text-primary mt-0.5 size-4 shrink-0" />
                         ) : (
-                            <CircleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                            <CircleAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" />
                         )}
                         <div className="min-w-0">
                             <b>{c.label}</b>

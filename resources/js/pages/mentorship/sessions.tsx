@@ -74,7 +74,7 @@ export default function MentorSessions({ upcoming, recent, meetingLink }: { upco
                         onChange={(e) => form.setData('meeting_link', e.target.value)}
                     />
                     <InputError message={form.errors.meeting_link} />
-                    {flash?.status === 'link-saved' && <p className="text-sm text-green-700">Saved.</p>}
+                    {flash?.status === 'link-saved' && <p className="text-sm text-green-700 dark:text-green-300">Saved.</p>}
                     <Button type="submit" variant="outline">
                         Save link
                     </Button>

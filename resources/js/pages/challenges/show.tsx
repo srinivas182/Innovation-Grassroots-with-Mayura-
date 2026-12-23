@@ -128,7 +128,10 @@ export default function ChallengePage({ challenge: c, winners, mine, teams, canM
                     <section className="space-y-2">
                         <h2 className="font-display text-2xl font-semibold">Winners</h2>
                         {winners.map((w) => (
-                            <div key={w.title} className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
+                            <div
+                                key={w.title}
+                                className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-300"
+                            >
                                 <p className="font-semibold">
                                     {w.title}
                                     {w.team && ` · ${w.team}`}
@@ -158,7 +161,7 @@ export default function ChallengePage({ challenge: c, winners, mine, teams, canM
                             }}
                         >
                             <h2 className="font-semibold">Enter this challenge</h2>
-                            {flash?.status === 'entry-received' && <p className="text-sm text-green-700">Entry received.</p>}
+                            {flash?.status === 'entry-received' && <p className="text-sm text-green-700 dark:text-green-300">Entry received.</p>}
                             <div className="grid gap-1.5">
                                 <Label htmlFor="title">Name of your solution</Label>
                                 <Input id="title" value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} />

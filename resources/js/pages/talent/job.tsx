@@ -35,11 +35,13 @@ export default function Job({
                 {job.skills.length > 0 && <p className="text-muted-foreground text-sm">Skills: {job.skills.join(', ')}</p>}
                 <ReportButton type="job" id={job.id} label="Report this post" />
                 {applied || flash?.status === 'job-applied' ? (
-                    <p className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
+                    <p className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
                         You applied. The venture will update you here and by notification.
                     </p>
                 ) : !canApply ? (
-                    <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Posts here are for people aged 18 and over.</p>
+                    <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                        Posts here are for people aged 18 and over.
+                    </p>
                 ) : job.open ? (
                     <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
                         <h2 className="font-semibold">Apply</h2>

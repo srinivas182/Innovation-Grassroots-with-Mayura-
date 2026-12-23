@@ -97,7 +97,12 @@ export default function Cases({
                                     </Badge>
                                     {c.involvesMinor && <Badge variant="danger">Under-18</Badge>}
                                     {c.escalated && <Badge variant="warning">Escalated</Badge>}
-                                    <span className={cn('ml-auto text-xs', c.overdue ? 'font-semibold text-red-700' : 'text-muted-foreground')}>
+                                    <span
+                                        className={cn(
+                                            'ml-auto text-xs',
+                                            c.overdue ? 'font-semibold text-red-700 dark:text-red-300' : 'text-muted-foreground',
+                                        )}
+                                    >
                                         {c.overdue ? 'Overdue' : `Due ${c.due}`} · waiting {c.waiting}
                                     </span>
                                 </div>

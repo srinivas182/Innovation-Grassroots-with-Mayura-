@@ -84,7 +84,7 @@ export default function Advisor({ venture, isMentor, agreements }: Props) {
                             </label>
                         </div>
                         {Number(form.data.equity_percent) > 0 && (
-                            <p className="rounded bg-amber-50 p-2 text-amber-900">
+                            <p className="rounded bg-amber-50 p-2 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                                 With shares you will have a declared conflict and will not approve this venture&apos;s pitch.
                             </p>
                         )}

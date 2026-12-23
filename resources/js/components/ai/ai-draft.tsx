@@ -30,7 +30,7 @@ export function AiDraft({
     if (kept || !canDecide) {
         return (
             <div className="space-y-1">
-                <p className="flex items-center gap-1 rounded bg-violet-50 px-2 py-1 text-xs text-violet-900">
+                <p className="flex items-center gap-1 rounded bg-violet-50 px-2 py-1 text-xs text-violet-900 dark:bg-violet-950/40 dark:text-violet-300">
                     <Sparkles className="size-3.5" aria-hidden /> {kept ? 'Started as an AI draft; edited and kept by a person' : label}
                 </p>
                 <div className="whitespace-pre-line">{text}</div>
@@ -40,7 +40,7 @@ export function AiDraft({
 
     return (
         <div className="space-y-2">
-            <p className="flex items-center gap-1 rounded bg-violet-50 px-2 py-1 text-xs text-violet-900">
+            <p className="flex items-center gap-1 rounded bg-violet-50 px-2 py-1 text-xs text-violet-900 dark:bg-violet-950/40 dark:text-violet-300">
                 <Sparkles className="size-3.5" aria-hidden /> {label}
             </p>
             {note && <p className="text-muted-foreground text-xs">{note}</p>}

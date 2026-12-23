@@ -78,7 +78,11 @@ export default function NotificationSettings({ categories, quietHours, dailyDige
                             title="How we reach you"
                             description="In-app alerts are always on. App means a notification on phones signed in to the Grassroots Enterprise app. Urgent alerts always go to the app, and to WhatsApp when no phone received them."
                         />
-                        {!mobileVerified && <p className="text-sm text-amber-700">Verify your mobile number to receive SMS and WhatsApp alerts.</p>}
+                        {!mobileVerified && (
+                            <p className="text-sm text-amber-700 dark:text-amber-300">
+                                Verify your mobile number to receive SMS and WhatsApp alerts.
+                            </p>
+                        )}
                         <div tabIndex={0} role="region" aria-label="Scrollable content" className="overflow-x-auto rounded-lg border">
                             <table className="w-full text-sm">
                                 <thead className="bg-muted/50">
@@ -139,7 +143,7 @@ export default function NotificationSettings({ categories, quietHours, dailyDige
                     <Button type="submit" disabled={form.processing}>
                         Save
                     </Button>
-                    {flash?.status === 'notifications-saved' && <p className="text-sm text-green-700">Saved.</p>}
+                    {flash?.status === 'notifications-saved' && <p className="text-sm text-green-700 dark:text-green-300">Saved.</p>}
                 </form>
                 <div className="mt-10">
                     <OptOuts allowed={allowed} />

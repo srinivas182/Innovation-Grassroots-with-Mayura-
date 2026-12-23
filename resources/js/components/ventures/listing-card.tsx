@@ -97,7 +97,7 @@ export function VenturePassport({ passport }: { passport: Passport }) {
                             <p className="font-medium">
                                 Level {p.level} of 5: {p.label}
                                 {p.verified ? (
-                                    <span className="ml-2 text-xs text-emerald-700">Verified {p.verifiedOn}</span>
+                                    <span className="ml-2 text-xs text-emerald-700 dark:text-emerald-300">Verified {p.verifiedOn}</span>
                                 ) : (
                                     <span className="text-muted-foreground ml-2 text-xs">Self-reported</span>
                                 )}
@@ -232,7 +232,7 @@ export function ListingCard({ listing: l }: { listing: Listing }) {
                 </section>
             )}
             {l.review?.thesis && (
-                <section className="space-y-2 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950">
+                <section className="space-y-2 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-300">
                     <h2 className="font-semibold">Why we listed it</h2>
                     <p className="text-sm whitespace-pre-line">{l.review.thesis}</p>
                     <p className="text-muted-foreground text-xs">

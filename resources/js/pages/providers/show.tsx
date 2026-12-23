@@ -61,7 +61,7 @@ export default function Provider({ provider, reviews, ventures, open, own, speci
                 </section>
                 {!own &&
                     (open || flash?.status === 'quote-requested' ? (
-                        <p className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
+                        <p className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
                             Your request is with {provider.businessName}. You will be told when the quote arrives.
                         </p>
                     ) : asking ? (

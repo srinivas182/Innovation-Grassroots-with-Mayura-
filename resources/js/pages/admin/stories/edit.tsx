@@ -98,7 +98,7 @@ export default function StoryEdit({ story, kinds, ventures }: Props) {
             <Head title={story ? `Edit ${story.title}` : 'New story'} />
             <div className="mx-auto w-full max-w-3xl space-y-4 p-4 text-sm md:p-6">
                 <PageHeader eyebrow="Content" title={story ? story.title : 'New story, podcast or article'} />
-                {flash?.status === 'story-saved' && <p className="text-green-700">Saved.</p>}
+                {flash?.status === 'story-saved' && <p className="text-green-700 dark:text-green-300">Saved.</p>}
                 <div className="grid gap-3 sm:grid-cols-2">
                     <label className="space-y-1">
                         <span>Kind</span>

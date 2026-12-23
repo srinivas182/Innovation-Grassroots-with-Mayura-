@@ -183,7 +183,7 @@ export default function Messaging(props: Props) {
                         </Link>
                     ))}
                 </nav>
-                {flash?.status === 'template-saved' && <p className="text-sm text-green-700">Saved.</p>}
+                {flash?.status === 'template-saved' && <p className="text-sm text-green-700 dark:text-green-300">Saved.</p>}
 
                 {props.tab === 'templates' && (
                     <div className="space-y-4">
@@ -241,7 +241,7 @@ export default function Messaging(props: Props) {
                                         <span className="text-muted-foreground ml-auto text-xs">{m.at}</span>
                                     </div>
                                     <p className="text-muted-foreground">{m.body}</p>
-                                    {m.reason && <p className="text-xs text-amber-800">{m.reason}</p>}
+                                    {m.reason && <p className="text-xs text-amber-800 dark:text-amber-300">{m.reason}</p>}
                                 </li>
                             ))}
                             {props.log.data.length === 0 && <li className="text-muted-foreground p-3">No messages.</li>}

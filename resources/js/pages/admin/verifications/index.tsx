@@ -99,7 +99,7 @@ export default function Verifications({ rows, counts, roles, filters }: Props) {
                                         {r.passed}/{r.total} steps
                                     </span>
                                     {r.waitingDays !== null && (
-                                        <span className={r.waitingDays >= 2 ? 'font-medium text-red-700' : 'text-muted-foreground'}>
+                                        <span className={r.waitingDays >= 2 ? 'font-medium text-red-700 dark:text-red-300' : 'text-muted-foreground'}>
                                             {r.waitingDays === 0 ? 'Today' : r.waitingDays === 1 ? '1 day' : `${r.waitingDays} days`}
                                         </span>
                                     )}

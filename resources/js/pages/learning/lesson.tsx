@@ -101,7 +101,7 @@ export default function LessonPlayer({ course, lesson, lowData, completed, posit
                             <div
                                 className={cn(
                                     'rounded-xl p-4 text-sm font-medium',
-                                    quizResult.passed ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800',
+                                    quizResult.passed ? 'bg-green-50 text-green-800 dark:text-green-300' : 'bg-red-50 text-red-800 dark:text-red-300',
                                 )}
                                 role="status"
                             >
@@ -138,8 +138,10 @@ export default function LessonPlayer({ course, lesson, lowData, completed, posit
                                                     onChange={() => form.setData('answers', { ...form.data.answers, [q.id]: oi })}
                                                 />
                                                 <span className="flex-1">{opt}</span>
-                                                {showRight && <CheckCircle2 className="size-4 text-green-700" aria-label="Correct answer" />}
-                                                {showWrong && <XCircle className="size-4 text-red-700" aria-label="Your answer" />}
+                                                {showRight && (
+                                                    <CheckCircle2 className="size-4 text-green-700 dark:text-green-300" aria-label="Correct answer" />
+                                                )}
+                                                {showWrong && <XCircle className="size-4 text-red-700 dark:text-red-300" aria-label="Your answer" />}
                                             </label>
                                         );
                                     })}

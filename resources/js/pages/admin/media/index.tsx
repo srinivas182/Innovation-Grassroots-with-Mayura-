@@ -48,7 +48,7 @@ export default function MediaLibrary({ media }: { media: { id: number; name: str
                         <Upload className="size-4" /> Upload
                     </Button>
                 </form>
-                {flash?.status === 'media-uploaded' && <p className="text-sm text-green-700">Uploaded.</p>}
+                {flash?.status === 'media-uploaded' && <p className="text-sm text-green-700 dark:text-green-300">Uploaded.</p>}
                 <ul className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-6">
                     {media.map((m) => (
                         <li key={m.id} className="bg-card overflow-hidden rounded-xl border">

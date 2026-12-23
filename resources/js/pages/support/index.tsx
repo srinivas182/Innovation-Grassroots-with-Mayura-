@@ -54,7 +54,9 @@ export default function Support({
             <SettingsLayout>
                 <div className="space-y-10">
                     {flash?.status === 'case-opened' && (
-                        <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Received. We will keep you updated here.</p>
+                        <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                            Received. We will keep you updated here.
+                        </p>
                     )}
                     <section className="space-y-3">
                         <HeadingSmall

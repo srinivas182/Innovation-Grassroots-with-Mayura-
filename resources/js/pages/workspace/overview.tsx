@@ -47,7 +47,7 @@ function Suggestion({ slug, goalId, draft }: { slug: string; goalId: number; dra
         form.post(route('mentorship.workspace.goals.share', [slug, goalId, draft.id]), { preserveScroll: true });
     };
     return (
-        <div className="space-y-2 rounded-lg border border-violet-300 bg-violet-50 p-3 text-violet-950">
+        <div className="space-y-2 rounded-lg border border-violet-300 bg-violet-50 p-3 text-violet-950 dark:bg-violet-950/40 dark:text-violet-300">
             <p className="flex items-center gap-1 text-xs font-medium">
                 <Sparkles className="size-3.5" /> AI suggestion: edit before sharing with the team
             </p>
@@ -173,7 +173,7 @@ export default function Overview(props: Props) {
                             tone={g.light === 'green' ? 'success' : g.light === 'amber' ? 'warning' : g.status === 'done' ? 'brand' : 'danger'}
                         />
                         {g.projection && !g.projection.willMeet && (
-                            <p className="text-xs font-medium text-amber-800">
+                            <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
                                 Early warning: at this pace about {g.projection.projected} by {g.due}.
                             </p>
                         )}

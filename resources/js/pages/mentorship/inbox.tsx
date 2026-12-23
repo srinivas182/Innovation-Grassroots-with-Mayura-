@@ -56,7 +56,7 @@ export default function MentorInbox({
                                     {r.status === 'waitlisted' ? (
                                         <Badge variant="warning">Waitlist #{r.waitlistPosition}</Badge>
                                     ) : (
-                                        <span className={r.daysLeft <= 2 ? 'font-medium text-red-700' : 'text-muted-foreground'}>
+                                        <span className={r.daysLeft <= 2 ? 'font-medium text-red-700 dark:text-red-300' : 'text-muted-foreground'}>
                                             {r.daysLeft} days to reply
                                         </span>
                                     )}

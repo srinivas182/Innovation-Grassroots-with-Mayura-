@@ -32,7 +32,7 @@ export function DashboardBriefing({
                     {briefing.draft || briefing.kept ? 'Draft a new one' : 'Draft my briefing'}
                 </Button>
             </div>
-            {errors.briefing && <p className="text-red-700">{errors.briefing}</p>}
+            {errors.briefing && <p className="text-red-700 dark:text-red-300">{errors.briefing}</p>}
             {briefing.draft ? (
                 <AiDraft
                     key={briefing.draft.id}

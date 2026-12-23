@@ -35,7 +35,7 @@ export function ProviderCard({
                     {p.businessName}
                 </Link>
                 {p.verified && (
-                    <span className="inline-flex items-center gap-1 text-xs text-emerald-700">
+                    <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300">
                         <BadgeCheck className="size-3.5" /> Credentials checked
                     </span>
                 )}
@@ -56,7 +56,11 @@ export function ProviderCard({
                 {p.remote && <Badge variant="neutral">Works remotely</Badge>}
             </div>
             <p>{p.priceGuide}</p>
-            {p.perk && <p className="rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-900">Perk for founders here: {p.perk}</p>}
+            {p.perk && (
+                <p className="rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+                    Perk for founders here: {p.perk}
+                </p>
+            )}
             <p className="text-muted-foreground inline-flex items-center gap-1 text-xs">
                 <Star className="size-3.5" />
                 {p.rating !== null ? `${p.rating} from ${p.reviews} review${p.reviews === 1 ? '' : 's'}` : 'No reviews yet'}

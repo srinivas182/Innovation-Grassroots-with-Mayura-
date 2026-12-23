@@ -29,7 +29,7 @@ export default function Clubs({ clubs, pooledMoney, syndicates }: Props) {
                     title="Investment clubs"
                     description="Pledge, propose ventures and vote together. Each member invests in their own name."
                 />
-                <p className="flex items-start gap-2 rounded-xl bg-sky-50 p-3 text-sm text-sky-900">
+                <p className="flex items-start gap-2 rounded-xl bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950/40 dark:text-sky-300">
                     <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden /> {pooledMoney}
                 </p>
                 {clubs.length > 0 && (

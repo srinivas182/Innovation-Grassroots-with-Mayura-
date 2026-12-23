@@ -65,7 +65,7 @@ export default function UserShow({
                     {person.verified && <Badge variant="success">Identity verified</Badge>}
                 </div>
                 {flash?.status === 'roles-awaiting-approval' && (
-                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         Saved. The administrator role waits for a second administrator to approve.
                     </p>
                 )}

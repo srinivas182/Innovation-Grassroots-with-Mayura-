@@ -47,11 +47,13 @@ export default function Membership({ plan, period, paymentStatus, prices, saving
             <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
                 <PageHeader title="Choose your plan" description="No hidden fees. Everything you could pay is shown here." />
                 {flash?.status === 'onboarded' && (
-                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Your investor profile is complete.</p>
+                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        Your investor profile is complete.
+                    </p>
                 )}
-                {flash?.status === 'plan-saved' && <p className="text-sm text-green-700">Plan saved.</p>}
+                {flash?.status === 'plan-saved' && <p className="text-sm text-green-700 dark:text-green-300">Plan saved.</p>}
                 {!access.dataRooms && access.lockedReason && (
-                    <p className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                    <p className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         <Lock className="size-4 shrink-0" aria-hidden /> Data rooms locked: {access.lockedReason}
                     </p>
                 )}

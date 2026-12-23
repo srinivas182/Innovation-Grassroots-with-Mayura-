@@ -106,7 +106,7 @@ export function Card({
                     {link && (
                         <Link
                             href={link.href}
-                            className="text-primary inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold hover:underline"
+                            className="text-primary -my-2.5 inline-flex shrink-0 items-center gap-1 py-2.5 text-[13px] font-semibold hover:underline"
                         >
                             {link.label} <ArrowRight className="size-3.5" />
                         </Link>
@@ -199,7 +199,7 @@ export function PanelView({ panel: p }: { panel: Panel }) {
                         {p.link && (
                             <Link
                                 href={p.link.href}
-                                className="text-primary inline-flex items-center gap-1 text-[13px] font-semibold hover:underline"
+                                className="text-primary -my-2.5 inline-flex items-center gap-1 py-2.5 text-[13px] font-semibold hover:underline"
                             >
                                 {p.link.label} <ArrowRight className="size-3.5" />
                             </Link>

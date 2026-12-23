@@ -62,7 +62,10 @@ export default function Apply({ team, mentor, match, blockers, ventures, suggest
                 {blockers.length > 0 ? (
                     <ul className="space-y-2">
                         {blockers.map((b) => (
-                            <li key={b} className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                            <li
+                                key={b}
+                                className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
+                            >
                                 {b}
                             </li>
                         ))}
@@ -121,7 +124,7 @@ export default function Apply({ team, mentor, match, blockers, ventures, suggest
                                 </label>
                                 <InputError message={(form.errors as Record<string, string>).accept_terms} />
                                 {needsGuardian && (
-                                    <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900">
+                                    <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                                         Because you are under 18, we will ask your parent or guardian to approve these terms before the mentor can
                                         accept.
                                     </p>

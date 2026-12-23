@@ -299,7 +299,7 @@ function StepRow({
                 className="hover:bg-muted/50 flex w-full items-start gap-3 p-3 text-left"
             >
                 {step.passed ? (
-                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-label="Done" />
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-300" aria-label="Done" />
                 ) : (
                     <Circle className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-label="Not done" />
                 )}
@@ -464,7 +464,7 @@ function ReferenceRow({
     return (
         <li className="flex flex-wrap items-center gap-3 p-3 text-sm">
             {checked ? (
-                <CheckCircle2 className="size-5 shrink-0 text-emerald-600" aria-hidden />
+                <CheckCircle2 className="size-5 shrink-0 text-emerald-600 dark:text-emerald-300" aria-hidden />
             ) : (
                 <Circle className="text-muted-foreground size-5 shrink-0" aria-hidden />
             )}
@@ -477,7 +477,7 @@ function ReferenceRow({
                     {r.email ? ` · ${r.email}` : ''}
                     {checked && r.checkedAt ? ` · called ${r.checkedAt}${r.checkedBy ? ` by ${r.checkedBy}` : ''}` : ''}
                 </span>
-                {error && <span className="block text-xs text-red-600">{error}</span>}
+                {error && <span className="block text-xs text-red-600 dark:text-red-300">{error}</span>}
             </span>
             <Button size="sm" variant={checked ? 'outline' : 'default'} disabled={decided || busy} onClick={toggle} aria-pressed={checked}>
                 {checked ? 'Called ✓ (undo)' : 'Mark as called'}

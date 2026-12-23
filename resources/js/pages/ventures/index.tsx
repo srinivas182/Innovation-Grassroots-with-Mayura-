@@ -43,7 +43,7 @@ export default function FounderHome({ ventures, canCreate }: { ventures: Row[]; 
                     actions={ventures.length > 0 && createButton}
                 />
                 {flash?.status === 'venture-submitted' && (
-                    <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800" role="status">
+                    <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800 dark:bg-green-950/40 dark:text-green-300" role="status">
                         Submitted for review. We will let you know on WhatsApp when it is checked.
                     </p>
                 )}

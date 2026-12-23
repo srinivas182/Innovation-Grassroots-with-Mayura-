@@ -88,7 +88,7 @@ export default function Residency({ profile, countries, currencies }: Props) {
                     </select>
                 </label>
                 {abroad && (
-                    <div className="space-y-2 rounded-xl bg-sky-50 p-3 text-sky-900">
+                    <div className="space-y-2 rounded-xl bg-sky-50 p-3 text-sky-900 dark:bg-sky-950/40 dark:text-sky-300">
                         <p>
                             Before you commit, read the{' '}
                             <Link className="underline" href="/diaspora/exchange-control">
@@ -109,7 +109,7 @@ export default function Residency({ profile, countries, currencies }: Props) {
                         <InputError message={form.errors.acknowledge} />
                     </div>
                 )}
-                {flash?.status === 'residency-saved' && <p className="text-green-700">Saved.</p>}
+                {flash?.status === 'residency-saved' && <p className="text-green-700 dark:text-green-300">Saved.</p>}
                 <Button disabled={form.processing} onClick={() => form.put(route('investing.residency.update'), { preserveScroll: true })}>
                     Save
                 </Button>

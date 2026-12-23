@@ -63,7 +63,9 @@ export default function FundingAdmin({ programmes }: { programmes: Row[] }) {
                                     <td className="p-3">{p.type}</td>
                                     <td className="p-3">{p.deadline ?? (p.alwaysOpen ? 'Always open' : 'Varies')}</td>
                                     <td className="p-3">{p.tracked}</td>
-                                    <td className={p.stale ? 'p-3 font-medium text-amber-700' : 'p-3'}>{p.lastChecked ?? 'Never'}</td>
+                                    <td className={p.stale ? 'p-3 font-medium text-amber-700 dark:text-amber-300' : 'p-3'}>
+                                        {p.lastChecked ?? 'Never'}
+                                    </td>
                                     <td className="p-3">
                                         {p.published ? <Badge variant="success">Published</Badge> : <Badge variant="neutral">Hidden</Badge>}
                                     </td>

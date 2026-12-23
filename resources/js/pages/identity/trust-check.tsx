@@ -124,9 +124,9 @@ export default function TrustCheck({
                 <div
                     className={cn(
                         'flex items-start gap-3 rounded-xl border p-4 text-sm',
-                        status === 'approved' && 'border-emerald-200 bg-emerald-50 text-emerald-900',
-                        status === 'submitted' && 'border-sky-200 bg-sky-50 text-sky-900',
-                        (status === 'more_info' || status === 'rejected') && 'border-amber-200 bg-amber-50 text-amber-900',
+                        status === 'approved' && 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:text-emerald-300',
+                        status === 'submitted' && 'border-sky-200 bg-sky-50 text-sky-900 dark:text-sky-300',
+                        (status === 'more_info' || status === 'rejected') && 'border-amber-200 bg-amber-50 text-amber-900 dark:text-amber-300',
                     )}
                     role="status"
                 >
@@ -162,7 +162,7 @@ export default function TrustCheck({
                         <li key={s.key} className="space-y-3 p-4">
                             <div className="flex items-start gap-3">
                                 {s.passed ? (
-                                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" aria-label="Done" />
+                                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-300" aria-label="Done" />
                                 ) : (
                                     <Circle className="text-muted-foreground mt-0.5 size-5 shrink-0" aria-label="Not done" />
                                 )}

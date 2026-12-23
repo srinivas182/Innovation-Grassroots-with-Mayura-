@@ -256,7 +256,7 @@ export default function Workspace(props: Props) {
                     >
                         Send question
                     </Button>
-                    {flash?.status === 'question-sent' && <p className="text-green-700">Sent.</p>}
+                    {flash?.status === 'question-sent' && <p className="text-green-700 dark:text-green-300">Sent.</p>}
                 </Section>
 
                 <Section title="Meetings">

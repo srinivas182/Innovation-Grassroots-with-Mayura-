@@ -54,8 +54,8 @@ export default function PartnerApply({ roles }: { roles: Record<string, string> 
                     </p>
                 </div>
                 {sent ? (
-                    <div className="flex gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-5 text-sm text-emerald-950">
-                        <CheckCircle2 className="size-5 text-emerald-700" aria-hidden />
+                    <div className="flex gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-5 text-sm text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        <CheckCircle2 className="size-5 text-emerald-700 dark:text-emerald-300" aria-hidden />
                         <p>Thank you. We received your application and will contact you at the email you gave, usually within five working days.</p>
                     </div>
                 ) : (

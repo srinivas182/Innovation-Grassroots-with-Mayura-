@@ -27,7 +27,10 @@ export default function Inbox({ items, roleLabel }: { items: InboxItem[]; roleLa
                         <p className="text-muted-foreground max-w-sm text-sm">
                             When someone asks you something or a step needs you, it appears here and on your home page.
                         </p>
-                        <Link href="/dashboard" className="text-primary text-sm font-semibold underline underline-offset-2">
+                        <Link
+                            href="/dashboard"
+                            className="text-primary inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2"
+                        >
                             Back to home
                         </Link>
                     </section>

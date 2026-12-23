@@ -97,7 +97,9 @@ export default function CohortPage({ organisation, cohort, participants, teams, 
                     }
                 />
                 {typeof flash?.status === 'string' && flash.status.length > 20 && (
-                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{flash.status}</p>
+                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        {flash.status}
+                    </p>
                 )}
 
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

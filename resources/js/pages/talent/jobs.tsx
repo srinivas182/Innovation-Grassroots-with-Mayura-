@@ -63,7 +63,7 @@ export default function Jobs({ jobs, mine, filters, options }: Props) {
                                             Confirm I took the job
                                         </Button>
                                     )}
-                                    {a.confirmed && <span className="text-xs text-emerald-700">Confirmed</span>}
+                                    {a.confirmed && <span className="text-xs text-emerald-700 dark:text-emerald-300">Confirmed</span>}
                                 </li>
                             ))}
                         </ul>

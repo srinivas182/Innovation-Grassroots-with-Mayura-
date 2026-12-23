@@ -34,10 +34,16 @@ export default function MentorApproval({ venture, listing, pitchStatus, approved
                     title={venture.name}
                     description="Read the pitch as investors will see it. Approve it when you would put your name to it."
                 />
-                {approved && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">You approved this pitch on {approved}.</p>}
-                {flash?.status === 'approved' && <p className="text-sm text-green-700">Approved. The team can now submit it for due diligence.</p>}
+                {approved && (
+                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        You approved this pitch on {approved}.
+                    </p>
+                )}
+                {flash?.status === 'approved' && (
+                    <p className="text-sm text-green-700 dark:text-green-300">Approved. The team can now submit it for due diligence.</p>
+                )}
                 {conflict && (
-                    <div className="flex gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+                    <div className="flex gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900 dark:bg-red-950/40 dark:text-red-300">
                         <ShieldAlert className="size-5 shrink-0" />
                         <p>You declared a conflict of interest ({conflict}). Another mentor or staff member must approve this pitch.</p>
                     </div>

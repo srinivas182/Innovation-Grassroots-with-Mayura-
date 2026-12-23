@@ -64,7 +64,7 @@ export default function Checkout({ plan, organisation, venture, amounts, vat, co
                         <span>{rand(amounts.price)}</span>
                     </div>
                     {amounts.discount > 0 && (
-                        <div className="flex justify-between text-emerald-700">
+                        <div className="flex justify-between text-emerald-700 dark:text-emerald-300">
                             <span>Discount ({coupon})</span>
                             <span>−{rand(amounts.discount)}</span>
                         </div>
@@ -89,7 +89,7 @@ export default function Checkout({ plan, organisation, venture, amounts, vat, co
                         Apply
                     </Button>
                 </div>
-                {couponError && <p className="text-sm text-red-700">{couponError}</p>}
+                {couponError && <p className="text-sm text-red-700 dark:text-red-300">{couponError}</p>}
                 <section className="space-y-2">
                     <h2 className="font-semibold">How would you like to pay?</h2>
                     {methods.length === 0 && <p className="text-sm">Payments are not switched on yet. Please contact us.</p>}

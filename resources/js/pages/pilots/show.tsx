@@ -259,7 +259,7 @@ export default function PilotShow({ pilot, milestones, isAdmin, isParticipant, v
                     description={`${pilot.name} · ${pilot.statusLabel}${pilot.startedOn ? ` · started ${pilot.startedOn}` : ''}`}
                 />
                 {pilot.status === 'invited' && isParticipant && (
-                    <section className="space-y-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
+                    <section className="space-y-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-300">
                         <p className="font-semibold">You won the challenge. {pilot.organisation} invites you to run a pilot.</p>
                         {pilot.needsVenture && ventures.length > 0 && (
                             <label className="block space-y-1">
@@ -303,9 +303,9 @@ export default function PilotShow({ pilot, milestones, isAdmin, isParticipant, v
                         <article key={m.id} className="bg-card space-y-2 rounded-xl border p-4 text-sm">
                             <div className="flex flex-wrap items-center gap-2">
                                 {m.signedOff ? (
-                                    <CheckCircle2 className="size-4 text-emerald-600" />
+                                    <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-300" />
                                 ) : m.submittedOn ? (
-                                    <Clock className="size-4 text-amber-600" />
+                                    <Clock className="size-4 text-amber-600 dark:text-amber-300" />
                                 ) : (
                                     <Circle className="text-muted-foreground size-4" />
                                 )}

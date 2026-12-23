@@ -137,7 +137,7 @@ function RoundCard({ r }: { r: Round }) {
                     </li>
                 ))}
             </ul>
-            {r.note && <p className="text-xs text-amber-800">{r.note}</p>}
+            {r.note && <p className="text-xs text-amber-800 dark:text-amber-300">{r.note}</p>}
             {r.status === 'closed' && (
                 <div className="space-y-2">
                     <Input
@@ -212,7 +212,7 @@ export default function Deals(props: Props) {
                         </Link>
                     ))}
                 </nav>
-                {flash?.status && <p className="text-sm text-green-700">Saved.</p>}
+                {flash?.status && <p className="text-sm text-green-700 dark:text-green-300">Saved.</p>}
 
                 {props.tab === 'rounds' && (
                     <div className="space-y-3">

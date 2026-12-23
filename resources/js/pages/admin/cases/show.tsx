@@ -56,7 +56,7 @@ export default function CaseShow({ case: c }: { case: CaseDetail }) {
                     )}
                     {c.details && <p className="whitespace-pre-line">{c.details}</p>}
                     {c.kind === 'popia' && active && (
-                        <p className="rounded-md bg-amber-50 p-2 text-amber-900">
+                        <p className="rounded-md bg-amber-50 p-2 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                             {c.reason === 'Copy of my data'
                                 ? 'Resolving this prepares a full copy of the person’s data for them to download.'
                                 : 'Resolving this deletes the person’s details and closes their account. This cannot be undone.'}

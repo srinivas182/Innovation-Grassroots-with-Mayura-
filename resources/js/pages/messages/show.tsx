@@ -77,12 +77,12 @@ export default function Conversation({ conversation, messages, canDelete, blocke
                     </p>
                 )}
                 {flash?.status === 'message-flagged' && (
-                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         Please keep contact details off the platform with under-18s. Your message was sent and flagged for our safety team.
                     </p>
                 )}
                 {flash?.status === 'reported' && (
-                    <p className="text-sm text-green-700">Thank you. Our safety team will look at this within 24 hours.</p>
+                    <p className="text-sm text-green-700 dark:text-green-300">Thank you. Our safety team will look at this within 24 hours.</p>
                 )}
                 <InputError message={errors.message} />
                 <ol className="flex-1 space-y-3" aria-label="Messages">

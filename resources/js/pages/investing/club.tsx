@@ -67,7 +67,7 @@ export default function Club({ club, members, pledged, myPledge, proposals, vent
             <Head title={club.name} />
             <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
                 <PageHeader eyebrow="Investment club" title={club.name} description={club.description ?? undefined} />
-                <p className="flex items-start gap-2 rounded-xl bg-sky-50 p-3 text-sm text-sky-900">
+                <p className="flex items-start gap-2 rounded-xl bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950/40 dark:text-sky-300">
                     <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden /> {pooledMoney}
                 </p>
                 <div className="grid gap-3 sm:grid-cols-3">
@@ -161,7 +161,7 @@ export default function Club({ club, members, pledged, myPledge, proposals, vent
                             <span>Note (optional)</span>
                             <Input value={pledge.data.note} onChange={(e) => pledge.setData('note', e.target.value)} />
                         </label>
-                        {flash?.status === 'pledge-saved' && <p className="text-green-700">Saved.</p>}
+                        {flash?.status === 'pledge-saved' && <p className="text-green-700 dark:text-green-300">Saved.</p>}
                         <Button variant="outline" onClick={() => pledge.post(route('investing.clubs.pledge', club.slug), { preserveScroll: true })}>
                             Save my pledge
                         </Button>

@@ -66,7 +66,7 @@ export function PitchCard({ pitch }: { pitch: PitchCardData }) {
             </dl>
             <div className="text-muted-foreground mt-auto flex flex-wrap items-center gap-3 text-xs">
                 {pitch.mentorApproved && (
-                    <span className="inline-flex items-center gap-1 text-emerald-700">
+                    <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
                         <BadgeCheck className="size-3.5" /> Mentor approved
                     </span>
                 )}

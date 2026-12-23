@@ -63,7 +63,7 @@ export default function KycQueue({ queue, decidedToday }: { queue: Row[]; decide
                                         </Badge>
                                     )}
                                     <Badge variant={r.status === 'more_info' ? 'warning' : 'info'}>{r.statusLabel}</Badge>
-                                    <span className={r.waitingHours >= 24 ? 'font-medium text-red-700' : 'text-muted-foreground'}>
+                                    <span className={r.waitingHours >= 24 ? 'font-medium text-red-700 dark:text-red-300' : 'text-muted-foreground'}>
                                         Waiting {r.waiting}
                                     </span>
                                 </Link>

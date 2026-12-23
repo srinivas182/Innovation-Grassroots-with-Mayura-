@@ -416,7 +416,7 @@ export default function BillingAdmin(props: Props) {
                     ))}
                 </nav>
                 {flash?.status && ['method-saved', 'plan-saved', 'settings-saved'].includes(flash.status) && (
-                    <p className="text-sm text-green-700">Saved.</p>
+                    <p className="text-sm text-green-700 dark:text-green-300">Saved.</p>
                 )}
                 <InputError message={errors.method} />
 

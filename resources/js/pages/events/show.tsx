@@ -145,7 +145,7 @@ export default function EventShow({ event, ventures, registration, signedIn, man
                         <Link href="/login">Sign in to register</Link>
                     </Button>
                 ) : registration === 'registered' || registration === 'waitlist' ? (
-                    <div className="space-y-2 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
+                    <div className="space-y-2 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
                         <p>
                             {registration === 'registered'
                                 ? 'You are registered. We remind you a day and an hour before.'

@@ -56,7 +56,7 @@ export function UpdateList({ updates }: { updates: UpdateRow[] }) {
                         ))}
                     </dl>
                     <p className="whitespace-pre-line">{u.highlights}</p>
-                    {u.asks && <p className="rounded bg-sky-50 p-2 text-sky-900">Asks: {u.asks}</p>}
+                    {u.asks && <p className="rounded bg-sky-50 p-2 text-sky-900 dark:bg-sky-950/40 dark:text-sky-300">Asks: {u.asks}</p>}
                 </li>
             ))}
         </ul>

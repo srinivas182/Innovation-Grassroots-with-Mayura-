@@ -115,7 +115,9 @@ export default function VerifyIdentity({ required, verifiedAt, latest }: Props) 
                             )}
                         </div>
                     )}
-                    {flash?.status === 'kyc-submitted' && <p className="text-sm text-green-700">Thank you. Your documents were sent securely.</p>}
+                    {flash?.status === 'kyc-submitted' && (
+                        <p className="text-sm text-green-700 dark:text-green-300">Thank you. Your documents were sent securely.</p>
+                    )}
                     {canSubmit && (
                         <form onSubmit={submit} className="space-y-5">
                             <FileField

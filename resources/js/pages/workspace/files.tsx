@@ -95,7 +95,7 @@ export default function Files(props: Props) {
                         PDF, Office documents or images, up to {props.maxKilobytes / 1024} MB. Only your team and mentor can see files.
                     </span>
                     <InputError className="w-full" message={upload.errors.file} />
-                    {flash?.status === 'file-uploaded' && <p className="w-full text-sm text-green-700">Uploaded.</p>}
+                    {flash?.status === 'file-uploaded' && <p className="w-full text-sm text-green-700 dark:text-green-300">Uploaded.</p>}
                 </form>
             )}
             <section className="space-y-3">
