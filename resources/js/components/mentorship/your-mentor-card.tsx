@@ -20,7 +20,7 @@ export function YourMentorCard({ m }: { m: YourMentor }) {
         .toUpperCase();
 
     return (
-        <section aria-labelledby="your-mentor-h" className="bg-card flex flex-col gap-3 rounded-2xl border p-4 md:flex-row md:items-center md:p-5">
+        <section aria-labelledby="your-mentor-h" className="bg-card flex flex-wrap items-center gap-3 rounded-2xl border p-4 md:flex-nowrap md:p-5">
             <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#E3E7F7] font-bold text-[#3446A0]" aria-hidden="true">
                 {initials}
             </span>
@@ -33,7 +33,7 @@ export function YourMentorCard({ m }: { m: YourMentor }) {
                     {m.headline ? `${m.headline} · ` : ''}since {m.since}
                 </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex w-full flex-wrap gap-2 md:w-auto">
                 <Button asChild>
                     <Link href={`/messages?to=${m.userId}`}>Message</Link>
                 </Button>

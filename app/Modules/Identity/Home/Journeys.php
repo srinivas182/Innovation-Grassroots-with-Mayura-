@@ -3,9 +3,12 @@
 namespace App\Modules\Identity\Home;
 
 use App\Models\User;
+use App\Modules\Investing\Fica\FicaCheck;
+use App\Modules\Investing\Http\Controllers\InvestorPortfolioController;
 use App\Modules\Investing\Milestones\Milestone;
 use App\Modules\Investing\Milestones\MilestonePlan;
 use App\Modules\Investing\Models\Commitment;
+use App\Modules\Investing\Support\InvestorAccess;
 use App\Modules\Learning\Support\LearningRecord;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Support\MentorMatches;
@@ -25,8 +28,10 @@ final class Journeys
     {
         try {
             return match ($role) {
-                'student', 'founder' => self::builder($user, $role),
+                // The founder home already leads with its own seven-step venture panel.
+                'student' => self::builder($user, $role),
                 'mentor' => self::mentor($user),
+                'investor' => self::investor($user),
                 default => null,
             };
         } catch (Throwable $e) {
@@ -70,6 +75,25 @@ final class Journeys
         ];
 
         return ['title' => 'Your mentor journey', 'steps' => ['Sign up', 'Verified', 'Course', 'Profile', 'Listed', 'Mentoring'], 'current' => self::firstOpen($done)];
+    }
+
+    /**
+     * S38 Investor: set up, verified (ID and FICA), the readiness check, a first signed investment, first report.
+     *
+     * @return Journey
+     */
+    private static function investor(User $user): array
+    {
+        $profile = InvestorAccess::profile($user);
+        $done = [
+            $profile?->onboarded_at !== null,
+            $user->verified_at !== null && FicaCheck::current($user),
+            $profile?->readiness_passed_at !== null,
+            Commitment::where('user_id', $user->id)->where('status', 'countersigned')->exists(),
+            InvestorPortfolioController::holdings($user) !== [],
+        ];
+
+        return ['title' => 'Investor steps', 'steps' => ['Set up', 'Verified', 'Readiness', 'Invest', 'Portfolio'], 'current' => self::firstOpen($done)];
     }
 
     /** @param list<bool> $done */

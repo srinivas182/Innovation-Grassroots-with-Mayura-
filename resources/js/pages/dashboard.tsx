@@ -58,6 +58,22 @@ interface Props {
 /** S21.2 The home page: one layout for every role, filled by the server for the role the person is viewing as. */
 export default function Dashboard({ home, checkinDay, mentorMatches, now, journey, yourMentor }: Props) {
     const { nav } = usePage<{ nav: NavContext | null }>().props;
+    // S38 With nothing waiting, the role's next step becomes the "Do this now" card instead of a box inside the greeting.
+    const next = home.next?.actions[0] ? home.next : null;
+    const promoted = !now && next !== null;
+    const nowItem: InboxItem | null =
+        now ??
+        (next
+            ? {
+                  key: 'next',
+                  title: next.title,
+                  detail: next.text,
+                  href: next.actions[0].href,
+                  action: next.actions[0].label,
+                  urgent: false,
+                  at: null,
+              }
+            : null);
     const breadcrumbs: BreadcrumbItem[] = [
         { title: home.roleLabel, href: '/dashboard' },
         { title: 'Overview', href: '/dashboard' },
@@ -80,7 +96,7 @@ export default function Dashboard({ home, checkinDay, mentorMatches, now, journe
                 ) : null}
 
                 {/* S36 The one thing to do first, on every role's home. */}
-                {now && <NowCard item={now} more={Math.max(0, (nav?.counts?.['/inbox'] ?? 1) - 1)} />}
+                {nowItem && <NowCard item={nowItem} more={now ? Math.max(0, (nav?.counts?.['/inbox'] ?? 1) - 1) : 0} />}
 
                 {/* S37 Where the person is on their journey, then their mentor or the mentors who match them. */}
                 {journey && <Journey title={journey.title} steps={journey.steps} current={journey.current} />}
@@ -89,7 +105,7 @@ export default function Dashboard({ home, checkinDay, mentorMatches, now, journe
 
                 {mentorMatches && <HomeMentorMatchesCard data={mentorMatches} />}
 
-                <Hero home={home} />
+                <Hero home={home} hideNext={promoted} />
 
                 {home.kpis.length > 0 && (
                     <div
@@ -142,8 +158,9 @@ export default function Dashboard({ home, checkinDay, mentorMatches, now, journe
     );
 }
 
-function Hero({ home }: { home: Home }) {
-    const { hero, next } = home;
+function Hero({ home, hideNext = false }: { home: Home; hideNext?: boolean }) {
+    const { hero } = home;
+    const next = hideNext ? null : home.next;
     const [copied, setCopied] = useState(false);
 
     return (

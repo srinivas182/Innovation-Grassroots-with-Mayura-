@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Ecosystem\Models\QuoteRequest;
 use App\Modules\Identity\Models\MemberCheck;
 use App\Modules\Investing\Milestones\Milestone;
+use App\Modules\Investing\Milestones\MilestonePlan;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\InvestorQuestion;
 use App\Modules\Mentorship\Models\MentorApplication;
@@ -84,6 +85,21 @@ final class ActionInbox
             $items[] = self::item('quote-'.$q->id, 'Quote received from '.$q->provider->business_name, 'Compare it and accept or decline.', '/quotes', 'View quote', false, $q->quoted_at);
         }
         $ventures = FounderHome::ventures($user)->keyBy('id');
+        // S38 Founders: investments waiting for the founders' signature, and milestones due soon or sent back.
+        foreach (Commitment::with('user:id,name')->whereIn('venture_id', $ventures->keys())->where('status', 'signed')->limit(10)->get() as $c) {
+            $v = $ventures[$c->venture_id];
+            $items[] = self::item('countersign-'.$c->id, 'Countersign '.$c->user->name.'’s investment', 'R'.number_format((float) $c->amount, 0, '.', ' ').' in '.$v->name.'. It is final once you sign.',
+                '/ventures/'.$v->slug.'/investors', 'Sign', true, $c->created_at);
+        }
+        $plans = MilestonePlan::whereIn('venture_id', $ventures->keys())->whereNotNull('published_at')->pluck('venture_id', 'id');
+        $due = Milestone::whereIn('milestone_plan_id', $plans->keys())->where(fn ($q) => $q->where('status', 'rejected')
+            ->orWhere(fn ($p) => $p->where('status', 'pending')->whereNotNull('due_on')->where('due_on', '<=', now()->addDays(14))))->limit(10)->get();
+        foreach ($due as $ms) {
+            $v = $ventures[$plans[$ms->milestone_plan_id]];
+            $items[] = self::item('ms-'.$ms->id, $ms->status === 'rejected' ? 'Milestone sent back: '.$ms->title : 'Milestone due: '.$ms->title,
+                $ms->status === 'rejected' ? 'Read the note, fix and send the evidence again.' : 'Send your evidence by '.$ms->due_on?->format('j M').'.',
+                '/ventures/'.$v->slug.'/milestones', 'Send evidence', $ms->status === 'rejected' || ($ms->due_on !== null && $ms->due_on->isPast()), $ms->due_on);
+        }
         foreach (InvestorQuestion::whereIn('venture_id', $ventures->keys())->whereNull('answered_at')->latest()->limit(10)->get() as $q) {
             $v = $ventures[$q->venture_id];
             $items[] = self::item('iq-'.$q->id, 'An investor asked about '.$v->name, 'Answer so they can decide.', '/ventures/'.$v->slug.'/investors', 'Answer', false, $q->created_at);
