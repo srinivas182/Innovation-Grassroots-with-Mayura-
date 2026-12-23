@@ -47,6 +47,7 @@ jobs:
               - 'composer.*'
               - 'phpstan.neon'
               - 'phpunit.xml'
+              - 'phpunit.mysql.xml'
               - 'resources/views/**'
               - '.github/workflows/**'
             frontend:
@@ -233,6 +234,49 @@ jobs:
         run: cp .env.example .env && php artisan key:generate
       - name: Tests
         run: php artisan test
+
+  # QA 23 Dec 2026: the server runs MySQL, which refuses text longer than a column (SQLite does not). Three such bugs
+  # reached the test server (mentor approval, sponsor payouts, idea teams). The same tests run here on MySQL 8 in strict mode.
+  php-tests-mysql:
+    needs: [changes, php-quick]
+    if: github.event.pull_request.draft == false && needs.changes.outputs.php == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: ge_test
+          MYSQL_USER: ge
+          MYSQL_PASSWORD: ge
+          MYSQL_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - uses: actions/cache@v4
+        with:
+          path: vendor
+          key: vendor-${{ hashFiles('composer.lock') }}
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci --no-audit --no-fund
+      - name: Build assets (needed by page tests)
+        run: npm run build
+      - name: Prepare environment
+        run: cp .env.example .env && php artisan key:generate
+      - name: Tests on MySQL (GoLiveTest builds its own SQLite database, so it runs in php-tests only)
+        run: vendor/bin/phpunit -c phpunit.mysql.xml --filter '/^(?!.*GoLiveTest).*$/'
 
   frontend-build:
     needs: [changes, frontend-quick]

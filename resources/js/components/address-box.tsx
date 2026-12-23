@@ -65,11 +65,8 @@ export function AddressBox({ abroad = false, onFound }: { abroad?: boolean; onFo
         setSuggestions([]);
         setOpen(false);
         onFound(a);
-        const gaps = [!a.postal_code && 'postal code', !a.municipality_code && !abroad && 'municipality', !a.street && 'street'].filter(Boolean);
-        setMessage({
-            tone: gaps.length ? 'warn' : 'ok',
-            text: gaps.length ? `Please add the ${gaps.join(' and ')} below.` : 'Check the details below.',
-        });
+        // QA 23 Dec: no warning here. The boxes below say what is missing, and only when the person presses Continue.
+        setMessage({ tone: 'ok', text: 'We filled in what we found. Check the boxes below.' });
     };
 
     const lookup = async (params: Record<string, string>, kind: 'search' | 'locate') => {
@@ -84,13 +81,7 @@ export function AddressBox({ abroad = false, onFound }: { abroad?: boolean; onFo
             const body = (await res.json()) as { found: boolean; address?: FoundAddress; message?: string };
             if (body.found && body.address) {
                 onFound(body.address);
-                const gaps = [!body.address.postal_code && 'postal code', !body.address.municipality_code && !abroad && 'municipality'].filter(
-                    Boolean,
-                );
-                setMessage({
-                    tone: gaps.length ? 'warn' : 'ok',
-                    text: `Found: ${body.address.display ?? 'your address'}.${gaps.length ? ` Please check the ${gaps.join(' and ')} below.` : ' Check the details below.'}`,
-                });
+                setMessage({ tone: 'ok', text: `Found: ${body.address.display ?? 'your address'}. Check the boxes below.` });
             } else {
                 setMessage({ tone: 'warn', text: body.message ?? 'We could not find that address. Type the details below.' });
             }

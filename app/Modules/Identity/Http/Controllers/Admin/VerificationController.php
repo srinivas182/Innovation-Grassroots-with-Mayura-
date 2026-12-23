@@ -111,7 +111,7 @@ class VerificationController extends Controller
                     'checkedAt' => $check->criminal_checked_at?->format('j M Y'), 'consentAt' => $check->criminal_consent_at?->format('j M Y')],
             ],
             'person' => [
-                'name' => $person->name, 'email' => $person->email, 'mobile' => $person->mobile, 'dateOfBirth' => $person->date_of_birth?->format('j M Y'),
+                'name' => $person->name, 'email' => $person->email, 'mobile' => $person->mobile, 'age' => $person->date_of_birth?->age,
                 'roles' => $person->roleNames(), 'organisation' => $profile?->organisation_name,
                 'campus' => CampusAmbassadors::campusOf($person)?->label(),
                 'address' => implode(', ', array_filter([$profile?->street, $profile?->suburb, $profile?->city, $profile?->postal_code,

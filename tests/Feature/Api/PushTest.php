@@ -7,6 +7,7 @@ use App\Modules\Platform\Api\Models\DeviceToken;
 use App\Modules\Platform\Integrations\Drivers\ExpoPush;
 use App\Modules\Platform\Integrations\Fakes\FakeMessaging;
 use App\Modules\Platform\Integrations\Fakes\FakePush;
+use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use Database\Seeders\RolesSeeder;
@@ -52,7 +53,7 @@ class PushTest extends TestCase
 
         app(Notifier::class)->send($this->user, Category::Funding, 'Vote open', 'Lima Water missed milestone 2', '/escrow/GE-ABCDEFGH');
         $this->assertCount(2, $this->push()->sent);
-        $this->assertSame(['notificationId' => 1, 'path' => '/escrow/GE-ABCDEFGH', 'category' => 'funding'], $this->push()->sent[0]['data']);
+        $this->assertSame(['notificationId' => UserNotification::where('user_id', $this->user->id)->latest('id')->value('id'), 'path' => '/escrow/GE-ABCDEFGH', 'category' => 'funding'], $this->push()->sent[0]['data']);
 
         // Push off on one phone; the other still gets it.
         $this->putJson('/api/v1/push', ['enabled' => false], $h)->assertJsonPath('enabled', false);

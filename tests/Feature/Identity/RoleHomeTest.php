@@ -68,7 +68,7 @@ class RoleHomeTest extends TestCase
 
         $admin = User::where('email', 'admin@demo.grassroots.test')->firstOrFail();
         $this->actingAs($admin)->get('/dashboard')->assertInertia(fn ($page) => $page->where('home.role', 'admin')
-            ->where('home.attention.0.title', 'Safeguarding #1 (involves a minor)')->where('nav.counts./admin/cases', 3));
+            ->where('home.attention.0.title', fn ($t) => (bool) preg_match('/^Safeguarding #\d+ \(involves a minor\)$/', $t))->where('nav.counts./admin/cases', 3));
     }
 
     public function test_search_finds_only_what_the_person_may_open(): void
