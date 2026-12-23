@@ -90,6 +90,7 @@ final class TeamPlanBoard
         if ($approve) {
             $m->update(['mentor_signed_by' => $mentor->id, 'mentor_signed_at' => now(), 'status' => $m->team_signed_at !== null ? 'done' : 'review', 'review_note' => null]);
             self::log($m->team, $mentor, 'approved and signed “'.$m->title.'”', $m);
+            JourneyCertificates::milestoneDone($m->fresh() ?? $m);
             self::tell($m->team, $mentor, $m->status === 'done' ? 'Milestone done: '.$m->title : $mentor->name.' approved '.$m->title,
                 $m->status === 'done' ? 'Signed by both of you.' : 'Sign it as done to finish it.', 'milestone', $m);
 

@@ -93,6 +93,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::get('record', [RecordController::class, 'index'])->name('record');
         Route::post('record/sign', [RecordController::class, 'sign'])->middleware('throttle:30,1')->name('record.sign');
         Route::post('record/issue', [RecordController::class, 'issue'])->middleware('throttle:6,1')->name('record.issue');
+        Route::get('record/acceptance', [RecordController::class, 'acceptance'])->name('record.acceptance');
         Route::get('record/{code}', [RecordController::class, 'download'])->name('record.download');
         Route::get('money', [MentorOfferController::class, 'ledger'])->name('money');
         Route::get('meetings', [WorkspaceController::class, 'meetings'])->name('meetings');
