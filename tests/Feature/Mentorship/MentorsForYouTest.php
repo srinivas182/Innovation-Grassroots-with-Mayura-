@@ -3,6 +3,7 @@
 namespace Tests\Feature\Mentorship;
 
 use App\Models\User;
+use App\Modules\Identity\Home\ActionInbox;
 use App\Modules\Identity\Models\Profile;
 use App\Modules\Identity\Support\Consents;
 use App\Modules\Learning\Actions\IssueCertificate;
@@ -213,5 +214,26 @@ class MentorsForYouTest extends TestCase
             ->assertInertia(fn ($page) => $page->where('applications.0.status', 'question')->where('applications.0.question', 'How many customers have you spoken to?'));
         $this->actingAs($student)->post(route('mentorship.requests.answer', $request), ['answer' => 'Twelve spaza owners so far.'])->assertRedirect();
         $this->assertSame('open', $request->fresh()->status);
+    }
+
+    /** S36 A mentor's question is the student's first inbox item, on Home's "Do this now", the Inbox page and the tab count; the mentor sees the answer. */
+    public function test_action_inbox_for_student_and_mentor(): void
+    {
+        $match = $this->mentor(['energy'], ['funding']);
+        $student = $this->signUpStudent();
+        $team = MentorMatches::teamFor($student) ?? MentorMatches::soloTeam($student, $student->profile);
+        $this->actingAs($student)->post(route('mentorship.for-you.apply', $match), ['pitch' => MentorMatches::pitch($student, $team)])->assertSessionHasNoErrors();
+        $request = MentorshipRequest::where('mentor_id', $match->user_id)->firstOrFail();
+
+        $this->assertSame(['request-'.$request->id], array_column(ActionInbox::for($match->user, 'mentor'), 'key'));
+        $request->update(['status' => 'question', 'question' => 'How many customers have you spoken to?']);
+        $this->assertSame([], ActionInbox::for($match->user, 'mentor'));
+
+        $this->actingAs($student)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+            ->where('now.key', 'question-'.$request->id)->where('now.href', '/mentors/for-you#your-applications')
+            ->where('nav.counts./inbox', 1));
+        $this->actingAs($student)->get('/inbox')->assertOk()->assertInertia(fn (Assert $page) => $page->component('inbox')->has('items', 1)
+            ->where('items.0.detail', 'How many customers have you spoken to?'));
+        $this->actingAs($student)->get('/me')->assertOk()->assertInertia(fn (Assert $page) => $page->component('me')->where('roleLabel', 'Learner'));
     }
 }

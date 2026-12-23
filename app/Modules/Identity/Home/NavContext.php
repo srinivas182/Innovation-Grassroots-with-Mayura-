@@ -96,6 +96,8 @@ final class NavContext
                 ];
                 break;
         }
+        // S36 The Inbox tab counts everything waiting for this person in the role being viewed.
+        $c['counts']['/inbox'] = ActionInbox::count($user, $role);
         $c['counts'] = array_filter($c['counts'], fn (int $n): bool => $n > 0);
 
         return $c;

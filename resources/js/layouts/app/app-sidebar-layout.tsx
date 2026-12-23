@@ -8,10 +8,12 @@ import { WelcomeBanner } from '@/components/welcome-banner';
 import { tabItems, type NavContext } from '@/lib/role-navigation';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
+import { LifeBuoy, Settings, ShieldCheck } from 'lucide-react';
 
 export default function AppSidebarLayout({ children, breadcrumbs = [] }: { children: React.ReactNode; breadcrumbs?: BreadcrumbItem[] }) {
-    const { nav, modules, testCode } = usePage<SharedData & { testCode?: string | null; nav: NavContext | null; modules: Record<string, boolean> }>()
-        .props;
+    const { nav, modules, testCode, trustBlocked } = usePage<
+        SharedData & { testCode?: string | null; nav: NavContext | null; modules: Record<string, boolean>; trustBlocked?: boolean }
+    >().props;
 
     return (
         <AppShell variant="sidebar">
@@ -27,7 +29,19 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: { child
                 <div className="pb-20 md:pb-16">{children}</div>
             </AppContent>
             <ReportProblem />
-            <MobileTabBar items={tabItems(nav, modules)} />
+            {/* S36 Until HQ verifies the member, the tabs are only the check, Help and Settings, as in the side menu. */}
+            <MobileTabBar
+                items={
+                    trustBlocked
+                        ? [
+                              { title: 'Verified member', short: 'Verify', url: '/trust-check', icon: ShieldCheck },
+                              { title: 'Help', url: '/support', icon: LifeBuoy },
+                              { title: 'Settings', url: '/settings/profile', icon: Settings },
+                          ]
+                        : tabItems(nav, modules)
+                }
+                counts={nav?.counts ?? {}}
+            />
         </AppShell>
     );
 }

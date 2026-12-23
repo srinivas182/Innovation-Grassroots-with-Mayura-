@@ -1,11 +1,13 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowRight, Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 
 import { Avatar, Bar, Chip, IconChip, Sparkline, tone } from '@/components/home/kit';
 import { Card, ItemRow, PanelView, type Item, type Panel, type Ref } from '@/components/home/panels';
 import { HomeMentorMatchesCard, type HomeMentorMatches } from '@/components/mentorship/home-mentor-matches';
+import { NowCard, type InboxItem } from '@/components/ux/now-card';
 import AppLayout from '@/layouts/app-layout';
+import { type NavContext } from '@/lib/role-navigation';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 
@@ -46,10 +48,12 @@ interface Props {
     home: Home;
     checkinDay?: number | null;
     mentorMatches?: HomeMentorMatches | null;
+    now?: InboxItem | null;
 }
 
 /** S21.2 The home page: one layout for every role, filled by the server for the role the person is viewing as. */
-export default function Dashboard({ home, checkinDay, mentorMatches }: Props) {
+export default function Dashboard({ home, checkinDay, mentorMatches, now }: Props) {
+    const { nav } = usePage<{ nav: NavContext | null }>().props;
     const breadcrumbs: BreadcrumbItem[] = [
         { title: home.roleLabel, href: '/dashboard' },
         { title: 'Overview', href: '/dashboard' },
@@ -70,6 +74,9 @@ export default function Dashboard({ home, checkinDay, mentorMatches }: Props) {
                         </Link>
                     </section>
                 ) : null}
+
+                {/* S36 The one thing to do first, on every role's home. */}
+                {now && <NowCard item={now} more={Math.max(0, (nav?.counts?.['/inbox'] ?? 1) - 1)} />}
 
                 <Hero home={home} />
 
