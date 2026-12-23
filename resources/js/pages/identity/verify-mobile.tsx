@@ -152,11 +152,14 @@ export default function VerifyMobile({ maskedMobile, channel, status, mobileDone
                             }}
                             className="grid gap-4"
                         >
+                            {/* QA 23 Dec: phone first, then email. The email boxes wait (and take the cursor) once the phone is confirmed. */}
+                            {!mobileDone && <p className="text-muted-foreground text-center text-sm">Confirm your phone first.</p>}
                             <CodeInput
                                 value={email.data.email_code}
                                 onChange={(v) => email.setData('email_code', v)}
                                 onComplete={(code) => verifyEmail(code)}
-                                disabled={email.processing}
+                                disabled={email.processing || !mobileDone}
+                                autoFocus={mobileDone}
                                 invalid={Boolean(email.errors.email_code)}
                             />
                             <InputError message={email.errors.email_code} className="text-center" />
@@ -165,7 +168,7 @@ export default function VerifyMobile({ maskedMobile, channel, status, mobileDone
                                 size="lg"
                                 variant={mobileDone ? 'default' : 'outline'}
                                 className="h-11 w-full text-base"
-                                disabled={email.processing || email.data.email_code.length !== 6}
+                                disabled={email.processing || !mobileDone || email.data.email_code.length !== 6}
                             >
                                 {email.processing && <LoaderCircle className="size-4 animate-spin" />}
                                 Confirm my email

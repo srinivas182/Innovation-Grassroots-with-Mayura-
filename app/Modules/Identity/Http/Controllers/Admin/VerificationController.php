@@ -100,7 +100,7 @@ class VerificationController extends Controller
             'campus' => [['text' => CampusAmbassadors::campusOf($person)?->label() ?? 'No campus chosen.']],
             'criminal' => [['text' => $check->criminal_result !== null
                 ? (MemberCheck::CRIMINAL[$check->criminal_result] ?? $check->criminal_result).' · ref '.$check->criminal_reference.($check->criminal_checked_at ? ' · '.$check->criminal_checked_at->format('j M Y') : '')
-                : 'No result yet. Record it under Criminal record check below.']],
+                : 'No result yet.']],
         ];
 
         return Inertia::render('admin/verifications/show', [
