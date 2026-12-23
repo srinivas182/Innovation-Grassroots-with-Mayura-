@@ -1,6 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, ChevronDown, Circle, ExternalLink, FileText, MessageSquare } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -71,6 +71,64 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
     const criminal = useForm({ result: check.criminal.result ?? '', reference: check.criminal.reference ?? '', note: check.criminal.note ?? '' });
     const decision = useForm({ decision: '', note: '' });
     const decided = check.status === 'approved';
+    // QA 23 Dec: the criminal record result is recorded inside its step, next to the remarks.
+    const criminalForm = (
+        <div className="bg-background space-y-3 rounded-lg border p-3">
+            <p className="text-muted-foreground text-sm">
+                {check.criminal.consentAt ? `Permission given ${check.criminal.consentAt}.` : 'The person has not given permission yet.'}{' '}
+                {check.criminal.checkedAt ? `Result recorded ${check.criminal.checkedAt}.` : 'Approval is blocked until a result is recorded.'}
+            </p>
+            <form
+                className="grid items-start gap-3 sm:grid-cols-2"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    criminal.post(`/admin/verifications/${check.id}/criminal`, { preserveScroll: true });
+                }}
+            >
+                <div className="grid gap-1.5">
+                    <Label htmlFor="result">Result</Label>
+                    <select
+                        id="result"
+                        className="border-input bg-background h-11 rounded-md border px-3 text-sm"
+                        value={criminal.data.result}
+                        disabled={decided || !check.criminal.consentAt}
+                        onChange={(e) => criminal.setData('result', e.target.value)}
+                    >
+                        <option value="">Choose</option>
+                        {Object.entries(criminalOptions).map(([k, v]) => (
+                            <option key={k} value={k}>
+                                {v}
+                            </option>
+                        ))}
+                    </select>
+                    <InputError message={criminal.errors.result} />
+                </div>
+                <div className="grid gap-1.5">
+                    <Label htmlFor="reference">SAPS or screening reference</Label>
+                    <Input
+                        id="reference"
+                        value={criminal.data.reference}
+                        disabled={decided || !check.criminal.consentAt}
+                        onChange={(e) => criminal.setData('reference', e.target.value)}
+                    />
+                    <InputError message={criminal.errors.reference} />
+                </div>
+                <div className="grid gap-1.5 sm:col-span-2">
+                    <Label htmlFor="cnote">Note (required if a record was found)</Label>
+                    <Input id="cnote" value={criminal.data.note} disabled={decided} onChange={(e) => criminal.setData('note', e.target.value)} />
+                    <InputError message={criminal.errors.note} />
+                </div>
+                <Button
+                    type="submit"
+                    variant="outline"
+                    className="sm:col-span-2"
+                    disabled={decided || !check.criminal.consentAt || criminal.processing}
+                >
+                    Save result
+                </Button>
+            </form>
+        </div>
+    );
     const decide = (d: 'approve' | 'reject' | 'more_info') => {
         decision.transform((data) => ({ ...data, decision: d }));
         decision.post(`/admin/verifications/${check.id}/decision`, { preserveScroll: true });
@@ -124,6 +182,7 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
                                 step={s}
                                 references={s.key === 'references' ? (mentor?.references ?? []) : []}
                                 decided={decided}
+                                extra={s.key === 'criminal' ? criminalForm : null}
                             />
                         ))}
                     </ul>
@@ -183,72 +242,6 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
                     </section>
                 )}
 
-                <section aria-labelledby="criminal-h" className="bg-card space-y-3 rounded-xl border p-4">
-                    <h2 id="criminal-h" className="font-semibold">
-                        Criminal record check
-                    </h2>
-                    <p className="text-muted-foreground text-sm">
-                        {check.criminal.consentAt ? `Permission given ${check.criminal.consentAt}.` : 'The person has not given permission yet.'}{' '}
-                        {check.criminal.checkedAt
-                            ? `Result recorded ${check.criminal.checkedAt}.`
-                            : 'Approval is blocked until a result is recorded.'}
-                    </p>
-                    <form
-                        className="grid items-start gap-3 sm:grid-cols-2"
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            criminal.post(`/admin/verifications/${check.id}/criminal`, { preserveScroll: true });
-                        }}
-                    >
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="result">Result</Label>
-                            <select
-                                id="result"
-                                className="border-input bg-background h-11 rounded-md border px-3 text-sm"
-                                value={criminal.data.result}
-                                disabled={decided || !check.criminal.consentAt}
-                                onChange={(e) => criminal.setData('result', e.target.value)}
-                            >
-                                <option value="">Choose</option>
-                                {Object.entries(criminalOptions).map(([k, v]) => (
-                                    <option key={k} value={k}>
-                                        {v}
-                                    </option>
-                                ))}
-                            </select>
-                            <InputError message={criminal.errors.result} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="reference">SAPS or screening reference</Label>
-                            <Input
-                                id="reference"
-                                value={criminal.data.reference}
-                                disabled={decided || !check.criminal.consentAt}
-                                onChange={(e) => criminal.setData('reference', e.target.value)}
-                            />
-                            <InputError message={criminal.errors.reference} />
-                        </div>
-                        <div className="grid gap-1.5 sm:col-span-2">
-                            <Label htmlFor="cnote">Note (required if a record was found)</Label>
-                            <Input
-                                id="cnote"
-                                value={criminal.data.note}
-                                disabled={decided}
-                                onChange={(e) => criminal.setData('note', e.target.value)}
-                            />
-                            <InputError message={criminal.errors.note} />
-                        </div>
-                        <Button
-                            type="submit"
-                            variant="outline"
-                            className="sm:col-span-2"
-                            disabled={decided || !check.criminal.consentAt || criminal.processing}
-                        >
-                            Save result
-                        </Button>
-                    </form>
-                </section>
-
                 {!decided && (
                     <section aria-labelledby="decide-h" className="space-y-3 rounded-xl border p-4">
                         <h2 id="decide-h" className="font-semibold">
@@ -284,13 +277,15 @@ function StepRow({
     step,
     references,
     decided,
+    extra = null,
 }: {
     checkId: number;
     step: Props['steps'][number];
     references: NonNullable<Props['mentor']>['references'];
     decided: boolean;
+    extra?: ReactNode;
 }) {
-    const [open, setOpen] = useState(references.length > 0 && !step.passed);
+    const [open, setOpen] = useState((references.length > 0 || extra !== null) && !step.passed);
     const remark = useForm({ step: step.key, body: '' });
     return (
         <li className="text-sm">
@@ -325,7 +320,8 @@ function StepRow({
                             ))}
                         </ul>
                     )}
-                    {references.length === 0 && step.evidence.length > 0 && (
+                    {extra}
+                    {references.length === 0 && extra === null && step.evidence.length > 0 && (
                         <ul className="grid gap-3 sm:grid-cols-2">
                             {step.evidence.map((e, i) => (
                                 <li key={i} className={e.doc ? undefined : 'sm:col-span-2'}>
