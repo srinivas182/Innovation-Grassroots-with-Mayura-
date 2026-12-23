@@ -15,6 +15,7 @@ use App\Modules\Identity\Support\Locations;
 use App\Modules\Identity\Support\TrustCheck;
 use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorReference;
+use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Document;
 use Illuminate\Http\RedirectResponse;
@@ -136,6 +137,23 @@ class VerificationController extends Controller
             ],
             'criminalOptions' => MemberCheck::CRIMINAL,
         ]);
+    }
+
+    /**
+     * QA 23 Dec: a reference marked as called (or undone), saved with the rest of the verification page by POST. The PATCH
+     * route was not saving on the test server, which blocked approvals.
+     */
+    public function reference(Request $request, MemberCheck $check, MentorReference $reference): RedirectResponse
+    {
+        Gate::authorize('staff');
+        $application = MentorApplication::where('user_id', $check->user_id)->first();
+        abort_unless($application !== null && $reference->mentor_application_id === $application->id, 404);
+        abort_if($check->status === MemberCheck::APPROVED, 409);
+        $checked = $request->boolean('checked');
+        $reference->update(['checked_at' => $checked ? now() : null, 'checked_by' => $checked ? $request->user()?->id : null]);
+        app(RecordAuditEvent::class)->handle('mentor.reference_'.($checked ? 'checked' : 'unchecked'), $application, [], ['reference' => $reference->id]);
+
+        return back();
     }
 
     /** S28 A staff remark on one step (staff only). */

@@ -6,6 +6,9 @@ import { createRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
 import { initializeTheme } from './hooks/use-appearance';
 import { setIndustryLabels } from './lib/labels';
+import { sendWritesAsPost } from './lib/method-override';
+
+sendWritesAsPost();
 
 declare global {
     const route: typeof routeFn;

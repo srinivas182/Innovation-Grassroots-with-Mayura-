@@ -176,7 +176,7 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
                         <h3 className="text-sm font-medium">References: call each and tick when done</h3>
                         <ul className="divide-y rounded-xl border">
                             {mentor.references.map((r) => (
-                                <ReferenceRow key={r.id} applicationId={mentor.id} r={r} decided={decided} />
+                                <ReferenceRow key={r.id} checkId={check.id} r={r} decided={decided} />
                             ))}
                         </ul>
                     </section>
@@ -393,11 +393,11 @@ function StepRow({ checkId, step }: { checkId: number; step: Props['steps'][numb
  * error said on the row, so a tick can never fail silently.
  */
 function ReferenceRow({
-    applicationId,
+    checkId,
     r,
     decided,
 }: {
-    applicationId: number;
+    checkId: number;
     r: {
         id: number;
         name: string;
@@ -419,11 +419,20 @@ function ReferenceRow({
         setChecked(next);
         setBusy(true);
         setError(null);
-        router.patch(
-            route('mentorship.admin.reference', [applicationId, r.id]),
+        // QA 23 Dec: plain POST on the verification page's own route; the page is reloaded from the server afterwards, so
+        // the tick only stays if it was really saved.
+        router.post(
+            `/admin/verifications/${checkId}/references/${r.id}`,
             { checked: next },
             {
                 preserveScroll: true,
+                onSuccess: (page) => {
+                    const saved = (page.props as unknown as Props).mentor?.references.find((x) => x.id === r.id)?.checked;
+                    if (saved !== next) {
+                        setChecked(!next);
+                        setError('It did not save. Reload the page and try again, or tell the developers.');
+                    }
+                },
                 onError: (errors) => {
                     setChecked(!next);
                     setError(Object.values(errors)[0] ?? 'Could not save. Try again.');
@@ -431,6 +440,8 @@ function ReferenceRow({
                 onFinish: () => setBusy(false),
             },
         );
+        // A response that is not a normal page (server error) never leaves the button stuck.
+        window.setTimeout(() => setBusy(false), 15000);
     };
     return (
         <li className="flex flex-wrap items-center gap-3 p-3 text-sm">

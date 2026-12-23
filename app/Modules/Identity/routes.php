@@ -103,6 +103,7 @@ Route::middleware('auth')->group(function () {
         Route::post('trust-check/send', [TrustCheckController::class, 'send'])->name('trust.send');
         Route::get('admin/verifications', [VerificationController::class, 'index'])->name('admin.verifications.index');
         Route::get('admin/verifications/{check}', [VerificationController::class, 'show'])->name('admin.verifications.show');
+        Route::post('admin/verifications/{check}/references/{reference}', [VerificationController::class, 'reference'])->name('admin.verifications.reference');
         Route::post('admin/verifications/{check}/remarks', [VerificationController::class, 'remark'])->name('admin.verifications.remark');
         Route::post('admin/verifications/{check}/criminal', [VerificationController::class, 'criminal'])->name('admin.verifications.criminal');
         Route::post('admin/verifications/{check}/decision', [VerificationController::class, 'decide'])->name('admin.verifications.decide');
