@@ -105,4 +105,16 @@ class RoleHomeTest extends TestCase
         $corporate = User::where('email', 'corporate@demo.grassroots.test')->firstOrFail();
         $this->actingAs($corporate)->get('/dashboard')->assertInertia(fn ($page) => $page->where('journey.steps.4', 'ESD spend'));
     }
+
+    /** S40 Campus ambassadors, service providers and idea buyers get their journeys; guardians see what needs them first. */
+    public function test_other_roles_journeys(): void
+    {
+        $this->seed(DemoShowcaseSeeder::class);
+        foreach (['ambassador' => 'Chapter', 'provider' => 'Profile', 'buyer' => 'Interests'] as $who => $first) {
+            $user = User::where('email', $who.'@demo.grassroots.test')->firstOrFail();
+            $this->actingAs($user)->get('/dashboard')->assertInertia(fn ($page) => $page->where('journey.steps.0', $first));
+        }
+        $guardian = User::where('email', 'guardian@demo.grassroots.test')->firstOrFail();
+        $this->actingAs($guardian)->get('/inbox')->assertInertia(fn ($page) => $page->has('items', 1));
+    }
 }

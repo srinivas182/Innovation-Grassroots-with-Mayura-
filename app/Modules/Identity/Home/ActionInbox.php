@@ -147,9 +147,9 @@ final class ActionInbox
     /** @return list<Item> */
     private static function provider(User $user): array
     {
-        return QuoteRequest::whereHas('provider', fn ($q) => $q->where('user_id', $user->id))->where('status', 'requested')->limit(15)->get()
-            ->map(fn (QuoteRequest $q): array => self::item('quote-'.$q->id, 'Quote requested', 'Send a price so the founder can compare.',
-                '/provider#leads', 'Write quote', true, $q->created_at))->all();
+        return QuoteRequest::with('user:id,name')->whereHas('provider', fn ($q) => $q->where('user_id', $user->id))->where('status', 'requested')->limit(15)->get()
+            ->map(fn (QuoteRequest $q): array => self::item('quote-'.$q->id, 'Quote requested by '.($q->user->name ?? 'a founder'),
+                mb_strimwidth((string) $q->need, 0, 160, '…') ?: 'Send a price so the founder can compare.', '/provider#leads', 'Write quote', true, $q->created_at))->all();
     }
 
     /**
@@ -191,7 +191,7 @@ final class ActionInbox
     {
         return Cache::remember('inbox:home:'.$user->id.':'.$role, 30, fn (): array => array_values(array_map(
             fn (array $a): array => self::item('home-'.md5($a['href'].$a['title']), $a['title'], (string) ($a['text'] ?? ''), (string) $a['href'],
-                'Open', ($a['tone'] ?? '') === 'red', null),
+                'See details', ($a['tone'] ?? '') === 'red', null),
             array_filter((array) (Home::build($user)['attention'] ?? []), fn (array $a): bool => ! empty($a['href'])),
         )));
     }
