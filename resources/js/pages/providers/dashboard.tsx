@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import { FormSteps, StepReview } from '@/components/ux/form-steps';
+import { Conversation, type ConversationData } from '@/components/ux/thread';
 import AppLayout from '@/layouts/app-layout';
 
 interface Lead {
@@ -22,6 +23,7 @@ interface Lead {
     requestedOn: string | null;
     from: string;
     venture: string | null;
+    conversation: ConversationData;
 }
 
 interface Profile {
@@ -244,7 +246,7 @@ export default function ProviderDashboard({ profile, status, planUrl, planPrice,
                                 </span>
                                 <Badge variant="neutral">{l.statusLabel}</Badge>
                             </div>
-                            <p>{l.need}</p>
+                            <Conversation data={l.conversation} compact />
                             {(l.status === 'requested' || l.status === 'quoted') && <QuoteForm lead={l} />}
                         </article>
                     ))}

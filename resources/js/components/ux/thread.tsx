@@ -77,3 +77,19 @@ export function StageBar({ stages, current }: { stages: string[]; current: numbe
         </div>
     );
 }
+
+export interface ConversationData {
+    stages: string[];
+    current: number;
+    entries: ThreadEntry[];
+}
+
+/** S41d A stage bar over the chat: quotes, investor questions, idea deals and milestone reviews all read this way. */
+export function Conversation({ data, compact = false }: { data: ConversationData; compact?: boolean }) {
+    return (
+        <div className={compact ? 'space-y-3' : 'space-y-4'}>
+            <StageBar stages={data.stages} current={data.current} />
+            {data.entries.length > 0 && <Thread entries={data.entries} />}
+        </div>
+    );
+}

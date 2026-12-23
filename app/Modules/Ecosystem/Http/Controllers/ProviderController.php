@@ -12,6 +12,7 @@ use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Billing\Models\Plan;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
+use App\Modules\Platform\Support\Conversations;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Venture;
 use Illuminate\Http\RedirectResponse;
@@ -90,6 +91,7 @@ class ProviderController extends Controller
         return Inertia::render('providers/quotes', [
             'quotes' => QuoteRequest::with(['provider:id,business_name,slug', 'review'])->where('user_id', $user->id)->latest()->get()->map(fn (QuoteRequest $q): array => $this->quoteRow($q) + [
                 'provider' => $q->provider->business_name, 'providerSlug' => $q->provider->slug, 'reviewed' => $q->review !== null,
+                'conversation' => Conversations::quote($q, 'founder'),
             ]),
         ]);
     }
@@ -154,8 +156,8 @@ class ProviderController extends Controller
             },
             'planUrl' => '/billing/checkout/service_provider',
             'planPrice' => Plan::where('key', 'service_provider')->value('price_cents'),
-            'leads' => $profile === null ? [] : QuoteRequest::with(['user:id,name', 'venture:id,name'])->where('provider_profile_id', $profile->id)->latest()->get()
-                ->map(fn (QuoteRequest $q): array => $this->quoteRow($q) + ['from' => $q->user->name, 'venture' => $q->venture?->name]),
+            'leads' => $profile === null ? [] : QuoteRequest::with(['user:id,name', 'venture:id,name', 'provider:id,business_name', 'review'])->where('provider_profile_id', $profile->id)->latest()->get()
+                ->map(fn (QuoteRequest $q): array => $this->quoteRow($q) + ['from' => $q->user->name, 'venture' => $q->venture?->name, 'conversation' => Conversations::quote($q, 'provider')]),
             'options' => ['specialisms' => ProviderProfile::SPECIALISMS, 'provinces' => Province::options()],
         ]);
     }

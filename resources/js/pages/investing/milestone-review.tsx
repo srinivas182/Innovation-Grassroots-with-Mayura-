@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
+import { Conversation, type ConversationData } from '@/components/ux/thread';
 import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
 
@@ -80,12 +81,14 @@ export default function MilestoneReview({
     plan,
     milestone: m,
     canDecide,
+    conversation,
 }: {
     role: 'founder' | 'mentor' | 'staff';
     venture: { name: string; slug: string };
     plan: PlanView;
     milestone: Review;
     canDecide: boolean;
+    conversation: ConversationData;
 }) {
     const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const submit = useForm<{ evidence: string; file: File | null }>({ evidence: m.evidence ?? '', file: null });
@@ -122,40 +125,21 @@ export default function MilestoneReview({
                     <InputError message={errors.milestone} />
                 </section>
 
-                {m.submittedAt && (
-                    <section className="space-y-3 rounded-xl border p-4">
-                        <h2 className="font-semibold">Evidence sent on {m.submittedAt}</h2>
-                        <p className="whitespace-pre-line">{m.evidence}</p>
-                        {m.file && (
-                            <a className="underline" href={`/milestones/${m.id}/evidence`}>
-                                Download the evidence file
-                            </a>
-                        )}
-                        {m.summary && (
-                            <div className="space-y-1">
-                                <h3 className="font-medium">What the platform shows since the last milestone</h3>
-                                <SummaryView s={m.summary} />
-                            </div>
-                        )}
-                        {m.mentorRecommends !== null && (
-                            <p>
-                                <strong>{m.mentor}</strong> (mentor){' '}
-                                {m.mentorRecommends ? 'recommends releasing it' : 'does not recommend releasing it'}: {m.mentorNote}
-                            </p>
-                        )}
-                        {m.decidedAt && m.decisionNote && (
-                            <p>
-                                <strong>{m.decidedBy ?? 'Our team'}</strong> decided on {m.decidedAt}: {m.decisionNote}
-                            </p>
-                        )}
-                        {m.appealReason && (
-                            <p>
-                                <strong>Appeal:</strong> {m.appealReason}
-                                {m.appealDecidedBy && <> · decided by {m.appealDecidedBy}</>}
-                            </p>
-                        )}
-                    </section>
-                )}
+                <section className="bg-card space-y-4 rounded-xl border p-4" aria-label="Review conversation">
+                    <Conversation data={conversation} />
+                    {m.file && (
+                        <a className="underline" href={`/milestones/${m.id}/evidence`}>
+                            Download the evidence file
+                        </a>
+                    )}
+                    {m.summary && (
+                        <details className="space-y-1">
+                            <summary className="cursor-pointer font-medium">What the platform shows since the last milestone</summary>
+                            <SummaryView s={m.summary} />
+                        </details>
+                    )}
+                    {m.appealDecidedBy && <p className="text-muted-foreground text-xs">Appeal decided by {m.appealDecidedBy}</p>}
+                </section>
 
                 {canSubmit && (
                     <form

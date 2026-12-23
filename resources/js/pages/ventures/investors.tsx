@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatTile } from '@/components/ui/stat-tile';
 import { Textarea } from '@/components/ui/textarea';
+import { Conversation, type ConversationData } from '@/components/ux/thread';
 import { VentureTabs } from '@/components/ventures/venture-tabs';
 import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
@@ -27,7 +28,7 @@ interface Props {
     listingFee: { url: string } | null;
     interest: { interested: number; invest: number; pass: number };
     passReasons: { reason: string; comment: string | null }[];
-    questions: { id: number; body: string; shared: boolean; answer: string | null; askedOn: string | null }[];
+    questions: { id: number; body: string; shared: boolean; answer: string | null; askedOn: string | null; conversation: ConversationData }[];
     meetings: {
         id: number;
         investor: string;
@@ -199,11 +200,10 @@ export default function Investors(props: Props) {
                     <h2 className="font-semibold">Questions</h2>
                     {props.questions.length === 0 && <p className="text-muted-foreground">No questions yet.</p>}
                     {props.questions.map((q) => (
-                        <article key={q.id} className="bg-card space-y-2 rounded-xl border p-4">
-                            <p className="font-medium">
-                                {q.body} {q.shared && <Badge variant="secondary">Shared with all investors</Badge>}
-                            </p>
-                            {q.answer ? <p>{q.answer}</p> : <Answer id={q.id} />}
+                        <article key={q.id} className="bg-card space-y-3 rounded-xl border p-4">
+                            {q.shared && <Badge variant="secondary">Shared with all investors</Badge>}
+                            <Conversation data={q.conversation} compact />
+                            {!q.answer && <Answer id={q.id} />}
                         </article>
                     ))}
                 </section>

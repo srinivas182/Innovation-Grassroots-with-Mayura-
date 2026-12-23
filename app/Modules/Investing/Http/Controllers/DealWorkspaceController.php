@@ -25,6 +25,7 @@ use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Legal\LegalSigning;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
+use App\Modules\Platform\Support\Conversations;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Support\ReviewNotifications;
@@ -53,6 +54,9 @@ class DealWorkspaceController extends Controller
                 // Demo prep: what an amount buys, shown live as the investor types (equity rounds with a pre-money valuation).
                 'preMoney' => isset($pitch?->terms['pre_money_valuation']) ? (int) $pitch->terms['pre_money_valuation'] : null,
                 'valuationCap' => isset($pitch?->terms['valuation_cap']) ? (int) $pitch->terms['valuation_cap'] : null],
+            // S41d The investor's questions as one conversation with the founders.
+            'conversation' => Conversations::questions(InvestorQuestion::where('venture_id', $venture->id)
+                ->where(fn ($q) => $q->where('user_id', $user->id)->orWhere(fn ($s) => $s->where('shared', true)->whereNotNull('answer')))->oldest()->get(), 'investor', $user),
             'questions' => InvestorQuestion::where('venture_id', $venture->id)
                 ->where(fn ($q) => $q->where('user_id', $user->id)->orWhere(fn ($s) => $s->where('shared', true)->whereNotNull('answer')))
                 ->latest()->get()->map(fn (InvestorQuestion $q): array => [

@@ -9,6 +9,7 @@ use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Legal\LegalSigning;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
+use App\Modules\Platform\Support\Conversations;
 use App\Modules\Ventures\IdeaBank\IdeaBank;
 use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\IdeaOffer;
@@ -75,6 +76,8 @@ class IdeaOfferController extends Controller
             'role' => $offer->buyer_id === $user->id ? 'buyer' : 'innovator',
             'yourTurn' => $offer->waiting_on === $user->id,
             'buyer' => $offer->buyer->name,
+            // S41d The negotiation as a conversation with a stage bar.
+            'conversation' => Conversations::ideaDeal($offer, $offer->messages()->with('user:id,name')->get(), $user),
             'messages' => $offer->messages()->with('user:id,name')->get()->map(fn (IdeaOfferMessage $m): array => [
                 'id' => $m->id, 'who' => $m->user_id === $user->id ? 'You' : $m->user->name, 'kind' => $m->kind, 'amount' => $m->amount, 'body' => $m->body,
                 'at' => $m->created_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'),

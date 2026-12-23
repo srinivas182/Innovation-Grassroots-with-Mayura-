@@ -11,12 +11,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
+import { Conversation, type ConversationData } from '@/components/ux/thread';
 import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
 
 interface Props {
     venture: { slug: string; name: string; dealType: string | null; amount: number | null; preMoney: number | null; valuationCap: number | null };
     questions: { id: number; body: string; shared: boolean; mine: boolean; answer: string | null; answeredOn: string | null }[];
+    conversation: ConversationData;
     meetings: { id: number; agenda: string; status: string; proposed: string[]; scheduledAt: string | null; joinUrl: string | null }[];
     notes: { id: number; body: string; at: string | null }[];
     decisions: { decision: string; label: string; reason: string | null; comment: string | null; at: string }[];
@@ -223,16 +225,29 @@ export default function Workspace(props: Props) {
                 </Section>
 
                 <Section title="Questions to the founders">
-                    {props.questions.map((q) => (
-                        <div key={q.id} className="space-y-1 border-b pb-2 last:border-0">
-                            <p className="font-medium">
-                                {q.body} {!q.mine && <Badge variant="neutral">From another investor</Badge>}
-                                {q.mine && q.shared && <Badge variant="secondary">Shared</Badge>}
-                            </p>
-                            <p className={q.answer ? '' : 'text-muted-foreground'}>{q.answer ?? 'Waiting for an answer.'}</p>
-                            {!q.mine && <ReportButton type="investor_question" id={q.id} />}
-                        </div>
-                    ))}
+                    {/* S41d Your questions and the shared answers as one conversation with the founders. */}
+                    {props.conversation.entries.length > 0 ? (
+                        <Conversation data={props.conversation} compact />
+                    ) : (
+                        <p className="text-muted-foreground">
+                            Ask the founders anything before you decide. They see your question without your name if you share it.
+                        </p>
+                    )}
+                    {props.questions.some((q) => !q.mine) && (
+                        <details className="text-xs">
+                            <summary className="text-muted-foreground cursor-pointer">Report a question from another investor</summary>
+                            <ul className="mt-2 space-y-1">
+                                {props.questions
+                                    .filter((q) => !q.mine)
+                                    .map((q) => (
+                                        <li key={q.id} className="flex items-center gap-2">
+                                            <span className="min-w-0 flex-1 truncate">{q.body}</span>
+                                            <ReportButton type="investor_question" id={q.id} />
+                                        </li>
+                                    ))}
+                            </ul>
+                        </details>
+                    )}
                     <Textarea
                         rows={3}
                         value={question.data.body}

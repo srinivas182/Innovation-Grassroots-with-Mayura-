@@ -107,3 +107,16 @@ Team goals stay too: they are the results reported to sponsors and cohorts.
 - **Guardians**: a journey per child (consent, first course, certificate, team, mentor, plan agreed).
 - **Tap counts** (`scripts/qa/tap-count.mjs`, phone size, from Home): every main task of every role takes 1 or 2 taps (35 tasks checked; menu items count 2).
 - **Team test workbook**: a Claude Sheet with 5 tasks for each of 11 roles, three testers each, and a summary per role.
+
+## S41d Conversations everywhere
+
+`App\Modules\Platform\Support\Conversations` turns each back-and-forth into the same shape as a mentor application: a stage bar and a chat (yours on the right, theirs on the left, events in the middle, what waits for you outlined). The page component is `Conversation` in `components/ux/thread.tsx`.
+
+| Where | Stages | Who sees it |
+|---|---|---|
+| Quotes | Asked → Quoted → Agreed → Done (with the review) | Founder (My quotes), provider (leads) |
+| Investor questions | Asked → Answered | Investor (deal page, own questions and shared answers), founder (each question; investors stay anonymous) |
+| Idea deals | Offers → Agreed → Signed → Paid | Buyer and inventor |
+| Milestone reviews | Due → Evidence → Mentor → Decision → Released | Founder, mentor, staff |
+
+Inbox and "Do this now" also now carry: an answer from founders (investor, for a week), a buyer's offer waiting for the inventor, and links straight to the deal page.

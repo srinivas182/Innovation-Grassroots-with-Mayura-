@@ -126,6 +126,12 @@ final class ActionInbox
             $v = $ventures[$q->venture_id];
             $items[] = self::item('iq-'.$q->id, 'An investor asked about '.$v->name, 'Answer so they can decide.', '/ventures/'.$v->slug.'/investors', 'Answer', false, $q->created_at);
         }
+        // S41d Idea Bank: a buyer's offer or counter-offer waiting for the inventor.
+        foreach (IdeaOffer::with('idea:id,title,owner_id')->whereHas('idea', fn ($q) => $q->where('owner_id', $user->id))->where('status', 'open')
+            ->where('waiting_on', $user->id)->limit(10)->get() as $o) {
+            $items[] = self::item('idea-offer-'.$o->id, 'Offer for “'.$o->idea->title.'”', 'R'.number_format($o->amount, 0, '.', ' ').'. Accept, counter or decline.',
+                '/idea-offers/'.$o->id, 'Reply', true, $o->updated_at);
+        }
 
         return $items;
     }
@@ -163,9 +169,17 @@ final class ActionInbox
     /** @return list<Item> */
     private static function investor(User $user): array
     {
-        return Commitment::with('venture:id,name')->where('user_id', $user->id)->where('status', 'awaiting_signature')->limit(15)->get()
+        $items = Commitment::with('venture:id,name')->where('user_id', $user->id)->where('status', 'awaiting_signature')->limit(15)->get()
             ->map(fn (Commitment $c): array => self::item('commit-'.$c->id, 'Sign your commitment to '.($c->venture->name ?? 'a venture'),
                 'It is not final until you sign.', '/investor', 'Read and sign', true, $c->created_at))->all();
+        // S41d Answers from founders in the last week, in the conversation on the deal page.
+        foreach (InvestorQuestion::with('venture:id,name,slug')->where('user_id', $user->id)->whereNotNull('answered_at')->where('answered_at', '>=', now()->subWeek())
+            ->latest('answered_at')->limit(10)->get() as $q) {
+            $items[] = self::item('answer-'.$q->id, ($q->venture->name ?? 'The founders').' answered your question', mb_strimwidth((string) $q->answer, 0, 160, '…'),
+                '/investor/pitches/'.($q->venture->slug ?? '').'/workspace', 'Read', false, $q->answered_at);
+        }
+
+        return $items;
     }
 
     /** @return list<Item> */
@@ -173,7 +187,7 @@ final class ActionInbox
     {
         return IdeaOffer::where('buyer_id', $user->id)->where('status', 'open')->where('waiting_on', $user->id)->limit(15)->get()
             ->map(fn (IdeaOffer $o): array => self::item('offer-'.$o->id, 'An inventor replied to your offer', 'Accept, counter or withdraw.',
-                '/idea-bank/deals', 'Reply', true, $o->updated_at))->all();
+                '/idea-offers/'.$o->id, 'Reply', true, $o->updated_at))->all();
     }
 
     /** @return list<Item> */

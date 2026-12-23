@@ -3,6 +3,7 @@
 namespace App\Modules\Investing\Models;
 
 use App\Models\User;
+use App\Modules\Ventures\Models\Venture;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -21,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $answered_at
  * @property Carbon|null $created_at
  * @property-read User $user
+ * @property-read Venture $venture
  */
 class InvestorQuestion extends Model
 {
@@ -35,5 +37,11 @@ class InvestorQuestion extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Venture, $this> */
+    public function venture(): BelongsTo
+    {
+        return $this->belongsTo(Venture::class);
     }
 }

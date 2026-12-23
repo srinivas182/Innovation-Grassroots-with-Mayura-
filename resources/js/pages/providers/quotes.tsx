@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
+import { Conversation, type ConversationData } from '@/components/ux/thread';
 import AppLayout from '@/layouts/app-layout';
 
 interface Quote {
@@ -19,9 +20,8 @@ interface Quote {
     provider: string;
     providerSlug: string;
     reviewed: boolean;
+    conversation: ConversationData;
 }
-
-const zar = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
 
 function Review({ id }: { id: number }) {
     const form = useForm({ rating: 5, body: '' });
@@ -83,13 +83,7 @@ export default function Quotes({ quotes }: { quotes: Quote[] }) {
                                 {q.statusLabel}
                             </Badge>
                         </div>
-                        <p className="text-muted-foreground">{q.need}</p>
-                        {q.amount !== null && (
-                            <p>
-                                Quote: <strong>{zar(q.amount)}</strong> {q.validUntil && `(valid until ${q.validUntil})`}
-                                {q.note && <span className="block whitespace-pre-line">{q.note}</span>}
-                            </p>
-                        )}
+                        <Conversation data={q.conversation} compact />
                         <div className="flex flex-wrap gap-2">
                             {q.status === 'quoted' && (
                                 <>
