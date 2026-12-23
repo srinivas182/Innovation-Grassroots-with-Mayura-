@@ -21,7 +21,8 @@ RUN composer dump-autoload --optimize --classmap-authoritative --no-dev --no-scr
 
 # --- 3. Runtime ----------------------------------------------------------------------------------------------
 FROM dunglas/frankenphp:1-php8.3-bookworm
-RUN install-php-extensions pdo_mysql redis intl zip gd bcmath opcache pcntl exif \
+# redis pinned: the newer PECL release (6.3) fails to build here ("Cannot find php_phpser_api.h", 23 Dec 2026).
+RUN install-php-extensions pdo_mysql redis-6.2.0 intl zip gd bcmath opcache pcntl exif \
  && apt-get update && apt-get install -y --no-install-recommends default-mysql-client curl \
  && rm -rf /var/lib/apt/lists/* \
  && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
