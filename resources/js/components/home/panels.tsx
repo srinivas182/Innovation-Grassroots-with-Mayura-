@@ -516,34 +516,58 @@ export function PanelView({ panel: p }: { panel: Panel }) {
                     {p.board.length === 0 ? (
                         <Empty text={p.empty ?? 'No ambassadors yet.'} />
                     ) : (
-                        <table className="w-full text-[13px]">
-                            <thead>
-                                <tr className="text-muted-foreground text-left text-[11px] font-semibold">
-                                    <th className="pb-2">#</th>
-                                    {p.columns.map((c) => (
-                                        <th key={c} className="pb-2 font-semibold">
-                                            {c}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
+                        <>
+                            {/* S41a On phones the leaderboard is a ranked list, not a table. */}
+                            <ol className="divide-y sm:hidden">
                                 {p.board.map((r) => (
-                                    <tr key={r.rank} className={cn('border-t', r.me && 'bg-primary/5')}>
-                                        <td className="py-2.5 font-bold">{r.rank}</td>
-                                        <td className="flex items-center gap-2 py-2.5 font-semibold">
-                                            <Avatar initials={r.initials} t={r.tone} size={26} />
-                                            {r.name}
-                                            {r.me && <Chip t="green">You</Chip>}
-                                        </td>
-                                        {r.cells.map((c, i) => (
-                                            <td key={i}>{c}</td>
-                                        ))}
-                                        <td className="font-display font-bold">{r.points}</td>
-                                    </tr>
+                                    <li key={r.rank} className={cn('flex items-center gap-3 py-2.5', r.me && 'bg-primary/5 -mx-2 rounded-lg px-2')}>
+                                        <span className="w-5 text-center font-bold">{r.rank}</span>
+                                        <Avatar initials={r.initials} t={r.tone} size={32} />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="flex items-center gap-1.5 font-semibold">
+                                                {r.name}
+                                                {r.me && <Chip t="green">You</Chip>}
+                                            </span>
+                                            <span className="text-muted-foreground block text-xs">
+                                                {p.columns
+                                                    .slice(1, 1 + r.cells.length)
+                                                    .map((c, i) => `${r.cells[i]} ${c.toLowerCase()}`)
+                                                    .join(' · ')}
+                                            </span>
+                                        </span>
+                                        <span className="font-display text-lg font-bold">{r.points}</span>
+                                    </li>
                                 ))}
-                            </tbody>
-                        </table>
+                            </ol>
+                            <table className="hidden w-full text-[13px] sm:table">
+                                <thead>
+                                    <tr className="text-muted-foreground text-left text-[11px] font-semibold">
+                                        <th className="pb-2">#</th>
+                                        {p.columns.map((c) => (
+                                            <th key={c} className="pb-2 font-semibold">
+                                                {c}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {p.board.map((r) => (
+                                        <tr key={r.rank} className={cn('border-t', r.me && 'bg-primary/5')}>
+                                            <td className="py-2.5 font-bold">{r.rank}</td>
+                                            <td className="flex items-center gap-2 py-2.5 font-semibold">
+                                                <Avatar initials={r.initials} t={r.tone} size={26} />
+                                                {r.name}
+                                                {r.me && <Chip t="green">You</Chip>}
+                                            </td>
+                                            {r.cells.map((c, i) => (
+                                                <td key={i}>{c}</td>
+                                            ))}
+                                            <td className="font-display font-bold">{r.points}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </>
                     )}
                 </Card>
             );

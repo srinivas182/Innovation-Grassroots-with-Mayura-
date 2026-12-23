@@ -8,8 +8,12 @@
  *   php artisan serve --port=8130 &
  *   node scripts/qa/mobile-check.mjs [base url] [output folder]
  *
+ * AXE=1 also runs the WCAG 2.1 AA accessibility rules on every page (S41a) and fails the page on any problem;
+ * SCHEME=dark checks the dark theme.
+ *
  * Needs Playwright (npx playwright install chromium) or CHROME_PATH pointing at Chrome. Exits 1 when any page fails.
  */
+import AxeBuilder from '@axe-core/playwright';
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -37,7 +41,13 @@ mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 /** Small Android (360) and large phone (412, Pixel 7): layouts wrap differently at each. */
 const WIDTHS = (process.env.WIDTHS ?? '360,412').split(',').map(Number);
-const phone = (width) => ({ viewport: { width, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const phone = (width) => ({
+    viewport: { width, height: 800 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    colorScheme: process.env.SCHEME === 'dark' ? 'dark' : 'light',
+});
 const results = [];
 const seen = new Set();
 
@@ -120,7 +130,14 @@ async function check(page, path, who, width) {
             tiny,
         };
     });
-    const failed = found.sideways || found.zoom.length > 0;
+    if (process.env.AXE) {
+        const axe = await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+            .analyze()
+            .catch(() => null);
+        found.axe = (axe?.violations ?? []).map((v) => `${v.id} (${v.impact}): ${v.nodes.length} × ${v.nodes[0]?.target.join(' ')}`);
+    }
+    const failed = found.sideways || found.zoom.length > 0 || (found.axe?.length ?? 0) > 0;
     results.push({ who, width, path, failed, ...found });
     if (failed) await page.screenshot({ path: `${OUT}/${who}-${width}${path.replace(/[^a-z0-9]+/gi, '_')}.png`, fullPage: true });
     process.stdout.write(failed ? 'x' : '.');
@@ -162,6 +179,6 @@ const bad = results.filter((r) => r.failed);
 console.log(`\n\n${results.length} page views checked at ${WIDTHS.join(' and ')}px, ${bad.length} with problems.`);
 for (const r of bad)
     console.log(
-        `- ${r.who} ${r.width ?? ''} ${r.path}${r.error ? ' ' + r.error : ''}${r.sideways ? ` scrolls sideways (${r.scrollWidth}px): ${r.sticking.join(' | ')}` : ''}${r.zoom?.length ? ` small inputs: ${r.zoom.join(', ')}` : ''}`,
+        `- ${r.who} ${r.width ?? ''} ${r.path}${r.error ? ' ' + r.error : ''}${r.sideways ? ` scrolls sideways (${r.scrollWidth}px): ${r.sticking.join(' | ')}` : ''}${r.zoom?.length ? ` small inputs: ${r.zoom.join(', ')}` : ''}${r.axe?.length ? ` accessibility: ${r.axe.join(' | ')}` : ''}`,
     );
 process.exit(bad.length > 0 ? 1 : 0);

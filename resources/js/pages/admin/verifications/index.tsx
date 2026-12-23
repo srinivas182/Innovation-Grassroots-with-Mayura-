@@ -41,22 +41,24 @@ export default function Verifications({ rows, counts, roles, filters }: Props) {
                     title="Verifications"
                     description="Every member except students is checked once: ID and selfie, code of conduct and a criminal record check, plus references for mentors and registration documents for organisations and service providers. Nobody can be approved without a criminal record check result."
                 />
-                <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Status">
-                    {counts.map((c) => (
-                        <button
-                            key={c.key}
-                            type="button"
-                            role="tab"
-                            aria-selected={filters.status === c.key}
-                            onClick={() => go({ status: c.key })}
-                            className={cn(
-                                'min-h-10 rounded-full border px-4 text-sm',
-                                filters.status === c.key ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted',
-                            )}
-                        >
-                            {c.label} ({c.count})
-                        </button>
-                    ))}
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Status">
+                        {counts.map((c) => (
+                            <button
+                                key={c.key}
+                                type="button"
+                                role="tab"
+                                aria-selected={filters.status === c.key}
+                                onClick={() => go({ status: c.key })}
+                                className={cn(
+                                    'min-h-10 rounded-full border px-4 text-sm',
+                                    filters.status === c.key ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted',
+                                )}
+                            >
+                                {c.label} ({c.count})
+                            </button>
+                        ))}
+                    </div>
                     <label className="ml-auto flex items-center gap-2 text-sm">
                         Role
                         <select

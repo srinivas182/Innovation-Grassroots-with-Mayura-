@@ -283,7 +283,7 @@ function RoleCard({ value, selected, onToggle, large }: { value: string; selecte
                 className={cn(
                     'flex shrink-0 items-center justify-center rounded-xl transition-colors',
                     large ? 'size-11' : 'size-9',
-                    selected ? 'bg-primary text-white' : 'bg-primary/10 text-primary',
+                    selected ? 'bg-primary text-white' : 'bg-primary/10 text-[#0b5f46] dark:text-emerald-200',
                 )}
             >
                 <Icon className={large ? 'size-5' : 'size-[18px]'} aria-hidden />

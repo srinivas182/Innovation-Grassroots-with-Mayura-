@@ -485,7 +485,7 @@ function AudienceSwitcher() {
                     <ul className="mt-6 space-y-3">
                         {a.points.map((p) => (
                             <li key={p} className="flex gap-3">
-                                <span className="bg-primary/10 text-primary mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full">
+                                <span className="bg-primary/10 mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[#0b5f46] dark:text-emerald-200">
                                     <Check className="size-3.5" strokeWidth={3} aria-hidden />
                                 </span>
                                 {p}

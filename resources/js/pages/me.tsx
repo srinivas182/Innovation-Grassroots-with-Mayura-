@@ -42,7 +42,7 @@ export default function Me({ person, role, roleLabel, roles, profileDone }: Prop
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-6">
                 <section className="bg-card flex flex-wrap items-center gap-4 rounded-2xl border p-4">
                     <span
-                        className="bg-primary/10 text-primary grid size-14 shrink-0 place-items-center rounded-full text-lg font-bold"
+                        className="bg-primary/10 grid size-14 shrink-0 place-items-center rounded-full text-lg font-bold text-[#0b5f46] dark:text-emerald-200"
                         aria-hidden="true"
                     >
                         {initials}
