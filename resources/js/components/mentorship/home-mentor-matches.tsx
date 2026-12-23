@@ -77,7 +77,7 @@ export function HomeMentorMatchesCard({ data }: { data: HomeMentorMatches }) {
                         <li key={m.id} className="flex flex-col gap-3 rounded-xl border p-4">
                             <div className="flex items-start gap-3">
                                 <span
-                                    className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+                                    className="bg-primary/10 flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-[#0b5f46] dark:text-emerald-200"
                                     aria-hidden
                                 >
                                     {initials(m.name)}

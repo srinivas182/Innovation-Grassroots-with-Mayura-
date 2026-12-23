@@ -34,14 +34,16 @@ export function Thread({ entries }: { entries: ThreadEntry[] }) {
                             <p
                                 className={cn(
                                     'mb-1 text-xs font-semibold',
-                                    e.side === 'me' ? 'opacity-80' : e.waiting ? 'text-[#7A4B00] dark:text-[#F2C46D]' : 'text-primary',
+                                    e.side === 'me' ? 'text-primary-foreground' : e.waiting ? 'text-[#7A4B00] dark:text-[#F2C46D]' : 'text-primary',
                                 )}
                             >
                                 {e.label}
                             </p>
                         )}
                         <p className="text-sm leading-relaxed whitespace-pre-line">{e.text}</p>
-                        {e.at && <p className="mt-1 text-[11px] opacity-70">{e.at}</p>}
+                        {e.at && (
+                            <p className={cn('mt-1 text-[11px]', e.side === 'me' ? 'text-primary-foreground' : 'text-muted-foreground')}>{e.at}</p>
+                        )}
                     </li>
                 ),
             )}

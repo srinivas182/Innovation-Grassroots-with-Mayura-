@@ -91,7 +91,7 @@ export default function VerifyMobile({ maskedMobile, channel, status, mobileDone
                 ) : (
                     <>
                         <div className="bg-muted/60 flex items-center gap-3 rounded-xl border px-4 py-3 text-sm">
-                            <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+                            <span className="bg-primary/10 flex size-9 shrink-0 items-center justify-center rounded-lg text-[#0b5f46] dark:text-emerald-200">
                                 <Icon className="size-[18px]" aria-hidden />
                             </span>
                             <span>
@@ -138,7 +138,7 @@ export default function VerifyMobile({ maskedMobile, channel, status, mobileDone
                 ) : (
                     <>
                         <div className="bg-muted/60 flex items-center gap-3 rounded-xl border px-4 py-3 text-sm">
-                            <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+                            <span className="bg-primary/10 flex size-9 shrink-0 items-center justify-center rounded-lg text-[#0b5f46] dark:text-emerald-200">
                                 <Mail className="size-[18px]" aria-hidden />
                             </span>
                             <span>

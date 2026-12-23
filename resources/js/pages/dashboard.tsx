@@ -164,15 +164,15 @@ function Hero({ home, hideNext = false }: { home: Home; hideNext?: boolean }) {
     const [copied, setCopied] = useState(false);
 
     return (
-        <section className="bg-navy relative overflow-hidden rounded-3xl p-5 text-white md:p-7">
+        <section className="bg-navy relative overflow-hidden rounded-2xl p-4 text-white md:rounded-3xl md:p-7">
             <div
                 aria-hidden
                 className="pointer-events-none absolute -top-24 -right-16 size-80 rounded-full bg-[radial-gradient(circle,rgb(20_163_131/0.55),transparent_65%)]"
             />
             <div aria-hidden className="pointer-events-none absolute -right-10 -bottom-28 size-72 rounded-full border-[40px] border-white/[0.04]" />
-            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center">
+            <div className="relative flex flex-col gap-4 md:gap-6 lg:flex-row lg:items-center">
                 <div className="min-w-0 flex-1">
-                    <div className="mb-3 flex flex-wrap gap-2">
+                    <div className="mb-3 hidden flex-wrap gap-2 md:flex">
                         {hero.badges.map((b) => (
                             <span key={b} className="rounded-full bg-[#5fd3b5]/15 px-2.5 py-1 text-[11px] font-semibold text-[#5fd3b5]">
                                 {b}
@@ -181,19 +181,21 @@ function Hero({ home, hideNext = false }: { home: Home; hideNext?: boolean }) {
                     </div>
                     {hero.title ? (
                         <div className="flex items-center gap-4">
-                            <Avatar initials={hero.initials ?? ''} t={hero.tone} size={60} className="shadow-lg" />
+                            <Avatar initials={hero.initials ?? ''} t={hero.tone} size={48} className="shadow-lg" />
                             <div className="min-w-0">
                                 <p className="text-sm text-white/60">{hero.greeting}</p>
-                                <h1 className="font-display text-2xl font-bold tracking-tight text-balance break-words md:text-[28px]">
+                                <h1 className="font-display text-xl font-bold tracking-tight text-balance break-words md:text-[28px]">
                                     {hero.title}
                                 </h1>
                             </div>
                         </div>
                     ) : (
-                        <h1 className="font-display text-2xl font-bold tracking-tight md:text-[28px]">{hero.greeting}</h1>
+                        <h1 className="font-display text-xl font-bold tracking-tight md:text-[28px]">{hero.greeting}</h1>
                     )}
-                    {hero.subtitle && <p className="mt-2 max-w-2xl text-sm text-[#b9cad6]">{hero.subtitle}</p>}
-                    <div className="mt-5 flex flex-wrap gap-2">
+                    {hero.subtitle && (
+                        <p className="mt-1.5 line-clamp-2 max-w-2xl text-sm text-[#b9cad6] md:mt-2 md:line-clamp-none">{hero.subtitle}</p>
+                    )}
+                    <div className="mt-3 flex flex-wrap gap-2 md:mt-5">
                         {hero.actions.map((a, i) => (
                             <Link
                                 key={a.href}
