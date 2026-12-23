@@ -86,4 +86,17 @@ class RoleHomeTest extends TestCase
         auth()->logout();
         $this->getJson('/search?q=Kasi')->assertUnauthorized();
     }
+
+    /** S38 Investors get their journey; founders see what waits for them first; HQ's first item is safeguarding. */
+    public function test_demo_journeys_and_do_this_now(): void
+    {
+        $this->seed(DemoShowcaseSeeder::class);
+        $investor = User::where('email', 'investor@demo.grassroots.test')->firstOrFail();
+        $this->actingAs($investor)->get('/dashboard')->assertInertia(fn ($page) => $page
+            ->where('journey.steps', ['Set up', 'Verified', 'Readiness', 'Invest', 'Portfolio']));
+        $founder = User::where('email', 'founder@demo.grassroots.test')->firstOrFail();
+        $this->actingAs($founder)->get('/dashboard')->assertInertia(fn ($page) => $page->where('journey', null));
+        $admin = User::where('email', 'admin@demo.grassroots.test')->firstOrFail();
+        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn ($page) => $page->where('now.key', 'cases')->where('now.href', '/admin/cases'));
+    }
 }
