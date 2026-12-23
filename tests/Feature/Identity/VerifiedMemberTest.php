@@ -80,7 +80,7 @@ class VerifiedMemberTest extends TestCase
 
         $this->actingAs($investor)->get('/admin/verifications')->assertRedirect(route('identity.trust.show'));
         $this->actingAs($this->staff)->get('/admin/verifications?role=investor')->assertInertia(fn (Assert $p) => $p->where('rows.0.name', 'Ayanda Investor'));
-        $this->actingAs($this->staff)->get("/admin/verifications/{$check->id}")->assertInertia(fn (Assert $p) => $p
+        $this->actingAs($this->staff)->get("/admin/verifications/{$check->id}")->assertOk()->assertInertia(fn (Assert $p) => $p
             ->component('admin/verifications/show')->where('canApprove', false)->has('documents', 2));
 
         // No approval without a criminal record check result, and never with a record found.
@@ -88,7 +88,13 @@ class VerifiedMemberTest extends TestCase
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/criminal", ['result' => 'record', 'reference' => 'SAPS-1'])->assertSessionHasErrors('note');
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/criminal", ['result' => 'record', 'reference' => 'SAPS-1', 'note' => 'Fraud, 2019'])->assertSessionHasNoErrors();
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'approve'])->assertSessionHasErrors('decision');
-        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/criminal", ['result' => 'clear', 'reference' => 'SAPS-2'])->assertSessionHasNoErrors();
+        $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/criminal", ['result' => 'clear', 'reference' => 'SAPS-2',
+            'evidence' => UploadedFile::fake()->create('clearance.pdf', 50, 'application/pdf')])->assertSessionHasNoErrors();
+        // S46 The evidence is kept with the check, staff only, and the provider slot says who runs checks.
+        $this->assertNotNull($check->fresh()?->criminal_document_id);
+        $this->assertSame('manual', $check->fresh()?->criminal_provider);
+        $this->actingAs($this->staff)->get("/admin/verifications/{$check->id}")->assertOk()->assertInertia(fn ($p) => $p
+            ->where('check.criminal.evidence.name', 'clearance.pdf')->where('check.criminal.provider', 'Manual: HQ runs the check and records the result'));
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'approve'])->assertRedirect(route('identity.admin.verifications.index'));
 
         $this->assertSame(MemberCheck::APPROVED, $check->fresh()?->status);
@@ -131,7 +137,7 @@ class VerifiedMemberTest extends TestCase
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/references/{$application->references[0]->id}", ['checked' => false, '_method' => 'POST']);
         $this->assertNull($application->references[0]->fresh()?->checked_at);
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/references/{$application->references[0]->id}", ['checked' => true]);
-        $this->actingAs($this->staff)->get("/admin/verifications/{$check->id}")->assertInertia(fn (Assert $p) => $p
+        $this->actingAs($this->staff)->get("/admin/verifications/{$check->id}")->assertOk()->assertInertia(fn (Assert $p) => $p
             ->where('mentor.references.0.checked', true)->where('mentor.references.0.checkedAt', now()->format('j M Y'))->where('mentor.references.0.checkedBy', $this->staff->name));
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'approve'])->assertSessionHasNoErrors();
         $this->assertSame([MentorApplication::APPROVED, 'passed'], [$application->fresh()?->status, $application->fresh()?->background_check]);
@@ -165,7 +171,7 @@ class VerifiedMemberTest extends TestCase
             ->where('filters.status', 'open')->where('rows.0.name', 'Ayanda Mentor')->where('rows.0.status', 'Not sent yet'));
 
         $this->doMySteps($mentor);
-        $this->actingAs($this->staff)->get("/admin/verifications/{$check->id}")->assertInertia(fn (Assert $p) => $p
+        $this->actingAs($this->staff)->get("/admin/verifications/{$check->id}")->assertOk()->assertInertia(fn (Assert $p) => $p
             ->where('steps', function ($steps) {
                 $by = collect($steps)->keyBy('key');
 
@@ -176,7 +182,7 @@ class VerifiedMemberTest extends TestCase
 
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/remarks", ['step' => 'identity', 'body' => 'ID photo is blurred; ask again.'])->assertSessionHasNoErrors();
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/remarks", ['step' => 'nonsense', 'body' => 'x'])->assertSessionHasErrors('step');
-        $this->actingAs($this->staff)->get("/admin/verifications/{$check->id}")->assertInertia(fn (Assert $p) => $p
+        $this->actingAs($this->staff)->get("/admin/verifications/{$check->id}")->assertOk()->assertInertia(fn (Assert $p) => $p
             ->where('steps', fn ($steps) => collect($steps)->firstWhere('key', 'identity')['remarks'][0]['body'] === 'ID photo is blurred; ask again.'));
         $this->actingAs($mentor)->post("/admin/verifications/{$check->id}/remarks", ['step' => 'identity', 'body' => 'Hi'])->assertRedirect();
         $this->assertSame(1, $check->remarks()->count());

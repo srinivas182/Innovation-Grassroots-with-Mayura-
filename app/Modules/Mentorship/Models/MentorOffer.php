@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $revenue_share_percent
  * @property int|null $revenue_share_cap
  * @property int|null $vesting_months
+ * @property int|null $support_months
  * @property string|null $notes
  * @property Carbon|null $published_at
  */
@@ -36,12 +37,12 @@ class MentorOffer extends Model
     public const ASKS = ['none' => 'Nothing in return', 'equity' => 'Shares, only if the venture goes to market', 'revenue_share' => 'A capped share of revenue'];
 
     protected $fillable = ['mentor_id', 'kind', 'hours_per_month', 'cash_min', 'cash_max', 'services', 'ask', 'equity_percent', 'revenue_share_percent',
-        'revenue_share_cap', 'vesting_months', 'notes', 'published_at'];
+        'revenue_share_cap', 'vesting_months', 'notes', 'published_at', 'support_months'];
 
     protected function casts(): array
     {
         return ['services' => 'array', 'published_at' => 'datetime', 'hours_per_month' => 'integer', 'cash_min' => 'integer', 'cash_max' => 'integer',
-            'revenue_share_cap' => 'integer', 'vesting_months' => 'integer'];
+            'revenue_share_cap' => 'integer', 'vesting_months' => 'integer', 'support_months' => 'integer'];
     }
 
     /** @return BelongsTo<User, $this> */
@@ -64,7 +65,7 @@ class MentorOffer extends Model
     public function terms(): array
     {
         return [
-            'kind' => $this->kind, 'hoursPerMonth' => $this->hours_per_month, 'cashMin' => $this->cash_min, 'cashMax' => $this->cash_max,
+            'kind' => $this->kind, 'hoursPerMonth' => $this->hours_per_month, 'supportMonths' => $this->support_months, 'cashMin' => $this->cash_min, 'cashMax' => $this->cash_max,
             'services' => array_map(fn (string $s): string => self::SERVICES[$s] ?? $s, $this->services ?? []),
             'ask' => $this->ask, 'askLabel' => self::ASKS[$this->ask] ?? $this->ask,
             'equityPercent' => $this->equity_percent !== null ? (float) $this->equity_percent : null,
@@ -77,7 +78,7 @@ class MentorOffer extends Model
     /** One plain sentence, for cards and the application form. */
     public function summary(): string
     {
-        $in = $this->hours_per_month.' hours a month';
+        $in = $this->hours_per_month.' hours a month'.($this->support_months !== null ? ' for '.$this->support_months.' months' : '');
         if ($this->cash_max !== null && $this->cash_max > 0) {
             $in .= ', R'.number_format((int) $this->cash_min, 0, '.', ' ').'–R'.number_format($this->cash_max, 0, '.', ' ').' towards the prototype';
         }

@@ -25,6 +25,7 @@ interface Saved {
     revenue_share_percent: number | null;
     revenue_share_cap: number | null;
     notes: string | null;
+    support_months: number | null;
     published: boolean;
 }
 
@@ -55,6 +56,7 @@ export default function MentorOfferPage({ offer, preview, rules, kinds, services
         revenue_share_percent: s(offer?.revenue_share_percent),
         revenue_share_cap: s(offer?.revenue_share_cap),
         notes: offer?.notes ?? '',
+        support_months: s(offer?.support_months),
         publish: offer?.published ?? true,
     });
     const errors = form.errors as Record<string, string>;
@@ -80,7 +82,7 @@ export default function MentorOfferPage({ offer, preview, rules, kinds, services
                         steps={[
                             {
                                 title: 'How you work',
-                                fields: ['kind', 'hours_per_month', 'cash_min', 'cash_max'],
+                                fields: ['kind', 'hours_per_month', 'support_months', 'cash_min', 'cash_max'],
                                 ready: Number(form.data.hours_per_month) > 0,
                                 content: (
                                     <>
@@ -110,6 +112,18 @@ export default function MentorOfferPage({ offer, preview, rules, kinds, services
                                                     onChange={(e) => form.setData('hours_per_month', e.target.value)}
                                                 />
                                                 <InputError message={errors.hours_per_month} />
+                                            </div>
+                                            <div className="grid content-start gap-1.5">
+                                                <Label htmlFor="support-months">For how many months (empty: as long as needed)</Label>
+                                                <Input
+                                                    id="support-months"
+                                                    type="number"
+                                                    min={1}
+                                                    max={60}
+                                                    value={form.data.support_months}
+                                                    onChange={(e) => form.setData('support_months', e.target.value)}
+                                                />
+                                                <InputError message={errors.support_months} />
                                             </div>
                                             {form.data.kind === 'builder' && (
                                                 <>
@@ -270,6 +284,7 @@ export default function MentorOfferPage({ offer, preview, rules, kinds, services
                                 rows={[
                                     ['How you work', kinds[form.data.kind]],
                                     ['Hours a month', form.data.hours_per_month],
+                                    ['For', form.data.support_months ? `${form.data.support_months} months` : 'As long as the team needs'],
                                     ['Help with', form.data.services.map((k) => services[k]).join(', ')],
                                     [
                                         'You ask',

@@ -23,7 +23,15 @@ interface Props {
         role: string;
         sent: string | null;
         note: string | null;
-        criminal: { result: string | null; reference: string | null; note: string | null; checkedAt: string | null; consentAt: string | null };
+        criminal: {
+            result: string | null;
+            reference: string | null;
+            note: string | null;
+            checkedAt: string | null;
+            consentAt: string | null;
+            evidence?: { name: string; url: string } | null;
+            provider?: string;
+        };
     };
     person: {
         name: string;
@@ -70,7 +78,12 @@ interface Props {
 /** S26 Part B One member's verification: details, every document, references, the criminal record check and the decision. */
 export default function VerificationShow({ check, person, steps, canApprove, documents, mentor, criminalOptions }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
-    const criminal = useForm({ result: check.criminal.result ?? '', reference: check.criminal.reference ?? '', note: check.criminal.note ?? '' });
+    const criminal = useForm<{ result: string; reference: string; note: string; evidence: File | null }>({
+        result: check.criminal.result ?? '',
+        reference: check.criminal.reference ?? '',
+        note: check.criminal.note ?? '',
+        evidence: null,
+    });
     const decision = useForm({ decision: '', note: '' });
     const decided = check.status === 'approved';
     // QA 23 Dec: the criminal record result is recorded inside its step, next to the remarks.
@@ -84,7 +97,7 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
                 className="grid items-start gap-3 sm:grid-cols-2"
                 onSubmit={(e) => {
                     e.preventDefault();
-                    criminal.post(`/admin/verifications/${check.id}/criminal`, { preserveScroll: true });
+                    criminal.post(`/admin/verifications/${check.id}/criminal`, { preserveScroll: true, forceFormData: true });
                 }}
             >
                 <div className="grid gap-1.5">
@@ -119,6 +132,28 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
                     <Label htmlFor="cnote">Note (required if a record was found)</Label>
                     <Input id="cnote" value={criminal.data.note} disabled={decided} onChange={(e) => criminal.setData('note', e.target.value)} />
                     <InputError message={criminal.errors.note} />
+                </div>
+                <div className="grid gap-1.5 sm:col-span-2">
+                    <Label htmlFor="cevidence">Evidence: provider report or clearance certificate (PDF or photo)</Label>
+                    <Input
+                        id="cevidence"
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        disabled={decided}
+                        onChange={(e) => criminal.setData('evidence', e.target.files?.[0] ?? null)}
+                    />
+                    <InputError message={criminal.errors.evidence} />
+                    {check.criminal.evidence && (
+                        <a
+                            className="text-sm font-medium text-[#0b5f46] underline dark:text-emerald-200"
+                            href={check.criminal.evidence.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            Open the evidence on file: {check.criminal.evidence.name}
+                        </a>
+                    )}
+                    {check.criminal.provider && <p className="text-muted-foreground text-xs">Checks are done by: {check.criminal.provider}</p>}
                 </div>
                 <Button
                     type="submit"

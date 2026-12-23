@@ -14,6 +14,7 @@ use App\Modules\Mentorship\Models\TeamGoal;
 use App\Modules\Mentorship\Models\TeamQuestion;
 use App\Modules\Mentorship\Models\WeeklyUpdate;
 use App\Modules\Mentorship\Models\WorkspaceFeedback;
+use App\Modules\Mentorship\Support\CalendarLinks;
 use App\Modules\Mentorship\Support\MeetingSlots;
 use App\Modules\Mentorship\Support\Workspace;
 use App\Modules\Platform\Ai\AiAssistant;
@@ -252,7 +253,18 @@ class WorkspaceController extends Controller
             'id' => $m->id, 'startsAt' => $m->starts_at->toIso8601String(), 'label' => $local->format('D j M Y, H:i'), 'minutes' => $m->minutes,
             'joinUrl' => $m->join_url, 'provider' => $m->provider, 'agenda' => $m->agenda, 'status' => $m->status,
             'hasLog' => $m->relationLoaded('log') ? $m->log?->summary !== null : null,
+            'calendar' => $m->status === 'scheduled' ? CalendarLinks::for($m) : null,
         ];
+    }
+
+    /** S46 The session as an .ics file, for phone and desktop calendars. */
+    public function calendar(Request $request, Team $team, Meeting $meeting): \Illuminate\Http\Response
+    {
+        $this->viewer($request, $team);
+        $this->owned($team, $meeting);
+
+        return response(CalendarLinks::ics($meeting->load('team')), 200, ['Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="mentoring-session-'.$meeting->id.'.ics"']);
     }
 
     /** @return list<array<string, mixed>> */

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { ActionList } from '@/components/workspace/action-list';
+import { AddToCalendar } from '@/components/workspace/add-to-calendar';
 import { type ActionItem, type WorkspaceFrame, WorkspaceShell } from '@/components/workspace/workspace-shell';
 import { type SharedData } from '@/types';
 
@@ -69,6 +70,7 @@ export default function Session(props: Props) {
                         </a>
                     </Button>
                 )}
+                {meeting.calendar && <AddToCalendar links={meeting.calendar} />}
             </section>
             <ActionList frame={props} actions={agenda} title="Agenda: open actions from earlier sessions" />
             {isMentor ? (

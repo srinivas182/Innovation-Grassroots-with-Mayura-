@@ -8,6 +8,7 @@ use App\Modules\Mentorship\Models\Meeting;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\TeamQuestion;
+use App\Modules\Mentorship\Support\CalendarLinks;
 use App\Modules\Mentorship\Support\MeetingSlots;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class MentorSessionsController extends Controller
         $meetings = Meeting::with('team:id,name,slug')->whereIn('mentorship_id', Mentorship::where('mentor_id', $mentor->id)->pluck('id'))
             ->where('starts_at', '>=', now()->subDays(30))->orderBy('starts_at')->get();
         $row = fn (Meeting $m): array => [
-            'id' => $m->id, 'team' => $m->team->name, 'teamSlug' => $m->team->slug, 'status' => $m->status, 'minutes' => $m->minutes, 'joinUrl' => $m->join_url,
+            'id' => $m->id, 'team' => $m->team->name, 'teamSlug' => $m->team->slug, 'status' => $m->status, 'minutes' => $m->minutes, 'joinUrl' => $m->join_url, 'calendar' => $m->status === 'scheduled' ? CalendarLinks::for($m) : null,
             'label' => $m->starts_at->copy()->setTimezone(MeetingSlots::TIMEZONE)->format('D j M Y, H:i'), 'agenda' => $m->agenda,
         ];
 

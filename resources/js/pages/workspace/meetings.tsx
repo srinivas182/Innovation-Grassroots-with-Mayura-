@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ActionList } from '@/components/workspace/action-list';
+import { AddToCalendar } from '@/components/workspace/add-to-calendar';
 import { type ActionItem, type WorkspaceFrame, WorkspaceShell } from '@/components/workspace/workspace-shell';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
@@ -55,6 +56,7 @@ export default function Meetings(props: Props) {
                                     <Video className="size-4" /> Join
                                 </a>
                             </Button>
+                            {m.calendar && <AddToCalendar links={m.calendar} />}
                             {props.role !== 'staff' && (
                                 <Button
                                     size="sm"

@@ -23,6 +23,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $criminal_note
  * @property int|null $criminal_checked_by
  * @property Carbon|null $criminal_checked_at
+ * @property int|null $criminal_document_id
+ * @property string|null $criminal_provider
  * @property Carbon|null $submitted_at
  * @property int|null $decided_by
  * @property Carbon|null $decided_at
@@ -52,7 +54,7 @@ class MemberCheck extends Model
 
     protected $fillable = [
         'user_id', 'role', 'status', 'criminal_consent_at', 'criminal_result', 'criminal_reference', 'criminal_note', 'criminal_checked_by',
-        'criminal_checked_at', 'submitted_at', 'decided_by', 'decided_at', 'decision_note',
+        'criminal_checked_at', 'criminal_document_id', 'criminal_provider', 'submitted_at', 'decided_by', 'decided_at', 'decision_note',
     ];
 
     protected function casts(): array
