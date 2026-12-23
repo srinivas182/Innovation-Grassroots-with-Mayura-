@@ -37,13 +37,13 @@ function PassportPreview() {
                         ['Milestones', '7/9'],
                         ['Raised', 'R100k'],
                     ].map(([label, value]) => (
-                        <div key={label} className="rounded-xl bg-slate-50 px-2 py-2.5">
+                        <div key={label} className="rounded-xl bg-slate-50 px-2 py-2.5 text-slate-900">
                             <p className="font-display text-lg font-semibold">{value}</p>
                             <p className="text-[10px] text-slate-500">{label}</p>
                         </div>
                     ))}
                 </div>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 text-slate-900">
                     <div className="h-full w-[78%] rounded-full bg-gradient-to-r from-emerald-500 to-teal-400" />
                 </div>
                 <p className="mt-2 text-right text-[10px] text-slate-400">Sample data</p>

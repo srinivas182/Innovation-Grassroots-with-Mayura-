@@ -16,10 +16,11 @@ interface Props {
     continue: Enrolled | null;
     courses: Enrolled[];
     foundation: Course | null;
+    asMentor?: boolean;
     certificates: { code: string; course: string; issuedAt: string }[];
 }
 
-export default function LearnerHome({ continue: next, courses, foundation, certificates }: Props) {
+export default function LearnerHome({ continue: next, courses, foundation, certificates, asMentor = false }: Props) {
     return (
         <AppLayout breadcrumbs={[{ title: 'Learning Academy', href: '/learn' }]}>
             <Head title="Learning Academy" />
@@ -54,9 +55,9 @@ export default function LearnerHome({ continue: next, courses, foundation, certi
 
                 {foundation && (
                     <section className="space-y-3">
-                        <h2 className="text-lg font-semibold">Start here</h2>
+                        <h2 className="text-lg font-semibold">{asMentor ? 'Needed before students can see you' : 'Start here'}</h2>
                         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                            <CourseCard course={foundation} />
+                            <CourseCard course={foundation} asMentor={asMentor} />
                         </div>
                     </section>
                 )}
@@ -67,7 +68,11 @@ export default function LearnerHome({ continue: next, courses, foundation, certi
                         <EmptyState
                             icon={GraduationCap}
                             title="No courses yet"
-                            description="Start with the Foundation track. It takes about an hour."
+                            description={
+                                asMentor
+                                    ? 'Start with Mentor onboarding above. It takes under an hour.'
+                                    : 'Start with the Foundation track. It takes about an hour.'
+                            }
                             action={
                                 <Button asChild>
                                     <Link href={route('learning.catalogue')}>Browse courses</Link>
@@ -77,7 +82,7 @@ export default function LearnerHome({ continue: next, courses, foundation, certi
                     ) : (
                         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                             {courses.map((c) => (
-                                <CourseCard key={c.slug} course={c} />
+                                <CourseCard key={c.slug} course={c} asMentor={asMentor} />
                             ))}
                         </div>
                     )}

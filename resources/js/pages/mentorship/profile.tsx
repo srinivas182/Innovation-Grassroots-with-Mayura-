@@ -1,6 +1,8 @@
 import { ToBeShown, type ToBeShownItem } from '@/components/mentorship/to-be-shown';
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { FormEventHandler } from 'react';
+import axios from 'axios';
+import { Sparkles } from 'lucide-react';
+import { FormEventHandler, useState } from 'react';
 
 import { ChipPicker, TagInput } from '@/components/chip-picker';
 import { IndustryPicker } from '@/components/industry-picker';
@@ -54,6 +56,25 @@ export default function MentorProfile({ profile, listed, toBeShown, days, slots,
             [day]: current.includes(slot) ? current.filter((s) => s !== slot) : [...current, slot],
         });
     };
+    const [drafting, setDrafting] = useState(false);
+    const [drafted, setDrafted] = useState<string | null>(null);
+    // QA 23 Dec: a headline and bio drafted from the sign-up and mentor-form answers. Nothing is saved until Save profile.
+    const draft = () => {
+        if ((form.data.headline || form.data.bio) && !window.confirm('Replace your headline and bio with a new draft?')) return;
+        setDrafting(true);
+        axios
+            .post<{ headline: string; bio: string; ai: boolean }>(route('mentorship.profile.draft'))
+            .then(({ data }) => {
+                form.setData((d) => ({ ...d, headline: data.headline, bio: data.bio }));
+                setDrafted(
+                    data.ai
+                        ? 'Drafted with AI from your sign-up answers. Check it, edit anything, then save.'
+                        : 'Drafted from your sign-up answers. Check it, edit anything, then save.',
+                );
+            })
+            .catch(() => setDrafted('Could not draft right now. Try again in a minute.'))
+            .finally(() => setDrafting(false));
+    };
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         form.put(route('mentorship.profile.update'), { preserveScroll: true });
@@ -71,6 +92,17 @@ export default function MentorProfile({ profile, listed, toBeShown, days, slots,
                 {flash?.status === 'profile-saved' && <p className="text-sm text-green-700">Profile saved.</p>}
                 <ToBeShown items={toBeShown} />
                 <form onSubmit={submit} className="bg-card space-y-5 rounded-xl border p-4 md:p-6">
+                    <div className="bg-primary/5 flex flex-col gap-3 rounded-lg p-3 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-sm">Let AI write your headline and bio from what you told us at sign-up. You can edit before saving.</p>
+                        <Button type="button" variant="outline" onClick={draft} disabled={drafting} className="shrink-0">
+                            <Sparkles className="size-4" aria-hidden /> {drafting ? 'Drafting…' : 'Draft with AI'}
+                        </Button>
+                    </div>
+                    {drafted && (
+                        <p role="status" className="text-sm text-emerald-800">
+                            {drafted}
+                        </p>
+                    )}
                     <div className="grid gap-2">
                         <Label htmlFor="headline">Headline</Label>
                         <Input

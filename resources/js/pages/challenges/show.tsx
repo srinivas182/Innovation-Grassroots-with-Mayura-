@@ -128,7 +128,7 @@ export default function ChallengePage({ challenge: c, winners, mine, teams, canM
                     <section className="space-y-2">
                         <h2 className="font-display text-2xl font-semibold">Winners</h2>
                         {winners.map((w) => (
-                            <div key={w.title} className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm">
+                            <div key={w.title} className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
                                 <p className="font-semibold">
                                     {w.title}
                                     {w.team && ` · ${w.team}`}

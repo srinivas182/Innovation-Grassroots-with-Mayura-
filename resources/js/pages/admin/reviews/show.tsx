@@ -175,7 +175,7 @@ export default function ReviewWorkspace({ review, listing, areas, grades, messag
                                 ))}
                             </select>
                             {draft ? (
-                                <div className="space-y-2 rounded-lg border border-violet-300 bg-violet-50 p-3">
+                                <div className="space-y-2 rounded-lg border border-violet-300 bg-violet-50 p-3 text-violet-950">
                                     <p className="flex items-center gap-1 text-xs font-medium">
                                         <Sparkles className="size-3.5" /> AI first draft: edit before using
                                     </p>

@@ -4,6 +4,8 @@ namespace App\Modules\Mentorship\Support;
 
 use App\Models\User;
 use App\Modules\Identity\Enums\Province;
+use App\Modules\Identity\Enums\Role;
+use App\Modules\Identity\Home\Home;
 use App\Modules\Identity\Models\Profile;
 use App\Modules\Identity\Support\Assistance;
 use App\Modules\Mentorship\Http\Controllers\MentorshipRequestController;
@@ -70,6 +72,30 @@ class MentorMatches
             })
             ->sortByDesc(fn (array $c): int => $c['match']['score'] * 10 + ($c['accepting'] ? 1 : 0))
             ->take(self::SHOWN)->values()->all();
+    }
+
+    /**
+     * QA 23 Dec: the three best-matching mentors for the home page of a student or founder without a mentor; null when
+     * the card should not show.
+     *
+     * @return array{mentors: list<array<string, mixed>>, pitch: string, open: int, maxOpen: int}|null
+     */
+    public static function forHome(User $user): ?array
+    {
+        if (! in_array(Home::roleFor($user), [Role::Student->value, Role::Founder->value], true)) {
+            return null;
+        }
+        $team = self::teamFor($user) ?? self::soloTeam($user, Profile::firstOrCreate(['user_id' => $user->id]));
+        if ($team->activeMentorship() !== null) {
+            return null;
+        }
+
+        return [
+            'mentors' => array_slice(self::for($user, $team), 0, 3),
+            'pitch' => self::pitch($user, $team),
+            'open' => $team->requests()->whereIn('status', MentorshipRequest::COUNTS_TO_LIMIT)->count(),
+            'maxOpen' => MentorshipRequest::MAX_OPEN,
+        ];
     }
 
     /** The application text from the sign-up answers: the idea, then the help wanted. At least 80 characters. */

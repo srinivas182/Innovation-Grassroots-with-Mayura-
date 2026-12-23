@@ -31,7 +31,7 @@ interface Props {
     open: number;
     maxOpen: number;
     pitch: string;
-    applications: { id: number; mentor: string; status: string; daysLeft: number; canWithdraw: boolean }[];
+    applications: { id: number; mentor: string; status: string; question: string | null; daysLeft: number; canWithdraw: boolean }[];
     replyDays: number;
 }
 
@@ -51,6 +51,8 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
     const { errors, flash } = usePage<{ errors: Record<string, string>; flash: { status?: string } }>().props;
     const [showPitch, setShowPitch] = useState(false);
     const [text, setText] = useState(pitch);
+    const [answers, setAnswers] = useState<Record<number, string>>({});
+    const sendAnswer = (id: number) => router.post(route('mentorship.requests.answer', id), { answer: answers[id] ?? '' }, { preserveScroll: true });
     const [busy, setBusy] = useState<number | null>(null);
     const full = open >= maxOpen;
 
@@ -75,7 +77,7 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                     </p>
                 )}
                 {!mentor && (
-                    <section className="bg-card space-y-3 rounded-xl border p-4" aria-labelledby="apps-h">
+                    <section id="your-applications" className="bg-card scroll-mt-20 space-y-3 rounded-xl border p-4" aria-labelledby="apps-h">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                             <h2 id="apps-h" className="font-semibold">
                                 Your applications
@@ -103,7 +105,7 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                                                 {a.status === 'waitlisted'
                                                     ? 'On the waitlist: this does not use one of your places'
                                                     : a.status === 'question'
-                                                      ? 'The mentor asked a question: answer it on your team page'
+                                                      ? 'The mentor asked a question: answer it below'
                                                       : `Waiting for a reply · ${a.daysLeft} ${a.daysLeft === 1 ? 'day' : 'days'} left`}
                                             </span>
                                         </span>
@@ -119,6 +121,30 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                                             >
                                                 Withdraw
                                             </Button>
+                                        )}
+                                        {a.status === 'question' && a.question && (
+                                            <div className="w-full space-y-2 rounded-lg bg-amber-50 p-3 text-amber-950">
+                                                <p className="text-sm">
+                                                    <span className="font-medium">{a.mentor} asks: </span>
+                                                    {a.question}
+                                                </p>
+                                                <label htmlFor={`answer-${a.id}`} className="sr-only">
+                                                    Your answer to {a.mentor}
+                                                </label>
+                                                <textarea
+                                                    id={`answer-${a.id}`}
+                                                    rows={3}
+                                                    maxLength={2000}
+                                                    className="bg-background w-full rounded-md border p-2 text-base md:text-sm"
+                                                    placeholder="Your answer"
+                                                    value={answers[a.id] ?? ''}
+                                                    onChange={(e) => setAnswers({ ...answers, [a.id]: e.target.value })}
+                                                />
+                                                <InputError message={errors.answer} />
+                                                <Button size="sm" onClick={() => sendAnswer(a.id)} disabled={!(answers[a.id] ?? '').trim()}>
+                                                    Send answer
+                                                </Button>
+                                            </div>
                                         )}
                                     </li>
                                 ))}

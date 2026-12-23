@@ -47,7 +47,7 @@ function Suggestion({ slug, goalId, draft }: { slug: string; goalId: number; dra
         form.post(route('mentorship.workspace.goals.share', [slug, goalId, draft.id]), { preserveScroll: true });
     };
     return (
-        <div className="space-y-2 rounded-lg border border-violet-300 bg-violet-50 p-3">
+        <div className="space-y-2 rounded-lg border border-violet-300 bg-violet-50 p-3 text-violet-950">
             <p className="flex items-center gap-1 text-xs font-medium">
                 <Sparkles className="size-3.5" /> AI suggestion: edit before sharing with the team
             </p>

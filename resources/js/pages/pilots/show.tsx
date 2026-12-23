@@ -259,7 +259,7 @@ export default function PilotShow({ pilot, milestones, isAdmin, isParticipant, v
                     description={`${pilot.name} · ${pilot.statusLabel}${pilot.startedOn ? ` · started ${pilot.startedOn}` : ''}`}
                 />
                 {pilot.status === 'invited' && isParticipant && (
-                    <section className="space-y-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm">
+                    <section className="space-y-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
                         <p className="font-semibold">You won the challenge. {pilot.organisation} invites you to run a pilot.</p>
                         {pilot.needsVenture && ventures.length > 0 && (
                             <label className="block space-y-1">

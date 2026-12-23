@@ -232,7 +232,7 @@ export function ListingCard({ listing: l }: { listing: Listing }) {
                 </section>
             )}
             {l.review?.thesis && (
-                <section className="space-y-2 rounded-xl border border-emerald-300 bg-emerald-50 p-4">
+                <section className="space-y-2 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950">
                     <h2 className="font-semibold">Why we listed it</h2>
                     <p className="text-sm whitespace-pre-line">{l.review.thesis}</p>
                     <p className="text-muted-foreground text-xs">

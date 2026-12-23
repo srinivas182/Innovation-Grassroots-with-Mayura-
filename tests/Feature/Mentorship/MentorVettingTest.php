@@ -243,4 +243,22 @@ class MentorVettingTest extends TestCase
         $this->assertSame([], MentorVetting::toBeShown($mentor));
         $this->assertTrue(MentorVetting::listed()->where('user_id', $mentor->id)->exists());
     }
+
+    /** QA 23 Dec: "Draft with AI" fills headline and bio from the mentor's answers; saving also completes the account profile. */
+    public function test_profile_draft_and_one_profile_for_mentors(): void
+    {
+        $mentor = $this->mentor(['verified_at' => now()]);
+        $mentor->profile()->updateOrCreate([], ['languages' => ['English'], 'province' => 'gauteng']);
+        $this->applyAs($mentor);
+
+        $draft = $this->actingAs($mentor)->postJson(route('mentorship.profile.draft'))->assertOk()->json();
+        $this->assertStringContainsString('mentor', strtolower($draft['headline']));
+        $this->assertGreaterThanOrEqual(80, mb_strlen($draft['bio']));
+        $this->assertStringContainsString('logistics', $draft['bio']);
+
+        $this->completeProfile($mentor);
+        $account = $mentor->fresh()->profile;
+        $this->assertNotNull($account->completed_at);
+        $this->assertSame(['transport'], $account->sectors);
+    }
 }

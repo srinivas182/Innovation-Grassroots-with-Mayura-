@@ -245,7 +245,9 @@ export default function AmbassadorPayouts({ balances, runs, run, chapters, isAdm
                             </ol>
                         )}
                         {run.declinedReason && run.status === 'sponsor_declined' && (
-                            <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">The sponsor declined: {run.declinedReason}</p>
+                            <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+                                The sponsor declined: {run.declinedReason}
+                            </p>
                         )}
                         {isAdmin && run.status === 'draft' && (
                             <Button

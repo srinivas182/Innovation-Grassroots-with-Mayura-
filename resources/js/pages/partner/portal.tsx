@@ -125,7 +125,9 @@ export default function PartnerPortal({ partner, others, totals, statuses, payme
                         ))}
                     </p>
                 )}
-                {flash?.status?.includes(' ') && <p className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm">{flash.status}</p>}
+                {flash?.status?.includes(' ') && (
+                    <p className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-950">{flash.status}</p>
+                )}
                 <div className="grid gap-3 sm:grid-cols-4">
                     <StatTile label="In escrow" value={zar(totals.funds_received ?? 0)} />
                     <StatTile label="Release due" value={zar(totals.release_due ?? 0)} />

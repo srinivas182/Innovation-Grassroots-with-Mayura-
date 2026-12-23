@@ -33,7 +33,7 @@ export function WelcomeBanner() {
                 <p className="font-semibold">Thank you for joining Grassroots Enterprise{first ? `, ${first}` : ''}!</p>
                 <p className="mt-0.5 text-sm">{next}</p>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-md p-1 hover:bg-emerald-100">
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-md p-1 text-emerald-950 hover:bg-emerald-100">
                 <X className="size-4" aria-hidden />
             </button>
         </div>

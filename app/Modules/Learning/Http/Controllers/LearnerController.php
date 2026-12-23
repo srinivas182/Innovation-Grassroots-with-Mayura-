@@ -36,12 +36,16 @@ class LearnerController extends Controller
         ])->values();
 
         $continue = $courses->first(fn (array $c): bool => ! $c['completed'] && $c['nextLesson'] !== null);
-        $foundation = Course::published()->where('track', CourseTrack::Foundation->value)->orderBy('position')->first();
+        // QA 23 Dec: someone viewing as a mentor is pointed at Mentor onboarding (needed to be shown to students), not the
+        // Foundation course that students need.
+        $asMentor = $user->hasRole(Role::Mentor->value) && in_array($user->active_role, [Role::Mentor->value, null], true);
+        $foundation = Course::published()->where('track', ($asMentor ? CourseTrack::Mentor : CourseTrack::Foundation)->value)->orderBy('position')->first();
 
         return Inertia::render('learning/home', [
             'continue' => $continue,
             'courses' => $courses,
-            'foundation' => $foundation !== null && ! $enrollments->contains('course_id', $foundation->id)
+            'asMentor' => $asMentor,
+            'foundation' => $foundation !== null && ! $enrollments->contains(fn (Enrollment $e): bool => $e->course_id === $foundation->id && $e->completed_at !== null)
                 ? $this->courseCard($foundation->load('lessons:id,course_id'), $user)
                 : null,
             'certificates' => Certificate::with('course:id,title')->where('user_id', $user->id)->latest('issued_at')

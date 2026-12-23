@@ -99,7 +99,7 @@ function Window({ url, children, className }: { url: string; children: ReactNode
                 className,
             )}
         >
-            <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2.5">
+            <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2.5 text-slate-900">
                 <span className="size-2.5 rounded-full bg-slate-300" />
                 <span className="size-2.5 rounded-full bg-slate-300" />
                 <span className="size-2.5 rounded-full bg-slate-300" />
@@ -208,7 +208,7 @@ function HeroProduct() {
                                 ['Next session', 'Thu', '14:00 with T. Mokoena'],
                                 ['Goals', '2 of 3', 'on track'],
                             ].map(([label, big, small]) => (
-                                <div key={label} className="rounded-xl bg-slate-50 p-2.5">
+                                <div key={label} className="rounded-xl bg-slate-50 p-2.5 text-slate-900">
                                     <p className="text-[10px] text-slate-500">{label}</p>
                                     <p className="font-display text-base font-semibold">{big}</p>
                                     <p className="truncate text-[10px] text-slate-500">{small}</p>
@@ -242,7 +242,7 @@ function HeroProduct() {
                     <BadgeCheck className="size-4 text-emerald-600" /> Venture passport
                 </div>
                 <p className="mt-1 text-[11px] text-slate-500">Prototype verified by mentor · 46 mentor hours</p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 text-slate-900">
                     <div className="h-full w-[78%] rounded-full bg-gradient-to-r from-emerald-500 to-teal-400" />
                 </div>
             </div>
@@ -270,7 +270,7 @@ function CoursesMock() {
                             <span className="font-medium">{t}</span>
                             <span className="text-xs text-slate-500">{p === 100 ? 'Certificate earned' : `${p}%`}</span>
                         </div>
-                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 text-slate-900">
                             <div className={cn('h-full rounded-full', p === 100 ? 'bg-amber' : 'bg-primary')} style={{ width: `${p}%` }} />
                         </div>
                     </div>
@@ -301,7 +301,7 @@ function OfferMock() {
                         ['Teams guided', '120+', 'since 2019'],
                         ['Reached market', '6', 'verified'],
                     ].map(([label, big, small]) => (
-                        <div key={label} className="rounded-xl bg-slate-50 p-3">
+                        <div key={label} className="rounded-xl bg-slate-50 p-3 text-slate-900">
                             <dt className="text-[11px] text-slate-500">{label}</dt>
                             <dd className="font-display text-lg font-semibold">{big}</dd>
                             <dd className="text-xs text-slate-500">{small}</dd>
@@ -358,7 +358,7 @@ function CommunityMock() {
                         ['Teams guided', '48'],
                         ['Average rating', '4.7'],
                     ].map(([l, v]) => (
-                        <div key={l} className="rounded-xl bg-slate-50 p-3">
+                        <div key={l} className="rounded-xl bg-slate-50 p-3 text-slate-900">
                             <p className="font-display text-xl font-semibold">{v}</p>
                             <p className="text-[11px] text-slate-500">{l}</p>
                         </div>

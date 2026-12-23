@@ -101,7 +101,7 @@ export default function Review({ request, team, venture, hasRoom, reasons }: Pro
                     </p>
                 )}
                 {request.question && (
-                    <p className="rounded-lg bg-amber-50 p-3 text-sm">
+                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
                         You asked: {request.question}
                         <span className="block">{request.answer ? `They answered: ${request.answer}` : 'Waiting for their answer.'}</span>
                     </p>

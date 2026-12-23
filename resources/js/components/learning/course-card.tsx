@@ -6,14 +6,15 @@ import { ProgressBar } from '@/components/ui/progress-bar';
 
 import { levelLabel, type CourseCard as Course } from './types';
 
-export function CourseCard({ course }: { course: Course }) {
+export function CourseCard({ course, asMentor = false }: { course: Course; asMentor?: boolean }) {
     return (
         <Link
             href={route('learning.courses.show', course.slug)}
             className="bg-card hover:border-primary/60 focus-visible:ring-ring flex flex-col gap-3 rounded-xl border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
             <div className="flex flex-wrap gap-2">
-                {course.track === 'foundation' && <Badge variant="warning">Required to apply to a mentor</Badge>}
+                {course.track === 'foundation' && !asMentor && <Badge variant="warning">Required to apply to a mentor</Badge>}
+                {course.track === 'mentor' && <Badge variant="warning">Required to be shown to students</Badge>}
                 <Badge variant="neutral">{levelLabel(course.level)}</Badge>
                 {course.lowData && (
                     <Badge variant="info">
