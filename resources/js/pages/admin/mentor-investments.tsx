@@ -62,7 +62,7 @@ export default function MentorInvestments({ entries, rules, problems = [] }: { e
                     description="Mentors record what they put into teams. Open the receipt and mark it checked only when it matches the entry."
                 />
                 {problems.length > 0 && (
-                    <section aria-labelledby="problems-h" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4">
+                    <section aria-labelledby="problems-h" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
                         <h2 id="problems-h" className="font-semibold text-amber-950">
                             Payments a team says it did not receive ({problems.length})
                         </h2>

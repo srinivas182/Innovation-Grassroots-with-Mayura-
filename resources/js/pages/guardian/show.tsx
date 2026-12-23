@@ -136,7 +136,10 @@ export default function GuardianPage({
                             <Badge variant="success">Consent given</Badge> on {consentedAt}. {learner?.name}&apos;s account is active.
                         </div>
                         {approvals.length > 0 && (
-                            <section className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4" aria-labelledby="approvals-h">
+                            <section
+                                className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950"
+                                aria-labelledby="approvals-h"
+                            >
                                 <h2 id="approvals-h" className="font-semibold">
                                     Mentoring terms waiting for you
                                 </h2>

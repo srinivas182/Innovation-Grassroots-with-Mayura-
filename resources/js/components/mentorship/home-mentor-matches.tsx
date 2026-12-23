@@ -68,7 +68,7 @@ export function HomeMentorMatchesCard({ data }: { data: HomeMentorMatches }) {
             {errors.apply && <p className="mt-2 text-sm text-red-700">{errors.apply}</p>}
 
             {data.mentors.length === 0 ? (
-                <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm">
+                <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-900">
                     No vetted mentor matches your idea yet. We will tell you as soon as one joins.
                 </p>
             ) : (

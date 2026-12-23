@@ -294,7 +294,9 @@ export default function SponsorPortal(props: SponsorPortalProps) {
                         ))}
                     </p>
                 )}
-                {flash?.status?.includes(' ') && <p className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm">{flash.status}</p>}
+                {flash?.status?.includes(' ') && (
+                    <p className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-950">{flash.status}</p>
+                )}
 
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <StatTile label="Verified sign-ups" value={String(totals.signups)} hint="Brought in by your ambassadors" />

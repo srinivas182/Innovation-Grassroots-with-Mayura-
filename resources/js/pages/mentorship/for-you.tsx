@@ -123,7 +123,7 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                                             </Button>
                                         )}
                                         {a.status === 'question' && a.question && (
-                                            <div className="w-full space-y-2 rounded-lg bg-amber-50 p-3">
+                                            <div className="w-full space-y-2 rounded-lg bg-amber-50 p-3 text-amber-950">
                                                 <p className="text-sm">
                                                     <span className="font-medium">{a.mentor} asks: </span>
                                                     {a.question}

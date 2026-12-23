@@ -60,9 +60,13 @@ final class NavContext
                     $c['counts']['/ventures/'.$venture->slug.'/investors'] = InvestorQuestion::where('venture_id', $venture->id)->whereNull('answered_at')->count();
                 }
                 $c['counts']['/quotes'] = QuoteRequest::where('user_id', $user->id)->where('status', 'quoted')->count();
+                // QA 23 Dec: a mentor's question waiting for the student's answer shows on Mentors for you and Teams.
+                $questions = MentorshipRequest::where('status', 'question')->whereIn('team_id', $user->teams()->select('teams.id'))->count();
+                $c['counts']['/mentors/for-you'] = $questions;
+                $c['counts']['/teams'] = $questions;
                 break;
             case 'mentor':
-                $c['counts']['/mentor/inbox'] = MentorshipRequest::where('mentor_id', $user->id)->whereIn('status', ['open', 'question'])->count();
+                $c['counts']['/mentor/inbox'] = MentorshipRequest::where('mentor_id', $user->id)->where('status', 'open')->count();
                 break;
             case 'investor':
                 $c['counts']['/investor'] = Commitment::where('user_id', $user->id)->where('status', 'awaiting_signature')->count();

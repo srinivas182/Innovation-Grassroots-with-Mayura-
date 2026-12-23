@@ -27,7 +27,7 @@ function Draft({ slug, meetingId, draft }: { slug: string; meetingId: number; dr
         form.post(route('mentorship.workspace.session.decide', [slug, meetingId, draft.id]), { preserveScroll: true });
     };
     return (
-        <div className="space-y-2 rounded-xl border border-violet-300 bg-violet-50 p-4">
+        <div className="space-y-2 rounded-xl border border-violet-300 bg-violet-50 p-4 text-violet-950">
             <p className="flex items-center gap-2 text-sm font-medium">
                 <Sparkles className="size-4" /> AI draft: check and edit before the team sees it
             </p>

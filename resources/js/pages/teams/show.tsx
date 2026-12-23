@@ -203,13 +203,13 @@ export default function TeamPage({
                                             {['open', 'question'].includes(r.status) && ` · reply due by ${r.expiresAt}`}
                                         </p>
                                         {r.declineReason && (
-                                            <p className="rounded-md bg-red-50 p-2">
+                                            <p className="rounded-md bg-red-50 p-2 text-red-950">
                                                 {r.declineReason}
                                                 {r.declineNote && `: ${r.declineNote}`}
                                             </p>
                                         )}
                                         {r.question && (
-                                            <p className="rounded-md bg-amber-50 p-2">
+                                            <p className="rounded-md bg-amber-50 p-2 text-amber-950">
                                                 Question: {r.question}
                                                 {r.answer && <span className="block">Your answer: {r.answer}</span>}
                                             </p>
