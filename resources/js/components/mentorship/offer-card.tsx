@@ -15,6 +15,7 @@ export interface Offer {
     kind: string;
     kindLabel: string;
     hoursPerMonth: number;
+    supportMonths?: number | null;
     cashMin: number | null;
     cashMax: number | null;
     services: string[];
@@ -47,6 +48,7 @@ export function OfferCard({ offer, title = 'What this mentor offers' }: { offer:
                     <dt className="text-muted-foreground text-xs">Puts in</dt>
                     <dd>
                         {plural(offer.hoursPerMonth, 'hour')} a month
+                        {offer.supportMonths ? ` for ${plural(offer.supportMonths, 'month')}` : ', for as long as the team needs'}
                         {offer.cashMax ? (
                             <>
                                 <br />

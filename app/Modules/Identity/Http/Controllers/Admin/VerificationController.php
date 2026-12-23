@@ -17,10 +17,12 @@ use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorReference;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Integrations\Contracts\BackgroundCheckProvider;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Document;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -109,6 +111,9 @@ class VerificationController extends Controller
                 'id' => $check->id, 'status' => $check->status, 'statusLabel' => MemberCheck::STATUS_LABELS[$check->status] ?? $check->status,
                 'role' => TrustCheck::roleLabel($check), 'sent' => $check->submitted_at?->format('j M Y H:i'), 'note' => $check->decision_note,
                 'criminal' => ['result' => $check->criminal_result, 'reference' => $check->criminal_reference, 'note' => $check->criminal_note,
+                    'evidence' => $check->criminal_document_id !== null && ($evidenceDoc = Document::find($check->criminal_document_id)) !== null
+                        ? ['name' => $evidenceDoc->original_name, 'url' => app(DocumentStorage::class)->temporaryLink($evidenceDoc)] : null,
+                    'provider' => app(BackgroundCheckProvider::class)->label(),
                     'checkedAt' => $check->criminal_checked_at?->format('j M Y'), 'consentAt' => $check->criminal_consent_at?->format('j M Y')],
             ],
             'person' => [
@@ -177,10 +182,17 @@ class VerificationController extends Controller
             'result' => ['required', Rule::in(array_keys(MemberCheck::CRIMINAL))],
             'reference' => ['required', 'string', 'max:80'],
             'note' => ['nullable', 'required_if:result,record', 'string', 'max:500'],
+            'evidence' => ['nullable', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png'],
         ], ['reference.required' => 'Enter the SAPS or screening provider reference.', 'note.required_if' => 'Say what was found.']);
         /** @var User $staff */
         $staff = $request->user();
         TrustCheck::recordCriminal($check, $data['result'], $data['reference'], $data['note'] ?? null, $staff);
+        // S46 The provider's report or clearance certificate, kept with the check for staff only.
+        $file = $request->file('evidence');
+        if ($file instanceof UploadedFile) {
+            $check->update(['criminal_document_id' => app(DocumentStorage::class)->store($file, $check, $staff)->id,
+                'criminal_provider' => (string) config('integrations.background.driver')]);
+        }
 
         return back();
     }

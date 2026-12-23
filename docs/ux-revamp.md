@@ -176,3 +176,11 @@ A **Record** tab in the team workspace lists everything the mentorship can prove
 | An individual funds a group of mentors | That individual, not the mentors working under them |
 
 - **Legal**: records only; money moves directly between funders, mentors and teams, never through the platform. Shares need FSCA/FAIS advice before real money moves. This note is on every funds page.
+
+## S46–S48 From the 23 Dec 2026 minutes
+
+### S46 Small items
+- **Date of birth (and every date)**: type dd/mm/yyyy or tap the calendar button to pick it.
+- **Duration of support** in the mentor's terms: "for N months" or "as long as the team needs". Shown on the offer card, in the terms a team accepts when applying, and in the agreement.
+- **Add to calendar** on every booked session (workspace, session page, mentor's Sessions, Overview): Google Calendar, Outlook.com, Outlook (work or school), and an .ics file for phone and Apple calendars with a one-hour reminder. Two-way sync needs the client's own Google and Microsoft app keys (later add-on).
+- **Criminal background check**: HQ can attach the evidence (provider report or clearance certificate) with the result, reference and remarks. A provider slot (`integrations.background`, driver `manual` until a screening company such as MIE is contracted) is ready for an API driver.

@@ -6,10 +6,21 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
+import { AddToCalendar, type CalendarLinksData } from '@/components/workspace/add-to-calendar';
 import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
 
-type Row = { id: number; team: string; teamSlug: string; status: string; minutes: number; joinUrl: string; label: string; agenda: string | null };
+type Row = {
+    id: number;
+    team: string;
+    teamSlug: string;
+    status: string;
+    minutes: number;
+    joinUrl: string;
+    label: string;
+    agenda: string | null;
+    calendar: CalendarLinksData | null;
+};
 
 export default function MentorSessions({ upcoming, recent, meetingLink }: { upcoming: Row[]; recent: Row[]; meetingLink: string | null }) {
     const { flash } = usePage<SharedData>().props;
@@ -19,6 +30,7 @@ export default function MentorSessions({ upcoming, recent, meetingLink }: { upco
             <Link href={`/teams/${m.teamSlug}/workspace/meetings/${m.id}`} className="flex-1 hover:underline">
                 <span className="font-medium">{m.label}</span> · {m.team} · {m.minutes} min
             </Link>
+            {m.calendar && <AddToCalendar links={m.calendar} />}
             {m.status === 'scheduled' ? (
                 <Button asChild size="sm">
                     <a href={m.joinUrl} target="_blank" rel="noopener noreferrer">

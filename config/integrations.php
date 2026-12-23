@@ -52,4 +52,10 @@ return [
         'driver' => env('INTEGRATION_AI_DRIVER', 'fake'),
         'drivers' => ['fake' => Fakes\FakeAiDriver::class, 'anthropic' => Drivers\AnthropicAiDriver::class],
     ],
+    // S46 Criminal record checks: "manual" until a screening provider (e.g. MIE) is contracted; add its driver here.
+    'background' => [
+        'contract' => Contracts\BackgroundCheckProvider::class,
+        'driver' => env('INTEGRATION_BACKGROUND_DRIVER', 'manual'),
+        'drivers' => ['manual' => Drivers\ManualBackgroundCheck::class],
+    ],
 ];

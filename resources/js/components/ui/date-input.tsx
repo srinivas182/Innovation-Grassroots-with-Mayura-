@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { CalendarDays } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Input } from '@/components/ui/input';
 
@@ -43,6 +44,7 @@ export function DateInput({
 }) {
     const [text, setText] = useState(toShown(value));
     const [bad, setBad] = useState(false);
+    const picker = useRef<HTMLInputElement>(null);
     useEffect(() => {
         if (toIso(text) !== value && value !== '') setText(toShown(value));
         // Only follow changes made outside the field.
@@ -51,25 +53,60 @@ export function DateInput({
 
     return (
         <span className="block space-y-1">
-            <Input
-                id={id}
-                inputMode="numeric"
-                autoComplete={autoComplete ?? 'off'}
-                placeholder="dd/mm/yyyy"
-                disabled={disabled}
-                className={className}
-                aria-label={ariaLabel}
-                value={text}
-                aria-invalid={bad || invalid || undefined}
-                aria-describedby={id ? `${id}-hint` : undefined}
-                onChange={(e) => {
-                    const next = e.target.value.replace(/[^\d/]/g, '').slice(0, 10);
-                    setText(next);
-                    const iso = toIso(next);
-                    setBad(next !== '' && next.length >= 8 && iso === null);
-                    onValue(next === '' ? '' : (iso ?? ''));
-                }}
-            />
+            {/* S46 Type the date, or pick it from a calendar (minutes 23 Dec, point 2). */}
+            <span className="relative block">
+                <Input
+                    id={id}
+                    inputMode="numeric"
+                    autoComplete={autoComplete ?? 'off'}
+                    placeholder="dd/mm/yyyy"
+                    disabled={disabled}
+                    className={`pr-11 ${className ?? ''}`}
+                    aria-label={ariaLabel}
+                    value={text}
+                    aria-invalid={bad || invalid || undefined}
+                    aria-describedby={id ? `${id}-hint` : undefined}
+                    onChange={(e) => {
+                        const next = e.target.value.replace(/[^\d/]/g, '').slice(0, 10);
+                        setText(next);
+                        const iso = toIso(next);
+                        setBad(next !== '' && next.length >= 8 && iso === null);
+                        onValue(next === '' ? '' : (iso ?? ''));
+                    }}
+                />
+                <button
+                    type="button"
+                    disabled={disabled}
+                    aria-label="Pick the date from a calendar"
+                    className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex w-11 items-center justify-center"
+                    onClick={() => {
+                        const el = picker.current;
+                        if (!el) return;
+                        try {
+                            el.showPicker();
+                        } catch {
+                            el.focus();
+                            el.click();
+                        }
+                    }}
+                >
+                    <CalendarDays aria-hidden="true" className="size-4" />
+                </button>
+                <input
+                    ref={picker}
+                    type="date"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-0 bottom-0 h-0 w-0 opacity-0"
+                    value={/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''}
+                    onChange={(e) => {
+                        const iso = e.target.value;
+                        setText(toShown(iso));
+                        setBad(false);
+                        onValue(iso);
+                    }}
+                />
+            </span>
             <span
                 id={id ? `${id}-hint` : undefined}
                 hidden={!showHint && !bad}

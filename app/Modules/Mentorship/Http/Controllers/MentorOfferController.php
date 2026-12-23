@@ -43,7 +43,7 @@ class MentorOfferController extends Controller
         $offer = MentorOffer::where('mentor_id', $user->id)->first();
 
         return Inertia::render('mentorship/offer', [
-            'offer' => $offer === null ? null : [...$offer->only(['kind', 'hours_per_month', 'cash_min', 'cash_max', 'ask', 'revenue_share_cap', 'vesting_months', 'notes']),
+            'offer' => $offer === null ? null : [...$offer->only(['kind', 'hours_per_month', 'cash_min', 'cash_max', 'ask', 'revenue_share_cap', 'vesting_months', 'notes', 'support_months']),
                 'services' => $offer->services ?? [], 'equity_percent' => $offer->equity_percent !== null ? (float) $offer->equity_percent : null,
                 'revenue_share_percent' => $offer->revenue_share_percent !== null ? (float) $offer->revenue_share_percent : null, 'published' => $offer->published_at !== null],
             'preview' => MentorOffers::card($user->id),
@@ -73,6 +73,7 @@ class MentorOfferController extends Controller
             'revenue_share_percent' => ['required_if:ask,revenue_share', 'nullable', 'numeric', 'gt:0', 'max:'.$rules['revenue_share_cap_percent']],
             'revenue_share_cap' => ['required_if:ask,revenue_share', 'nullable', 'integer', 'min:1000'],
             'notes' => ['nullable', 'string', 'max:600'],
+            'support_months' => ['nullable', 'integer', 'min:1', 'max:60'],
             'publish' => ['boolean'],
         ], [
             'equity_percent.max' => 'The most a mentor may ask is '.$rules['equity_cap'].'% of the shares.',
@@ -92,7 +93,7 @@ class MentorOfferController extends Controller
             'services' => array_values($data['services'] ?? []), 'ask' => $ask,
             'equity_percent' => $ask === 'equity' ? $data['equity_percent'] : null, 'vesting_months' => $ask === 'equity' ? $data['vesting_months'] : null,
             'revenue_share_percent' => $ask === 'revenue_share' ? $data['revenue_share_percent'] : null, 'revenue_share_cap' => $ask === 'revenue_share' ? $data['revenue_share_cap'] : null,
-            'notes' => $data['notes'] ?? null,
+            'notes' => $data['notes'] ?? null, 'support_months' => $data['support_months'] ?? null,
         ]);
         $offer->update(['published_at' => ($data['publish'] ?? true) ? ($offer->published_at ?? now()) : null]);
         app(RecordAuditEvent::class)->handle('mentor_offer.saved', $offer, [], $offer->terms());

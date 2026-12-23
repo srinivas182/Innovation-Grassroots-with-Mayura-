@@ -99,6 +99,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::post('meetings', [WorkspaceController::class, 'book'])->middleware('throttle:10,1')->name('meetings.book');
         Route::post('meetings/{meeting}/cancel', [WorkspaceController::class, 'cancel'])->name('meetings.cancel');
         Route::get('meetings/{meeting}', [WorkspaceController::class, 'session'])->name('session');
+        Route::get('meetings/{meeting}/calendar.ics', [WorkspaceController::class, 'calendar'])->name('meetings.calendar');
         Route::put('meetings/{meeting}/log', [WorkspaceController::class, 'saveLog'])->name('session.save');
         Route::post('meetings/{meeting}/summary', [WorkspaceController::class, 'draftSummary'])->middleware('throttle:10,1')->name('session.draft');
         Route::post('meetings/{meeting}/summary/{interaction}', [WorkspaceController::class, 'decideDraft'])->name('session.decide');

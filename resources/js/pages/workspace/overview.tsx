@@ -9,6 +9,7 @@ import { ProgressBar } from '@/components/ui/progress-bar';
 import { Textarea } from '@/components/ui/textarea';
 import { BarList, Ring, StatTiles } from '@/components/ux/charts';
 import { ActionList } from '@/components/workspace/action-list';
+import { AddToCalendar, type CalendarLinksData } from '@/components/workspace/add-to-calendar';
 import { ActivityFeed, type ActivityRow } from '@/components/workspace/plan-bits';
 import { type ActionItem, type WorkspaceFrame, WorkspaceShell } from '@/components/workspace/workspace-shell';
 import { useMoney } from '@/lib/money';
@@ -24,6 +25,7 @@ export interface MeetingRow {
     agenda: string | null;
     status: string;
     hasLog: boolean | null;
+    calendar?: CalendarLinksData | null;
 }
 
 interface Props extends WorkspaceFrame {
@@ -95,13 +97,15 @@ export default function WorkspaceOverview({
                             <Video className="size-4" /> Join
                         </a>
                     </Button>
-                ) : (
-                    frame.role !== 'staff' && (
-                        <Button asChild variant="outline">
-                            <Link href={`${base}/meetings`}>Book a session</Link>
-                        </Button>
-                    )
-                )}
+                ) : null}
+                {nextMeeting?.calendar && <AddToCalendar links={nextMeeting.calendar} />}
+                {nextMeeting
+                    ? null
+                    : frame.role !== 'staff' && (
+                          <Button asChild variant="outline">
+                              <Link href={`${base}/meetings`}>Book a session</Link>
+                          </Button>
+                      )}
             </section>
             {milestones.total === 0 ? (
                 <EmptyState
