@@ -9,6 +9,10 @@ use App\Modules\Ecosystem\Models\CohortParticipant;
 use App\Modules\Ecosystem\Models\EsdContribution;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\Pilot;
+use App\Modules\Ecosystem\Models\ProviderProfile;
+use App\Modules\Ecosystem\Models\QuoteRequest;
+use App\Modules\Ecosystem\Models\ReferralCode;
+use App\Modules\Ecosystem\Support\ChapterStats;
 use App\Modules\Investing\Fica\FicaCheck;
 use App\Modules\Investing\Http\Controllers\InvestorPortfolioController;
 use App\Modules\Investing\Milestones\Milestone;
@@ -21,6 +25,8 @@ use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\OrganisationMentor;
 use App\Modules\Mentorship\Support\MentorMatches;
 use App\Modules\Mentorship\Support\MentorVetting;
+use App\Modules\Ventures\Models\IdeaBuyerProfile;
+use App\Modules\Ventures\Models\IdeaOffer;
 use Throwable;
 
 /**
@@ -41,6 +47,9 @@ final class Journeys
                 'mentor' => self::mentor($user),
                 'investor' => self::investor($user),
                 'organisation_admin', 'corporate_admin' => self::organisation($user, $role === 'corporate_admin'),
+                'campus_ambassador' => self::ambassador($user),
+                'service_provider' => self::provider($user),
+                'idea_buyer' => self::ideaBuyer($user),
                 default => null,
             };
         } catch (Throwable $e) {
@@ -128,6 +137,52 @@ final class Journeys
             $cohortIds->isNotEmpty(), Certificate::whereIn('user_id', CohortParticipant::whereIn('cohort_id', $cohortIds)->select('user_id'))->exists()];
 
         return ['title' => 'Your programme', 'steps' => ['Set up', 'Verified', 'Mentors', 'Cohort', 'Impact'], 'current' => self::firstOpen($done)];
+    }
+
+    /**
+     * S40 Campus ambassador: in a chapter, verified, a first verified sign-up, ten, then a top-three place.
+     *
+     * @return Journey
+     */
+    private static function ambassador(User $user): array
+    {
+        $code = ReferralCode::with('organisation')->where('user_id', $user->id)->whereNotNull('organisation_id')->first();
+        $board = $code?->organisation !== null ? ChapterStats::leaderboard($code->organisation) : [];
+        usort($board, fn (array $a, array $b): int => $b['points'] <=> $a['points']);
+        $at = $code === null ? false : array_search($code->code, array_column($board, 'code'), true);
+        $signups = $at === false ? 0 : (int) $board[$at]['signups'];
+        $done = [$code !== null, $user->verified_at !== null, $signups >= 1, $signups >= 10, $at !== false && $at < 3];
+
+        return ['title' => 'Ambassador steps', 'steps' => ['Chapter', 'Verified', 'First sign-up', '10 sign-ups', 'Top three'], 'current' => self::firstOpen($done)];
+    }
+
+    /**
+     * S40 Service provider: profile sent, checked by HQ, a first quote, a first job won, a job done.
+     *
+     * @return Journey
+     */
+    private static function provider(User $user): array
+    {
+        $profile = ProviderProfile::where('user_id', $user->id)->first();
+        $quotes = $profile === null ? collect() : QuoteRequest::where('provider_profile_id', $profile->id)->pluck('status');
+        $done = [$profile?->submitted_at !== null, $profile?->verified_at !== null,
+            $quotes->intersect(['quoted', 'accepted', 'completed', 'declined'])->isNotEmpty(), $quotes->intersect(['accepted', 'completed'])->isNotEmpty(), $quotes->contains('completed')];
+
+        return ['title' => 'Your steps', 'steps' => ['Profile', 'Checked', 'First quote', 'Job won', 'Work done'], 'current' => self::firstOpen($done)];
+    }
+
+    /**
+     * S40 Idea buyer: interests set, a first offer, agreed, signed, paid and transferred.
+     *
+     * @return Journey
+     */
+    private static function ideaBuyer(User $user): array
+    {
+        $statuses = IdeaOffer::where('buyer_id', $user->id)->pluck('status');
+        $done = [IdeaBuyerProfile::where('user_id', $user->id)->whereNotNull('interests')->exists(), $statuses->isNotEmpty(),
+            $statuses->intersect(['accepted', 'concluded', 'transferred'])->isNotEmpty(), $statuses->intersect(['concluded', 'transferred'])->isNotEmpty(), $statuses->contains('transferred')];
+
+        return ['title' => 'Deal steps', 'steps' => ['Interests', 'Offer', 'Agreed', 'Signed', 'Transferred'], 'current' => self::firstOpen($done)];
     }
 
     /** @param list<bool> $done */
