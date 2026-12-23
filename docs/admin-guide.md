@@ -25,6 +25,7 @@ Every decision you take is written to the audit log, which nobody can change. Ex
 
 ## Common tasks
 
+- **Why can't students see an approved mentor?** HQ approval is one of three steps. The mentor must also finish the Mentor onboarding course and complete their mentor profile (bio, languages, industries, available times). Approval pre-fills the profile from the sign-up and mentor-form answers; the mentor's dashboard, Mentor vetting and profile pages list what is left, and the verification page shows HQ "Shown to students" or what is still missing.
 - **Give someone a staff role**: Admin → Users → the person → Roles. Only administrators can give the administrator role.
 - **Switch a module off** (for example the Idea Bank during an investigation): Admin → Modules. People see a polite "not available" page.
 - **Approve a WhatsApp template**: create it in Meta's WhatsApp Manager, then record the approval in Admin → Messaging.

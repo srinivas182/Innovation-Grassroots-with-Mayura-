@@ -1,3 +1,4 @@
+import { ToBeShown, type ToBeShownItem } from '@/components/mentorship/to-be-shown';
 import { Head, Link } from '@inertiajs/react';
 import { CheckCircle2, Circle } from 'lucide-react';
 
@@ -12,11 +13,12 @@ interface Props {
     steps: { key: string; label: string; passed: boolean; hint: string }[];
     onboardingSlug: string | null;
     listed: boolean;
+    toBeShown: ToBeShownItem[];
 }
 
 const STATUS = { submitted: ['In review', 'info'], approved: ['Approved', 'success'], rejected: ['Not approved', 'danger'] } as const;
 
-export default function MentorStatus({ application, steps, onboardingSlug, listed }: Props) {
+export default function MentorStatus({ application, steps, onboardingSlug, toBeShown }: Props) {
     const passed = steps.filter((s) => s.passed).length;
     const [label, variant] = STATUS[application.status];
 
@@ -30,11 +32,7 @@ export default function MentorStatus({ application, steps, onboardingSlug, liste
                     actions={<Badge variant={variant}>{label}</Badge>}
                 />
                 <ProgressBar value={Math.round((passed / steps.length) * 100)} label={`${passed} of ${steps.length} steps passed`} showValue />
-                {listed && (
-                    <p className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800">
-                        You are listed in the mentor directory. Teams can now apply to you.
-                    </p>
-                )}
+                {application.status === 'approved' && <ToBeShown items={toBeShown} />}
                 {application.decisionNote && <p className="rounded-lg border p-4 text-sm">{application.decisionNote}</p>}
                 <ol className="divide-y rounded-xl border">
                     {steps.map((s) => (
