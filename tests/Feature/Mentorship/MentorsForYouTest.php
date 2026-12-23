@@ -6,11 +6,15 @@ use App\Models\User;
 use App\Modules\Identity\Models\Profile;
 use App\Modules\Identity\Support\Consents;
 use App\Modules\Learning\Actions\IssueCertificate;
+use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Course;
+use App\Modules\Learning\Models\LessonProgress;
 use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\Team;
+use App\Modules\Mentorship\Support\MentorMatches;
+use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Platform\Models\UserNotification;
 use Database\Seeders\FoundationTrackSeeder;
 use Database\Seeders\RolesSeeder;
@@ -163,5 +167,35 @@ class MentorsForYouTest extends TestCase
         $response = $this->post(route('identity.email-code.verify'), ['email_code' => '123456']);
         $response->assertSessionHas('status', 'welcome');
         $this->assertSame(route('mentorship.for-you'), $response->headers->get('Location'));
+    }
+
+    /** QA 23 Dec: a student sees the best-matching mentors on their home page right after sign-up and can apply there. */
+    public function test_student_home_shows_matching_mentors_after_sign_up(): void
+    {
+        $match = $this->mentor(['energy'], ['funding']);
+        $this->mentor(['retail'], []);
+        $student = $this->signUpStudent();
+
+        $this->actingAs($student)->get('/dashboard')->assertOk()
+            ->assertInertia(fn ($page) => $page->has('mentorMatches.mentors', 2)
+                ->where('mentorMatches.mentors.0.id', $match->id)->where('mentorMatches.mentors.0.canApply', true));
+
+        $this->actingAs($student)->post(route('mentorship.for-you.apply', $match), ['pitch' => MentorMatches::pitch($student, MentorMatches::teamFor($student))])->assertSessionHasNoErrors();
+        $this->actingAs($student)->get('/dashboard')->assertInertia(fn ($page) => $page->where('mentorMatches.mentors.0.status', 'open'));
+    }
+
+    /** QA 23 Dec: a mentor who finished every lesson but has no certificate gets it, and is listed. */
+    public function test_missing_mentor_certificate_is_issued_when_every_lesson_is_done(): void
+    {
+        $profile = $this->mentor(['energy'], []);
+        $mentor = $profile->user;
+        Certificate::where('user_id', $mentor->id)->delete();
+        $this->assertFalse(MentorVetting::listed()->whereKey($profile->id)->exists());
+
+        foreach (Course::where('slug', 'mentor-onboarding')->firstOrFail()->lessons as $lesson) {
+            LessonProgress::create(['user_id' => $mentor->id, 'lesson_id' => $lesson->id, 'completed_at' => now()]);
+        }
+        $this->assertSame([], MentorVetting::toBeShown($mentor));
+        $this->assertTrue(MentorVetting::listed()->whereKey($profile->id)->exists());
     }
 }

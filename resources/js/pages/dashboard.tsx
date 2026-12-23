@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { Avatar, Bar, Chip, IconChip, Sparkline, tone } from '@/components/home/kit';
 import { Card, ItemRow, PanelView, type Item, type Panel, type Ref } from '@/components/home/panels';
+import { HomeMentorMatchesCard, type HomeMentorMatches } from '@/components/mentorship/home-mentor-matches';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
@@ -44,10 +45,11 @@ interface Home {
 interface Props {
     home: Home;
     checkinDay?: number | null;
+    mentorMatches?: HomeMentorMatches | null;
 }
 
 /** S21.2 The home page: one layout for every role, filled by the server for the role the person is viewing as. */
-export default function Dashboard({ home, checkinDay }: Props) {
+export default function Dashboard({ home, checkinDay, mentorMatches }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: home.roleLabel, href: '/dashboard' },
         { title: 'Overview', href: '/dashboard' },
@@ -70,6 +72,8 @@ export default function Dashboard({ home, checkinDay }: Props) {
                 ) : null}
 
                 <Hero home={home} />
+
+                {mentorMatches && <HomeMentorMatchesCard data={mentorMatches} />}
 
                 {home.kpis.length > 0 && (
                     <div

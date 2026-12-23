@@ -5,10 +5,16 @@ namespace App\Modules\Mentorship\Support;
 use App\Models\User;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Enums\Role;
+use App\Modules\Identity\Models\Profile;
 use App\Modules\Identity\Support\Consents;
+use App\Modules\Identity\Support\Industries;
+use App\Modules\Identity\Support\ProfileSteps;
+use App\Modules\Learning\Actions\IssueCertificate;
 use App\Modules\Learning\Enums\CourseTrack;
 use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Course;
+use App\Modules\Learning\Models\Enrollment;
+use App\Modules\Learning\Models\LessonProgress;
 use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorProfile;
 use Illuminate\Database\Eloquent\Builder;
@@ -47,9 +53,37 @@ final class MentorVetting
 
     public static function finishedOnboarding(User $user): bool
     {
-        return Certificate::where('user_id', $user->id)
+        $has = Certificate::where('user_id', $user->id)
             ->whereHas('course', fn (Builder $q) => $q->where('track', CourseTrack::Mentor->value))
             ->exists();
+
+        return $has || self::issueMissingCertificate($user);
+    }
+
+    /**
+     * QA 23 Dec: a mentor who finished every lesson of the mentor course but has no certificate (it was not saved when
+     * the last lesson was marked done) gets it now, so they are listed without redoing the course.
+     */
+    public static function issueMissingCertificate(User $user): bool
+    {
+        foreach (Course::where('track', CourseTrack::Mentor->value)->get() as $course) {
+            $ids = $course->lessons()->pluck('id');
+            if ($ids->isEmpty()) {
+                continue;
+            }
+            $done = LessonProgress::where('user_id', $user->id)->whereIn('lesson_id', $ids)->whereNotNull('completed_at')->count();
+            if ($done >= $ids->count()) {
+                $enrollment = Enrollment::firstOrCreate(['user_id' => $user->id, 'course_id' => $course->id]);
+                if ($enrollment->completed_at === null) {
+                    $enrollment->update(['completed_at' => now()]);
+                }
+                app(IssueCertificate::class)->handle($user, $course);
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -145,5 +179,86 @@ final class MentorVetting
             }
         }
         $profile->save();
+        self::fillAccountProfile($user, $profile);
+    }
+
+    /**
+     * QA 23 Dec: mentors fill one profile. Empty account-profile fields are copied from the mentor profile, and the two
+     * account steps count as done once everything they ask for is there, so the "Complete your profile" card goes away.
+     */
+    public static function fillAccountProfile(User $user, MentorProfile $mentor): void
+    {
+        $account = Profile::firstOrCreate(['user_id' => $user->id]);
+        $application = MentorApplication::where('user_id', $user->id)->latest('id')->first();
+        $fallback = ['headline' => self::plainDraft($user)['headline'], 'expertise' => $application->expertise ?? null, 'sectors' => $application->sectors ?? null];
+        foreach (['headline', 'bio', 'province', 'languages', 'expertise', 'sectors'] as $field) {
+            $value = in_array($mentor->{$field}, [null, [], ''], true) ? ($fallback[$field] ?? null) : $mentor->{$field};
+            if (in_array($account->{$field}, [null, [], ''], true) && ! in_array($value, [null, [], ''], true)) {
+                $account->{$field} = $value;
+            }
+        }
+        $filled = fn (array $fields): bool => collect($fields)->every(fn (string $f): bool => ! in_array($account->{$f}, [null, [], ''], true));
+        $done = $account->completed_steps ?? [];
+        if ($filled(['headline', 'province', 'languages'])) {
+            $done[] = ProfileSteps::BASICS;
+        }
+        if ($filled(ProfileSteps::roleFields($user))) {
+            $done[] = ProfileSteps::ROLE;
+        }
+        $done = array_values(array_unique($done));
+        $account->completed_steps = $done;
+        if (array_diff(ProfileSteps::all(), $done) === []) {
+            $account->completed_at ??= now();
+        }
+        $account->save();
+    }
+
+    /** What we know about the mentor, as plain lines for the AI draft. */
+    public static function profileFacts(User $user): string
+    {
+        $application = MentorApplication::where('user_id', $user->id)->latest('id')->first();
+        $profile = $user->profile;
+        $lines = array_filter([
+            'Name: '.$user->name,
+            $profile?->province !== null ? 'Province: '.(Province::tryFrom($profile->province)?->label() ?? $profile->province) : null,
+            ($application->years_experience ?? null) !== null ? 'Years of experience: '.$application->years_experience : null,
+            ($application->sectors ?? $profile->sectors ?? []) !== [] ? 'Industries: '.implode(', ', array_map(fn (string $s): string => Industries::label($s) ?? $s, $application->sectors ?? $profile->sectors ?? [])) : null,
+            ($application->expertise ?? []) !== [] ? 'Expertise: '.implode(', ', $application->expertise) : null,
+            ($profile->languages ?? []) !== [] ? 'Languages: '.implode(', ', $profile->languages) : null,
+            $application?->experience !== null ? 'Experience, in their words: '.$application->experience : null,
+            $application?->motivation !== null ? 'Why they mentor, in their words: '.$application->motivation : null,
+        ]);
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * A plain headline and bio from the same facts, used without the live AI service.
+     *
+     * @return array{headline: string, bio: string}
+     */
+    public static function plainDraft(User $user): array
+    {
+        $application = MentorApplication::where('user_id', $user->id)->latest('id')->first();
+        $sectors = array_map(fn (string $s): string => Industries::label($s) ?? $s, array_slice($application->sectors ?? $user->profile->sectors ?? [], 0, 2));
+        $expertise = array_slice($application->expertise ?? [], 0, 3);
+        $years = $application->years_experience ?? null;
+        $headline = trim(($sectors !== [] ? implode(' and ', $sectors).' ' : '').'mentor'.($years ? ' with '.$years.' years of experience' : ''));
+        $bio = trim(implode(' ', array_filter([
+            $application?->experience !== null ? rtrim(trim($application->experience), '.').'.' : null,
+            $expertise !== [] ? 'I can help teams with '.self::join(array_map('lcfirst', $expertise)).'.' : null,
+            $application?->motivation !== null ? rtrim(trim($application->motivation), '.').'.' : null,
+        ])));
+        if (mb_strlen($bio) < 80) {
+            $bio = trim($bio.' I help young founders test their idea, find their first customers and keep good records, and I come prepared to every session.');
+        }
+
+        return ['headline' => mb_substr(ucfirst($headline), 0, 120), 'bio' => mb_substr($bio, 0, 2000)];
+    }
+
+    /** @param list<string> $items */
+    private static function join(array $items): string
+    {
+        return count($items) < 2 ? implode('', $items) : implode(', ', array_slice($items, 0, -1)).' and '.end($items);
     }
 }

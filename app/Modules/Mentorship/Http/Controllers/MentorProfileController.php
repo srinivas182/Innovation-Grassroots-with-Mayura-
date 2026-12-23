@@ -11,7 +11,10 @@ use App\Modules\Identity\Support\Industries;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Ai\AiAssistant;
+use App\Modules\Platform\Ai\AiPrompts;
 use App\Modules\Ventures\Enums\VentureStage;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -81,10 +84,43 @@ class MentorProfileController extends Controller
             return back()->withErrors(['availability' => 'Choose at least one time you are available.']);
         }
 
-        MentorProfile::updateOrCreate(['user_id' => $user->id], $data);
+        $saved = MentorProfile::updateOrCreate(['user_id' => $user->id], $data);
+        // QA 23 Dec: one profile for mentors. The account profile is filled from this one, so nobody is asked twice.
+        MentorVetting::fillAccountProfile($user, $saved);
         app(RecordAuditEvent::class)->handle('mentor.profile_updated', $user, [], ['capacity' => $data['capacity']]);
 
         return back()->with('status', 'profile-saved');
+    }
+
+    /** QA 23 Dec: the prompt for "Draft with AI" on the mentor profile. Staff can edit it under AI prompts. */
+    public const DRAFT_PROMPT = 'You write mentor profiles for Grassroots Enterprise, a South African platform where vetted mentors help young founders. '
+        .'From the facts given, write in the first person, plain South African English, warm and specific, no hype and nothing invented. '
+        .'Reply with JSON only: {"headline": "at most 80 characters", "bio": "120 to 600 characters: who you are, what you have done, how you help teams"}.';
+
+    /**
+     * QA 23 Dec: a headline and bio drafted from what the mentor told us at sign-up and on the mentor form. Nothing is
+     * saved: the page fills the form and the mentor edits and saves. Without the live AI service, or if its reply cannot
+     * be read, a plain draft is built from the same facts.
+     */
+    public function draft(Request $request, AiAssistant $ai): JsonResponse
+    {
+        $user = $this->mentor($request);
+        $facts = MentorVetting::profileFacts($user);
+        $fallback = MentorVetting::plainDraft($user);
+        if (config('integrations.ai.driver') !== 'anthropic') {
+            return response()->json($fallback + ['ai' => false]);
+        }
+        try {
+            $output = $ai->draft('mentor_profile', AiPrompts::get('mentor_profile'), $facts, $user)->output;
+            $json = json_decode((string) preg_replace('/^[^{]*|[^}]*$/s', '', (string) $output), true);
+            if (is_array($json) && is_string($json['bio'] ?? null) && mb_strlen(trim($json['bio'])) >= 80) {
+                return response()->json(['headline' => mb_substr(trim((string) ($json['headline'] ?? $fallback['headline'])), 0, 120), 'bio' => mb_substr(trim($json['bio']), 0, 2000), 'ai' => true]);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return response()->json($fallback + ['ai' => false]);
     }
 
     private function mentor(Request $request): User

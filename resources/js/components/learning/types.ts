@@ -2,7 +2,7 @@ export interface CourseCard {
     slug: string;
     title: string;
     summary: string | null;
-    track: 'foundation' | 'elective';
+    track: 'foundation' | 'elective' | 'mentor' | string;
     level: 'beginner' | 'intermediate' | 'advanced';
     language: string;
     minutes: number;

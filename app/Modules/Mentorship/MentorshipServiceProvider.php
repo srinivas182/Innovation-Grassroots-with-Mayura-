@@ -66,7 +66,7 @@ class MentorshipServiceProvider extends ModuleServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ConvertMentorOffers::class, SendOrganisationMentorAlerts::class, LapseMentorshipRequests::class, SendSessionReminders::class, NudgeAtRiskGoals::class, SendWeeklyCheckIns::class]);
+            $this->commands([ConvertMentorOffers::class, Console\ExplainMentorVisibility::class, SendOrganisationMentorAlerts::class, LapseMentorshipRequests::class, SendSessionReminders::class, NudgeAtRiskGoals::class, SendWeeklyCheckIns::class]);
         }
     }
 }

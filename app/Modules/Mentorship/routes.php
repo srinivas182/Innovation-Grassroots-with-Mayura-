@@ -143,6 +143,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::put('admin/mentor-terms', [MentorOfferController::class, 'saveRules'])->name('admin.terms');
     Route::get('mentor/profile', [MentorProfileController::class, 'edit'])->name('profile');
     Route::put('mentor/profile', [MentorProfileController::class, 'update'])->name('profile.update');
+    Route::post('mentor/profile/draft', [MentorProfileController::class, 'draft'])->middleware('throttle:10,1')->name('profile.draft');
 
     Route::prefix('admin/mentors')->name('admin.')->group(function () {
         Route::get('/', [MentorVettingController::class, 'index'])->name('index');
