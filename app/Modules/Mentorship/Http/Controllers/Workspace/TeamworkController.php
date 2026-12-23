@@ -184,6 +184,7 @@ class TeamworkController extends Controller
             'mentor' => ['id' => $mentorship->mentor_id, 'name' => $mentorship->mentor->name],
             'role' => Workspace::isMentor($user, $team) ? 'mentor' : ($team->isMember($user) ? 'member' : 'staff'),
             'members' => $team->members()->get(['users.id', 'name'])->map(fn (User $m): array => ['id' => $m->id, 'name' => $m->name]),
+            'counts' => Workspace::counts($team, $user),
         ];
     }
 

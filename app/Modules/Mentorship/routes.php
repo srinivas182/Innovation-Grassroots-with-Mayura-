@@ -21,6 +21,7 @@ use App\Modules\Mentorship\Http\Controllers\Talent\JobController;
 use App\Modules\Mentorship\Http\Controllers\TeamController;
 use App\Modules\Mentorship\Http\Controllers\TeamGoalController;
 use App\Modules\Mentorship\Http\Controllers\Workspace\MentorSessionsController;
+use App\Modules\Mentorship\Http\Controllers\Workspace\PlanController;
 use App\Modules\Mentorship\Http\Controllers\Workspace\TeamworkController;
 use App\Modules\Mentorship\Http\Controllers\Workspace\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -67,6 +68,21 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     // S4-B Team workspace: members and the active mentor (staff can look).
     Route::prefix('teams/{team}/workspace')->name('workspace.')->group(function () {
         Route::get('/', [WorkspaceController::class, 'overview'])->name('overview');
+        // S41b Plan: milestones with tasks, comments, review and signatures.
+        Route::get('plan', [PlanController::class, 'index'])->name('plan');
+        Route::post('plan', [PlanController::class, 'store'])->middleware('throttle:60,1')->name('plan.store');
+        Route::post('plan/sign', [PlanController::class, 'signPlan'])->name('plan.sign');
+        Route::get('plan/{milestone}', [PlanController::class, 'show'])->name('plan.show');
+        Route::patch('plan/{milestone}', [PlanController::class, 'update'])->name('plan.update');
+        Route::delete('plan/{milestone}', [PlanController::class, 'destroy'])->name('plan.destroy');
+        Route::post('plan/{milestone}/tasks', [PlanController::class, 'addTask'])->middleware('throttle:120,1')->name('plan.tasks.store');
+        Route::post('plan/{milestone}/comments', [PlanController::class, 'comment'])->middleware('throttle:30,1')->name('plan.comment');
+        Route::post('plan/{milestone}/sign', [PlanController::class, 'signMilestone'])->name('plan.milestone.sign');
+        Route::post('plan/{milestone}/review', [PlanController::class, 'review'])->name('plan.review');
+        Route::patch('tasks/{task}', [PlanController::class, 'updateTask'])->name('plan.tasks.update');
+        Route::delete('tasks/{task}', [PlanController::class, 'destroyTask'])->name('plan.tasks.destroy');
+        Route::get('team', [TeamController::class, 'show'])->name('team');
+        Route::get('money', [MentorOfferController::class, 'ledger'])->name('money');
         Route::get('meetings', [WorkspaceController::class, 'meetings'])->name('meetings');
         Route::post('meetings', [WorkspaceController::class, 'book'])->middleware('throttle:10,1')->name('meetings.book');
         Route::post('meetings/{meeting}/cancel', [WorkspaceController::class, 'cancel'])->name('meetings.cancel');

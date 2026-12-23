@@ -139,6 +139,8 @@
 }
 
 .dark {
+    /* S41b Pale panels (bg-surface) follow dark mode too. */
+    --color-surface: #0f2234;
     --background: #0b1b2b;
     --foreground: hsl(0, 0%, 98%);
     --card: #12283b;

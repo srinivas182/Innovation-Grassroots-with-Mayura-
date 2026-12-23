@@ -192,7 +192,7 @@ class WorkspaceTest extends TestCase
             $this->actingAs($this->lead)->post(route('mentorship.teams.goals.store', $this->team), ['title' => $t, 'metric' => 'customers', 'target' => 10, 'due_on' => now()->addDays(10)->toDateString()])->assertSessionHasNoErrors();
         }
         $this->actingAs($this->lead)->post(route('mentorship.teams.goals.store', $this->team), ['title' => 'D', 'metric' => 'jobs', 'target' => 1])->assertSessionHasErrors('title');
-        $this->actingAs($this->lead)->get(route('mentorship.teams.show', $this->team))->assertInertia(fn ($p) => $p->where('templates.0.0', '10 people using the prototype every week')->where('hasWorkspace', true));
+        $this->actingAs($this->lead)->get(route('mentorship.workspace.team', $this->team))->assertInertia(fn ($p) => $p->where('templates.0.0', '10 people using the prototype every week')->where('hasWorkspace', true));
 
         $this->travel(8)->days();
         $this->artisan('goals:risk-nudges')->assertSuccessful();

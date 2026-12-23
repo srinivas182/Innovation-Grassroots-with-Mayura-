@@ -24,6 +24,11 @@ Agreed with the product owner on 23 Dec 2026, from the phone and desktop preview
 | S39 | Support organisation and HQ homes |
 | S40 | Campus ambassador, service provider, idea buyer, municipality, parent/guardian homes |
 | S41 | Every inner page: lists, forms, empty states, dark mode, accessibility, phone and laptop checks; ratings for all roles |
+| S41a | Phones and accessibility: compact greeting, leaderboard as a list, WCAG 2.1 AA check (axe) on every page in light and dark |
+| S41b | One team workspace: Overview, Plan, Sessions, Questions, Money, Files, Team (see below) |
+| S41c | Plan templates and "Draft my plan" with AI, weekly check-in on the Plan tab, the five long forms step-by-step (quote, offer and terms, challenge judging, venture registration, investor onboarding), first-login welcome per role, Learning Academy restyle, guardian per-child journey, tap-count scripts, team test workbook |
+| S41d | Conversations everywhere: investor questions, quotes, idea deals and milestone reviews as threads with the stage bar, each in the Inbox and "Do this now" (it was in the first S41b and moved here when the workspace took that slot) |
+| — | Final ratings with proof: axe zero on every page, phone page-speed ≥ 90, main tasks ≤ 3 taps from Home, team test of 2–3 people per role |
 | S42–S43 | Signed evidence pack: click-to-sign by both sides for acceptance, terms, profile, project plan, milestones, money paid and hours, collected into a Mentorship Record PDF with a QR check |
 | S44–S45 | Funds: support organisations, departments and individuals funding mentors |
 
@@ -62,3 +67,31 @@ stakes on others' behalf needs South African legal advice (FSCA / FAIS) before r
 | Service provider | 5 | 7.5 | Writing a quote is a long form |
 | Idea buyer | 5 | 7 | Deal pages are text-heavy |
 | Parent / guardian | 5 | 7.5 | Per-child cards could show a journey |
+
+## S41b The team workspace
+
+Once a mentor accepts, everything the team and mentor do together is in one place, `/teams/{slug}/workspace`.
+The old team page (`/teams/{slug}`) opens the workspace; before a mentor accepts it stays as it was.
+
+| Tab | What it holds |
+|---|---|
+| Overview | Next session (Join), plan done %, health (on track, needs a look, behind), milestones done, sessions and hours, tasks done and late, questions, mentor time per month, money asked for / approved / received, Needs attention, latest session notes, the results the team reports (with the mentor's AI next steps), activity |
+| Plan | Milestones holding tasks, as a Board (drag on laptops; column chips and "Move to" on phones), a Timeline (today line) or a List. Weekly check-in is reached from here |
+| Sessions | Booking, session notes and AI summary (unchanged) |
+| Questions, Files | Unchanged |
+| Money | The money requests and mentor investment ledger |
+| Team | Members, invite, applications and the results the team reports to its sponsors |
+
+Rules of the plan (`TeamPlanBoard`):
+
+- Members and the mentor change the plan; staff only look.
+- Ticking the first task moves a milestone to Doing; ticking the last moves it to Needs review.
+- Done only when the team has signed it as done and the mentor has approved and signed. The board cannot drag a card to Done.
+- The mentor can send it back with "Needs changes" and a note: it returns to Doing and the team's signature is cleared.
+- Both sides sign the plan. Adding, editing or removing a milestone raises its version and clears both signatures. A signed milestone cannot be removed.
+- Comments take text, @mentions (which notify that person), photos, files and voice notes, stored as team documents.
+- Every change goes into the activity feed.
+- Inbox: the mentor sees milestones to approve and plans to sign; the team sees changes asked, milestones to sign, the plan to sign and their own late tasks.
+
+Existing team goals and open session actions were copied in once as milestones and tasks (a goal already reached starts in Needs review, because it still needs both signatures).
+Team goals stay too: they are the results reported to sponsors and cohorts.

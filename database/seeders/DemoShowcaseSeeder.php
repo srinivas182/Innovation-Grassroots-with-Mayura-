@@ -43,9 +43,14 @@ use App\Modules\Mentorship\Models\MentorRating;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\OrganisationMentor;
+use App\Modules\Mentorship\Models\PlanActivity;
+use App\Modules\Mentorship\Models\PlanComment;
+use App\Modules\Mentorship\Models\PlanMilestone;
+use App\Modules\Mentorship\Models\PlanTask;
 use App\Modules\Mentorship\Models\SessionLog;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Models\TeamGoal;
+use App\Modules\Mentorship\Models\TeamPlan;
 use App\Modules\Mentorship\Models\VentureJob;
 use App\Modules\Platform\Models\SafeguardingCase;
 use App\Modules\Platform\Models\UserNotification;
@@ -129,6 +134,7 @@ class DemoShowcaseSeeder extends Seeder
         $this->adminQueues($people);
         $this->homeDemo($people);
         $this->sponsorDemo($people);
+        $this->teamPlan($people);
         // S24 Demo people have given POPIA permission (under-18s through their guardian), so they can sign straight in.
         User::query()->each(function (User $u): void {
             if (DataConsent::current($u) === null) {
@@ -744,5 +750,46 @@ class DemoShowcaseSeeder extends Seeder
         imagepng($image, $path);
 
         return new UploadedFile($path, $name, 'image/png', null, true);
+    }
+
+    /**
+     * S41b A team plan mid-way: one milestone done and signed by both, one in progress with a late task and a comment,
+     * one waiting for the mentor to approve, one not started. The plan itself is signed by the team only.
+     *
+     * @param  Collection<string, User>  $people
+     */
+    private function teamPlan(Collection $people): void
+    {
+        foreach (Mentorship::with('team')->where('mentor_id', $people['mentor']->id)->where('status', 'active')->get() as $ms) {
+            $team = $ms->team;
+            if (PlanMilestone::where('team_id', $team->id)->where('title', 'not like', 'From your sessions')->count() >= 3) {
+                continue;
+            }
+            $lead = $team->members()->wherePivot('role', 'lead')->first() ?? $team->members()->first();
+            $mentor = $people['mentor'];
+            $rows = [
+                ['Talk to 20 customers', 'Notes from 20 interviews', -60, -30, 'done', [['Write the interview questions', true], ['Do 20 interviews', true], ['Share what we learnt', true]]],
+                ['First working prototype', 'Three customers use it for a week', -30, 10, 'doing', [['Buy parts', true], ['Build the first unit', true], ['Test with 3 customers', false, -2], ['Fix what breaks', false, 8]]],
+                ['Price that customers pay', 'Five customers pay the price', -20, 5, 'review', [['Try three prices', true], ['Record who paid', true]]],
+                ['Apply for seed funding', 'Application sent', 10, 45, 'todo', [['Draft the budget', false, 20], ['Ask the mentor to review', false, 30]]],
+            ];
+            foreach ($rows as $i => [$title, $doneWhen, $start, $due, $status, $tasks]) {
+                $m = PlanMilestone::create(['team_id' => $team->id, 'title' => $title, 'done_when' => $doneWhen, 'starts_on' => now()->addDays($start)->toDateString(),
+                    'due_on' => now()->addDays($due)->toDateString(), 'position' => $i, 'status' => $status, 'owner_id' => $lead?->id,
+                    'team_signed_by' => in_array($status, ['done', 'review'], true) ? $lead?->id : null, 'team_signed_at' => in_array($status, ['done', 'review'], true) ? now()->subDays(3) : null,
+                    'mentor_signed_by' => $status === 'done' ? $mentor->id : null, 'mentor_signed_at' => $status === 'done' ? now()->subDays(2) : null]);
+                foreach ($tasks as $j => $t) {
+                    PlanTask::create(['plan_milestone_id' => $m->id, 'title' => $t[0], 'position' => $j, 'owner_id' => $lead?->id,
+                        'done_at' => $t[1] ? now()->subDays(5) : null, 'done_by' => $t[1] ? $lead?->id : null, 'due_on' => isset($t[2]) ? now()->addDays($t[2])->toDateString() : null]);
+                }
+                if ($status === 'doing') {
+                    PlanComment::create(['plan_milestone_id' => $m->id, 'user_id' => $mentor->id, 'body' => 'Good progress. Send a photo of the unit when it runs.']);
+                    PlanComment::create(['plan_milestone_id' => $m->id, 'user_id' => (int) $lead?->id, 'body' => 'Will do after the test on Saturday.']);
+                }
+                PlanActivity::create(['team_id' => $team->id, 'user_id' => $lead?->id, 'text' => 'added the milestone “'.$title.'”', 'plan_milestone_id' => $m->id]);
+            }
+            TeamPlan::updateOrCreate(['team_id' => $team->id], ['team_signed_by' => $lead?->id, 'team_signed_at' => now()->subDays(20)]);
+            PlanActivity::create(['team_id' => $team->id, 'user_id' => $lead?->id, 'text' => 'signed “Price that customers pay” as done']);
+        }
     }
 }

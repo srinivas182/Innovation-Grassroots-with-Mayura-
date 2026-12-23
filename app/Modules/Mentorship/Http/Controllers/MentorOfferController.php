@@ -13,6 +13,7 @@ use App\Modules\Mentorship\Models\MoneyRequest;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Support\MentorOffers;
 use App\Modules\Mentorship\Support\MentorVetting;
+use App\Modules\Mentorship\Support\Workspace;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use Illuminate\Http\RedirectResponse;
@@ -122,6 +123,7 @@ class MentorOfferController extends Controller
         $entries = MentorInvestment::with('mentor:id,name')->where('team_id', $team->id)->orderByDesc('spent_on')->get();
 
         return Inertia::render('mentorship/ledger', [
+            'workspace' => $request->routeIs('mentorship.workspace.money') && Workspace::mentorship($team) !== null ? Workspace::frame($team, $user) : null,
             'team' => ['slug' => $team->slug, 'name' => $team->name, 'shared' => $team->mentor_investment_shared_at !== null],
             'isMentor' => $isMentor, 'isLead' => $team->isLead($user),
             'entries' => $entries->map(fn (MentorInvestment $i): array => [...$i->toRow(), 'mentor' => $i->mentor->name, 'mine' => $i->mentor_id === $user->id]),
