@@ -181,6 +181,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         { title: 'Offer and terms', url: '/mentor/offer', icon: HandCoins },
                         { title: 'Investment ledger', url: '/mentor/investments', icon: Coins },
                         { title: 'Funds', url: '/funds', icon: HandCoins },
+                        { title: 'My contribution', url: '/mentor/contribution', icon: BarChart3 },
                         { title: 'Organisations', url: '/mentor/organisations', icon: Building2 },
                         { title: 'Judging', url: '/judging', icon: Flag, module: 'challenges' },
                     ],

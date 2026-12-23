@@ -12,6 +12,7 @@ import AppLayout from '@/layouts/app-layout';
 
 interface Row {
     membershipId: number;
+    mentorId?: number;
     name: string;
     email: string;
     status: 'invited' | 'active';
@@ -172,7 +173,13 @@ export default function OrganisationMentors({ organisation, mentors, quietDays, 
                             {mentors.map((m) => (
                                 <tr key={m.membershipId} className={(m.alerts ?? []).length > 0 ? 'bg-amber-50/60' : undefined}>
                                     <td className="p-2">
-                                        <p className="font-medium">{m.name}</p>
+                                        {m.status === 'active' && m.mentorId ? (
+                                            <a href={`/mentors/${m.mentorId}/contribution`} className="font-medium hover:underline">
+                                                {m.name}
+                                            </a>
+                                        ) : (
+                                            <p className="font-medium">{m.name}</p>
+                                        )}
                                         {m.status === 'invited' ? (
                                             <Badge variant="neutral">Invited</Badge>
                                         ) : (

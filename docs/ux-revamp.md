@@ -189,3 +189,8 @@ A **Record** tab in the team workspace lists everything the mentorship can prove
 - New certificate types (each with a code checked at `/certificates/{code}`, and listed on Learn and the Record tab): **Profile completed**, **Mentorship accepted**, **Milestone completed**, **Prototype completed**, **Moved to Venture Builder**. Mentor onboarding keeps its course certificate.
 - **Acceptance certificate (PDF)** made when the mentor accepts: learners, mentor, innovation, the terms the team accepted when applying (hours, duration, money, stake, other conditions), the date, and the stake holder; QR to the mentor's certificate code. Download it from the Record tab.
 - **Both sides confirm**: milestones (team signs, mentor approves); prototype complete and the move to Venture Builder are click-to-sign on the Record tab once the facts exist (a working prototype at level 3 or more; a registered venture). When both have signed, every member and the mentor get the certificate.
+
+### S48 Funding reports and mentor contribution
+- **Funds** (funder's report): money **by month** (last 12) **and quarter** (last 4), **supplier payments** (supplier, team, amount, date, whether the team confirmed; no bank details), and **every spend as CSV**. Each mentor's name opens their contribution.
+- **My contribution** (mentor menu) and `/mentors/{id}/contribution` for the mentor's organisation admins, the funder and staff: teams, sessions and hours, money put in, milestones done; team by team with plan progress; money by month and quarter; supplier payments; CSV of the money history. Organisation admins open it from Our mentors.
+- CSV cells that start with =, +, - or @ are written as text, so spreadsheets do not run them as formulas.

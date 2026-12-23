@@ -1,6 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { Check, ShieldAlert } from 'lucide-react';
 
+import { PeriodChart, type Periods, SupplierPayments, type SupplierRow } from '@/components/funding/periods';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,14 +37,16 @@ interface Props {
         byPurpose: Group[];
         spends: { id: number; on: string; team: string; mentor: string; purpose: string; description: string; amount: number; checked: boolean }[];
     };
-    mentors: { id: number; name: string; status: string; since: string | null }[];
+    mentors: { id: number; name: string; status: string; since: string | null; contribution: string }[];
+    periods: Periods;
+    suppliers: SupplierRow[];
     canManage: boolean;
     legal: string;
     stakeRule: string;
 }
 
 /** S45 What a funder sees: who spent how much, on which team and for what. No bank, contact or personal details. */
-export default function FundShow({ fund, report, mentors, canManage, legal, stakeRule }: Props) {
+export default function FundShow({ fund, report, mentors, canManage, legal, stakeRule, periods, suppliers }: Props) {
     const zar = useMoney();
     const invite = useForm({ email: '' });
     const used = report.pledged ? Math.round((report.spent / report.pledged) * 100) : 0;
@@ -95,10 +98,21 @@ export default function FundShow({ fund, report, mentors, canManage, legal, stak
                     ))}
                 </div>
 
+                <PeriodChart periods={periods} />
+                <SupplierPayments rows={suppliers} />
+
                 <section className="space-y-2" aria-labelledby="spends">
-                    <h2 id="spends" className="font-semibold">
-                        Every spend
-                    </h2>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 id="spends" className="font-semibold">
+                            Every spend
+                        </h2>
+                        <a
+                            className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-[#0b5f46] underline dark:text-emerald-200"
+                            href={`/funds/${fund.id}/export.csv`}
+                        >
+                            Download (CSV)
+                        </a>
+                    </div>
                     {report.spends.length === 0 ? (
                         <p className="text-muted-foreground bg-card rounded-2xl border p-4 text-sm">
                             When a mentor in this fund pays for something a team needs, it shows here with the team, the purpose and whether HQ
@@ -140,7 +154,15 @@ export default function FundShow({ fund, report, mentors, canManage, legal, stak
                         )}
                         {mentors.map((m) => (
                             <li key={m.id} className="flex items-center gap-3 px-4 py-2.5">
-                                <span className="min-w-0 flex-1">{m.name}</span>
+                                <span className="min-w-0 flex-1">
+                                    {m.status === 'active' || m.status === 'left' ? (
+                                        <a href={m.contribution} className="font-medium hover:underline">
+                                            {m.name}
+                                        </a>
+                                    ) : (
+                                        m.name
+                                    )}
+                                </span>
                                 <span className="text-muted-foreground text-xs">
                                     {m.status === 'active'
                                         ? `Since ${m.since}`
