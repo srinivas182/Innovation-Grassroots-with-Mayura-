@@ -32,6 +32,8 @@ class IssueCertificate
         ]);
 
         app(RecordAuditEvent::class)->handle('learning.certificate_issued', $certificate, [], ['course' => $course->slug]);
+        // S37 Other modules react to a finished course (a mentor's onboarding lists them for students).
+        event('learning.certificate_issued', [$certificate]);
 
         return $certificate;
     }

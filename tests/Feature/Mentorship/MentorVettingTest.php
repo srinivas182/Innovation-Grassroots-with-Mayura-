@@ -3,6 +3,7 @@
 namespace Tests\Feature\Mentorship;
 
 use App\Models\User;
+use App\Modules\Identity\Home\ActionInbox;
 use App\Modules\Identity\Support\Consents;
 use App\Modules\Learning\Actions\IssueCertificate;
 use App\Modules\Learning\Models\Course;
@@ -260,5 +261,17 @@ class MentorVettingTest extends TestCase
         $account = $mentor->fresh()->profile;
         $this->assertNotNull($account->completed_at);
         $this->assertSame(['transport'], $account->sectors);
+    }
+
+    /** QA 23 Dec: a mentor form sent after verification alerts HQ and says what the mentor is waiting for. */
+    public function test_mentor_form_after_verification_alerts_hq(): void
+    {
+        $staff = $this->staff();
+        $mentor = $this->mentor(['verified_at' => now()]);
+        $application = $this->applyAs($mentor);
+
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $staff->id, 'action_url' => '/admin/mentors/'.$application->id]);
+        $this->assertSame('HQ to approve your mentor form', MentorVetting::toBeShown($mentor)[0]['label']);
+        $this->assertContains('mentor-forms', array_column(ActionInbox::for($staff, 'moderator'), 'key'));
     }
 }

@@ -8,6 +8,7 @@ use App\Modules\Identity\Models\MemberCheck;
 use App\Modules\Investing\Milestones\Milestone;
 use App\Modules\Investing\Models\Commitment;
 use App\Modules\Investing\Models\InvestorQuestion;
+use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\MoneyRequest;
 use App\Modules\Platform\Models\SafeguardingCase;
@@ -73,7 +74,7 @@ final class ActionInbox
         $teamIds = $user->teams()->pluck('teams.id');
         foreach (MentorshipRequest::with('mentor:id,name')->where('status', 'question')->whereIn('team_id', $teamIds)->latest('updated_at')->limit(10)->get() as $r) {
             $items[] = self::item('question-'.$r->id, $r->mentor->name.' asked you a question', (string) $r->question,
-                '/mentors/for-you#your-applications', 'Answer', true, $r->updated_at);
+                '/mentors/applications/'.$r->id, 'Answer', true, $r->updated_at);
         }
         foreach (MoneyRequest::with('mentor:id,name', 'team:id,slug')->where('status', 'paid')->whereIn('team_id', $teamIds)->limit(10)->get() as $m) {
             $items[] = self::item('money-'.$m->id, $m->mentor->name.' says the money is paid',
@@ -149,6 +150,11 @@ final class ActionInbox
             $oldest = $checks->min('submitted_at');
             $items[] = self::item('verifications', $n.' '.($n === 1 ? 'verification' : 'verifications').' waiting',
                 $oldest ? 'Oldest sent '.Carbon::parse($oldest)->diffForHumans().'.' : 'Members are waiting to use the platform.', '/admin/verifications', 'Open the queue', true, $oldest ? (string) $oldest : null);
+        }
+        // QA 23 Dec: mentor forms sent after the member was already verified wait under Mentors.
+        $forms = MentorApplication::where('status', MentorApplication::SUBMITTED)->whereHas('user', fn ($q) => $q->whereNotNull('verified_at'))->count();
+        if ($forms > 0) {
+            $items[] = self::item('mentor-forms', $forms.' mentor '.($forms === 1 ? 'form' : 'forms').' waiting', 'From members already verified.', '/admin/mentors', 'Review', true, null);
         }
         $reports = ContentReport::where('status', 'open')->count();
         if ($reports > 0) {

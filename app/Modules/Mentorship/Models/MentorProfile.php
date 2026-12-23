@@ -5,6 +5,7 @@ namespace App\Modules\Mentorship\Models;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * Public mentor profile: bio, capacity, weekly availability and focus.
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $province
  * @property string|null $meeting_link
  * @property-read User $user
+ * @property Carbon|null $listed_announced_at
  */
 class MentorProfile extends Model
 {
@@ -38,7 +40,7 @@ class MentorProfile extends Model
 
     protected function casts(): array
     {
-        return ['availability' => 'array', 'languages' => 'array', 'sectors' => 'array', 'stages' => 'array', 'expertise' => 'array', 'capacity' => 'integer'];
+        return ['listed_announced_at' => 'datetime', 'availability' => 'array', 'languages' => 'array', 'sectors' => 'array', 'stages' => 'array', 'expertise' => 'array', 'capacity' => 'integer'];
     }
 
     /** @return BelongsTo<User, $this> */

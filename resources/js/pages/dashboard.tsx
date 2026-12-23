@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { Avatar, Bar, Chip, IconChip, Sparkline, tone } from '@/components/home/kit';
 import { Card, ItemRow, PanelView, type Item, type Panel, type Ref } from '@/components/home/panels';
 import { HomeMentorMatchesCard, type HomeMentorMatches } from '@/components/mentorship/home-mentor-matches';
+import { YourMentorCard, type YourMentor } from '@/components/mentorship/your-mentor-card';
+import { Journey } from '@/components/ux/journey';
 import { NowCard, type InboxItem } from '@/components/ux/now-card';
 import AppLayout from '@/layouts/app-layout';
 import { type NavContext } from '@/lib/role-navigation';
@@ -49,10 +51,12 @@ interface Props {
     checkinDay?: number | null;
     mentorMatches?: HomeMentorMatches | null;
     now?: InboxItem | null;
+    journey?: { title: string; steps: string[]; current: number } | null;
+    yourMentor?: YourMentor | null;
 }
 
 /** S21.2 The home page: one layout for every role, filled by the server for the role the person is viewing as. */
-export default function Dashboard({ home, checkinDay, mentorMatches, now }: Props) {
+export default function Dashboard({ home, checkinDay, mentorMatches, now, journey, yourMentor }: Props) {
     const { nav } = usePage<{ nav: NavContext | null }>().props;
     const breadcrumbs: BreadcrumbItem[] = [
         { title: home.roleLabel, href: '/dashboard' },
@@ -78,9 +82,14 @@ export default function Dashboard({ home, checkinDay, mentorMatches, now }: Prop
                 {/* S36 The one thing to do first, on every role's home. */}
                 {now && <NowCard item={now} more={Math.max(0, (nav?.counts?.['/inbox'] ?? 1) - 1)} />}
 
-                <Hero home={home} />
+                {/* S37 Where the person is on their journey, then their mentor or the mentors who match them. */}
+                {journey && <Journey title={journey.title} steps={journey.steps} current={journey.current} />}
+
+                {yourMentor && <YourMentorCard m={yourMentor} />}
 
                 {mentorMatches && <HomeMentorMatchesCard data={mentorMatches} />}
+
+                <Hero home={home} />
 
                 {home.kpis.length > 0 && (
                     <div

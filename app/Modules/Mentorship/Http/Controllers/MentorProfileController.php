@@ -87,6 +87,7 @@ class MentorProfileController extends Controller
         $saved = MentorProfile::updateOrCreate(['user_id' => $user->id], $data);
         // QA 23 Dec: one profile for mentors. The account profile is filled from this one, so nobody is asked twice.
         MentorVetting::fillAccountProfile($user, $saved);
+        MentorVetting::announceIfListed($user);
         app(RecordAuditEvent::class)->handle('mentor.profile_updated', $user, [], ['capacity' => $data['capacity']]);
 
         return back()->with('status', 'profile-saved');

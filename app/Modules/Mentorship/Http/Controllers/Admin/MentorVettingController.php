@@ -147,6 +147,7 @@ class MentorVettingController extends Controller
             Achievements::issue($application->user, 'mentor_accreditation', 'Accredited mentor: identity, references, background check, training and code of conduct',
                 'Grassroots Enterprise', $application);
             MentorVetting::prefillProfile($application->user);
+            MentorVetting::announceIfListed($application->user);
         }
 
         app(Notifier::class)->send($application->user, Category::Mentoring, $data['decision'] === 'approve' ? 'You are approved as a mentor' : 'Your mentor application was not approved', $data['note'] ?? null, '/mentor/status', 'View', urgent: true);

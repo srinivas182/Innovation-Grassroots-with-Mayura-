@@ -27,11 +27,11 @@ interface MentorCard {
 interface Props {
     team: { slug: string; name: string; idea: string | null; sector: string | null };
     mentors: MentorCard[];
-    mentor: { name: string } | null;
+    mentor: { name: string; userId: number; since: string; headline: string | null } | null;
     open: number;
     maxOpen: number;
     pitch: string;
-    applications: { id: number; mentor: string; status: string; question: string | null; daysLeft: number; canWithdraw: boolean }[];
+    applications: { id: number; href: string; mentor: string; status: string; question: string | null; daysLeft: number; canWithdraw: boolean }[];
     replyDays: number;
 }
 
@@ -100,7 +100,9 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                                 {applications.map((a) => (
                                     <li key={a.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
                                         <span className="min-w-0 flex-1">
-                                            <span className="block font-medium">{a.mentor}</span>
+                                            <Link href={a.href} className="block font-medium underline-offset-2 hover:underline">
+                                                {a.mentor}
+                                            </Link>
                                             <span className="text-muted-foreground text-xs">
                                                 {a.status === 'waitlisted'
                                                     ? 'On the waitlist: this does not use one of your places'
@@ -191,13 +193,26 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                 </section>
 
                 <InputError message={errors.apply} />
+                {/* S37 Once a mentor accepts, this page is about them: the list of other mentors is gone. */}
                 {mentor && (
-                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
-                        {mentor.name} is your mentor.{' '}
-                        <Link href={`/teams/${team.slug}`} className="underline">
-                            Open your team
-                        </Link>
-                    </p>
+                    <section aria-labelledby="your-mentor-h" className="bg-card flex flex-col gap-3 rounded-2xl border p-4 md:p-5">
+                        <p className="text-primary text-sm font-semibold">Your mentor</p>
+                        <h2 id="your-mentor-h" className="text-xl font-semibold">
+                            {mentor.name}
+                        </h2>
+                        <p className="text-muted-foreground text-sm">
+                            {mentor.headline ? `${mentor.headline} · ` : ''}Mentoring you since {mentor.since}. Your other applications were closed
+                            and those mentors were told. You can look for another mentor only if this mentorship ends.
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                            <Button asChild>
+                                <Link href={`/messages?to=${mentor.userId}`}>Message {mentor.name.split(' ')[0]}</Link>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <Link href={`/teams/${team.slug}`}>Plan, sessions and money</Link>
+                            </Button>
+                        </div>
+                    </section>
                 )}
                 {!mentor && full && (
                     <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
@@ -205,7 +220,7 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                     </p>
                 )}
 
-                {mentors.length === 0 ? (
+                {mentor ? null : mentors.length === 0 ? (
                     <EmptyState
                         icon={Users}
                         title="No mentors are taking teams yet"

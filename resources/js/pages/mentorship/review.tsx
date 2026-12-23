@@ -1,3 +1,4 @@
+import { StageBar, Thread, type ThreadEntry } from '@/components/ux/thread';
 import { Head, useForm, usePage } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
@@ -37,12 +38,15 @@ interface Props {
     };
     venture: { name: string; tagline: string | null; readiness: number } | null;
     hasRoom: boolean;
+    entries: ThreadEntry[];
+    stage: number;
+    stages: string[];
     reasons: Record<string, string>;
 }
 
 type Decision = 'accept' | 'decline' | 'waitlist' | 'question';
 
-export default function Review({ request, team, venture, hasRoom, reasons }: Props) {
+export default function Review({ request, team, venture, hasRoom, reasons, entries, stage, stages }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const form = useForm<{ decision: Decision; reason: string; note: string }>({ decision: 'accept', reason: '', note: '' });
     const decide = (decision: Decision) => {
@@ -85,9 +89,10 @@ export default function Review({ request, team, venture, hasRoom, reasons }: Pro
                         Project: <span className="font-medium">{venture.name}</span> · readiness {venture.readiness}/100
                     </p>
                 )}
-                <section className="bg-card space-y-2 rounded-xl border p-4">
-                    <h2 className="font-semibold">Their pitch</h2>
-                    <p className="text-sm whitespace-pre-line">{request.pitch}</p>
+                {/* S37 The application as a conversation: pitch, your question, their answer, the decision. */}
+                <section aria-label="Conversation" className="bg-muted/40 space-y-4 rounded-2xl border p-4">
+                    <StageBar stages={stages} current={stage} />
+                    <Thread entries={entries} />
                     {request.videoUrl && <VideoPlayer url={request.videoUrl} title={`${team.name} video`} />}
                 </section>
                 {request.terms && (
@@ -100,12 +105,6 @@ export default function Review({ request, team, venture, hasRoom, reasons }: Pro
                         )}
                     </p>
                 )}
-                {request.question && (
-                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-                        You asked: {request.question}
-                        <span className="block">{request.answer ? `They answered: ${request.answer}` : 'Waiting for their answer.'}</span>
-                    </p>
-                )}
                 {!['open', 'question', 'waitlisted'].includes(request.status) ? (
                     // S29 Closed applications show why, with nothing left to do.
                     <p className="bg-muted rounded-lg p-3 text-sm" role="status">
@@ -114,11 +113,11 @@ export default function Review({ request, team, venture, hasRoom, reasons }: Pro
                 ) : (
                     <section className="bg-card space-y-3 rounded-xl border p-4">
                         <h2 className="font-semibold">Your decision</h2>
-                        <div className="grid gap-1.5">
+                        <div className="grid min-w-0 gap-1.5">
                             <Label htmlFor="reason">Reason (needed to decline)</Label>
                             <select
                                 id="reason"
-                                className="border-input bg-background h-11 rounded-md border px-3 text-sm"
+                                className="border-input bg-background h-11 w-full min-w-0 rounded-md border px-3 text-base md:text-sm"
                                 value={form.data.reason}
                                 onChange={(e) => form.setData('reason', e.target.value)}
                             >
