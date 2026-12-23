@@ -97,6 +97,12 @@ class RoleHomeTest extends TestCase
         $founder = User::where('email', 'founder@demo.grassroots.test')->firstOrFail();
         $this->actingAs($founder)->get('/dashboard')->assertInertia(fn ($page) => $page->where('journey', null));
         $admin = User::where('email', 'admin@demo.grassroots.test')->firstOrFail();
-        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn ($page) => $page->where('now.key', 'cases')->where('now.href', '/admin/cases'));
+        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn ($page) => $page->where('now.action', 'Open case'));
+        $this->actingAs($admin)->get('/inbox')->assertInertia(fn ($page) => $page->where('items', fn ($i) => count($i) >= 3));
+        // S39 Support organisations and corporates get their programme journey.
+        $partner = User::where('email', 'partner@demo.grassroots.test')->firstOrFail();
+        $this->actingAs($partner)->get('/dashboard')->assertInertia(fn ($page) => $page->where('journey.steps', ['Set up', 'Verified', 'Mentors', 'Cohort', 'Impact']));
+        $corporate = User::where('email', 'corporate@demo.grassroots.test')->firstOrFail();
+        $this->actingAs($corporate)->get('/dashboard')->assertInertia(fn ($page) => $page->where('journey.steps.4', 'ESD spend'));
     }
 }

@@ -4,7 +4,6 @@ namespace App\Modules\Identity\Home;
 
 use App\Models\User;
 use App\Modules\Ecosystem\Models\QuoteRequest;
-use App\Modules\Identity\Models\MemberCheck;
 use App\Modules\Investing\Milestones\Milestone;
 use App\Modules\Investing\Milestones\MilestonePlan;
 use App\Modules\Investing\Models\Commitment;
@@ -12,10 +11,9 @@ use App\Modules\Investing\Models\InvestorQuestion;
 use App\Modules\Mentorship\Models\MentorApplication;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\MoneyRequest;
-use App\Modules\Platform\Models\SafeguardingCase;
-use App\Modules\Platform\Operations\ContentReport;
+use App\Modules\Platform\Operations\OperationsOverview;
 use App\Modules\Ventures\Models\IdeaOffer;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
@@ -41,14 +39,16 @@ final class ActionInbox
                 'idea_buyer' => self::ideaBuyer($user),
                 'service_provider' => self::provider($user),
                 'admin', 'moderator' => self::staff(),
-                default => [],
+                default => self::fromHome($user, $role),
             };
         } catch (Throwable $e) {
             // The inbox must never break a page: it is a convenience over pages that still work on their own.
             report($e);
             $items = [];
         }
-        usort($items, fn (array $a, array $b): int => [$b['urgent'], $a['at'] ?? ''] <=> [$a['urgent'], $b['at'] ?? '']);
+        if (! in_array($role, ['admin', 'moderator'], true)) {
+            usort($items, fn (array $a, array $b): int => [$b['urgent'], $a['at'] ?? ''] <=> [$a['urgent'], $b['at'] ?? '']);
+        }
 
         return array_slice($items, 0, self::LIMIT);
     }
@@ -152,32 +152,54 @@ final class ActionInbox
                 '/provider#leads', 'Write quote', true, $q->created_at))->all();
     }
 
-    /** @return list<Item> */
+    /**
+     * S39 HQ: every operations queue item, safeguarding first, then past target. Shared by all staff and cached for
+     * 30 seconds, since the menu count asks on every page.
+     *
+     * @return list<Item>
+     */
     private static function staff(): array
     {
-        $items = [];
-        $cases = SafeguardingCase::whereNull('resolved_at')->count();
-        if ($cases > 0) {
-            $items[] = self::item('cases', $cases.' safeguarding '.($cases === 1 ? 'case' : 'cases').' open', 'Children and young people first.', '/admin/cases', 'Open cases', true, null);
-        }
-        $checks = MemberCheck::where('status', MemberCheck::SUBMITTED);
-        $n = (clone $checks)->count();
-        if ($n > 0) {
-            $oldest = $checks->min('submitted_at');
-            $items[] = self::item('verifications', $n.' '.($n === 1 ? 'verification' : 'verifications').' waiting',
-                $oldest ? 'Oldest sent '.Carbon::parse($oldest)->diffForHumans().'.' : 'Members are waiting to use the platform.', '/admin/verifications', 'Open the queue', true, $oldest ? (string) $oldest : null);
-        }
+        $items = Cache::remember('inbox:staff', 30, function (): array {
+            $out = [];
+            foreach (OperationsOverview::build()['attention'] as $i) {
+                $out[] = self::item('op-'.md5($i['url'].$i['title']), $i['title'],
+                    $i['queueLabel'].($i['overdue'] ? ' · past its target' : ' · due in '.self::within((int) $i['dueInHours'])), $i['url'],
+                    $i['safeguarding'] ? 'Open case' : 'Open', $i['safeguarding'] || $i['overdue'], now()->subHours((int) $i['ageHours']));
+            }
+
+            return $out;
+        });
         // QA 23 Dec: mentor forms sent after the member was already verified wait under Mentors.
         $forms = MentorApplication::where('status', MentorApplication::SUBMITTED)->whereHas('user', fn ($q) => $q->whereNotNull('verified_at'))->count();
         if ($forms > 0) {
             $items[] = self::item('mentor-forms', $forms.' mentor '.($forms === 1 ? 'form' : 'forms').' waiting', 'From members already verified.', '/admin/mentors', 'Review', true, null);
         }
-        $reports = ContentReport::where('status', 'open')->count();
-        if ($reports > 0) {
-            $items[] = self::item('reports', $reports.' '.($reports === 1 ? 'report' : 'reports').' to moderate', 'Content people flagged.', '/admin/moderation', 'Review', false, null);
-        }
+        // Safeguarding first, whatever its age.
+        usort($items, fn (array $a, array $b): int => (str_contains($b['action'], 'case') <=> str_contains($a['action'], 'case')));
 
         return $items;
+    }
+
+    /**
+     * S39 Organisations, campus ambassadors, guardians: the "needs your attention" list their home already builds,
+     * as inbox items, cached for 30 seconds per person and role.
+     *
+     * @return list<Item>
+     */
+    private static function fromHome(User $user, string $role): array
+    {
+        return Cache::remember('inbox:home:'.$user->id.':'.$role, 30, fn (): array => array_values(array_map(
+            fn (array $a): array => self::item('home-'.md5($a['href'].$a['title']), $a['title'], (string) ($a['text'] ?? ''), (string) $a['href'],
+                'Open', ($a['tone'] ?? '') === 'red', null),
+            array_filter((array) (Home::build($user)['attention'] ?? []), fn (array $a): bool => ! empty($a['href'])),
+        )));
+    }
+
+    /** "5 h" up to two days, then "30 days". */
+    private static function within(int $hours): string
+    {
+        return $hours < 48 ? max(1, $hours).' h' : intdiv($hours, 24).' days';
     }
 
     /** @return Item */
