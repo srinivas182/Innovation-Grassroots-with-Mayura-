@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
+import { Conversation, type ConversationData } from '@/components/ux/thread';
 import AppLayout from '@/layouts/app-layout';
 
 interface Props {
@@ -31,21 +32,12 @@ interface Props {
     yourTurn: boolean;
     buyer: string;
     messages: { id: number; who: string; kind: string; amount: number | null; body: string | null; at: string }[];
+    conversation: ConversationData;
 }
 
 const rand = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
-const LABELS: Record<string, string> = {
-    offer: 'made an offer',
-    counter: 'countered',
-    accept: 'accepted',
-    decline: 'declined',
-    withdraw: 'withdrew',
-    message: 'wrote',
-    concluded: 'signed: deal concluded',
-};
-
 /** S8-C Negotiation (IB-08) and deal (IB-09). The commission is shown on every step, before anyone signs. */
-export default function IdeaOffer({ offer, role, yourTurn, buyer, messages, protection }: Props) {
+export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, protection }: Props) {
     const [amount, setAmount] = useState(String(offer.amount));
     const [body, setBody] = useState('');
     const respond = (action: string) =>
@@ -129,18 +121,7 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, messages, prot
                     </p>
                 )}
                 {protection && <ProtectionNotice text={protection} />}
-                <ol className="space-y-2 text-sm">
-                    {messages.map((m) => (
-                        <li key={m.id} className="rounded-xl border p-3">
-                            <p>
-                                <strong>{m.who}</strong> {LABELS[m.kind] ?? m.kind}
-                                {m.amount !== null && ` ${rand(m.amount)}`}
-                                <span className="text-muted-foreground text-xs"> · {m.at}</span>
-                            </p>
-                            {m.body && <p className="mt-1 whitespace-pre-line">{m.body}</p>}
-                        </li>
-                    ))}
-                </ol>
+                <Conversation data={conversation} />
                 {offer.status === 'open' && (
                     <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
                         <label className="block space-y-1">

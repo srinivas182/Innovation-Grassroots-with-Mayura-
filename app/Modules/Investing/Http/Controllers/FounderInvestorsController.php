@@ -20,6 +20,7 @@ use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Integrations\Contracts\VideoMeetings;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
+use App\Modules\Platform\Support\Conversations;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Support\ListingFee;
@@ -60,6 +61,7 @@ class FounderInvestorsController extends Controller
                 ->map(fn (InvestorDecision $d): array => ['reason' => InvestorDecision::PASS_REASONS[(string) $d->reason] ?? 'Another reason', 'comment' => $d->comment])->values(),
             'questions' => InvestorQuestion::where('venture_id', $venture->id)->latest()->get()->map(fn (InvestorQuestion $q): array => [
                 'id' => $q->id, 'body' => $q->body, 'shared' => $q->shared, 'answer' => $q->answer, 'askedOn' => $q->created_at?->format('j M Y'),
+                'conversation' => Conversations::questions([$q], 'founder'),
             ]),
             'meetings' => InvestorMeeting::with('user:id,name')->where('venture_id', $venture->id)->latest()->get()->map(fn (InvestorMeeting $m): array => [
                 'id' => $m->id, 'investor' => $m->user->name, 'agenda' => $m->agenda, 'status' => $m->status,

@@ -9,6 +9,7 @@ use App\Modules\Investing\Milestones\Milestone;
 use App\Modules\Investing\Milestones\MilestoneReviews;
 use App\Modules\Investing\Milestones\Milestones;
 use App\Modules\Investing\Milestones\MilestoneVotes;
+use App\Modules\Platform\Support\Conversations;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Document;
 use Illuminate\Http\RedirectResponse;
@@ -33,6 +34,8 @@ class MilestoneReviewController extends Controller
 
         return Inertia::render('investing/milestone-review', [
             'role' => $role,
+            // S41d Evidence, the mentor's view and the decision as one conversation with a stage bar.
+            'conversation' => Conversations::milestone($milestone, $role),
             'venture' => ['name' => $venture->name, 'slug' => $venture->slug],
             'plan' => Milestones::present($milestone->plan->load('milestones')),
             'milestone' => [
