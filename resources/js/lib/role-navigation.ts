@@ -27,6 +27,7 @@ import {
     HandCoins,
     Handshake,
     Heart,
+    House,
     Image,
     Inbox,
     KeyRound,
@@ -49,6 +50,7 @@ import {
     Trophy,
     UserCheck,
     UserCog,
+    UserRound,
     Users,
     UsersRound,
     Vault,
@@ -371,6 +373,53 @@ function roleGroups(ctx: NavContext): NavGroup[] {
     }
 }
 
+/**
+ * S36 The five tabs every role has, in the same order: Home, Inbox, the role's main thing, Learn or Discover, Me.
+ * They are the phone's bottom bar and the first group of the desktop menu; everything else sits under them.
+ */
+export function primaryTabs(ctx: NavContext | null | undefined, modules: Record<string, boolean> = {}): NavItem[] {
+    const role = ctx?.role ?? 'student';
+    const on = (m?: string) => !m || modules[m] !== false;
+    const v = ctx?.venture ? `/ventures/${ctx.venture.slug}` : null;
+    const o = ctx?.organisation ? `/organisations/${ctx.organisation.slug}` : null;
+    const learn: NavItem = { title: 'Learn', url: '/learn', icon: GraduationCap, module: 'learning' };
+    const main: Record<string, NavItem> = {
+        student: on('idea_bank')
+            ? { title: 'My ideas', short: 'My idea', url: '/ideas', icon: Lightbulb }
+            : { title: 'Teams', url: '/teams', icon: Users },
+        founder: { title: 'My venture', short: 'Venture', url: v ?? '/ventures', icon: Rocket },
+        mentor: { title: 'My teams', url: '/mentor/dashboard', icon: UsersRound },
+        investor: { title: 'My portfolio', short: 'Portfolio', url: '/investor/portfolio', icon: PieChart },
+        idea_buyer: { title: 'My deals', short: 'Deals', url: '/idea-bank/deals', icon: Handshake },
+        service_provider: { title: 'My listing', short: 'Listing', url: '/provider', icon: Wrench },
+        organisation_admin: { title: 'Organisation', short: 'Org', url: o ?? '/organisations', icon: Building2 },
+        corporate_admin: { title: 'Organisation', short: 'Org', url: o ?? '/organisations', icon: Building2 },
+        campus_ambassador: ctx?.chapter
+            ? { title: 'Chapter and leaderboard', short: 'Campus', url: `/organisations/${ctx.chapter.slug}/chapter`, icon: School }
+            : { title: 'Organisation', short: 'Campus', url: '/organisations', icon: School },
+        guardian: { title: 'Get help', short: 'Help', url: '/support', icon: LifeBuoy },
+        admin: { title: 'Verifications', short: 'Checks', url: '/admin/verifications', icon: ShieldCheck },
+        moderator: { title: 'Verifications', short: 'Checks', url: '/admin/verifications', icon: ShieldCheck },
+    };
+    const fourth: Record<string, NavItem> = {
+        investor: { title: 'Discover pitches', short: 'Discover', url: '/investor/pitches', icon: Search },
+        idea_buyer: { title: 'Browse ideas', short: 'Ideas', url: '/idea-bank', icon: Lightbulb },
+        service_provider: { title: 'Provider directory', short: 'Directory', url: '/providers', icon: Search },
+        admin: { title: 'Reports', url: '/admin/reports', icon: FileBarChart },
+        moderator: { title: 'Reports', url: '/admin/reports', icon: FileBarChart },
+    };
+    const third = main[role] ?? main.student;
+    const four = fourth[role] ?? (on(learn.module) ? learn : { title: 'Ventures', url: '/ventures', icon: Rocket });
+
+    return [
+        { title: 'Home', url: '/dashboard', icon: House },
+        { title: 'Inbox', url: '/inbox', icon: Inbox },
+        third,
+        four,
+        { title: 'Me', url: '/me', icon: UserRound },
+    ];
+}
+
 /** The groups to show: the role's own groups, then "Explore" without anything already listed. Module switches apply. */
 export function navGroups(ctx: NavContext | null | undefined, modules: Record<string, boolean> = {}): NavGroup[] {
     const context: NavContext = ctx ?? {
@@ -383,7 +432,13 @@ export function navGroups(ctx: NavContext | null | undefined, modules: Record<st
         chapter: null,
     };
     const on = (i: NavItem) => !i.module || modules[i.module] !== false;
-    const groups = roleGroups(context).map((g) => ({ ...g, items: g.items.filter(on) }));
+    // S36 The five tabs lead the menu on every screen size; the role's other pages follow, without repeating them.
+    const tabs = primaryTabs(context, modules);
+    const tabUrls = new Set(tabs.map((t) => t.url));
+    const groups = [
+        { label: 'Main', items: tabs },
+        ...roleGroups(context).map((g) => ({ ...g, items: g.items.filter((i) => on(i) && !tabUrls.has(i.url)) })),
+    ];
     const seen = new Set(groups.flatMap((g) => g.items.map((i) => i.url)));
     const rest = explore.filter((i) => on(i) && !seen.has(i.url));
     const partner: NavGroup[] = context.partnerPortal
@@ -402,6 +457,5 @@ export function navGroups(ctx: NavContext | null | undefined, modules: Record<st
 
 /** Up to five destinations for the phone tab bar. */
 export function tabItems(ctx: NavContext | null | undefined, modules: Record<string, boolean> = {}): NavItem[] {
-    const groups = navGroups(ctx, modules);
-    return groups.flatMap((g) => g.items).slice(0, 5);
+    return primaryTabs(ctx, modules);
 }

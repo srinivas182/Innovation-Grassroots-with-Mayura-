@@ -2,6 +2,7 @@
 
 use App\Modules\Ecosystem\Http\Controllers\PublicSiteController;
 use App\Modules\Identity\Http\Controllers\DashboardController;
+use App\Modules\Identity\Http\Controllers\InboxController;
 use App\Modules\Identity\Http\Controllers\SearchController;
 use App\Modules\Platform\Api\Http\Controllers\HandoffController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,9 @@ Route::get('sitemap.xml', [PublicSiteController::class, 'sitemap'])->name('sitem
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    // S36 The Inbox and Me tabs, the same for every role.
+    Route::get('inbox', [InboxController::class, 'index'])->name('inbox');
+    Route::get('me', [InboxController::class, 'me'])->name('me');
     // S21.1 Top-bar search (Ctrl K).
     Route::get('search', SearchController::class)->middleware('throttle:60,1')->name('search');
 });
