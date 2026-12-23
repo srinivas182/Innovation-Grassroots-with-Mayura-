@@ -167,14 +167,16 @@ export default function Investors(props: Props) {
                 <VentureTabs slug={props.venture.slug} current="investors" />
                 <PageHeader eyebrow="Investors" title="Interest, questions and commitments" description={props.escrow} />
                 {props.listingFee && (
-                    <div className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+                    <div className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         <span className="flex-1">You passed due diligence. Pay the listing package to go live for investors.</span>
                         <Button asChild size="sm">
                             <Link href={props.listingFee.url}>Pay the listing package</Link>
                         </Button>
                     </div>
                 )}
-                {flash?.status === 'round-closed' && <p className="text-sm text-green-700">Round closed. Our team will check it.</p>}
+                {flash?.status === 'round-closed' && (
+                    <p className="text-sm text-green-700 dark:text-green-300">Round closed. Our team will check it.</p>
+                )}
                 <div className="grid gap-3 sm:grid-cols-3">
                     <StatTile label="Interested" value={String(props.interest.interested)} />
                     <StatTile label="Want to invest" value={String(props.interest.invest)} />

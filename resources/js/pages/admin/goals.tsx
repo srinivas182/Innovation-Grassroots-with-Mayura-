@@ -22,9 +22,9 @@ export default function Goals({ platform, cohorts }: { platform: Rollup; cohorts
                             {cohorts.map((c) => (
                                 <li key={c.id} className="flex flex-wrap items-center gap-3 p-3">
                                     <span className="flex-1">{c.name}</span>
-                                    <span className="text-green-700">{c.green} on track</span>
-                                    <span className="text-amber-700">{c.amber} at risk</span>
-                                    <span className="text-red-700">{c.red} overdue</span>
+                                    <span className="text-green-700 dark:text-green-300">{c.green} on track</span>
+                                    <span className="text-amber-700 dark:text-amber-300">{c.amber} at risk</span>
+                                    <span className="text-red-700 dark:text-red-300">{c.red} overdue</span>
                                     <span className="text-muted-foreground">{c.done} done</span>
                                 </li>
                             ))}

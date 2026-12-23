@@ -55,7 +55,10 @@ export default function Help({ faqs, email, signedIn }: Props) {
                     </div>
                 </section>
 
-                <section className="flex gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900" aria-label="Safety">
+                <section
+                    className="flex gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
+                    aria-label="Safety"
+                >
                     <ShieldCheck className="size-5 shrink-0" aria-hidden />
                     <p>
                         If a child may be in danger, call the police on 10111 or Childline on 116. Read{' '}

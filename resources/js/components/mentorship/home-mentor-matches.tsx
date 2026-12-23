@@ -65,10 +65,10 @@ export function HomeMentorMatchesCard({ data }: { data: HomeMentorMatches }) {
             <p className="text-muted-foreground mt-1 text-sm">
                 Vetted by HQ. Apply to up to {data.maxOpen} at a time ({data.open} of {data.maxOpen} used).
             </p>
-            {errors.apply && <p className="mt-2 text-sm text-red-700">{errors.apply}</p>}
+            {errors.apply && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{errors.apply}</p>}
 
             {data.mentors.length === 0 ? (
-                <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-900">
+                <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-900 dark:bg-white/5 dark:text-slate-200">
                     No vetted mentor matches your idea yet. We will tell you as soon as one joins.
                 </p>
             ) : (
@@ -86,7 +86,7 @@ export function HomeMentorMatchesCard({ data }: { data: HomeMentorMatches }) {
                                     <p className="font-semibold">{m.name}</p>
                                     {m.headline && <p className="text-muted-foreground text-sm">{m.headline}</p>}
                                 </div>
-                                <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+                                <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                                     {m.match.score}% match
                                 </span>
                             </div>

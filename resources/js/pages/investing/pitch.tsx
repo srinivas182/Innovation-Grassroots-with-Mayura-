@@ -30,7 +30,10 @@ export default function Pitch({ slug, listing, watching, conflicts, dataRoom, su
             <div className="mx-auto grid w-full max-w-6xl gap-6 p-4 md:p-6 lg:grid-cols-[1fr_20rem]">
                 <div className="min-w-0 space-y-4">
                     {conflicts.length > 0 && (
-                        <div role="note" className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+                        <div
+                            role="note"
+                            className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
+                        >
                             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                             <div>
                                 <p className="font-medium">Possible conflict of interest</p>

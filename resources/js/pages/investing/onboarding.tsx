@@ -206,7 +206,12 @@ function ChecksStep({ profile, options, verified, quizResult }: Pick<Props, 'pro
                             ))}
                         </div>
                         {quizResult?.results[qi] && (
-                            <p className={cn('flex gap-1.5 text-xs', quizResult.results[qi].correct ? 'text-emerald-700' : 'text-red-700')}>
+                            <p
+                                className={cn(
+                                    'flex gap-1.5 text-xs',
+                                    quizResult.results[qi].correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300',
+                                )}
+                            >
                                 {quizResult.results[qi].correct ? (
                                     <CheckCircle2 className="size-4 shrink-0" />
                                 ) : (
@@ -288,7 +293,7 @@ function ChecksStep({ profile, options, verified, quizResult }: Pick<Props, 'pro
             </label>
             <InputError message={errors.risk_acknowledged} />
             {quizResult && (
-                <p className={cn('text-sm', quizResult.score >= 4 ? 'text-emerald-700' : 'text-amber-700')}>
+                <p className={cn('text-sm', quizResult.score >= 4 ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300')}>
                     Risk check: {quizResult.score}/{quizResult.total}. {quizResult.score < 4 && 'Read the explanations above before you invest.'}
                 </p>
             )}

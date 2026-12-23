@@ -219,7 +219,7 @@ export default function Esd({ organisation, year, endMonth, report, elements, ca
                 </div>
                 <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
                     <h2 className="font-semibold">Record a contribution</h2>
-                    {flash?.status === 'esd-saved' && <p className="text-green-700">Saved.</p>}
+                    {flash?.status === 'esd-saved' && <p className="text-green-700 dark:text-green-300">Saved.</p>}
                     <label className="block space-y-1">
                         <span>Beneficiary venture on the platform (optional)</span>
                         <select className={selectClass} value={form.data.venture_id} onChange={(e) => pickVenture(e.target.value)}>

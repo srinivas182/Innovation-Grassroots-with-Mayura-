@@ -78,7 +78,7 @@ export default function PlatformGoals({ goals, metrics, provinces, sectors }: Pr
                 )}
                 <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
                     <h2 className="font-semibold">New goal</h2>
-                    {flash?.status === 'goal-saved' && <p className="text-green-700">Saved.</p>}
+                    {flash?.status === 'goal-saved' && <p className="text-green-700 dark:text-green-300">Saved.</p>}
                     <div className="grid gap-3 sm:grid-cols-3">
                         <label className="space-y-1">
                             <span>Figure</span>

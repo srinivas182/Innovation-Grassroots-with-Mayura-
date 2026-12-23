@@ -69,7 +69,10 @@ export default function Me({ person, role, roleLabel, roles, profileDone }: Prop
                         <h2 id="roles-h" className="font-semibold">
                             Your roles
                         </h2>
-                        <Link href="/settings/roles" className="text-primary text-sm font-medium underline underline-offset-2">
+                        <Link
+                            href="/settings/roles"
+                            className="text-primary -my-2.5 inline-block py-2.5 text-sm font-medium underline underline-offset-2"
+                        >
                             Add a role
                         </Link>
                     </div>

@@ -38,7 +38,7 @@ export default function StoriesAdmin({
                             <span className="text-muted-foreground">{s.kind}</span>
                             {s.venture && <span>{s.venture}</span>}
                             <Badge variant={s.published ? 'success' : 'neutral'}>{s.published ? 'Published' : 'Draft'}</Badge>
-                            <a className="underline" href={s.url}>
+                            <a className="-my-2.5 inline-block py-2.5 underline" href={s.url}>
                                 View
                             </a>
                         </li>

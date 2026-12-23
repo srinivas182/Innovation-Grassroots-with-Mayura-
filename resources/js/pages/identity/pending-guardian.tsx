@@ -47,7 +47,7 @@ export default function PendingGuardian({ invitation, relationships }: Props) {
                     </p>
                 </div>
             )}
-            {flash?.status === 'guardian-invited' && <p className="text-center text-sm text-green-700">Invitation sent.</p>}
+            {flash?.status === 'guardian-invited' && <p className="text-center text-sm text-green-700 dark:text-green-300">Invitation sent.</p>}
             <form onSubmit={submit} className="grid gap-4">
                 <p className="text-sm font-medium">{invitation ? 'Send a new invitation' : 'Who should we ask?'}</p>
                 <div className="grid gap-2">

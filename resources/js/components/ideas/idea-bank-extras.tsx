@@ -18,7 +18,7 @@ export function OpenChallenges({ challenges }: { challenges: OpenChallenge[] }) 
     return (
         <section className="space-y-2" aria-labelledby="challenges-h">
             <h2 id="challenges-h" className="flex items-center gap-2 font-semibold">
-                <Trophy className="size-4 text-amber-600" /> Open challenges
+                <Trophy className="size-4 text-amber-600 dark:text-amber-300" /> Open challenges
             </h2>
             <ul className="grid gap-3 md:grid-cols-3">
                 {challenges.map((c) => (
@@ -40,7 +40,7 @@ export function OpenChallenges({ challenges }: { challenges: OpenChallenge[] }) 
 /** S19.4 Honest about what registering and an NDA do, and do not, protect. */
 export function ProtectionNotice({ text }: { text: string }) {
     return (
-        <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
             <ShieldAlert className="mt-0.5 size-4 shrink-0" />
             {text}
         </p>

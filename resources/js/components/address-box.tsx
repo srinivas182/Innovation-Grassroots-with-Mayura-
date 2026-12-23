@@ -205,7 +205,10 @@ export function AddressBox({ abroad = false, onFound }: { abroad?: boolean; onFo
                 </ul>
             )}
             {message && (
-                <p role="status" className={cn('text-xs', message.tone === 'ok' ? 'text-emerald-700' : 'text-amber-800')}>
+                <p
+                    role="status"
+                    className={cn('text-xs', message.tone === 'ok' ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-300')}
+                >
                     {message.text}
                 </p>
             )}

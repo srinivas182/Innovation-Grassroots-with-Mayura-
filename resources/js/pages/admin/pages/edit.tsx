@@ -66,12 +66,12 @@ export default function PageEdit({ page }: Props) {
                     }
                 />
                 {legal && (
-                    <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                    <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         This legal page has recommended default text. Have it reviewed by a South African legal adviser and replace the bracketed
                         details before launch.
                     </p>
                 )}
-                {flash?.status === 'page-saved' && <p className="text-sm text-green-700">Saved.</p>}
+                {flash?.status === 'page-saved' && <p className="text-sm text-green-700 dark:text-green-300">Saved.</p>}
                 <form onSubmit={submit} className="bg-card space-y-5 rounded-xl border p-4 md:p-6">
                     <div className="grid items-start gap-4 sm:grid-cols-2">
                         <div className="grid gap-1.5">

@@ -72,7 +72,7 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                 />
 
                 {flash?.status === 'applied' && (
-                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" role="status">
+                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300" role="status">
                         Application sent. Mentors reply within 7 days, and you get an email either way.
                     </p>
                 )}
@@ -125,7 +125,7 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                                             </Button>
                                         )}
                                         {a.status === 'question' && a.question && (
-                                            <div className="w-full space-y-2 rounded-lg bg-amber-50 p-3 text-amber-950">
+                                            <div className="w-full space-y-2 rounded-lg bg-amber-50 p-3 text-amber-950 dark:bg-amber-950/40 dark:text-amber-300">
                                                 <p className="text-sm">
                                                     <span className="font-medium">{a.mentor} asks: </span>
                                                     {a.question}
@@ -215,7 +215,7 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                     </section>
                 )}
                 {!mentor && full && (
-                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         All {maxOpen} places are in use. Wait for a reply, or withdraw one under Your applications.
                     </p>
                 )}

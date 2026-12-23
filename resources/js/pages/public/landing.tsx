@@ -99,7 +99,7 @@ function Window({ url, children, className }: { url: string; children: ReactNode
                 className,
             )}
         >
-            <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2.5 text-slate-900">
+            <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2.5 text-slate-900 dark:bg-white/5 dark:text-slate-200">
                 <span className="size-2.5 rounded-full bg-slate-300" />
                 <span className="size-2.5 rounded-full bg-slate-300" />
                 <span className="size-2.5 rounded-full bg-slate-300" />
@@ -187,7 +187,7 @@ function HeroProduct() {
                                 key={i}
                                 className={cn(
                                     'flex size-7 items-center justify-center rounded-lg',
-                                    i === 0 ? 'bg-emerald-50 text-emerald-700' : 'text-slate-400',
+                                    i === 0 ? 'bg-emerald-50 text-emerald-700 dark:text-emerald-300' : 'text-slate-400',
                                 )}
                             >
                                 <I className="size-4" />
@@ -200,7 +200,9 @@ function HeroProduct() {
                                 <p className="text-xs text-slate-500">Good morning, Thandi</p>
                                 <p className="font-display text-lg font-semibold">Team SolarCool</p>
                             </div>
-                            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">In mentoring</span>
+                            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                In mentoring
+                            </span>
                         </div>
                         <div className="grid grid-cols-3 gap-2">
                             {[
@@ -208,7 +210,7 @@ function HeroProduct() {
                                 ['Next session', 'Thu', '14:00 with T. Mokoena'],
                                 ['Goals', '2 of 3', 'on track'],
                             ].map(([label, big, small]) => (
-                                <div key={label} className="rounded-xl bg-slate-50 p-2.5 text-slate-900">
+                                <div key={label} className="rounded-xl bg-slate-50 p-2.5 text-slate-900 dark:bg-white/5 dark:text-slate-200">
                                     <p className="text-[10px] text-slate-500">{label}</p>
                                     <p className="font-display text-base font-semibold">{big}</p>
                                     <p className="truncate text-[10px] text-slate-500">{small}</p>
@@ -218,7 +220,7 @@ function HeroProduct() {
                         <div className="rounded-xl border border-slate-100 p-3">
                             <div className="flex items-center justify-between text-[11px] text-slate-500">
                                 <span>Pilot customers per month</span>
-                                <span className="font-medium text-emerald-700">+38%</span>
+                                <span className="font-medium text-emerald-700 dark:text-emerald-300">+38%</span>
                             </div>
                             <div className="mt-2 flex h-16 items-end gap-1.5">
                                 {[22, 30, 26, 38, 44, 41, 55, 62, 70, 86].map((h, i) => (
@@ -232,17 +234,17 @@ function HeroProduct() {
                         </div>
                         <div className="flex items-center gap-2 rounded-lg border border-slate-100 p-2 text-xs">
                             <MessageCircle className="text-primary size-4" /> &ldquo;Charge per farm or per crate?&rdquo;
-                            <span className="ml-auto text-emerald-700">Mentor replied</span>
+                            <span className="ml-auto text-emerald-700 dark:text-emerald-300">Mentor replied</span>
                         </div>
                     </div>
                 </div>
             </Window>
             <div className="absolute -bottom-14 -left-8 hidden w-60 rounded-2xl bg-white p-4 text-[#0B1B2B] shadow-2xl ring-1 ring-slate-200 sm:block">
                 <div className="flex items-center gap-2 text-xs font-semibold">
-                    <BadgeCheck className="size-4 text-emerald-600" /> Venture passport
+                    <BadgeCheck className="size-4 text-emerald-600 dark:text-emerald-300" /> Venture passport
                 </div>
                 <p className="mt-1 text-[11px] text-slate-500">Prototype verified by mentor · 46 mentor hours</p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 text-slate-900">
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 text-slate-900 dark:bg-white/5 dark:text-slate-200">
                     <div className="h-full w-[78%] rounded-full bg-gradient-to-r from-emerald-500 to-teal-400" />
                 </div>
             </div>
@@ -270,7 +272,7 @@ function CoursesMock() {
                             <span className="font-medium">{t}</span>
                             <span className="text-xs text-slate-500">{p === 100 ? 'Certificate earned' : `${p}%`}</span>
                         </div>
-                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 text-slate-900">
+                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 text-slate-900 dark:bg-white/5 dark:text-slate-200">
                             <div className={cn('h-full rounded-full', p === 100 ? 'bg-amber' : 'bg-primary')} style={{ width: `${p}%` }} />
                         </div>
                     </div>
@@ -292,7 +294,9 @@ function OfferMock() {
                         <p className="font-semibold">T. Mokoena</p>
                         <p className="text-xs text-slate-500">AgriTech, CleanTech, Gauteng</p>
                     </div>
-                    <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Vetted</span>
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        Vetted
+                    </span>
                 </div>
                 <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
                     {[
@@ -301,7 +305,7 @@ function OfferMock() {
                         ['Teams guided', '120+', 'since 2019'],
                         ['Reached market', '6', 'verified'],
                     ].map(([label, big, small]) => (
-                        <div key={label} className="rounded-xl bg-slate-50 p-3 text-slate-900">
+                        <div key={label} className="rounded-xl bg-slate-50 p-3 text-slate-900 dark:bg-white/5 dark:text-slate-200">
                             <dt className="text-[11px] text-slate-500">{label}</dt>
                             <dd className="font-display text-lg font-semibold">{big}</dd>
                             <dd className="text-xs text-slate-500">{small}</dd>
@@ -337,9 +341,15 @@ function PortfolioMock() {
                             <td className="px-4 py-3">{inv}</td>
                             <td className="px-4 py-3">{stake}</td>
                             <td className="px-4 py-3">
-                                <span className={goals === 'At risk' ? 'text-amber-700' : 'text-emerald-700'}>{goals}</span>
+                                <span
+                                    className={goals === 'At risk' ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'}
+                                >
+                                    {goals}
+                                </span>
                             </td>
-                            <td className={update === 'Overdue' ? 'px-4 py-3 text-red-700' : 'px-4 py-3 text-slate-500'}>{update}</td>
+                            <td className={update === 'Overdue' ? 'px-4 py-3 text-red-700 dark:text-red-300' : 'px-4 py-3 text-slate-500'}>
+                                {update}
+                            </td>
                         </tr>
                     ))}
                 </tbody>
@@ -358,7 +368,7 @@ function CommunityMock() {
                         ['Teams guided', '48'],
                         ['Average rating', '4.7'],
                     ].map(([l, v]) => (
-                        <div key={l} className="rounded-xl bg-slate-50 p-3 text-slate-900">
+                        <div key={l} className="rounded-xl bg-slate-50 p-3 text-slate-900 dark:bg-white/5 dark:text-slate-200">
                             <p className="font-display text-xl font-semibold">{v}</p>
                             <p className="text-[11px] text-slate-500">{l}</p>
                         </div>
@@ -373,7 +383,14 @@ function CommunityMock() {
                         <li key={n as string} className="flex items-center gap-3 rounded-lg border border-slate-100 px-3 py-2">
                             <span className="font-medium">{n}</span>
                             <span className="text-xs text-slate-500">{plural(Number(teams), 'team')}</span>
-                            <span className={cn('ml-auto text-xs', state === 'On track' ? 'text-emerald-700' : 'text-amber-700')}>{state}</span>
+                            <span
+                                className={cn(
+                                    'ml-auto text-xs',
+                                    state === 'On track' ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300',
+                                )}
+                            >
+                                {state}
+                            </span>
                         </li>
                     ))}
                 </ul>

@@ -59,7 +59,7 @@ export default function Modules({ modules, audit, filters }: Props) {
                     <Button disabled={form.processing} onClick={() => form.put(route('platform.admin.modules.update'), { preserveScroll: true })}>
                         Save
                     </Button>
-                    {flash?.status === 'modules-saved' && <p className="text-green-700">Saved.</p>}
+                    {flash?.status === 'modules-saved' && <p className="text-green-700 dark:text-green-300">Saved.</p>}
                 </section>
                 <section className="space-y-2 text-sm">
                     <h2 className="font-semibold">Templates</h2>

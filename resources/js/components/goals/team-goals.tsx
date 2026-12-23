@@ -102,7 +102,7 @@ export function TeamGoals({
                                 {g.dueOn && ` · due ${g.dueOn}`}
                             </p>
                             {g.projection && !g.projection.willMeet && (
-                                <p className="text-xs font-medium text-amber-800">
+                                <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
                                     Early warning: at this pace you will reach about {num(g.projection.projected)} by the due date.
                                 </p>
                             )}

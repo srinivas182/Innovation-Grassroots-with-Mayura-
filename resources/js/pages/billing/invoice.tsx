@@ -61,17 +61,17 @@ export default function InvoicePage({ invoice: i, bank, methods, isOwner, cancel
             <Head title={i.number ?? 'Invoice'} />
             <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
                 {cancelled && (
-                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 print:hidden">
+                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300 print:hidden">
                         The payment was cancelled. You can try again below.
                     </p>
                 )}
                 {flash?.status === 'proof-uploaded' && (
-                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 print:hidden">
+                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 print:hidden">
                         Thank you. We will confirm your payment when it reaches our account.
                     </p>
                 )}
                 {waiting && (
-                    <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900 print:hidden">
+                    <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950/40 dark:text-sky-300 print:hidden">
                         We are confirming your payment with the payment provider. This page updates by itself.
                     </p>
                 )}

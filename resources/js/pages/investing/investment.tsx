@@ -44,7 +44,7 @@ export default function Investment({
             <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
                 <PageHeader eyebrow="Your investment" title={venture.name} description={venture.tagline ?? undefined} />
                 {exit && (
-                    <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
+                    <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
                         Exit confirmed: {exit.kind} on {exit.on}
                         {exit.value !== null && ` (${rand(exit.value)})`}. {exit.details}
                     </p>

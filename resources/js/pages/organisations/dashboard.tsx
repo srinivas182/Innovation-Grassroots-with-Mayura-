@@ -186,7 +186,7 @@ export default function OrganisationDashboard({ organisation: o, licence, stats,
                     )}
                     {o.licence_status !== 'active' && licence.price === null && <Badge variant="neutral">Enterprise: we will send a quote</Badge>}
                 </div>
-                {flash?.status === 'organisation-saved' && <p className="text-sm text-green-700">Saved.</p>}
+                {flash?.status === 'organisation-saved' && <p className="text-sm text-green-700 dark:text-green-300">Saved.</p>}
                 {editing && (
                     <form onSubmit={saveDetails} className="bg-card space-y-4 rounded-xl border p-4">
                         <div className="grid items-start gap-3 sm:grid-cols-2">

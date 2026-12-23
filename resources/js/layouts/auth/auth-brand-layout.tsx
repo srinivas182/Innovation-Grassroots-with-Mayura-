@@ -27,7 +27,7 @@ function PassportPreview() {
                         <p className="text-[10px] font-semibold tracking-[0.16em] text-slate-500 uppercase">Venture passport</p>
                         <p className="font-display mt-0.5 text-lg font-semibold">Lima Water</p>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                         <BadgeCheck className="size-3.5" aria-hidden /> Prototype verified
                     </span>
                 </div>
@@ -37,13 +37,13 @@ function PassportPreview() {
                         ['Milestones', '7/9'],
                         ['Raised', 'R100k'],
                     ].map(([label, value]) => (
-                        <div key={label} className="rounded-xl bg-slate-50 px-2 py-2.5 text-slate-900">
+                        <div key={label} className="rounded-xl bg-slate-50 px-2 py-2.5 text-slate-900 dark:bg-white/5 dark:text-slate-200">
                             <p className="font-display text-lg font-semibold">{value}</p>
                             <p className="text-[10px] text-slate-500">{label}</p>
                         </div>
                     ))}
                 </div>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 text-slate-900">
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 text-slate-900 dark:bg-white/5 dark:text-slate-200">
                     <div className="h-full w-[78%] rounded-full bg-gradient-to-r from-emerald-500 to-teal-400" />
                 </div>
                 <p className="mt-2 text-right text-[10px] text-slate-400">Sample data</p>
@@ -143,13 +143,13 @@ export default function AuthBrandLayout({ children, title, description, wide = f
                 </div>
                 <footer className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-5 gap-y-1 px-5 pb-6 text-xs">
                     <span>© {new Date().getFullYear()} Grassroots Enterprise</span>
-                    <a href="/privacy" className="hover:text-foreground">
+                    <a href="/privacy" className="hover:text-foreground -my-2.5 inline-block py-2.5">
                         Privacy
                     </a>
-                    <a href="/terms" className="hover:text-foreground">
+                    <a href="/terms" className="hover:text-foreground -my-2.5 inline-block py-2.5">
                         Terms
                     </a>
-                    <a href="/status" className="hover:text-foreground">
+                    <a href="/status" className="hover:text-foreground -my-2.5 inline-block py-2.5">
                         Status
                     </a>
                 </footer>

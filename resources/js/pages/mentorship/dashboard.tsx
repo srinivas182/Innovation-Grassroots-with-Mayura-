@@ -76,7 +76,11 @@ export default function MentorDashboard({ capacity, active, waiting, waitlisted,
                                     Since {t.since} · {t.members.join(', ')}
                                 </p>
                                 {t.venture && <p className="text-sm">Project: {t.venture}</p>}
-                                <p className={t.lastMessageAt ? 'text-muted-foreground text-xs' : 'text-xs font-medium text-amber-700'}>
+                                <p
+                                    className={
+                                        t.lastMessageAt ? 'text-muted-foreground text-xs' : 'text-xs font-medium text-amber-700 dark:text-amber-300'
+                                    }
+                                >
                                     {t.lastMessageAt ? `Last message ${t.lastMessageAt}` : 'No messages yet: say hello'}
                                 </p>
                                 <Button asChild size="sm">

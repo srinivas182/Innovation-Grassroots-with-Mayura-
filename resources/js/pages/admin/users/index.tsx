@@ -43,7 +43,7 @@ export default function Users({
             <div className="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-6">
                 <PageHeader eyebrow="Administrators" title="Users, roles and permissions" description="Every change is written to the audit log." />
                 {pending.length > 0 && (
-                    <section className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+                    <section className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-300">
                         <h2 className="font-semibold">Waiting for a second administrator</h2>
                         {pending.map((g) => (
                             <div key={g.id} className="flex flex-wrap items-center gap-2">

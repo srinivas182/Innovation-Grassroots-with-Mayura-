@@ -308,7 +308,9 @@ function DealSection({ venture, pitch, dealTypes, fees }: Pick<Props, 'venture' 
                     >
                         <Plus className="size-4" /> Add item
                     </Button>
-                    <span className={total === amount ? 'text-sm text-emerald-700' : 'text-sm text-amber-700'}>
+                    <span
+                        className={total === amount ? 'text-sm text-emerald-700 dark:text-emerald-300' : 'text-sm text-amber-700 dark:text-amber-300'}
+                    >
                         {rand(total)} of {rand(amount)}
                     </span>
                 </div>
@@ -461,7 +463,7 @@ export default function PitchBuilder(props: Props) {
                         <span className="text-sm text-white/60">/100</span>
                     </span>
                 </a>
-                {flash?.status && <p className="text-sm text-green-700">Saved.</p>}
+                {flash?.status && <p className="text-sm text-green-700 dark:text-green-300">Saved.</p>}
                 <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
                     <div className="space-y-6">
                         <section className="bg-card rounded-xl border p-4 md:p-6">
@@ -561,7 +563,7 @@ export default function PitchBuilder(props: Props) {
                         {['ready', 'returned'].includes(pitch.status) &&
                             (props.approval.approved ? (
                                 <div className="space-y-2">
-                                    <p className="rounded-lg bg-emerald-50 p-2 text-sm text-emerald-900">
+                                    <p className="rounded-lg bg-emerald-50 p-2 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
                                         Your mentor approved this pitch on {props.approval.approved}.
                                     </p>
                                     <Button asChild className="w-full">
@@ -580,7 +582,9 @@ export default function PitchBuilder(props: Props) {
                                         {props.approval.requested ? `Asked on ${props.approval.requested}: ask again` : 'Ask my mentor to approve'}
                                     </Button>
                                     <InputError message={errors.approval} />
-                                    {flash?.status === 'approval-requested' && <p className="text-sm text-green-700">Your mentor has been asked.</p>}
+                                    {flash?.status === 'approval-requested' && (
+                                        <p className="text-sm text-green-700 dark:text-green-300">Your mentor has been asked.</p>
+                                    )}
                                 </div>
                             ))}
                         {pitch.status === 'draft' && (

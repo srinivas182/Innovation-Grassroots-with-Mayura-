@@ -352,7 +352,9 @@ export default function Chapter({ organisation, isAdmin, myLink, leaderboard, pa
                                 </Button>
                             </div>
                             <InputError message={form.errors.email} />
-                            {flash?.status === 'ambassador-added' && <p className="text-green-700">Added. They have their link.</p>}
+                            {flash?.status === 'ambassador-added' && (
+                                <p className="text-green-700 dark:text-green-300">Added. They have their link.</p>
+                            )}
                         </section>
                         <section className="space-y-2">
                             <div className="flex flex-wrap items-center gap-2">

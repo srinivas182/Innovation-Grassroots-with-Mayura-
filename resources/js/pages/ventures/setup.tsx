@@ -410,7 +410,7 @@ function PeopleStep({ venture }: { venture: VentureData }) {
                 >
                     <Plus className="size-4" /> Add person
                 </Button>
-                <span className={cn('text-sm', total > 100 ? 'font-medium text-red-700' : 'text-muted-foreground')}>
+                <span className={cn('text-sm', total > 100 ? 'font-medium text-red-700 dark:text-red-300' : 'text-muted-foreground')}>
                     Total shareholding: {Math.round(total * 100) / 100}%
                 </span>
             </div>

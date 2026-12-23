@@ -56,12 +56,12 @@ export default function Reports({ groups, certificates }: Props) {
                                         <h3 className="flex-1 font-medium">{r.title}</h3>
                                         <Badge variant="neutral">{r.formats}</Badge>
                                         {r.url && !generic(r.url) && (
-                                            <Link href={r.url} className="text-primary inline-flex items-center gap-1 underline">
+                                            <Link href={r.url} className="text-primary -my-2.5 inline-flex items-center gap-1 py-2.5 underline">
                                                 Open <ExternalLink className="size-3" aria-hidden />
                                             </Link>
                                         )}
                                         {r.export && !generic(r.export) && (
-                                            <a href={r.export} className="text-primary inline-flex items-center gap-1 underline">
+                                            <a href={r.export} className="text-primary -my-2.5 inline-flex items-center gap-1 py-2.5 underline">
                                                 Export <Download className="size-3" aria-hidden />
                                             </a>
                                         )}

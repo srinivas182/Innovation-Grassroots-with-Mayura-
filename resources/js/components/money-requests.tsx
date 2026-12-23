@@ -280,7 +280,7 @@ function RequestCard({ r, teamSlug, isMentor, zar }: { r: MoneyRequestRow; teamS
                 </p>
             )}
             {r.note && <p className="text-muted-foreground text-xs">Mentor's note: {r.note}</p>}
-            {r.problem && <p className="text-xs text-red-700">Team says: {r.problem}</p>}
+            {r.problem && <p className="text-xs text-red-700 dark:text-red-300">Team says: {r.problem}</p>}
 
             {/* Mentor: approve or decline. */}
             {isMentor && r.status === 'requested' && (

@@ -99,7 +99,7 @@ export default function Review({ request, team, venture, hasRoom, reasons, entri
                     <p className="bg-card rounded-xl border p-3 text-sm">
                         <span className="font-medium">Terms the team accepted:</span> {request.terms}
                         {request.waitingForGuardian && (
-                            <span className="mt-1 block text-amber-800">
+                            <span className="mt-1 block text-amber-800 dark:text-amber-300">
                                 The applicant is under 18. You can accept once their guardian approves these terms.
                             </span>
                         )}

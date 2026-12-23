@@ -33,7 +33,11 @@ export default function MentorOrganisations({ memberships, isMentor }: { members
                     title="My organisations"
                     description="Support organisations run mentor communities. Your home organisation is shown on your profile; you can still mentor any team on the platform."
                 />
-                {!isMentor && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">Apply to mentor first. Invitations wait for you.</p>}
+                {!isMentor && (
+                    <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                        Apply to mentor first. Invitations wait for you.
+                    </p>
+                )}
                 <ul className="divide-y rounded-xl border">
                     {memberships.length === 0 && (
                         <li className="text-muted-foreground p-4 text-sm">You are not in any organisation&apos;s community yet.</li>

@@ -26,18 +26,20 @@ export default function CertificateCheck({ code, certificate }: Props) {
                             </span>
                             <p className="text-xs font-semibold tracking-[0.2em] uppercase">{certificate.kind}</p>
                             <h1 className="font-display text-3xl font-semibold md:text-4xl">{certificate.name}</h1>
-                            {certificate.subject && <p className="text-sm text-slate-600">{certificate.subject}</p>}
-                            <p className="text-sm text-slate-600">{certificate.kind === 'Course certificate' ? 'completed' : 'is recognised for'}</p>
+                            {certificate.subject && <p className="text-sm text-slate-600 dark:text-slate-200">{certificate.subject}</p>}
+                            <p className="text-sm text-slate-600 dark:text-slate-200">
+                                {certificate.kind === 'Course certificate' ? 'completed' : 'is recognised for'}
+                            </p>
                             <p className="text-xl font-semibold">{certificate.course}</p>
-                            <p className="text-sm text-slate-600">
+                            <p className="text-sm text-slate-600 dark:text-slate-200">
                                 on {certificate.issuedAt} · {certificate.issuer}
                             </p>
                             {certificate.revoked ? (
-                                <p className="inline-flex items-center gap-2 rounded-full bg-red-50 px-4 py-2 text-sm font-medium text-red-800">
+                                <p className="inline-flex items-center gap-2 rounded-full bg-red-50 px-4 py-2 text-sm font-medium text-red-800 dark:bg-red-950/40 dark:text-red-300">
                                     <ShieldAlert className="size-4" aria-hidden /> Withdrawn · {code}
                                 </p>
                             ) : (
-                                <p className="inline-flex items-center gap-2 rounded-full bg-green-50 px-4 py-2 text-sm font-medium text-green-800">
+                                <p className="inline-flex items-center gap-2 rounded-full bg-green-50 px-4 py-2 text-sm font-medium text-green-800 dark:bg-green-950/40 dark:text-green-300">
                                     <Award className="size-4" aria-hidden /> Verified · {code}
                                 </p>
                             )}
@@ -45,7 +47,7 @@ export default function CertificateCheck({ code, certificate }: Props) {
                     </div>
                 ) : (
                     <div className="flex flex-col items-center gap-3 rounded-2xl border p-10 text-center">
-                        <ShieldAlert className="size-10 text-red-600" aria-hidden />
+                        <ShieldAlert className="size-10 text-red-600 dark:text-red-300" aria-hidden />
                         <h1 className="text-xl font-semibold">We could not find this certificate</h1>
                         <p className="text-muted-foreground text-sm">Check the code ({code}) and try again.</p>
                     </div>

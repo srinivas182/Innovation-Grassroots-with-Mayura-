@@ -15,7 +15,7 @@ export interface ToBeShownItem {
 export function ToBeShown({ items, staff = false }: { items: ToBeShownItem[]; staff?: boolean }) {
     if (items.length === 0) {
         return (
-            <p className="flex items-start gap-2 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800">
+            <p className="flex items-start gap-2 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
                 {staff ? 'Shown to students: they can find and apply to this mentor.' : 'Students can now find you and apply.'}
             </p>
@@ -23,7 +23,10 @@ export function ToBeShown({ items, staff = false }: { items: ToBeShownItem[]; st
     }
 
     return (
-        <section aria-labelledby="to-be-shown-h" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+        <section
+            aria-labelledby="to-be-shown-h"
+            className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-300"
+        >
             <h2 id="to-be-shown-h" className="font-semibold">
                 {staff ? 'Not shown to students yet' : 'Students cannot see you yet'}
             </h2>

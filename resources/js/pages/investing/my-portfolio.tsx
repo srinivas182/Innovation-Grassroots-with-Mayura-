@@ -160,7 +160,7 @@ export default function MyPortfolio({ holdings, goals, settings, sectors, academ
                             </label>
                         ))}
                     </fieldset>
-                    {flash?.status === 'goals-saved' && <p className="text-green-700">Goals saved.</p>}
+                    {flash?.status === 'goals-saved' && <p className="text-green-700 dark:text-green-300">Goals saved.</p>}
                     <Button
                         variant="outline"
                         onClick={() => {

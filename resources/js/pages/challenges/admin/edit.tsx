@@ -74,8 +74,10 @@ export default function EditChallenge({ challenge: c, organisation, options }: P
                 />
                 <Badge variant={c.phase === 'draft' ? 'neutral' : 'success'}>{c.phase}</Badge>
                 <InputError message={errors.publish} />
-                {flash?.status === 'challenge-published' && <p className="text-sm text-green-700">Published on the public site.</p>}
-                {flash?.status === 'challenge-saved' && <p className="text-sm text-green-700">Saved.</p>}
+                {flash?.status === 'challenge-published' && (
+                    <p className="text-sm text-green-700 dark:text-green-300">Published on the public site.</p>
+                )}
+                {flash?.status === 'challenge-saved' && <p className="text-sm text-green-700 dark:text-green-300">Saved.</p>}
                 <ChallengeFormFields
                     initial={initial}
                     options={options}

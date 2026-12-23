@@ -108,7 +108,9 @@ export default function IdeaShow({ idea, offers, unlocks, sectors, deals, readin
             <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
                 <PageHeader eyebrow="Idea Bank" title={idea.title} description={`${idea.statusLabel} · ${unlocks} buyers signed the NDA`} />
                 {flash?.status === 'idea-registered' && (
-                    <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">Registered and listed for buyers.</p>
+                    <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        Registered and listed for buyers.
+                    </p>
                 )}
                 {registered ? (
                     <section className="bg-card space-y-2 rounded-xl border p-4 text-sm">
@@ -133,7 +135,7 @@ export default function IdeaShow({ idea, offers, unlocks, sectors, deals, readin
                 ) : (
                     <section className="bg-card space-y-3 rounded-xl border p-4">
                         <IdeaForm data={form.data} setData={(k, v) => form.setData(k, v)} errors={form.errors} sectors={sectors} deals={deals} />
-                        {flash?.status === 'idea-saved' && <p className="text-sm text-green-700">Saved.</p>}
+                        {flash?.status === 'idea-saved' && <p className="text-sm text-green-700 dark:text-green-300">Saved.</p>}
                         <div className="flex flex-wrap gap-2">
                             <Button
                                 variant="outline"

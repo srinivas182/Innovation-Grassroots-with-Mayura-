@@ -62,8 +62,11 @@ export default function MentorInvestments({ entries, rules, problems = [] }: { e
                     description="Mentors record what they put into teams. Open the receipt and mark it checked only when it matches the entry."
                 />
                 {problems.length > 0 && (
-                    <section aria-labelledby="problems-h" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
-                        <h2 id="problems-h" className="font-semibold text-amber-950">
+                    <section
+                        aria-labelledby="problems-h"
+                        className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:bg-amber-950/40 dark:text-amber-300"
+                    >
+                        <h2 id="problems-h" className="font-semibold text-amber-950 dark:text-amber-300">
                             Payments a team says it did not receive ({problems.length})
                         </h2>
                         <ul className="divide-y divide-amber-200 text-sm">
@@ -73,7 +76,7 @@ export default function MentorInvestments({ entries, rules, problems = [] }: { e
                                         <span className="font-medium">
                                             {p.mentor} → {p.team}: R{p.amount.toLocaleString('en-ZA')}
                                         </span>
-                                        <span className="block text-xs text-amber-900">
+                                        <span className="block text-xs text-amber-900 dark:text-amber-300">
                                             Paid {p.paidOn ?? '—'} · ref {p.reference ?? '—'} · “{p.note}”
                                         </span>
                                     </span>

@@ -52,7 +52,7 @@ function CheckRow({ id, check, editable }: { id: number; check: Check; editable:
         <li className="space-y-2 p-3 text-sm">
             <div className="flex items-start gap-2">
                 <Icon
-                    className={`mt-0.5 size-4 shrink-0 ${check.passed === true ? 'text-emerald-600' : check.passed === false ? 'text-destructive' : 'text-muted-foreground'}`}
+                    className={`mt-0.5 size-4 shrink-0 ${check.passed === true ? 'text-emerald-600 dark:text-emerald-300' : check.passed === false ? 'text-destructive' : 'text-muted-foreground'}`}
                     aria-hidden
                 />
                 <div className="flex-1">

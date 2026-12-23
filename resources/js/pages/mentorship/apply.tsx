@@ -71,7 +71,7 @@ export default function MentorApply({
                     description="Every mentor is identity-checked, background-checked and referenced. It keeps learners safe and makes your portfolio trusted."
                 />
                 {!conductAccepted && (
-                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         First accept the mentor code of conduct in{' '}
                         <Link href="/settings/consent" className="font-medium underline">
                             Settings › Consent and conduct

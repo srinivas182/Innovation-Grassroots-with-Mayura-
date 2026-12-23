@@ -137,7 +137,7 @@ export default function ProviderDashboard({ profile, status, planUrl, planPrice,
                     description={STATUS[status]}
                 />
                 {status === 'needs_plan' && (
-                    <div className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+                    <div className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         <span className="flex-1">
                             The provider plan{planPrice ? ` (R${planPrice / 100} a month)` : ''} lists you in the marketplace and sends you leads.
                         </span>
@@ -146,7 +146,11 @@ export default function ProviderDashboard({ profile, status, planUrl, planPrice,
                         </Button>
                     </div>
                 )}
-                {profile?.reviewNote && <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Our team asked: {profile.reviewNote}</p>}
+                {profile?.reviewNote && (
+                    <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                        Our team asked: {profile.reviewNote}
+                    </p>
+                )}
                 {status === 'listed' && profile && (
                     <p className="text-sm">
                         Your listing: <Link href={`/providers/${profile.slug}`}>/providers/{profile.slug}</Link>

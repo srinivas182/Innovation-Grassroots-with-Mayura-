@@ -158,6 +158,7 @@ export function ChallengeFormFields({
                             type="button"
                             variant="ghost"
                             size="icon"
+                            className="size-11 shrink-0"
                             aria-label="Remove criterion"
                             onClick={() =>
                                 form.setData(

@@ -26,14 +26,19 @@ export function WelcomeBanner() {
     return (
         <div
             role="status"
-            className="mx-4 mt-4 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900 md:mx-6"
+            className="mx-4 mt-4 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900 md:mx-6 dark:bg-emerald-950/40 dark:text-emerald-300"
         >
             <PartyPopper className="mt-0.5 size-5 shrink-0" aria-hidden />
             <div className="min-w-0 flex-1">
                 <p className="font-semibold">Thank you for joining Grassroots Enterprise{first ? `, ${first}` : ''}!</p>
                 <p className="mt-0.5 text-sm">{next}</p>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-md p-1 text-emerald-950 hover:bg-emerald-100">
+            <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close"
+                className="rounded-md p-1 text-emerald-950 hover:bg-emerald-100 dark:text-emerald-300"
+            >
                 <X className="size-4" aria-hidden />
             </button>
         </div>

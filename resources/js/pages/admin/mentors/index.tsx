@@ -59,7 +59,7 @@ export default function MentorQueue({ queue, notApplied = [] }: { queue: Row[]; 
                                     <span className="font-medium">
                                         {r.passed}/{r.total} steps
                                     </span>
-                                    <span className={r.waitingDays >= 7 ? 'font-medium text-red-700' : 'text-muted-foreground'}>
+                                    <span className={r.waitingDays >= 7 ? 'font-medium text-red-700 dark:text-red-300' : 'text-muted-foreground'}>
                                         Waiting {r.waiting}
                                     </span>
                                 </Link>

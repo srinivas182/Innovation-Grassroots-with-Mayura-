@@ -89,7 +89,7 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, messages, prot
                     </div>
                 </div>
                 {offer.status === 'accepted' && offer.document && (
-                    <p className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900">
+                    <p className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950/40 dark:text-sky-300">
                         Agreed at {rand(offer.amount)}. Both of you sign the agreement with a one-time code.{' '}
                         <Link className="font-medium underline" href={`/documents/legal/${offer.document}`}>
                             Open and sign the agreement
@@ -102,7 +102,7 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, messages, prot
                     </p>
                 )}
                 {offer.status === 'concluded' && offer.escrow && (
-                    <div className="space-y-1 rounded-xl bg-sky-50 p-3 text-sm text-sky-900">
+                    <div className="space-y-1 rounded-xl bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950/40 dark:text-sky-300">
                         <p className="font-medium">Signed on {offer.concludedOn}. Waiting for payment into escrow.</p>
                         {role === 'buyer' ? (
                             <p>
@@ -119,7 +119,7 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, messages, prot
                     </div>
                 )}
                 {offer.status === 'transferred' && (
-                    <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
+                    <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
                         Complete. {offer.escrow?.received && `Funds received ${offer.escrow.received}. `}
                         {offer.escrow?.released
                             ? `Paid to the innovator ${offer.escrow.released}.`

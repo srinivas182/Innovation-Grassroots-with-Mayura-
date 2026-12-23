@@ -132,7 +132,7 @@ export default function ManageChallenge({ challenge: c, ndaAccepted, submissions
                     }
                 />
                 {flash?.status === 'challenge-closed' && (
-                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                         Entries are closed. Judges have been told they can score now.
                     </p>
                 )}
@@ -157,7 +157,9 @@ export default function ManageChallenge({ challenge: c, ndaAccepted, submissions
                     </section>
                 )}
                 {flash?.status === 'winners-announced' && (
-                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Winners announced. Every entrant has been told.</p>
+                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        Winners announced. Every entrant has been told.
+                    </p>
                 )}
                 <section className="bg-card space-y-2 rounded-xl border p-4">
                     <h2 className="font-semibold">Judging panel</h2>

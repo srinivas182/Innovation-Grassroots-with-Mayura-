@@ -36,7 +36,7 @@ function Rows({ rows, decided }: { rows: Row[]; decided?: boolean }) {
                     ) : (
                         <>
                             <span className="text-muted-foreground text-xs">{r.assignee ? `With ${r.assignee}` : 'Not assigned'}</span>
-                            <span className={cn('text-xs', r.late ? 'font-semibold text-red-700' : 'text-muted-foreground')}>
+                            <span className={cn('text-xs', r.late ? 'font-semibold text-red-700 dark:text-red-300' : 'text-muted-foreground')}>
                                 {r.late ? 'Late' : `Due ${r.due}`} · waiting {r.waiting}
                             </span>
                         </>

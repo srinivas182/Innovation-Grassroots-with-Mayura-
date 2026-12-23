@@ -101,7 +101,7 @@ export default function GuardianPage({
                         <Button variant="outline" onClick={() => router.post(`${base}/code`, {}, opts)}>
                             Send me a code
                         </Button>
-                        {flash?.status === 'code-sent' && <p className="text-sm text-green-700">Code sent.</p>}
+                        {flash?.status === 'code-sent' && <p className="text-sm text-green-700 dark:text-green-300">Code sent.</p>}
                         <form onSubmit={verify} className="grid gap-3">
                             <CodeInput value={code.data.code} onChange={(v) => code.setData('code', v)} autoFocus={false} />
                             <InputError message={code.errors.code ?? errors.code} />
@@ -132,12 +132,15 @@ export default function GuardianPage({
                     </section>
                 ) : (
                     <>
-                        <div className="flex items-center gap-2 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800" role="status">
+                        <div
+                            className="flex items-center gap-2 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                            role="status"
+                        >
                             <Badge variant="success">Consent given</Badge> on {consentedAt}. {learner?.name}&apos;s account is active.
                         </div>
                         {approvals.length > 0 && (
                             <section
-                                className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950"
+                                className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:bg-amber-950/40 dark:text-amber-300"
                                 aria-labelledby="approvals-h"
                             >
                                 <h2 id="approvals-h" className="font-semibold">

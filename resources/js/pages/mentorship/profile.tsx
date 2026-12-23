@@ -89,7 +89,7 @@ export default function MentorProfile({ profile, listed, toBeShown, days, slots,
                     description="This is what teams see in the directory."
                     actions={listed ? <Badge variant="success">Listed</Badge> : <Badge variant="neutral">Not listed yet</Badge>}
                 />
-                {flash?.status === 'profile-saved' && <p className="text-sm text-green-700">Profile saved.</p>}
+                {flash?.status === 'profile-saved' && <p className="text-sm text-green-700 dark:text-green-300">Profile saved.</p>}
                 <ToBeShown items={toBeShown} />
                 <form onSubmit={submit} className="bg-card space-y-5 rounded-xl border p-4 md:p-6">
                     <div className="bg-primary/5 flex flex-col gap-3 rounded-lg p-3 sm:flex-row sm:items-center sm:justify-between">
@@ -99,7 +99,7 @@ export default function MentorProfile({ profile, listed, toBeShown, days, slots,
                         </Button>
                     </div>
                     {drafted && (
-                        <p role="status" className="text-sm text-emerald-800">
+                        <p role="status" className="text-sm text-emerald-800 dark:text-emerald-300">
                             {drafted}
                         </p>
                     )}

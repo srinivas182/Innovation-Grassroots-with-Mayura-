@@ -11,7 +11,7 @@ export function AcademyBadge({ academy }: { academy: Academy }) {
         return (
             <a
                 href={academy.certificate.url}
-                className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-sm text-emerald-900"
+                className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
             >
                 <Award className="size-4" aria-hidden /> Angel Investor Academy, {academy.certificate.issuedOn}
             </a>

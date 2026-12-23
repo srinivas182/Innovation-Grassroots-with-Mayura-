@@ -238,7 +238,7 @@ export default function FundingHub({ programmes, applications, filters, types, s
                             Eligible for me
                         </label>
                     </div>
-                    {flash?.status === 'funding-tracked' && <p className="text-sm text-green-700">Added to your applications.</p>}
+                    {flash?.status === 'funding-tracked' && <p className="text-sm text-green-700 dark:text-green-300">Added to your applications.</p>}
                     {programmes.length === 0 ? (
                         <EmptyState icon={HandCoins} title="No programmes match" description="Try fewer filters." />
                     ) : (
@@ -263,7 +263,7 @@ export default function FundingHub({ programmes, applications, filters, types, s
                                     <div className="text-muted-foreground mt-auto space-y-1 text-xs">
                                         <p className="text-foreground font-medium">{amount(p)}</p>
                                         <p
-                                            className={`inline-flex items-center gap-1 ${p.daysLeft !== null && p.daysLeft <= 14 ? 'font-medium text-red-700' : ''}`}
+                                            className={`inline-flex items-center gap-1 ${p.daysLeft !== null && p.daysLeft <= 14 ? 'font-medium text-red-700 dark:text-red-300' : ''}`}
                                         >
                                             <CalendarClock className="size-3.5" aria-hidden /> {deadline(p)}
                                         </p>
@@ -271,7 +271,7 @@ export default function FundingHub({ programmes, applications, filters, types, s
                                     </div>
                                     <div className="flex flex-wrap gap-2">
                                         {p.tracked ? (
-                                            <span className="inline-flex min-h-11 items-center gap-1 text-sm text-emerald-700">
+                                            <span className="inline-flex min-h-11 items-center gap-1 text-sm text-emerald-700 dark:text-emerald-300">
                                                 <CheckCircle2 className="size-4" aria-hidden /> Tracking
                                             </span>
                                         ) : (

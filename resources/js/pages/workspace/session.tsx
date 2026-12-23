@@ -27,7 +27,7 @@ function Draft({ slug, meetingId, draft }: { slug: string; meetingId: number; dr
         form.post(route('mentorship.workspace.session.decide', [slug, meetingId, draft.id]), { preserveScroll: true });
     };
     return (
-        <div className="space-y-2 rounded-xl border border-violet-300 bg-violet-50 p-4 text-violet-950">
+        <div className="space-y-2 rounded-xl border border-violet-300 bg-violet-50 p-4 text-violet-950 dark:bg-violet-950/40 dark:text-violet-300">
             <p className="flex items-center gap-2 text-sm font-medium">
                 <Sparkles className="size-4" /> AI draft: check and edit before the team sees it
             </p>
@@ -74,7 +74,7 @@ export default function Session(props: Props) {
             {isMentor ? (
                 <section className="space-y-3">
                     <h2 className="font-semibold">Session log</h2>
-                    {flash?.status === 'log-saved' && <p className="text-sm text-green-700">Saved.</p>}
+                    {flash?.status === 'log-saved' && <p className="text-sm text-green-700 dark:text-green-300">Saved.</p>}
                     <Textarea
                         aria-label="Notes"
                         rows={6}

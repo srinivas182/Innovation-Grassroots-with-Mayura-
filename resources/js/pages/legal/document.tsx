@@ -40,7 +40,7 @@ export default function LegalDocumentPage({ document: d, signatures, parties, ca
             <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
                 <PageHeader eyebrow={`Template version ${d.version} · fingerprint ${d.fingerprint}`} title={d.title} />
                 {!d.reviewed && (
-                    <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                    <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         This document comes from a starting template that a lawyer has not reviewed yet.
                     </p>
                 )}
@@ -75,7 +75,7 @@ export default function LegalDocumentPage({ document: d, signatures, parties, ca
                         </label>
                         <InputError message={errors.agree} />
                         {mobile === null ? (
-                            <p className="text-amber-800">Add and verify a mobile number to receive the signing code.</p>
+                            <p className="text-amber-800 dark:text-amber-300">Add and verify a mobile number to receive the signing code.</p>
                         ) : (
                             <>
                                 <p>

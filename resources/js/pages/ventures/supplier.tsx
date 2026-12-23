@@ -138,17 +138,17 @@ export default function Supplier({ venture, readiness, links, limits }: Props) {
                     description={`Upload what buyers ask for. Files up to ${limits.maxMb} MB. Only your team and our staff can open them; organisations see the badge, your B-BBEE level and CSD number.`}
                 />
                 {readiness.ready ? (
-                    <p className="flex items-center gap-2 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
+                    <p className="flex items-center gap-2 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
                         <BadgeCheck className="size-4" /> Supplier ready. The badge shows on your listing and in supplier searches. It goes away if a
                         document expires.
                     </p>
                 ) : (
-                    <p className="rounded-xl bg-sky-50 p-4 text-sm text-sky-900">
+                    <p className="rounded-xl bg-sky-50 p-4 text-sm text-sky-900 dark:bg-sky-950/40 dark:text-sky-300">
                         {readiness.done} of {readiness.total} done. Finish every item to earn the supplier-ready badge.
                     </p>
                 )}
                 {readiness.expiringSoon.length > 0 && (
-                    <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+                    <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         Expiring soon: {readiness.expiringSoon.map((e) => `${e.label} (${e.expiresOn})`).join(', ')}. We remind you 30 and 7 days
                         before.
                     </p>

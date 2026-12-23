@@ -139,10 +139,14 @@ export default function TeamPage({
                     }
                 />
                 {flash?.status === 'workspace-needs-mentor' && (
-                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">The workspace opens once a mentor accepts your team.</p>
+                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                        The workspace opens once a mentor accepts your team.
+                    </p>
                 )}
                 {flash?.status === 'applied' && (
-                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Application sent. Mentors reply within 7 days.</p>
+                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        Application sent. Mentors reply within 7 days.
+                    </p>
                 )}
                 {editing && (
                     <form
@@ -203,13 +207,13 @@ export default function TeamPage({
                                             {['open', 'question'].includes(r.status) && ` · reply due by ${r.expiresAt}`}
                                         </p>
                                         {r.declineReason && (
-                                            <p className="rounded-md bg-red-50 p-2 text-red-950">
+                                            <p className="rounded-md bg-red-50 p-2 text-red-950 dark:bg-red-950/40 dark:text-red-300">
                                                 {r.declineReason}
                                                 {r.declineNote && `: ${r.declineNote}`}
                                             </p>
                                         )}
                                         {r.question && (
-                                            <p className="rounded-md bg-amber-50 p-2 text-amber-950">
+                                            <p className="rounded-md bg-amber-50 p-2 text-amber-950 dark:bg-amber-950/40 dark:text-amber-300">
                                                 Question: {r.question}
                                                 {r.answer && <span className="block">Your answer: {r.answer}</span>}
                                             </p>

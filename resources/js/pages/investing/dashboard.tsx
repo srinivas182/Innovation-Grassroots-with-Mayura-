@@ -137,7 +137,7 @@ export default function InvestorDashboard({
                 <AcademyBadge academy={academy} />
                 {portfolio.length > 0 && <DashboardBriefing context="investor" briefing={briefing} title="Your portfolio this week: AI briefing" />}
                 {!verified ? (
-                    <div className="flex items-start gap-3 rounded-xl border bg-amber-50 p-4 text-sm text-amber-900">
+                    <div className="flex items-start gap-3 rounded-xl border bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
                         <Lock className="mt-0.5 size-4 shrink-0" />
                         <div className="space-y-1">
                             <p className="font-medium">Pitches open once your identity check is approved.</p>
@@ -147,7 +147,7 @@ export default function InvestorDashboard({
                 ) : (
                     <>
                         {!member && (
-                            <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-sky-50 p-4 text-sm text-sky-900">
+                            <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-sky-50 p-4 text-sm text-sky-900 dark:bg-sky-950/40 dark:text-sky-300">
                                 <span className="flex-1">You can read pitches. Data rooms and due-diligence reports are in the member plan.</span>
                                 <Button asChild size="sm" variant="outline">
                                     <Link href="/investor/membership">See the member plan</Link>

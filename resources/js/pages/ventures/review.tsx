@@ -51,9 +51,12 @@ export default function ReviewStatus({ venture, pitchStatus, canSubmit, blocker,
         { label: 'Decision', done: review !== null && ['approved', 'returned', 'rejected'].includes(review.status) },
     ];
     const outcome: Record<string, [string, string]> = {
-        approved: ['bg-emerald-50 text-emerald-900', 'Approved and listed. Verified investors can now see your pitch.'],
-        returned: ['bg-amber-50 text-amber-900', 'Returned with feedback. Fix the items below with your mentor, then submit again.'],
-        rejected: ['bg-red-50 text-red-900', 'Not accepted this time.'],
+        approved: ['bg-emerald-50 text-emerald-900 dark:text-emerald-300', 'Approved and listed. Verified investors can now see your pitch.'],
+        returned: [
+            'bg-amber-50 text-amber-900 dark:text-amber-300',
+            'Returned with feedback. Fix the items below with your mentor, then submit again.',
+        ],
+        rejected: ['bg-red-50 text-red-900 dark:text-red-300', 'Not accepted this time.'],
     };
 
     return (
@@ -84,7 +87,9 @@ export default function ReviewStatus({ venture, pitchStatus, canSubmit, blocker,
                     ))}
                 </ol>
                 {flash?.status === 'review-submitted' && (
-                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Submitted. We aim to finish within {targetDays} days.</p>
+                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        Submitted. We aim to finish within {targetDays} days.
+                    </p>
                 )}
                 {review && outcome[review.status] && (
                     <div className={cn('space-y-1 rounded-lg p-4 text-sm', outcome[review.status][0])}>
@@ -139,7 +144,7 @@ export default function ReviewStatus({ venture, pitchStatus, canSubmit, blocker,
                                 return (
                                     <li key={i.label} className="space-y-1 p-3">
                                         <div className="flex items-start gap-2">
-                                            {i.status === 'fail' && <XCircle className="mt-0.5 size-4 shrink-0 text-red-600" />}
+                                            {i.status === 'fail' && <XCircle className="mt-0.5 size-4 shrink-0 text-red-600 dark:text-red-300" />}
                                             <span className="flex-1">
                                                 <span className="text-muted-foreground text-xs">{i.area} · </span>
                                                 {i.label}

@@ -51,7 +51,7 @@ export default function Conflicts({
                                 : 'Declare any venture, team, organisation or person you have a personal or financial link with.'
                         }
                     />
-                    {flash?.status === 'conflict-declared' && <p className="text-sm text-green-700">Declaration saved.</p>}
+                    {flash?.status === 'conflict-declared' && <p className="text-sm text-green-700 dark:text-green-300">Declaration saved.</p>}
                     <form
                         className="space-y-3 rounded-xl border p-4"
                         onSubmit={(e) => {

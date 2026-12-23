@@ -69,7 +69,9 @@ export default function KycReview({ verification, person, documents }: Props) {
                     ))}
                 </dl>
                 {verification.providerReasons.length > 0 && (
-                    <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Provider notes: {verification.providerReasons.join('; ')}</div>
+                    <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                        Provider notes: {verification.providerReasons.join('; ')}
+                    </div>
                 )}
                 {verification.applicantNote && <p className="rounded-lg border p-3 text-sm">Applicant note: {verification.applicantNote}</p>}
                 <section className="space-y-2">

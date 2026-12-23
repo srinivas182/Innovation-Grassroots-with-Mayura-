@@ -243,10 +243,10 @@ export default function Cofounders(props: Props) {
                     description="Suggestions put people whose skills fill your gaps first. Only first names show until you both agree to talk."
                 />
                 {props.blocked ? (
-                    <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{props.blocked}</p>
+                    <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">{props.blocked}</p>
                 ) : (
                     <>
-                        {flash?.status === 'intro-sent' && <p className="text-sm text-green-700">Introduction sent.</p>}
+                        {flash?.status === 'intro-sent' && <p className="text-sm text-green-700 dark:text-green-300">Introduction sent.</p>}
                         {props.received.length > 0 && (
                             <section className="space-y-2">
                                 <h2 className="font-semibold">Introductions for you</h2>

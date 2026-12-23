@@ -103,7 +103,11 @@ export default function Copilot({
                     description="A first draft to start from. You check, edit and accept it. Nothing is shared until you do."
                 />
                 <VentureTabs slug={venture.slug} current="copilot" />
-                {flash?.status === 'section-updated' && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Added to your pitch.</p>}
+                {flash?.status === 'section-updated' && (
+                    <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        Added to your pitch.
+                    </p>
+                )}
                 <form
                     className="bg-card space-y-3 rounded-xl border p-4"
                     onSubmit={(e) => {

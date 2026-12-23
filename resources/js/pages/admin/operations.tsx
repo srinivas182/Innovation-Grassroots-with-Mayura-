@@ -73,9 +73,9 @@ export default function Operations({ figures, roles, pipeline, queues, attention
                             {attention.map((a, i) => (
                                 <li key={i} className="flex flex-wrap items-center gap-3 p-3">
                                     {a.safeguarding ? (
-                                        <ShieldAlert className="size-4 text-red-600" aria-label="Safeguarding" />
+                                        <ShieldAlert className="size-4 text-red-600 dark:text-red-300" aria-label="Safeguarding" />
                                     ) : a.overdue ? (
-                                        <AlertTriangle className="size-4 text-amber-600" aria-label="Overdue" />
+                                        <AlertTriangle className="size-4 text-amber-600 dark:text-amber-300" aria-label="Overdue" />
                                     ) : (
                                         <span className="size-4" />
                                     )}
@@ -83,7 +83,11 @@ export default function Operations({ figures, roles, pipeline, queues, attention
                                         {a.title}
                                     </Link>
                                     <Badge variant="neutral">{a.queueLabel}</Badge>
-                                    <span className={a.overdue ? 'text-xs font-semibold text-red-700' : 'text-muted-foreground text-xs'}>
+                                    <span
+                                        className={
+                                            a.overdue ? 'text-xs font-semibold text-red-700 dark:text-red-300' : 'text-muted-foreground text-xs'
+                                        }
+                                    >
                                         {a.overdue ? `${hours(a.dueInHours)} over target` : `due in ${hours(a.dueInHours)}`}
                                     </span>
                                 </li>

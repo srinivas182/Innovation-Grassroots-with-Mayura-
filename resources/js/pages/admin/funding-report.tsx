@@ -77,7 +77,9 @@ export default function AdminFundingReport({ quarter, quarters, preview, edition
                         value={form.data.commentary}
                         onChange={(e) => form.setData('commentary', e.target.value)}
                     />
-                    {flash?.status === 'report-published' && <p className="text-green-700">Published. The figures are frozen in the edition.</p>}
+                    {flash?.status === 'report-published' && (
+                        <p className="text-green-700 dark:text-green-300">Published. The figures are frozen in the edition.</p>
+                    )}
                     <Button disabled={form.processing} onClick={() => form.post(route('ecosystem.admin.report.publish'), { preserveScroll: true })}>
                         {editions.some((e) => e.quarter === quarter) ? 'Publish again with today’s figures' : 'Publish'}
                     </Button>
