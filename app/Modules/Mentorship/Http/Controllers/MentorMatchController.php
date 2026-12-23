@@ -38,7 +38,7 @@ class MentorMatchController extends Controller
             // S29 The student's live applications, with days left and a withdraw button, on this page.
             'applications' => $team->requests()->with('mentor:id,name')->whereIn('status', MentorshipRequest::OPEN)->orderBy('expires_at')->get()
                 ->map(fn (MentorshipRequest $r): array => [
-                    'id' => $r->id, 'mentor' => $r->mentor->name, 'status' => $r->status,
+                    'id' => $r->id, 'mentor' => $r->mentor->name, 'status' => $r->status, 'question' => $r->status === 'question' ? $r->question : null,
                     'daysLeft' => max(0, (int) ceil(now()->diffInHours($r->expires_at, false) / 24)),
                     'canWithdraw' => $team->isLead($user),
                 ])->values(),

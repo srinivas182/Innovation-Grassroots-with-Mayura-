@@ -100,7 +100,11 @@ export function HomeMentorMatchesCard({ data }: { data: HomeMentorMatches }) {
                                 </ul>
                             )}
                             <div className="mt-auto">
-                                {m.status && STATUS[m.status] ? (
+                                {m.status === 'question' ? (
+                                    <Button asChild className="w-full">
+                                        <Link href="/mentors/for-you#your-applications">Answer the mentor's question</Link>
+                                    </Button>
+                                ) : m.status && STATUS[m.status] ? (
                                     <p className="text-sm font-medium">{STATUS[m.status]}</p>
                                 ) : !m.accepting ? (
                                     <p className="text-muted-foreground text-sm">Not taking new teams right now</p>

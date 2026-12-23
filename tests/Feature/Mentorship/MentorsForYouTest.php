@@ -198,4 +198,20 @@ class MentorsForYouTest extends TestCase
         $this->assertSame([], MentorVetting::toBeShown($mentor));
         $this->assertTrue(MentorVetting::listed()->whereKey($profile->id)->exists());
     }
+
+    /** QA 23 Dec: a mentor's question shows on Mentors for you with an answer box; answering sends it back to the mentor. */
+    public function test_student_answers_mentor_question_on_mentors_for_you(): void
+    {
+        $match = $this->mentor(['energy'], ['funding']);
+        $student = $this->signUpStudent();
+        $team = MentorMatches::teamFor($student) ?? MentorMatches::soloTeam($student, $student->profile);
+        $this->actingAs($student)->post(route('mentorship.for-you.apply', $match), ['pitch' => MentorMatches::pitch($student, $team)])->assertSessionHasNoErrors();
+        $request = MentorshipRequest::where('mentor_id', $match->user_id)->firstOrFail();
+        $request->update(['status' => 'question', 'question' => 'How many customers have you spoken to?']);
+
+        $this->actingAs($student)->get(route('mentorship.for-you'))
+            ->assertInertia(fn ($page) => $page->where('applications.0.status', 'question')->where('applications.0.question', 'How many customers have you spoken to?'));
+        $this->actingAs($student)->post(route('mentorship.requests.answer', $request), ['answer' => 'Twelve spaza owners so far.'])->assertRedirect();
+        $this->assertSame('open', $request->fresh()->status);
+    }
 }

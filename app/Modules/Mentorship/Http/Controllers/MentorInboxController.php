@@ -172,7 +172,9 @@ class MentorInboxController extends Controller
                     $notifier->send($member, Category::Applications, $title, trim(($reason ? 'Reason: '.$reason.'. ' : '').($data['note'] ?? '')
                         .' You can now apply to another mentor (up to '.MentorshipRequest::MAX_OPEN.' at a time).'), '/mentors/for-you', 'Apply to another mentor', alwaysEmail: true);
                 } else {
-                    $notifier->send($member, Category::Applications, $title, $data['note'] ?? null, $teamUrl, 'View');
+                    // QA 23 Dec: a question is answered on Mentors for you, under Your applications.
+                    $notifier->send($member, Category::Applications, $title, $data['note'] ?? null,
+                        $data['decision'] === 'question' ? '/mentors/for-you#your-applications' : $teamUrl, $data['decision'] === 'question' ? 'Answer' : 'View');
                 }
             }
         }
