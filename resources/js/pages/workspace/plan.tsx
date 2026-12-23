@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { CalendarDays, ClipboardList, Columns3, List, MessageSquare, Paperclip, PenLine, Plus } from 'lucide-react';
+import { CalendarDays, ClipboardList, Columns3, List, MessageSquare, Paperclip, PenLine, Plus, Sparkles } from 'lucide-react';
 import { type DragEvent, type FormEventHandler, useMemo, useState } from 'react';
 
 import InputError from '@/components/input-error';
@@ -8,6 +8,7 @@ import { DateInput } from '@/components/ui/date-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Ring } from '@/components/ux/charts';
 import { ActivityFeed, type ActivityRow, Avatar, type MilestoneCard, type Person, STATUS_TONE } from '@/components/workspace/plan-bits';
 import { type WorkspaceFrame, WorkspaceShell } from '@/components/workspace/workspace-shell';
@@ -27,6 +28,16 @@ interface Props extends WorkspaceFrame {
     milestones: MilestoneCard[];
     activity: ActivityRow[];
     people: Person[];
+    templates: { key: string; label: string; description: string; milestones: string[] }[];
+    suggestedTemplate: string;
+    draft: { id: number; milestones: DraftMilestone[] } | null;
+    checkIn: { ask: true; last: string | null } | { ask: false; wins: string; week: string } | null;
+}
+interface DraftMilestone {
+    title: string;
+    doneWhen: string | null;
+    weeks: number;
+    tasks: string[];
 }
 
 const ORDER: MilestoneCard['status'][] = ['todo', 'doing', 'review', 'done'];
@@ -38,10 +49,10 @@ const VIEWS = [
 ] as const;
 
 /** S41b The team plan: milestones that hold tasks, on a board, a timeline or a list. Both sides sign the plan to agree it. */
-export default function Plan({ view, statuses, plan, milestones, activity, people, ...frame }: Props) {
+export default function Plan({ view, statuses, plan, milestones, activity, people, templates, suggestedTemplate, draft, checkIn, ...frame }: Props) {
     const base = `/teams/${frame.team.slug}/workspace`;
     const canEdit = frame.role !== 'staff';
-    const [adding, setAdding] = useState(milestones.length === 0 && canEdit);
+    const [adding, setAdding] = useState(false);
     const [column, setColumn] = useState<MilestoneCard['status']>(() => (milestones.some((m) => m.status === 'doing') ? 'doing' : 'todo'));
     const byStatus = useMemo(() => Object.fromEntries(ORDER.map((s) => [s, milestones.filter((m) => m.status === s)])), [milestones]) as Record<
         MilestoneCard['status'],
@@ -53,6 +64,11 @@ export default function Plan({ view, statuses, plan, milestones, activity, peopl
     return (
         <WorkspaceShell frame={frame} title="Plan" wide>
             <PlanBar plan={plan} slug={frame.team.slug} hasMilestones={milestones.length > 0} />
+            {checkIn && <CheckIn slug={frame.team.slug} checkIn={checkIn} />}
+            {draft && canEdit && <DraftReview slug={frame.team.slug} draft={draft} />}
+            {milestones.length === 0 && canEdit && !draft && !adding && (
+                <StartPlan slug={frame.team.slug} templates={templates} suggested={suggestedTemplate} onHand={() => setAdding(true)} />
+            )}
 
             <div className="flex flex-wrap items-center gap-2">
                 <div className="bg-muted inline-flex rounded-xl p-1" role="group" aria-label="View">
@@ -445,5 +461,195 @@ function ListView({ milestones, base, statuses }: { milestones: MilestoneCard[];
                 </li>
             ))}
         </ul>
+    );
+}
+
+function StartPlan({ slug, templates, suggested, onHand }: { slug: string; templates: Props['templates']; suggested: string; onHand: () => void }) {
+    const ai = useForm({ notes: '' });
+    const [picked, setPicked] = useState(suggested);
+    const ordered = [...templates].sort((a, b) => (a.key === suggested ? -1 : b.key === suggested ? 1 : 0));
+    const chosen = templates.find((t) => t.key === picked);
+
+    return (
+        <section className="bg-card space-y-4 rounded-2xl border p-4 md:p-5" aria-labelledby="start">
+            <div>
+                <h2 id="start" className="text-lg font-semibold">
+                    Start your plan
+                </h2>
+                <p className="text-muted-foreground text-sm">
+                    Pick a ready-made plan, let AI draft one from your notes, or add milestones yourself. You can change everything after.
+                </p>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Ready-made plans">
+                {ordered.map((t) => (
+                    <button
+                        key={t.key}
+                        type="button"
+                        role="radio"
+                        aria-checked={picked === t.key}
+                        onClick={() => setPicked(t.key)}
+                        className={cn(
+                            'rounded-xl border p-3 text-left text-sm',
+                            picked === t.key ? 'border-[#0b7f67] ring-2 ring-[#0b7f67]' : 'hover:bg-muted/50',
+                        )}
+                    >
+                        <span className="font-semibold">{t.label}</span>
+                        {t.key === suggested && <span className="ml-2 text-xs font-medium text-[#0b5f46] dark:text-emerald-200">For your stage</span>}
+                        <span className="text-muted-foreground block">{t.description}</span>
+                    </button>
+                ))}
+            </div>
+            {chosen && (
+                <div className="bg-muted/50 rounded-xl p-3 text-sm">
+                    <p className="font-medium">{chosen.label}: what you get</p>
+                    <ol className="text-muted-foreground mt-1 list-decimal space-y-0.5 pl-5">
+                        {chosen.milestones.map((m) => (
+                            <li key={m}>{m}</li>
+                        ))}
+                    </ol>
+                    <Button
+                        className="mt-3"
+                        onClick={() =>
+                            router.post(route('mentorship.workspace.plan.template', slug), { template: chosen.key }, { preserveScroll: true })
+                        }
+                    >
+                        Use this plan
+                    </Button>
+                </div>
+            )}
+            <form
+                className="space-y-2 border-t pt-4"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    ai.post(route('mentorship.workspace.plan.draft', slug), { preserveScroll: true });
+                }}
+            >
+                <Label htmlFor="ai-notes" className="flex items-center gap-1.5">
+                    <Sparkles aria-hidden="true" className="size-4" /> Or draft my plan with AI
+                </Label>
+                <Textarea
+                    id="ai-notes"
+                    rows={2}
+                    placeholder="What do you want to achieve in the next 3 months?"
+                    value={ai.data.notes}
+                    onChange={(e) => ai.setData('notes', e.target.value)}
+                />
+                <InputError message={(ai.errors as Record<string, string>).draft} />
+                <div className="flex flex-wrap gap-2">
+                    <Button type="submit" variant="outline" disabled={ai.processing}>
+                        {ai.processing ? 'Drafting…' : 'Draft with AI'}
+                    </Button>
+                    <Button type="button" variant="ghost" onClick={onHand}>
+                        Add milestones myself
+                    </Button>
+                </div>
+            </form>
+        </section>
+    );
+}
+
+function DraftReview({ slug, draft }: { slug: string; draft: NonNullable<Props['draft']> }) {
+    const [keep, setKeep] = useState<number[]>(draft.milestones.map((_, i) => i));
+    const decide = (decision: 'use' | 'discard') =>
+        router.post(route('mentorship.workspace.plan.draft.decide', [slug, draft.id]), { decision, keep }, { preserveScroll: true });
+
+    return (
+        <section
+            className="space-y-3 rounded-2xl border border-violet-300 bg-violet-50 p-4 text-violet-950 dark:bg-violet-950/40 dark:text-violet-100"
+            aria-labelledby="draft"
+        >
+            <h2 id="draft" className="flex items-center gap-1.5 font-semibold">
+                <Sparkles aria-hidden="true" className="size-4" /> AI draft: check it before it goes on the plan
+            </h2>
+            <ul className="space-y-2">
+                {draft.milestones.map((m, i) => (
+                    <li key={i} className="bg-background/70 text-foreground rounded-xl p-3 text-sm">
+                        <label className="flex items-start gap-2">
+                            <input
+                                type="checkbox"
+                                className="mt-1 size-4"
+                                checked={keep.includes(i)}
+                                onChange={(e) => setKeep(e.target.checked ? [...keep, i] : keep.filter((k) => k !== i))}
+                            />
+                            <span>
+                                <span className="font-semibold">{m.title}</span>
+                                <span className="text-muted-foreground"> · {m.weeks} weeks</span>
+                                {m.doneWhen && <span className="text-muted-foreground block">Done when: {m.doneWhen}</span>}
+                                <span className="text-muted-foreground block">{m.tasks.join(' · ')}</span>
+                            </span>
+                        </label>
+                    </li>
+                ))}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+                <Button onClick={() => decide('use')} disabled={keep.length === 0}>
+                    Add {keep.length} to the plan
+                </Button>
+                <Button variant="outline" onClick={() => decide('discard')}>
+                    Discard
+                </Button>
+            </div>
+        </section>
+    );
+}
+
+function CheckIn({ slug, checkIn }: { slug: string; checkIn: NonNullable<Props['checkIn']> }) {
+    const form = useForm({ wins: '', blockers: '', asks: '' });
+    if (!checkIn.ask) {
+        return (
+            <div className="bg-card flex flex-wrap items-center gap-3 rounded-2xl border p-4 text-sm">
+                <p className="min-w-0 flex-1">
+                    <span className="font-semibold">Weekly check-in, {checkIn.week}:</span> {checkIn.wins}
+                </p>
+                <Button asChild size="sm">
+                    <Link href={`/teams/${slug}/workspace/updates`}>Read and confirm</Link>
+                </Button>
+            </div>
+        );
+    }
+
+    return (
+        <form
+            className="bg-card space-y-2 rounded-2xl border p-4"
+            aria-labelledby="checkin"
+            onSubmit={(e) => {
+                e.preventDefault();
+                form.post(route('mentorship.workspace.updates.store', slug), { preserveScroll: true });
+            }}
+        >
+            <h2 id="checkin" className="font-semibold">
+                This week’s check-in
+            </h2>
+            <p className="text-muted-foreground text-xs">
+                Two minutes. Your mentor reads it before your next session.{checkIn.last && ` Last one: ${checkIn.last}.`}
+            </p>
+            <Textarea
+                rows={2}
+                aria-label="What went well this week"
+                placeholder="What went well this week?"
+                value={form.data.wins}
+                onChange={(e) => form.setData('wins', e.target.value)}
+            />
+            <InputError message={form.errors.wins} />
+            <div className="grid gap-2 sm:grid-cols-2">
+                <Textarea
+                    rows={2}
+                    aria-label="What is in the way"
+                    placeholder="What is in the way? (optional)"
+                    value={form.data.blockers}
+                    onChange={(e) => form.setData('blockers', e.target.value)}
+                />
+                <Textarea
+                    rows={2}
+                    aria-label="What you need from your mentor"
+                    placeholder="What do you need from your mentor? (optional)"
+                    value={form.data.asks}
+                    onChange={(e) => form.setData('asks', e.target.value)}
+                />
+            </div>
+            <Button type="submit" size="sm" disabled={!form.data.wins || form.processing}>
+                Send check-in
+            </Button>
+        </form>
     );
 }

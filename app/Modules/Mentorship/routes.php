@@ -72,6 +72,9 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::get('plan', [PlanController::class, 'index'])->name('plan');
         Route::post('plan', [PlanController::class, 'store'])->middleware('throttle:60,1')->name('plan.store');
         Route::post('plan/sign', [PlanController::class, 'signPlan'])->name('plan.sign');
+        Route::post('plan/template', [PlanController::class, 'template'])->middleware('throttle:10,1')->name('plan.template');
+        Route::post('plan/draft', [PlanController::class, 'draft'])->middleware('throttle:5,1')->name('plan.draft');
+        Route::post('plan/draft/{interaction}', [PlanController::class, 'decideDraft'])->name('plan.draft.decide');
         Route::get('plan/{milestone}', [PlanController::class, 'show'])->name('plan.show');
         Route::patch('plan/{milestone}', [PlanController::class, 'update'])->name('plan.update');
         Route::delete('plan/{milestone}', [PlanController::class, 'destroy'])->name('plan.destroy');

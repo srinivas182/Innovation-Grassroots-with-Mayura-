@@ -95,3 +95,15 @@ Rules of the plan (`TeamPlanBoard`):
 
 Existing team goals and open session actions were copied in once as milestones and tasks (a goal already reached starts in Needs review, because it still needs both signatures).
 Team goals stay too: they are the results reported to sponsors and cohorts.
+
+## S41c Easier forms and first visit
+
+- **Plan templates and "Draft my plan with AI"** on an empty Plan tab: four ready-made plans by stage (test the idea, first version, pilot, raise), suggested from the team's stage; or the AI drafts milestones and tasks from the team's own facts and their notes. An AI draft is never added by itself: the team or mentor ticks which milestones to keep, then adds them. A draft the app cannot read is dropped with a message.
+- **Weekly check-in** on the Plan tab: members are asked once a week (what went well, what is in the way, what they need); the mentor sees the latest to read and confirm.
+- **Step-by-step forms** (`components/ux/form-steps.tsx`): a progress bar with step names, Back and Next, a check-before-you-send summary, and a server error opens the step it belongs to.
+  Quote (price, what it includes, valid until), mentor offer (how you work, help, what you ask, notes), challenge judging (one criterion at a time, then a comment), venture registration (what you register, name and problem, company details, stage and place), investor checks (you and your money, risk check, source of funds, conflicts, confirm).
+- **First-login welcome**: three screens per role on the home page, shown once per role (`users.welcomed_roles`). It sits on the page, not over it.
+- **Learning Academy**: progress tiles, a Continue card with a ring, and courses as a compact list with rings on phones.
+- **Guardians**: a journey per child (consent, first course, certificate, team, mentor, plan agreed).
+- **Tap counts** (`scripts/qa/tap-count.mjs`, phone size, from Home): every main task of every role takes 1 or 2 taps (35 tasks checked; menu items count 2).
+- **Team test workbook**: a Claude Sheet with 5 tasks for each of 11 roles, three testers each, and a summary per role.

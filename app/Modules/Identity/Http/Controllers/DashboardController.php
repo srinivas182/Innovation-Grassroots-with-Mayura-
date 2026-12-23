@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Ecosystem\Models\CheckinSurvey;
 use App\Modules\Identity\Home\ActionInbox;
+use App\Modules\Identity\Home\GuardianHome;
 use App\Modules\Identity\Home\Home;
 use App\Modules\Identity\Home\Journeys;
+use App\Modules\Identity\Home\Welcome;
 use App\Modules\Identity\Support\NextStep;
 use App\Modules\Mentorship\Support\MentorMatches;
 use Illuminate\Http\Request;
@@ -35,6 +37,9 @@ class DashboardController extends Controller
             // S11.2 A check-in waiting to be answered.
             // QA 23 Dec: students see the mentors who match their idea on their home page, right after sign-up.
             'mentorMatches' => MentorMatches::forHome($user),
+            // S41c Three screens the first time this role's home is opened.
+            'childJourneys' => Home::roleFor($user) === 'guardian' ? GuardianHome::journeys($user) : [],
+            'welcome' => Welcome::for($user, Home::roleFor($user)),
             'checkinDay' => CheckinSurvey::where('user_id', $user->id)->pending()->max('day'),
         ]);
     }

@@ -291,7 +291,7 @@ class DemoShowcaseSeeder extends Seeder
         Challenge::firstOrCreate(['slug' => 'demo-cash-free-spaza'], ['organisation_id' => $organisation->id, 'created_by' => $people['organisation_admin']->id,
             'title' => 'Cash-free payments for spaza shops', 'summary' => 'Help township shops take card and QR payments without high fees.',
             'brief' => 'Big Bank will pilot the best solution in 50 shops.', 'sector' => 'retail', 'prize_description' => 'A paid pilot in 50 shops and R50 000',
-            'prize_value' => 50000, 'criteria' => [], 'pathways' => [], 'opens_at' => now()->subWeek(), 'closes_at' => now()->addMonth(), 'published_at' => now()->subWeek()]);
+            'prize_value' => 50000, 'criteria' => [['name' => 'Solves the problem', 'weight' => 40], ['name' => 'Can it work', 'weight' => 30], ['name' => 'The team', 'weight' => 30]], 'pathways' => [], 'opens_at' => now()->subWeek(), 'closes_at' => now()->addMonth(), 'published_at' => now()->subWeek()]);
     }
 
     /** The five roles DemoSeeder does not cover, so every one of the 12 roles can be shown. Same password. */

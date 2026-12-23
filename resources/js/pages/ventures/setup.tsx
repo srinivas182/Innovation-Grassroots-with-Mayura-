@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
+import { FormSteps, StepReview } from '@/components/ux/form-steps';
 import { VentureTabs } from '@/components/ventures/venture-tabs';
 import AppLayout from '@/layouts/app-layout';
 import { label } from '@/lib/labels';
@@ -113,213 +114,314 @@ function CompanyStep({ venture, teams, canMarketReady, provinces, sectors, stage
 
     return (
         <form onSubmit={submit} className="space-y-5">
-            {!venture && (
-                <fieldset className="grid gap-2">
-                    <legend className="mb-2 text-sm font-medium">What are you registering?</legend>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                        {[
-                            {
-                                value: 'market_ready',
-                                label: 'A registered business',
-                                hint: 'Ready for investors and partners',
-                                enabled: canMarketReady,
-                            },
-                            { value: 'team_project', label: 'A team project', hint: 'Working with a mentor', enabled: teams.length > 0 },
-                        ].map((o) => (
-                            <label
-                                key={o.value}
-                                className={cn(
-                                    'flex min-h-16 flex-col justify-center rounded-lg border px-4 py-2 text-sm',
-                                    !o.enabled && 'cursor-not-allowed opacity-50',
-                                    o.enabled && 'cursor-pointer',
-                                    form.data.kind === o.value ? 'border-primary bg-primary/5' : 'hover:bg-muted',
-                                )}
-                            >
-                                <input
-                                    type="radio"
-                                    className="sr-only"
-                                    name="kind"
-                                    disabled={!o.enabled}
-                                    checked={form.data.kind === o.value}
-                                    onChange={() => form.setData('kind', o.value as 'market_ready' | 'team_project')}
-                                />
-                                <span className="font-medium">{o.label}</span>
-                                <span className="text-muted-foreground text-xs">
-                                    {o.enabled
-                                        ? o.hint
-                                        : o.value === 'team_project'
-                                          ? 'Only team leads can register a team project'
-                                          : 'Needs the Founder role'}
-                                </span>
-                            </label>
-                        ))}
-                    </div>
-                    <InputError message={form.errors.kind} />
-                </fieldset>
-            )}
-            {!venture && form.data.kind === 'team_project' && (
-                <div className="grid gap-2">
-                    <Label htmlFor="team_id">Team</Label>
-                    <select
-                        id="team_id"
-                        className={selectClass}
-                        value={form.data.team_id}
-                        onChange={(e) => form.setData('team_id', Number(e.target.value))}
-                    >
-                        {teams.map((t) => (
-                            <option key={t.id} value={t.id}>
-                                {t.name}
-                            </option>
-                        ))}
-                    </select>
-                    <InputError message={form.errors.team_id} />
-                </div>
-            )}
-            <div className="grid gap-2">
-                <Label htmlFor="name">{marketReady ? 'Trading name' : 'Project name'}</Label>
-                <Input id="name" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />
-                <InputError message={form.errors.name} />
-            </div>
-            <div className="grid gap-2">
-                <Label htmlFor="tagline">One-line description</Label>
-                <Input
-                    id="tagline"
-                    maxLength={160}
-                    placeholder="e.g. Solar cold rooms for small farmers"
-                    value={form.data.tagline}
-                    onChange={(e) => form.setData('tagline', e.target.value)}
-                />
-                <InputError message={form.errors.tagline} />
-            </div>
-            <div className="grid gap-2">
-                <Label htmlFor="description">What problem do you solve, and for whom?</Label>
-                <Textarea id="description" rows={4} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />
-                <InputError message={form.errors.description} />
-            </div>
-            {marketReady && (
-                <div className="grid items-start gap-4 sm:grid-cols-2">
-                    <div className="grid gap-2">
-                        <Label htmlFor="legal_name">Registered company name</Label>
-                        <Input id="legal_name" value={form.data.legal_name} onChange={(e) => form.setData('legal_name', e.target.value)} />
-                        <InputError message={form.errors.legal_name} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="cipc_number">CIPC registration number</Label>
-                        <Input
-                            id="cipc_number"
-                            placeholder="2021/123456/07"
-                            inputMode="numeric"
-                            value={form.data.cipc_number}
-                            onChange={(e) => form.setData('cipc_number', e.target.value)}
-                        />
-                        <InputError message={form.errors.cipc_number} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="founded_on">Date registered</Label>
-                        <DateInput id="founded_on" value={form.data.founded_on} onValue={(v) => form.setData('founded_on', v)} />
-                        <InputError message={form.errors.founded_on} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="website">Website</Label>
-                        <Input
-                            id="website"
-                            type="url"
-                            placeholder="https://"
-                            value={form.data.website}
-                            onChange={(e) => form.setData('website', e.target.value)}
-                        />
-                        <InputError message={form.errors.website} />
-                    </div>
-                    <fieldset className="grid gap-3 rounded-xl border p-4 sm:col-span-2 sm:grid-cols-4">
-                        <legend className="px-1 text-sm font-semibold">B-BBEE (optional)</legend>
-                        <p className="text-muted-foreground text-xs sm:col-span-4">
-                            Used only for reports to funders and programmes, never shown on your public profile.
-                        </p>
-                        <div className="grid gap-2">
-                            <Label htmlFor="bbbee_level">B-BBEE level</Label>
-                            <select
-                                id="bbbee_level"
-                                className="border-input bg-background h-11 rounded-md border px-3 text-sm"
-                                value={form.data.bbbee_level}
-                                onChange={(e) => form.setData('bbbee_level', e.target.value)}
-                            >
-                                <option value="">Not given</option>
-                                {Object.entries(bbbeeLevels).map(([k, l]) => (
-                                    <option key={k} value={k}>
-                                        {l}
-                                    </option>
-                                ))}
-                            </select>
-                            <InputError message={form.errors.bbbee_level} />
-                        </div>
-                        {(
-                            [
-                                ['black_ownership', 'Black ownership (%)'],
-                                ['black_women_ownership', 'Black women (%)'],
-                                ['black_youth_ownership', 'Black youth (%)'],
-                            ] as const
-                        ).map(([name, label]) => (
-                            <div key={name} className="grid gap-2">
-                                <Label htmlFor={name}>{label}</Label>
-                                <Input
-                                    id={name}
-                                    type="number"
-                                    min={0}
-                                    max={100}
-                                    step="0.01"
-                                    value={form.data[name]}
-                                    onChange={(e) => form.setData(name, e.target.value === '' ? '' : Number(e.target.value))}
-                                />
-                                <InputError message={form.errors[name]} />
-                            </div>
-                        ))}
-                    </fieldset>
-                </div>
-            )}
-            <div className="grid gap-4 sm:grid-cols-3">
-                <div className="grid gap-2">
-                    <Label htmlFor="stage">Stage</Label>
-                    <select id="stage" className={selectClass} value={form.data.stage} onChange={(e) => form.setData('stage', e.target.value)}>
-                        {stages.map((s) => (
-                            <option key={s} value={s}>
-                                {pretty(s)}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-                <div className="grid gap-2">
-                    <Label htmlFor="sector">Sector</Label>
-                    <select id="sector" className={selectClass} value={form.data.sector} onChange={(e) => form.setData('sector', e.target.value)}>
-                        <option value="">Choose</option>
-                        {sectors.map((s) => (
-                            <option key={s} value={s}>
-                                {pretty(s)}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-                <div className="grid gap-2">
-                    <Label htmlFor="province">Province</Label>
-                    <select
-                        id="province"
-                        className={selectClass}
-                        value={form.data.province}
-                        onChange={(e) => form.setData('province', e.target.value)}
-                    >
-                        <option value="">Choose</option>
-                        {provinces.map((p) => (
-                            <option key={p.value} value={p.value}>
-                                {p.label}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-            </div>
-            <div className="flex justify-end">
-                <Button type="submit" disabled={form.processing}>
-                    Save and continue
-                </Button>
-            </div>
+            <FormSteps
+                label={venture ? 'Company' : 'Register'}
+                errors={form.errors}
+                steps={[
+                    ...(!venture
+                        ? [
+                              {
+                                  title: 'What you are registering',
+                                  fields: ['kind', 'team_id'],
+                                  content: (
+                                      <>
+                                          {!venture && (
+                                              <fieldset className="grid gap-2">
+                                                  <legend className="mb-2 text-sm font-medium">What are you registering?</legend>
+                                                  <div className="grid gap-2 sm:grid-cols-2">
+                                                      {[
+                                                          {
+                                                              value: 'market_ready',
+                                                              label: 'A registered business',
+                                                              hint: 'Ready for investors and partners',
+                                                              enabled: canMarketReady,
+                                                          },
+                                                          {
+                                                              value: 'team_project',
+                                                              label: 'A team project',
+                                                              hint: 'Working with a mentor',
+                                                              enabled: teams.length > 0,
+                                                          },
+                                                      ].map((o) => (
+                                                          <label
+                                                              key={o.value}
+                                                              className={cn(
+                                                                  'flex min-h-16 flex-col justify-center rounded-lg border px-4 py-2 text-sm',
+                                                                  !o.enabled && 'cursor-not-allowed opacity-50',
+                                                                  o.enabled && 'cursor-pointer',
+                                                                  form.data.kind === o.value ? 'border-primary bg-primary/5' : 'hover:bg-muted',
+                                                              )}
+                                                          >
+                                                              <input
+                                                                  type="radio"
+                                                                  className="sr-only"
+                                                                  name="kind"
+                                                                  disabled={!o.enabled}
+                                                                  checked={form.data.kind === o.value}
+                                                                  onChange={() => form.setData('kind', o.value as 'market_ready' | 'team_project')}
+                                                              />
+                                                              <span className="font-medium">{o.label}</span>
+                                                              <span className="text-muted-foreground text-xs">
+                                                                  {o.enabled
+                                                                      ? o.hint
+                                                                      : o.value === 'team_project'
+                                                                        ? 'Only team leads can register a team project'
+                                                                        : 'Needs the Founder role'}
+                                                              </span>
+                                                          </label>
+                                                      ))}
+                                                  </div>
+                                                  <InputError message={form.errors.kind} />
+                                              </fieldset>
+                                          )}
+                                          {!venture && form.data.kind === 'team_project' && (
+                                              <div className="grid gap-2">
+                                                  <Label htmlFor="team_id">Team</Label>
+                                                  <select
+                                                      id="team_id"
+                                                      className={selectClass}
+                                                      value={form.data.team_id}
+                                                      onChange={(e) => form.setData('team_id', Number(e.target.value))}
+                                                  >
+                                                      {teams.map((t) => (
+                                                          <option key={t.id} value={t.id}>
+                                                              {t.name}
+                                                          </option>
+                                                      ))}
+                                                  </select>
+                                                  <InputError message={form.errors.team_id} />
+                                              </div>
+                                          )}
+                                      </>
+                                  ),
+                              },
+                          ]
+                        : []),
+                    {
+                        title: 'Name and problem',
+                        fields: ['name', 'tagline', 'description'],
+                        ready: form.data.name.trim() !== '' && form.data.description.trim() !== '',
+                        content: (
+                            <>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="name">{marketReady ? 'Trading name' : 'Project name'}</Label>
+                                    <Input id="name" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />
+                                    <InputError message={form.errors.name} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="tagline">One-line description</Label>
+                                    <Input
+                                        id="tagline"
+                                        maxLength={160}
+                                        placeholder="e.g. Solar cold rooms for small farmers"
+                                        value={form.data.tagline}
+                                        onChange={(e) => form.setData('tagline', e.target.value)}
+                                    />
+                                    <InputError message={form.errors.tagline} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="description">What problem do you solve, and for whom?</Label>
+                                    <Textarea
+                                        id="description"
+                                        rows={4}
+                                        value={form.data.description}
+                                        onChange={(e) => form.setData('description', e.target.value)}
+                                    />
+                                    <InputError message={form.errors.description} />
+                                </div>
+                            </>
+                        ),
+                    },
+                    ...(marketReady
+                        ? [
+                              {
+                                  title: 'Company details',
+                                  fields: [
+                                      'legal_name',
+                                      'cipc_number',
+                                      'founded_on',
+                                      'website',
+                                      'bbbee_level',
+                                      'black_ownership',
+                                      'black_women_ownership',
+                                      'black_youth_ownership',
+                                  ],
+                                  content: (
+                                      <>
+                                          <div className="grid items-start gap-4 sm:grid-cols-2">
+                                              <div className="grid gap-2">
+                                                  <Label htmlFor="legal_name">Registered company name</Label>
+                                                  <Input
+                                                      id="legal_name"
+                                                      value={form.data.legal_name}
+                                                      onChange={(e) => form.setData('legal_name', e.target.value)}
+                                                  />
+                                                  <InputError message={form.errors.legal_name} />
+                                              </div>
+                                              <div className="grid gap-2">
+                                                  <Label htmlFor="cipc_number">CIPC registration number</Label>
+                                                  <Input
+                                                      id="cipc_number"
+                                                      placeholder="2021/123456/07"
+                                                      inputMode="numeric"
+                                                      value={form.data.cipc_number}
+                                                      onChange={(e) => form.setData('cipc_number', e.target.value)}
+                                                  />
+                                                  <InputError message={form.errors.cipc_number} />
+                                              </div>
+                                              <div className="grid gap-2">
+                                                  <Label htmlFor="founded_on">Date registered</Label>
+                                                  <DateInput
+                                                      id="founded_on"
+                                                      value={form.data.founded_on}
+                                                      onValue={(v) => form.setData('founded_on', v)}
+                                                  />
+                                                  <InputError message={form.errors.founded_on} />
+                                              </div>
+                                              <div className="grid gap-2">
+                                                  <Label htmlFor="website">Website</Label>
+                                                  <Input
+                                                      id="website"
+                                                      type="url"
+                                                      placeholder="https://"
+                                                      value={form.data.website}
+                                                      onChange={(e) => form.setData('website', e.target.value)}
+                                                  />
+                                                  <InputError message={form.errors.website} />
+                                              </div>
+                                              <fieldset className="grid gap-3 rounded-xl border p-4 sm:col-span-2 sm:grid-cols-4">
+                                                  <legend className="px-1 text-sm font-semibold">B-BBEE (optional)</legend>
+                                                  <p className="text-muted-foreground text-xs sm:col-span-4">
+                                                      Used only for reports to funders and programmes, never shown on your public profile.
+                                                  </p>
+                                                  <div className="grid gap-2">
+                                                      <Label htmlFor="bbbee_level">B-BBEE level</Label>
+                                                      <select
+                                                          id="bbbee_level"
+                                                          className="border-input bg-background h-11 rounded-md border px-3 text-sm"
+                                                          value={form.data.bbbee_level}
+                                                          onChange={(e) => form.setData('bbbee_level', e.target.value)}
+                                                      >
+                                                          <option value="">Not given</option>
+                                                          {Object.entries(bbbeeLevels).map(([k, l]) => (
+                                                              <option key={k} value={k}>
+                                                                  {l}
+                                                              </option>
+                                                          ))}
+                                                      </select>
+                                                      <InputError message={form.errors.bbbee_level} />
+                                                  </div>
+                                                  {(
+                                                      [
+                                                          ['black_ownership', 'Black ownership (%)'],
+                                                          ['black_women_ownership', 'Black women (%)'],
+                                                          ['black_youth_ownership', 'Black youth (%)'],
+                                                      ] as const
+                                                  ).map(([name, label]) => (
+                                                      <div key={name} className="grid gap-2">
+                                                          <Label htmlFor={name}>{label}</Label>
+                                                          <Input
+                                                              id={name}
+                                                              type="number"
+                                                              min={0}
+                                                              max={100}
+                                                              step="0.01"
+                                                              value={form.data[name]}
+                                                              onChange={(e) =>
+                                                                  form.setData(name, e.target.value === '' ? '' : Number(e.target.value))
+                                                              }
+                                                          />
+                                                          <InputError message={form.errors[name]} />
+                                                      </div>
+                                                  ))}
+                                              </fieldset>
+                                          </div>
+                                      </>
+                                  ),
+                              },
+                          ]
+                        : []),
+                    {
+                        title: 'Stage and place',
+                        fields: ['stage', 'sector', 'province'],
+                        content: (
+                            <>
+                                <div className="grid gap-4 sm:grid-cols-3">
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="stage">Stage</Label>
+                                        <select
+                                            id="stage"
+                                            className={selectClass}
+                                            value={form.data.stage}
+                                            onChange={(e) => form.setData('stage', e.target.value)}
+                                        >
+                                            {stages.map((s) => (
+                                                <option key={s} value={s}>
+                                                    {pretty(s)}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="sector">Sector</Label>
+                                        <select
+                                            id="sector"
+                                            className={selectClass}
+                                            value={form.data.sector}
+                                            onChange={(e) => form.setData('sector', e.target.value)}
+                                        >
+                                            <option value="">Choose</option>
+                                            {sectors.map((s) => (
+                                                <option key={s} value={s}>
+                                                    {pretty(s)}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="province">Province</Label>
+                                        <select
+                                            id="province"
+                                            className={selectClass}
+                                            value={form.data.province}
+                                            onChange={(e) => form.setData('province', e.target.value)}
+                                        >
+                                            <option value="">Choose</option>
+                                            {provinces.map((p) => (
+                                                <option key={p.value} value={p.value}>
+                                                    {p.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+                            </>
+                        ),
+                    },
+                ]}
+                review={
+                    <StepReview
+                        rows={[
+                            ['Name', form.data.name],
+                            ['One line', form.data.tagline],
+                            ...(marketReady
+                                ? ([
+                                      ['Company', form.data.legal_name],
+                                      ['CIPC number', form.data.cipc_number],
+                                  ] as [string, string][])
+                                : []),
+                            ['Stage', pretty(form.data.stage)],
+                            ['Sector', form.data.sector ? pretty(form.data.sector) : ''],
+                            ['Province', provinces.find((p) => p.value === form.data.province)?.label ?? ''],
+                        ]}
+                    />
+                }
+                submit={
+                    <Button type="submit" disabled={form.processing}>
+                        Save and continue
+                    </Button>
+                }
+            />
         </form>
     );
 }

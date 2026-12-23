@@ -5,6 +5,7 @@ namespace App\Modules\Platform\Ai;
 use App\Modules\Investing\Http\Controllers\PitchFeedController;
 use App\Modules\Mentorship\Http\Controllers\MentorProfileController;
 use App\Modules\Mentorship\Http\Controllers\Workspace\WorkspaceController;
+use App\Modules\Mentorship\Support\TeamPlanTemplates;
 use App\Modules\Ventures\Http\Controllers\Admin\DueDiligenceController;
 use App\Modules\Ventures\Http\Controllers\CopilotController;
 use App\Modules\Ventures\Http\Controllers\PitchController;
@@ -21,6 +22,7 @@ class AiPrompts
         return [
             'session_summary' => ['label' => 'Mentor: session summary', 'default' => WorkspaceController::SUMMARY_PROMPT],
             'mentor_profile' => ['label' => 'Mentor: draft my profile', 'default' => MentorProfileController::DRAFT_PROMPT],
+            'plan_draft' => ['label' => 'Team and mentor: draft the team plan', 'default' => TeamPlanTemplates::PROMPT],
             'goal_suggestion' => ['label' => 'Mentor: next steps for a goal that is behind', 'default' => WorkspaceController::SUGGEST_PROMPT],
             'readiness_gaps' => ['label' => 'Founder: how to raise the readiness score', 'default' => PitchController::GAPS_PROMPT],
             'copilot' => ['label' => 'Founder: AI copilot (shared opening)', 'default' => CopilotController::BASE_PROMPT],

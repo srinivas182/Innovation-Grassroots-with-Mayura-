@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
+import { FormSteps, StepReview } from '@/components/ux/form-steps';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
@@ -60,42 +61,67 @@ function ScoreCard({ slug, entry, criteria, open }: { slug: string; entry: Entry
                         form.post(route('ecosystem.judging.score', [slug, entry.id]), { preserveScroll: true });
                     }}
                 >
-                    {criteria.map((c, i) => (
-                        <div key={c.name} className="flex flex-wrap items-center gap-1">
-                            <span className="w-full text-xs font-medium sm:w-48">{c.name}</span>
-                            {Array.from({ length: 10 }, (_, k) => k + 1).map((n) => (
-                                <button
-                                    key={n}
-                                    type="button"
-                                    aria-label={`${c.name}: ${n}`}
-                                    aria-pressed={form.data.scores[i] === n}
-                                    onClick={() =>
-                                        form.setData(
-                                            'scores',
-                                            form.data.scores.map((s, j) => (j === i ? n : s)),
-                                        )
-                                    }
-                                    className={cn(
-                                        'size-9 rounded-md border text-xs',
-                                        form.data.scores[i] === n ? 'bg-emerald border-emerald text-white' : 'bg-background',
-                                    )}
-                                >
-                                    {n}
-                                </button>
-                            ))}
-                        </div>
-                    ))}
-                    <Textarea
-                        aria-label="Comment"
-                        rows={2}
-                        placeholder="Comment for the organisation (optional)"
-                        value={form.data.comment}
-                        onChange={(e) => form.setData('comment', e.target.value)}
+                    <FormSteps
+                        label={entry.title}
+                        errors={form.errors as Record<string, string>}
+                        steps={[
+                            ...criteria.map((c, i) => ({
+                                title: c.name,
+                                fields: [`scores.${i}`],
+                                ready: form.data.scores[i] >= 1,
+                                content: (
+                                    <fieldset className="space-y-2">
+                                        <legend className="text-sm">
+                                            Score <span className="font-semibold">{c.name}</span> from 1 (weak) to 10 (excellent)
+                                            <span className="text-muted-foreground"> · counts {c.weight}%</span>
+                                        </legend>
+                                        <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
+                                            {Array.from({ length: 10 }, (_, k) => k + 1).map((n) => (
+                                                <button
+                                                    key={n}
+                                                    type="button"
+                                                    aria-label={`${c.name}: ${n}`}
+                                                    aria-pressed={form.data.scores[i] === n}
+                                                    onClick={() =>
+                                                        form.setData(
+                                                            'scores',
+                                                            form.data.scores.map((s, j) => (j === i ? n : s)),
+                                                        )
+                                                    }
+                                                    className={cn(
+                                                        'h-11 rounded-lg border text-sm font-medium',
+                                                        form.data.scores[i] === n ? 'border-[#0b7f67] bg-[#0b7f67] text-white' : 'bg-background',
+                                                    )}
+                                                >
+                                                    {n}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </fieldset>
+                                ),
+                            })),
+                            {
+                                title: 'Comment',
+                                fields: ['comment'],
+                                content: (
+                                    <Textarea
+                                        aria-label="Comment"
+                                        rows={3}
+                                        placeholder="Comment for the organisation (optional)"
+                                        value={form.data.comment}
+                                        onChange={(e) => form.setData('comment', e.target.value)}
+                                    />
+                                ),
+                            },
+                        ]}
+                        review={<StepReview rows={criteria.map((c, i) => [c.name, form.data.scores[i] ? `${form.data.scores[i]} / 10` : ''])} />}
+                        submit={
+                            <Button type="submit" disabled={!complete || form.processing}>
+                                {entry.myScores ? 'Update scores' : 'Save scores'}
+                            </Button>
+                        }
                     />
                     <InputError message={(form.errors as Record<string, string>).scores} />
-                    <Button size="sm" type="submit" disabled={!complete || form.processing}>
-                        {entry.myScores ? 'Update scores' : 'Save scores'}
-                    </Button>
                 </form>
             )}
         </li>

@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
+import { FormSteps } from '@/components/ux/form-steps';
 import AppLayout from '@/layouts/app-layout';
 import { label } from '@/lib/labels';
 import { cn } from '@/lib/utils';
@@ -139,173 +140,248 @@ function ChecksStep({ profile, options, verified, quizResult }: Pick<Props, 'pro
 
     return (
         <form onSubmit={submit} className="space-y-6">
-            <div className={cn('rounded-lg border p-3 text-sm', verified ? 'border-emerald-300 bg-emerald-50' : 'border-amber-300 bg-amber-50')}>
-                {verified ? (
-                    'Identity check approved.'
-                ) : (
-                    <>
-                        Data rooms open only after your identity check is approved.{' '}
-                        <Link href="/verify-identity" className="font-medium underline">
-                            Verify your identity
-                        </Link>
-                    </>
-                )}
-            </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-                {(
-                    [
-                        ['income_band', 'Yearly income', options.incomeBands],
-                        ['net_worth_band', 'Net worth', options.netWorthBands],
-                        ['experience', 'Start-up investing experience', ['none', 'some', 'experienced']],
-                    ] as const
-                ).map(([key, label, opts]) => (
-                    <div key={key} className="grid gap-1.5">
-                        <Label htmlFor={key}>{label}</Label>
-                        <select id={key} className={selectClass} value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)}>
-                            <option value="">Choose</option>
-                            {opts.map((o) => (
-                                <option key={o} value={o}>
-                                    {pretty(o)}
-                                </option>
-                            ))}
-                        </select>
-                        <InputError message={errors[key]} />
-                    </div>
-                ))}
-            </div>
-            <fieldset className="space-y-4">
-                <legend className="text-sm font-medium">Quick risk check</legend>
-                {options.quiz.map((q, qi) => (
-                    <div key={qi} className="space-y-1.5">
-                        <p className="text-sm">
-                            {qi + 1}. {q.prompt}
-                        </p>
-                        <div className="grid gap-1.5">
-                            {q.options.map((o, oi) => (
-                                <label
-                                    key={oi}
+            <FormSteps
+                label="Checks"
+                errors={errors}
+                steps={[
+                    {
+                        title: 'You and your money',
+                        fields: ['income_band', 'net_worth_band', 'experience'],
+                        ready: Boolean(form.data.income_band && form.data.net_worth_band && form.data.experience),
+                        content: (
+                            <>
+                                <div
                                     className={cn(
-                                        'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 text-sm',
-                                        form.data.quiz_answers[qi] === oi ? 'border-primary bg-primary/5' : 'hover:bg-muted',
+                                        'rounded-lg border p-3 text-sm',
+                                        verified
+                                            ? 'border-emerald-300 bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-100'
+                                            : 'border-amber-300 bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100',
                                     )}
                                 >
-                                    <input
-                                        type="radio"
-                                        className="accent-primary size-4"
-                                        name={`q${qi}`}
-                                        checked={form.data.quiz_answers[qi] === oi}
-                                        onChange={() =>
-                                            form.setData(
-                                                'quiz_answers',
-                                                form.data.quiz_answers.map((a, j) => (j === qi ? oi : a)),
-                                            )
-                                        }
+                                    {verified ? (
+                                        'Identity check approved.'
+                                    ) : (
+                                        <>
+                                            Data rooms open only after your identity check is approved.{' '}
+                                            <Link href="/verify-identity" className="font-medium underline">
+                                                Verify your identity
+                                            </Link>
+                                        </>
+                                    )}
+                                </div>
+                                <div className="grid gap-3 sm:grid-cols-3">
+                                    {(
+                                        [
+                                            ['income_band', 'Yearly income', options.incomeBands],
+                                            ['net_worth_band', 'Net worth', options.netWorthBands],
+                                            ['experience', 'Start-up investing experience', ['none', 'some', 'experienced']],
+                                        ] as const
+                                    ).map(([key, label, opts]) => (
+                                        <div key={key} className="grid gap-1.5">
+                                            <Label htmlFor={key}>{label}</Label>
+                                            <select
+                                                id={key}
+                                                className={selectClass}
+                                                value={form.data[key]}
+                                                onChange={(e) => form.setData(key, e.target.value)}
+                                            >
+                                                <option value="">Choose</option>
+                                                {opts.map((o) => (
+                                                    <option key={o} value={o}>
+                                                        {pretty(o)}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <InputError message={errors[key]} />
+                                        </div>
+                                    ))}
+                                </div>
+                            </>
+                        ),
+                    },
+                    {
+                        title: 'Quick risk check',
+                        fields: ['quiz_answers'],
+                        ready: form.data.quiz_answers.every((a) => a >= 0),
+                        content: (
+                            <>
+                                <fieldset className="space-y-4">
+                                    <legend className="text-sm font-medium">Quick risk check</legend>
+                                    {options.quiz.map((q, qi) => (
+                                        <div key={qi} className="space-y-1.5">
+                                            <p className="text-sm">
+                                                {qi + 1}. {q.prompt}
+                                            </p>
+                                            <div className="grid gap-1.5">
+                                                {q.options.map((o, oi) => (
+                                                    <label
+                                                        key={oi}
+                                                        className={cn(
+                                                            'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 text-sm',
+                                                            form.data.quiz_answers[qi] === oi ? 'border-primary bg-primary/5' : 'hover:bg-muted',
+                                                        )}
+                                                    >
+                                                        <input
+                                                            type="radio"
+                                                            className="accent-primary size-4"
+                                                            name={`q${qi}`}
+                                                            checked={form.data.quiz_answers[qi] === oi}
+                                                            onChange={() =>
+                                                                form.setData(
+                                                                    'quiz_answers',
+                                                                    form.data.quiz_answers.map((a, j) => (j === qi ? oi : a)),
+                                                                )
+                                                            }
+                                                        />
+                                                        {o}
+                                                    </label>
+                                                ))}
+                                            </div>
+                                            {quizResult?.results[qi] && (
+                                                <p
+                                                    className={cn(
+                                                        'flex gap-1.5 text-xs',
+                                                        quizResult.results[qi].correct
+                                                            ? 'text-emerald-700 dark:text-emerald-300'
+                                                            : 'text-red-700 dark:text-red-300',
+                                                    )}
+                                                >
+                                                    {quizResult.results[qi].correct ? (
+                                                        <CheckCircle2 className="size-4 shrink-0" />
+                                                    ) : (
+                                                        <XCircle className="size-4 shrink-0" />
+                                                    )}
+                                                    {quizResult.results[qi].explanation}
+                                                </p>
+                                            )}
+                                        </div>
+                                    ))}
+                                    <InputError message={errors.quiz_answers} />
+                                </fieldset>
+                            </>
+                        ),
+                    },
+                    {
+                        title: 'Where the money comes from',
+                        fields: ['source_of_funds', 'source_of_funds_detail'],
+                        ready: Boolean(form.data.source_of_funds),
+                        content: (
+                            <>
+                                <div className="grid items-start gap-3 sm:grid-cols-2">
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="source_of_funds">Where does the money come from?</Label>
+                                        <select
+                                            id="source_of_funds"
+                                            className={selectClass}
+                                            value={form.data.source_of_funds}
+                                            onChange={(e) => form.setData('source_of_funds', e.target.value)}
+                                        >
+                                            <option value="">Choose</option>
+                                            {options.sources.map((s) => (
+                                                <option key={s} value={s}>
+                                                    {pretty(s)}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <InputError message={errors.source_of_funds} />
+                                    </div>
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="source_of_funds_detail">Tell us a little more</Label>
+                                        <Textarea
+                                            id="source_of_funds_detail"
+                                            rows={2}
+                                            value={form.data.source_of_funds_detail}
+                                            onChange={(e) => form.setData('source_of_funds_detail', e.target.value)}
+                                        />
+                                        <InputError message={errors.source_of_funds_detail} />
+                                    </div>
+                                </div>
+                            </>
+                        ),
+                    },
+                    {
+                        title: 'Conflicts of interest',
+                        fields: ['conflicts'],
+                        content: (
+                            <>
+                                <fieldset className="space-y-2">
+                                    <legend className="text-sm font-medium">Conflicts of interest</legend>
+                                    {(
+                                        [
+                                            ['mentor', 'I am a mentor on this platform'],
+                                            ['related', 'I am related to, or work with, a founder on this platform'],
+                                            ['competitor', 'I own or run a business that may compete with ventures here'],
+                                        ] as const
+                                    ).map(([k, l]) => (
+                                        <label key={k} className="flex min-h-11 items-center gap-3 text-sm">
+                                            <Checkbox
+                                                checked={form.data.conflicts[k]}
+                                                onCheckedChange={(v) => setConflict(k, v === true)}
+                                                aria-label={l}
+                                            />
+                                            {l}
+                                        </label>
+                                    ))}
+                                    {form.data.conflicts.related && (
+                                        <Textarea
+                                            rows={2}
+                                            aria-label="Details"
+                                            placeholder="Which venture or founder?"
+                                            value={form.data.conflicts.details ?? ''}
+                                            onChange={(e) => form.setData('conflicts', { ...form.data.conflicts, details: e.target.value })}
+                                        />
+                                    )}
+                                    <InputError message={errors['conflicts.details']} />
+                                    <p className="text-muted-foreground text-xs">
+                                        Declared conflicts are shown on pitches you engage with, which protects you and the founders.
+                                    </p>
+                                </fieldset>
+                            </>
+                        ),
+                    },
+                    {
+                        title: 'Confirm',
+                        fields: ['risk_acknowledged'],
+                        content: (
+                            <>
+                                <label className="flex items-start gap-3 text-sm">
+                                    <Checkbox
+                                        className="mt-0.5"
+                                        checked={form.data.risk_acknowledged}
+                                        onCheckedChange={(v) => form.setData('risk_acknowledged', v === true)}
+                                        aria-label="I understand the risks"
                                     />
-                                    {o}
+                                    I understand that investing in early-stage businesses is high-risk, that I could lose all the money I invest, and
+                                    that information on this platform is not financial advice.
                                 </label>
-                            ))}
-                        </div>
-                        {quizResult?.results[qi] && (
-                            <p
-                                className={cn(
-                                    'flex gap-1.5 text-xs',
-                                    quizResult.results[qi].correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300',
+                                <InputError message={errors.risk_acknowledged} />
+                                {quizResult && (
+                                    <p
+                                        className={cn(
+                                            'text-sm',
+                                            quizResult.score >= 4 ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300',
+                                        )}
+                                    >
+                                        Risk check: {quizResult.score}/{quizResult.total}.{' '}
+                                        {quizResult.score < 4 && 'Go back to the risk check and read the explanations before you invest.'}
+                                    </p>
                                 )}
-                            >
-                                {quizResult.results[qi].correct ? (
-                                    <CheckCircle2 className="size-4 shrink-0" />
-                                ) : (
-                                    <XCircle className="size-4 shrink-0" />
+                                {profile.suggested_limit && (
+                                    <p className="bg-surface rounded-lg border p-3 text-sm">
+                                        Suggested yearly limit for start-up investing: {zar(profile.suggested_limit)} (10% of income or 5% of net
+                                        worth, whichever is higher). This is guidance, not a rule.
+                                    </p>
                                 )}
-                                {quizResult.results[qi].explanation}
-                            </p>
-                        )}
-                    </div>
-                ))}
-                <InputError message={errors.quiz_answers} />
-            </fieldset>
-            <div className="grid items-start gap-3 sm:grid-cols-2">
-                <div className="grid gap-1.5">
-                    <Label htmlFor="source_of_funds">Where does the money come from?</Label>
-                    <select
-                        id="source_of_funds"
-                        className={selectClass}
-                        value={form.data.source_of_funds}
-                        onChange={(e) => form.setData('source_of_funds', e.target.value)}
-                    >
-                        <option value="">Choose</option>
-                        {options.sources.map((s) => (
-                            <option key={s} value={s}>
-                                {pretty(s)}
-                            </option>
-                        ))}
-                    </select>
-                    <InputError message={errors.source_of_funds} />
-                </div>
-                <div className="grid gap-1.5">
-                    <Label htmlFor="source_of_funds_detail">Tell us a little more</Label>
-                    <Textarea
-                        id="source_of_funds_detail"
-                        rows={2}
-                        value={form.data.source_of_funds_detail}
-                        onChange={(e) => form.setData('source_of_funds_detail', e.target.value)}
-                    />
-                    <InputError message={errors.source_of_funds_detail} />
-                </div>
-            </div>
-            <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">Conflicts of interest</legend>
-                {(
-                    [
-                        ['mentor', 'I am a mentor on this platform'],
-                        ['related', 'I am related to, or work with, a founder on this platform'],
-                        ['competitor', 'I own or run a business that may compete with ventures here'],
-                    ] as const
-                ).map(([k, l]) => (
-                    <label key={k} className="flex min-h-11 items-center gap-3 text-sm">
-                        <Checkbox checked={form.data.conflicts[k]} onCheckedChange={(v) => setConflict(k, v === true)} aria-label={l} />
-                        {l}
-                    </label>
-                ))}
-                {form.data.conflicts.related && (
-                    <Textarea
-                        rows={2}
-                        aria-label="Details"
-                        placeholder="Which venture or founder?"
-                        value={form.data.conflicts.details ?? ''}
-                        onChange={(e) => form.setData('conflicts', { ...form.data.conflicts, details: e.target.value })}
-                    />
-                )}
-                <InputError message={errors['conflicts.details']} />
-                <p className="text-muted-foreground text-xs">
-                    Declared conflicts are shown on pitches you engage with, which protects you and the founders.
-                </p>
-            </fieldset>
-            <label className="flex items-start gap-3 text-sm">
-                <Checkbox
-                    className="mt-0.5"
-                    checked={form.data.risk_acknowledged}
-                    onCheckedChange={(v) => form.setData('risk_acknowledged', v === true)}
-                    aria-label="I understand the risks"
-                />
-                I understand that investing in early-stage businesses is high-risk, that I could lose all the money I invest, and that information on
-                this platform is not financial advice.
-            </label>
-            <InputError message={errors.risk_acknowledged} />
-            {quizResult && (
-                <p className={cn('text-sm', quizResult.score >= 4 ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300')}>
-                    Risk check: {quizResult.score}/{quizResult.total}. {quizResult.score < 4 && 'Read the explanations above before you invest.'}
-                </p>
-            )}
-            {profile.suggested_limit && (
-                <p className="bg-surface rounded-lg border p-3 text-sm">
-                    Suggested yearly limit for start-up investing: {zar(profile.suggested_limit)} (10% of income or 5% of net worth, whichever is
-                    higher). This is guidance, not a rule.
-                </p>
-            )}
-            <Button type="submit" disabled={form.processing}>
-                Continue
-            </Button>
+                            </>
+                        ),
+                    },
+                ]}
+                submit={
+                    <Button type="submit" disabled={form.processing || !form.data.risk_acknowledged}>
+                        Continue
+                    </Button>
+                }
+            />
         </form>
     );
 }
