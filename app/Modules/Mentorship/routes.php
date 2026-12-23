@@ -5,6 +5,7 @@
 use App\Modules\Mentorship\Http\Controllers\Admin\GoalsController;
 use App\Modules\Mentorship\Http\Controllers\Admin\MentorVettingController;
 use App\Modules\Mentorship\Http\Controllers\AdvisorController;
+use App\Modules\Mentorship\Http\Controllers\FundController;
 use App\Modules\Mentorship\Http\Controllers\MentorApplicationController;
 use App\Modules\Mentorship\Http\Controllers\MentorDirectoryController;
 use App\Modules\Mentorship\Http\Controllers\MentorInboxController;
@@ -115,6 +116,13 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::post('updates', [TeamworkController::class, 'storeUpdate'])->name('updates.store');
         Route::post('updates/{update}/confirm', [TeamworkController::class, 'confirmUpdate'])->name('updates.confirm');
     });
+    // S44–S45 Funds that back mentors.
+    Route::get('funds', [FundController::class, 'index'])->name('funds.index');
+    Route::post('funds', [FundController::class, 'store'])->middleware('throttle:10,1')->name('funds.store');
+    Route::get('funds/{fund}', [FundController::class, 'show'])->name('funds.show');
+    Route::post('funds/{fund}/mentors', [FundController::class, 'invite'])->middleware('throttle:30,1')->name('funds.invite');
+    Route::post('funds/{fund}/close', [FundController::class, 'close'])->name('funds.close');
+    Route::post('fund-memberships/{membership}', [FundController::class, 'respond'])->name('funds.respond');
     Route::get('mentor/sessions', [MentorSessionsController::class, 'sessions'])->name('mentor.sessions');
     Route::put('mentor/meeting-link', [MentorSessionsController::class, 'updateLink'])->name('mentor.meeting-link');
     Route::get('mentor/questions', [MentorSessionsController::class, 'questions'])->name('mentor.questions');

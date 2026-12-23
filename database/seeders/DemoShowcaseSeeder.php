@@ -36,6 +36,8 @@ use App\Modules\Learning\Models\Lesson;
 use App\Modules\Learning\Models\LessonProgress;
 use App\Modules\Mentorship\Models\Meeting;
 use App\Modules\Mentorship\Models\MentorApplication;
+use App\Modules\Mentorship\Models\MentorFund;
+use App\Modules\Mentorship\Models\MentorFundMentor;
 use App\Modules\Mentorship\Models\MentorInvestment;
 use App\Modules\Mentorship\Models\MentorOffer;
 use App\Modules\Mentorship\Models\MentorProfile;
@@ -135,6 +137,7 @@ class DemoShowcaseSeeder extends Seeder
         $this->homeDemo($people);
         $this->sponsorDemo($people);
         $this->teamPlan($people);
+        $this->mentorFund($people);
         // S24 Demo people have given POPIA permission (under-18s through their guardian), so they can sign straight in.
         User::query()->each(function (User $u): void {
             if (DataConsent::current($u) === null) {
@@ -791,5 +794,24 @@ class DemoShowcaseSeeder extends Seeder
             TeamPlan::updateOrCreate(['team_id' => $team->id], ['team_signed_by' => $lead?->id, 'team_signed_at' => now()->subDays(20)]);
             PlanActivity::create(['team_id' => $team->id, 'user_id' => $lead?->id, 'text' => 'signed “Price that customers pay” as done']);
         }
+    }
+
+    /**
+     * S44 A support organisation's fund backing the demo mentor: the mentor's spending on Lima Water counts against it,
+     * and any stake is held by the organisation.
+     *
+     * @param  Collection<string, User>  $people
+     */
+    private function mentorFund(Collection $people): void
+    {
+        $partner = $people['organisation_admin'];
+        $org = Organisation::whereHas('members', fn ($q) => $q->where('users.id', $partner->id))->first();
+        if ($org === null || MentorFund::where('organisation_id', $org->id)->exists()) {
+            return;
+        }
+        $fund = MentorFund::create(['funder_kind' => 'organisation', 'organisation_id' => $org->id, 'department' => 'Enterprise development', 'owner_id' => $partner->id,
+            'name' => 'Township prototypes 2027', 'purpose' => 'Prototype parts, testing and travel for teams our mentors work with.', 'pledged' => 150000, 'status' => 'active']);
+        MentorFundMentor::create(['mentor_fund_id' => $fund->id, 'mentor_id' => $people['mentor']->id, 'status' => 'active', 'invited_by' => $partner->id, 'joined_at' => now()->subMonths(2)]);
+        MentorInvestment::where('mentor_id', $people['mentor']->id)->update(['mentor_fund_id' => $fund->id]);
     }
 }

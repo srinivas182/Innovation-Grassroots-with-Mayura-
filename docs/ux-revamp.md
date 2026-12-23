@@ -158,3 +158,21 @@ A **Record** tab in the team workspace lists everything the mentorship can prove
 - **Already signed elsewhere** and gathered here: the project plan and each finished milestone (Plan tab), money the mentor marked paid and the team confirmed received, and what the mentor put in (with HQ's receipt check).
 - **Mentorship Record PDF**: every item and signature, totals on the cover, and a QR code to `/records/{code}`, a public page that confirms the record is genuine with names, dates and counts only (no amounts, bank or contact details). Each download issues a new record with its own code; earlier ones stay checkable. Stored as a team document.
 - Inbox: "Sign your mentorship record: N items" for the agreement and past months' hours.
+
+## S44–S45 Funds that back mentors
+
+`/funds` (menu: Mentor funds for organisation admins and sponsors; Funds for mentors).
+
+- **A fund** is set up by an organisation admin (optionally for one department, such as Enterprise development) or by an individual, with a name, what it pays for and the amount set aside.
+- **Mentors join by invitation** (by the email they use on the platform). They accept or decline in Inbox; a mentor is active in one fund at a time, so it is always clear whose name a stake goes under. Leaving makes later spending their own money.
+- **Spending counts against the fund**: what a funded mentor puts into a team, and money requests they pay, are tagged with the fund unless the mentor ticks "my own money".
+- **The funder sees** pledged, spent, left and what HQ checked against receipts; spend by team, by mentor and by purpose; and every spend with date, team, mentor and description. Never bank or contact details or demographics.
+- **Stake (agreed rules)**, shown on the team's Money tab and written into the mentorship agreement in the Record:
+
+| Who pays | Any stake under the agreed terms (e.g. 3% or 8%) is held by |
+|---|---|
+| A support organisation or department funds the mentor | The organisation (department), not the mentor |
+| The mentor, with their own money | The mentor |
+| An individual funds a group of mentors | That individual, not the mentors working under them |
+
+- **Legal**: records only; money moves directly between funders, mentors and teams, never through the platform. Shares need FSCA/FAIS advice before real money moves. This note is on every funds page.

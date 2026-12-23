@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $received_at
  * @property string|null $problem_note
  * @property int|null $mentor_investment_id
+ * @property int|null $mentor_fund_id
  * @property Carbon|null $created_at
  * @property-read Team $team
  * @property-read User $mentor
@@ -49,7 +50,7 @@ class MoneyRequest extends Model
     public const PAYEES = ['supplier' => 'The supplier on the invoice', 'student' => 'The student (team lead)'];
 
     protected $fillable = ['team_id', 'mentor_id', 'requested_by', 'category', 'amount', 'purpose', 'payee', 'supplier_name', 'bank_details', 'invoice_path',
-        'status', 'decision_note', 'paid_on', 'payment_reference', 'proof_path', 'decided_at', 'paid_at', 'received_at', 'problem_note', 'mentor_investment_id'];
+        'status', 'decision_note', 'paid_on', 'payment_reference', 'proof_path', 'decided_at', 'paid_at', 'received_at', 'problem_note', 'mentor_investment_id', 'mentor_fund_id'];
 
     protected function casts(): array
     {
