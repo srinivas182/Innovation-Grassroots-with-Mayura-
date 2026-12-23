@@ -9,6 +9,8 @@ use App\Modules\Mentorship\Models\PlanMilestone;
 use App\Modules\Mentorship\Models\PlanTask;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Models\TeamPlan;
+use App\Modules\Platform\Ai\AiInteraction;
+use App\Modules\Platform\Integrations\Contracts\AiDriver;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -167,5 +169,55 @@ class TeamPlanTest extends TestCase
         $this->assertSame('Sell 50 units', $m->title);
         $this->assertSame('Reach 50 units', $m->done_when);
         $this->assertSame('review', $m->status, 'A reached goal still needs both signatures.');
+    }
+
+    public function test_a_template_fills_an_empty_plan_with_dated_milestones_and_tasks(): void
+    {
+        $this->actingAs($this->lead)->get('/teams/solarcool/workspace/plan')
+            ->assertInertia(fn (Assert $p) => $p->where('suggestedTemplate', 'prototype')->has('templates', 4)->where('checkIn.ask', true));
+        $this->actingAs($this->outsider)->post('/teams/solarcool/workspace/plan/template', ['template' => 'idea'])->assertForbidden();
+        $this->actingAs($this->lead)->post('/teams/solarcool/workspace/plan/template', ['template' => 'prototype'])->assertSessionHasNoErrors();
+        $ms = PlanMilestone::where('team_id', $this->team->id)->orderBy('position')->get();
+        $this->assertCount(3, $ms);
+        $this->assertSame('First working prototype', $ms[0]->title);
+        $this->assertSame(4, $ms[0]->tasks()->count());
+        $this->assertTrue($ms[1]->starts_on?->isSameDay($ms[0]->due_on));
+    }
+
+    public function test_draft_my_plan_with_ai_is_checked_before_it_goes_on_the_plan(): void
+    {
+        $this->app->instance(AiDriver::class, new class implements AiDriver
+        {
+            public function complete(string $system, string $input): string
+            {
+                return "Here is a plan.\n# Sell at the Saturday market | R2 000 in sales | 4\n- Book a stall\n- Make 40 units\n# Find a shop to stock it | One shop agrees | 3\n- Visit 5 spaza shops";
+            }
+
+            public function model(): string
+            {
+                return 'test';
+            }
+        });
+        $this->actingAs($this->lead)->post('/teams/solarcool/workspace/plan/draft', ['notes' => 'Sell fridges to spaza shops'])->assertSessionHasNoErrors();
+        $this->assertSame(0, PlanMilestone::count());
+        $draft = AiInteraction::where('purpose', 'plan_draft')->firstOrFail();
+        $this->actingAs($this->mentor)->get('/teams/solarcool/workspace/plan')
+            ->assertInertia(fn (Assert $p) => $p->where('draft.milestones.0.title', 'Sell at the Saturday market')->where('draft.milestones.1.tasks.0', 'Visit 5 spaza shops'));
+        $this->actingAs($this->mentor)->post("/teams/solarcool/workspace/plan/draft/{$draft->id}", ['decision' => 'use', 'keep' => [1]]);
+        $this->assertSame(['Find a shop to stock it'], PlanMilestone::pluck('title')->all());
+        $this->assertSame(AiInteraction::APPROVED, $draft->fresh()?->status);
+    }
+
+    public function test_an_unreadable_ai_draft_is_dropped_with_a_clear_message(): void
+    {
+        $this->actingAs($this->lead)->post('/teams/solarcool/workspace/plan/draft')->assertSessionHasErrors('draft');
+        $this->assertSame(AiInteraction::DISCARDED, AiInteraction::where('purpose', 'plan_draft')->value('status'));
+    }
+
+    public function test_the_weekly_check_in_is_asked_on_the_plan_tab_and_the_mentor_sees_it(): void
+    {
+        $this->actingAs($this->lead)->post('/teams/solarcool/workspace/updates', ['wins' => 'Built the first unit'])->assertSessionHasNoErrors();
+        $this->actingAs($this->lead)->get('/teams/solarcool/workspace/plan')->assertInertia(fn (Assert $p) => $p->where('checkIn', null));
+        $this->actingAs($this->mentor)->get('/teams/solarcool/workspace/plan')->assertInertia(fn (Assert $p) => $p->where('checkIn.wins', 'Built the first unit'));
     }
 }

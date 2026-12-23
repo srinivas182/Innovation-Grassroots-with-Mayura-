@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { useId } from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -8,11 +9,12 @@ import { cn } from '@/lib/utils';
  */
 export function Journey({ title, steps, current }: { title: string; steps: string[]; current: number }) {
     const done = Math.min(current, steps.length);
+    const id = useId();
 
     return (
-        <section aria-labelledby="journey-h" className="bg-card rounded-2xl border p-4 md:px-6">
+        <section aria-labelledby={id} className="bg-card rounded-2xl border p-4 md:px-6">
             <div className="flex items-baseline justify-between gap-2">
-                <h2 id="journey-h" className="font-semibold">
+                <h2 id={id} className="font-semibold">
                     {title}
                 </h2>
                 <span className="text-muted-foreground text-sm">{done >= steps.length ? 'All done' : `Step ${done + 1} of ${steps.length}`}</span>

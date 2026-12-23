@@ -4,6 +4,7 @@ use App\Modules\Ecosystem\Http\Controllers\PublicSiteController;
 use App\Modules\Identity\Http\Controllers\DashboardController;
 use App\Modules\Identity\Http\Controllers\InboxController;
 use App\Modules\Identity\Http\Controllers\SearchController;
+use App\Modules\Identity\Http\Controllers\WelcomeController;
 use App\Modules\Platform\Api\Http\Controllers\HandoffController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -14,6 +15,7 @@ Route::get('sitemap.xml', [PublicSiteController::class, 'sitemap'])->name('sitem
 
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::post('dashboard/welcome-seen', WelcomeController::class)->name('welcome.seen');
     // S36 The Inbox and Me tabs, the same for every role.
     Route::get('inbox', [InboxController::class, 'index'])->name('inbox');
     Route::get('me', [InboxController::class, 'me'])->name('me');

@@ -10,6 +10,7 @@ use App\Modules\Learning\Models\Enrollment;
 use App\Modules\Learning\Models\LessonProgress;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\Team;
+use App\Modules\Mentorship\Models\TeamPlan;
 use App\Modules\Platform\Models\SafeguardingCase;
 
 /**
@@ -70,5 +71,38 @@ final class GuardianHome
                 ...$pending->map(fn (GuardianConsent $c): array => Home::item('shield', 'red', strtok($c->minor->name, ' ').'’s account waits for your consent',
                     'Open the private link we sent to your phone', Home::ago($c->invited_at)))->values()->all()],
         ];
+    }
+
+    /**
+     * S41c A journey for each child, so a parent sees where they are at a glance: consent, first course, a certificate,
+     * a team, a mentor, and an agreed plan.
+     *
+     * @return list<array{title: string, steps: list<string>, current: int, href: string}>
+     */
+    public static function journeys(User $user): array
+    {
+        $mobile = $user->mobile ? MobileNumber::normalise((string) $user->mobile) : null;
+        if ($mobile === null) {
+            return [];
+        }
+        $out = [];
+        foreach (GuardianConsent::with('minor:id,name')->where('guardian_mobile', $mobile)->latest('id')->get()->unique('minor_id') as $c) {
+            $child = $c->minor;
+            $team = Team::whereHas('members', fn ($q) => $q->where('users.id', $child->id))->first();
+            $mentored = $team !== null && Mentorship::where('team_id', $team->id)->where('status', 'active')->exists();
+            $done = [
+                $c->status === GuardianConsent::CONSENTED,
+                Enrollment::where('user_id', $child->id)->exists(),
+                Certificate::where('user_id', $child->id)->exists(),
+                $team !== null,
+                $mentored,
+                $team !== null && TeamPlan::where('team_id', $team->id)->whereNotNull('team_signed_at')->whereNotNull('mentor_signed_at')->exists(),
+            ];
+            $current = array_search(false, $done, true);
+            $out[] = ['title' => strtok($child->name, ' ').'’s journey', 'steps' => ['Your consent', 'First course', 'Certificate', 'In a team', 'Has a mentor', 'Plan agreed'],
+                'current' => $current === false ? count($done) : (int) $current, 'href' => '/my-children/'.$c->id];
+        }
+
+        return $out;
     }
 }

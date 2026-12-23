@@ -7,7 +7,7 @@ import { LowDataToggle } from '@/components/low-data-toggle';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
-import { ProgressBar } from '@/components/ui/progress-bar';
+import { Ring, StatTiles } from '@/components/ux/charts';
 import AppLayout from '@/layouts/app-layout';
 
 type Enrolled = Course & { completed: boolean; nextLesson: { id: number; title: string } | null };
@@ -35,22 +35,38 @@ export default function LearnerHome({ continue: next, courses, foundation, certi
                         </Button>
                     }
                 />
-                <div className="max-w-sm">
-                    <LowDataToggle />
-                </div>
+                {/* S41c The Academy at a glance, then the one lesson to do next. */}
+                <StatTiles
+                    items={[
+                        { label: 'In progress', value: String(courses.filter((c) => !c.completed).length) },
+                        { label: 'Finished', value: String(courses.filter((c) => c.completed).length) },
+                        { label: 'Certificates', value: String(certificates.length) },
+                    ]}
+                />
 
                 {next?.nextLesson && (
-                    <section className="bg-navy rounded-2xl p-6 text-white">
-                        <p className="text-amber text-xs font-semibold tracking-wider uppercase">Continue</p>
-                        <h2 className="mt-1 text-xl font-semibold">{next.nextLesson.title}</h2>
-                        <p className="mt-1 text-sm text-white/75">{next.title}</p>
-                        <ProgressBar className="mt-4 [&_*]:text-white" value={next.progress} label="Course progress" showValue />
-                        <Button asChild className="mt-5">
+                    <section className="flex items-center gap-4 rounded-2xl bg-[#0b4f43] p-4 text-white md:p-6">
+                        <div className="rounded-full bg-white p-1">
+                            <Ring percent={next.progress} size={64} label="Course progress" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-xs text-emerald-100">Continue where you stopped</p>
+                            <h2 className="text-lg font-semibold md:text-xl">{next.nextLesson.title}</h2>
+                            <p className="text-sm text-emerald-50">{next.title}</p>
+                        </div>
+                        <Button asChild className="hidden bg-white text-[#0b4f43] hover:bg-emerald-50 sm:inline-flex">
                             <Link href={route('learning.lessons.show', [next.slug, next.nextLesson.id])}>
-                                <PlayCircle className="size-4" /> Continue lesson
+                                <PlayCircle className="size-4" /> Continue
                             </Link>
                         </Button>
                     </section>
+                )}
+                {next?.nextLesson && (
+                    <Button asChild className="-mt-4 w-full sm:hidden">
+                        <Link href={route('learning.lessons.show', [next.slug, next.nextLesson.id])}>
+                            <PlayCircle className="size-4" /> Continue lesson
+                        </Link>
+                    </Button>
                 )}
 
                 {foundation && (
@@ -80,11 +96,33 @@ export default function LearnerHome({ continue: next, courses, foundation, certi
                             }
                         />
                     ) : (
-                        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                            {courses.map((c) => (
-                                <CourseCard key={c.slug} course={c} asMentor={asMentor} />
-                            ))}
-                        </div>
+                        <>
+                            {/* Phones: a compact list with progress rings. */}
+                            <ul className="bg-card divide-y rounded-2xl border md:hidden">
+                                {courses.map((c) => (
+                                    <li key={c.slug}>
+                                        <Link href={route('learning.courses.show', c.slug)} className="flex min-h-16 items-center gap-3 px-3 py-2.5">
+                                            <Ring percent={c.progress} size={44} label={`${c.title} progress`} />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block font-medium">{c.title}</span>
+                                                <span className="text-muted-foreground block text-xs">
+                                                    {c.completed
+                                                        ? 'Finished'
+                                                        : c.nextLesson
+                                                          ? `Next: ${c.nextLesson.title}`
+                                                          : `${c.lessonCount} lessons`}
+                                                </span>
+                                            </span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className="hidden gap-4 md:grid md:grid-cols-2 xl:grid-cols-3">
+                                {courses.map((c) => (
+                                    <CourseCard key={c.slug} course={c} asMentor={asMentor} />
+                                ))}
+                            </div>
+                        </>
                     )}
                 </section>
 
@@ -114,6 +152,10 @@ export default function LearnerHome({ continue: next, courses, foundation, certi
                         </ul>
                     )}
                 </section>
+
+                <div className="max-w-sm">
+                    <LowDataToggle />
+                </div>
             </div>
         </AppLayout>
     );

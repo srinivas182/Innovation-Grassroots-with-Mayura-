@@ -8,6 +8,7 @@ import { HomeMentorMatchesCard, type HomeMentorMatches } from '@/components/ment
 import { YourMentorCard, type YourMentor } from '@/components/mentorship/your-mentor-card';
 import { Journey } from '@/components/ux/journey';
 import { NowCard, type InboxItem } from '@/components/ux/now-card';
+import { WelcomeCard, type WelcomeScreen } from '@/components/ux/welcome';
 import AppLayout from '@/layouts/app-layout';
 import { type NavContext } from '@/lib/role-navigation';
 import { cn } from '@/lib/utils';
@@ -53,10 +54,12 @@ interface Props {
     now?: InboxItem | null;
     journey?: { title: string; steps: string[]; current: number } | null;
     yourMentor?: YourMentor | null;
+    welcome?: WelcomeScreen[] | null;
+    childJourneys?: { title: string; steps: string[]; current: number; href: string }[];
 }
 
 /** S21.2 The home page: one layout for every role, filled by the server for the role the person is viewing as. */
-export default function Dashboard({ home, checkinDay, mentorMatches, now, journey, yourMentor }: Props) {
+export default function Dashboard({ home, checkinDay, mentorMatches, now, journey, yourMentor, welcome, childJourneys = [] }: Props) {
     const { nav } = usePage<{ nav: NavContext | null }>().props;
     // S38 With nothing waiting, the role's next step becomes the "Do this now" card instead of a box inside the greeting.
     const next = home.next?.actions[0] ? home.next : null;
@@ -95,11 +98,20 @@ export default function Dashboard({ home, checkinDay, mentorMatches, now, journe
                     </section>
                 ) : null}
 
+                {welcome && welcome.length > 0 && <WelcomeCard screens={welcome} roleLabel={home.roleLabel} />}
+
                 {/* S36 The one thing to do first, on every role's home. */}
                 {nowItem && <NowCard item={nowItem} more={now ? Math.max(0, (nav?.counts?.['/inbox'] ?? 1) - 1) : 0} />}
 
                 {/* S37 Where the person is on their journey, then their mentor or the mentors who match them. */}
                 {journey && <Journey title={journey.title} steps={journey.steps} current={journey.current} />}
+
+                {/* S41c Guardians: one journey per child. */}
+                {childJourneys.map((j) => (
+                    <Link key={j.href} href={j.href} className="block rounded-2xl focus-visible:ring-2 focus-visible:ring-[#0b7f67]">
+                        <Journey title={j.title} steps={j.steps} current={j.current} />
+                    </Link>
+                ))}
 
                 {yourMentor && <YourMentorCard m={yourMentor} />}
 

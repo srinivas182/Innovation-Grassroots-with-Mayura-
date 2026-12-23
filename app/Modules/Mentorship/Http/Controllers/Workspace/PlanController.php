@@ -13,8 +13,13 @@ use App\Modules\Mentorship\Models\PlanTask;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Models\TeamPlan;
 use App\Modules\Mentorship\Models\TeamQuestion;
+use App\Modules\Mentorship\Models\WeeklyUpdate;
 use App\Modules\Mentorship\Support\TeamPlanBoard;
+use App\Modules\Mentorship\Support\TeamPlanTemplates;
 use App\Modules\Mentorship\Support\Workspace;
+use App\Modules\Platform\Ai\AiAssistant;
+use App\Modules\Platform\Ai\AiInteraction;
+use App\Modules\Platform\Ai\AiPrompts;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\Documents\DocumentStorage;
@@ -95,7 +100,95 @@ class PlanController extends Controller
             'milestones' => $milestones->map(fn (PlanMilestone $m): array => $this->card($m))->values(),
             'activity' => $this->activity($team, 12),
             'people' => $this->people($team),
+            'templates' => collect(TeamPlanTemplates::TEMPLATES)->map(fn (array $t, string $key): array => ['key' => $key, 'label' => $t['label'], 'description' => $t['description'],
+                'milestones' => array_column(TeamPlanTemplates::parse($t['plan']), 'title')])->values(),
+            'suggestedTemplate' => array_key_exists((string) $team->stage, TeamPlanTemplates::TEMPLATES) ? $team->stage : 'idea',
+            'draft' => $this->draftFor($team),
+            'checkIn' => $this->checkIn($team, $user),
         ]);
+    }
+
+    /** S41c Start from a ready-made plan for the team's stage. */
+    public function template(Request $request, Team $team): RedirectResponse
+    {
+        $user = $this->participant($request, $team);
+        $this->needsMentor($team);
+        $key = $request->validate(['template' => ['required', Rule::in(array_keys(TeamPlanTemplates::TEMPLATES))]])['template'];
+        TeamPlanTemplates::apply($team, $user, TeamPlanTemplates::parse(TeamPlanTemplates::TEMPLATES[$key]['plan']), 'the “'.TeamPlanTemplates::TEMPLATES[$key]['label'].'” template');
+
+        return back()->with('status', 'plan-template');
+    }
+
+    /** S41c "Draft my plan": the AI writes milestones and tasks from the team's own facts; a person checks them before they go on the plan. */
+    public function draft(Request $request, Team $team, AiAssistant $ai): RedirectResponse
+    {
+        $user = $this->participant($request, $team);
+        $this->needsMentor($team);
+        $notes = $request->validate(['notes' => ['nullable', 'string', 'max:1500']])['notes'] ?? '';
+        $venture = $team->ventures()->first();
+        $input = 'Team: '.$team->name.' (stage: '.($team->stage ?? 'not set').', sector: '.($team->sector ?? 'not set').")\n"
+            .($team->description ? 'About: '.$team->description."\n" : '')
+            .($venture !== null ? 'Venture: '.$venture->name.' – '.($venture->tagline ?? '')."\n" : '')
+            .'Goals: '.$team->goals()->pluck('title')->implode('; ')."\n"
+            .'Already on the plan: '.PlanMilestone::where('team_id', $team->id)->pluck('title')->implode('; ')."\n"
+            .($notes !== '' ? 'What they want to achieve: '.$notes : '');
+        $interaction = $ai->draft('plan_draft', AiPrompts::get('plan_draft'), $input, $user, $team);
+        if (TeamPlanTemplates::parse((string) $interaction->output) === []) {
+            $ai->discard($interaction, $user);
+
+            return back()->withErrors(['draft' => 'The AI draft could not be used. Start from a template instead, or try again.']);
+        }
+
+        return back();
+    }
+
+    public function decideDraft(Request $request, Team $team, AiInteraction $interaction, AiAssistant $ai): RedirectResponse
+    {
+        $user = $this->participant($request, $team);
+        abort_unless($interaction->purpose === 'plan_draft' && $interaction->subject_type === $team->getMorphClass() && $interaction->subject_id === $team->id
+            && $interaction->status === AiInteraction::DRAFT, 404);
+        $data = $request->validate(['decision' => ['required', Rule::in(['use', 'discard'])], 'keep' => ['array'], 'keep.*' => ['integer']]);
+        if ($data['decision'] === 'discard') {
+            $ai->discard($interaction, $user);
+
+            return back();
+        }
+        $plan = TeamPlanTemplates::parse((string) $interaction->output);
+        if (isset($data['keep'])) {
+            $plan = array_values(array_intersect_key($plan, array_flip($data['keep'])));
+        }
+        $ai->approve($interaction, $user);
+        TeamPlanTemplates::apply($team, $user, $plan, 'an AI draft they checked');
+
+        return back()->with('status', 'plan-template');
+    }
+
+    /** @return array{id: int, milestones: list<array{title: string, doneWhen: string|null, weeks: int, tasks: list<string>}>}|null */
+    private function draftFor(Team $team): ?array
+    {
+        $i = AiInteraction::where('purpose', 'plan_draft')->where('subject_type', $team->getMorphClass())->where('subject_id', $team->id)
+            ->where('status', AiInteraction::DRAFT)->latest('id')->first();
+
+        return $i === null ? null : ['id' => $i->id, 'milestones' => TeamPlanTemplates::parse((string) $i->output)];
+    }
+
+    /**
+     * S41c The weekly check-in sits on the Plan tab: members are asked once a week; the mentor sees the latest one to confirm.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function checkIn(Team $team, User $user): ?array
+    {
+        $latest = WeeklyUpdate::where('team_id', $team->id)->latest('week_of')->first();
+        $thisWeek = $latest !== null && $latest->week_of->isSameDay(now()->startOfWeek());
+        if ($team->isMember($user)) {
+            return $thisWeek ? null : ['ask' => true, 'last' => $latest?->week_of->format('j M')];
+        }
+        if (Workspace::isMentor($user, $team) && $latest !== null && $latest->confirmed_at === null) {
+            return ['ask' => false, 'wins' => $latest->wins, 'week' => $latest->week_of->format('j M')];
+        }
+
+        return null;
     }
 
     public function show(Request $request, Team $team, PlanMilestone $milestone): Response

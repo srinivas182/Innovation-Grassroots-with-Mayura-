@@ -32,6 +32,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string|null $active_role
  * @property bool $two_step_enabled
  * @property bool $low_data_mode
+ * @property list<string>|null $welcomed_roles
  * @property string $preferred_channel
  * @property array<string, list<string>>|null $notification_channels
  * @property bool $quiet_hours
@@ -111,6 +112,7 @@ class User extends Authenticatable
             'status' => AccountStatus::class,
             'two_step_enabled' => 'boolean',
             'low_data_mode' => 'boolean',
+            'welcomed_roles' => 'array',
             'notification_channels' => 'array',
             'quiet_hours' => 'boolean',
             'daily_digest' => 'boolean',

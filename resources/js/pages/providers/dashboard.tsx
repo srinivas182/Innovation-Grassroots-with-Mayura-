@@ -8,6 +8,7 @@ import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
+import { FormSteps, StepReview } from '@/components/ux/form-steps';
 import AppLayout from '@/layouts/app-layout';
 
 interface Lead {
@@ -57,31 +58,87 @@ const STATUS: Record<Props['status'], string> = {
     listed: 'Listed',
 };
 
+/** S41c Writing a quote, one step at a time: the price, what it includes, how long it holds; then check and send. */
 function QuoteForm({ lead }: { lead: Lead }) {
     const form = useForm({ amount: lead.amount ? String(lead.amount) : '', quote_note: lead.note ?? '', valid_until: '' });
+    const amount = Number(form.data.amount);
+
     return (
-        <div className="grid gap-2 sm:grid-cols-3">
-            <Input
-                type="number"
-                placeholder="Amount (rand)"
-                value={form.data.amount}
-                onChange={(e) => form.setData('amount', e.target.value)}
-                aria-label="Amount"
+        <form
+            className="bg-muted/30 rounded-xl border p-3"
+            onSubmit={(e) => {
+                e.preventDefault();
+                form.post(route('ecosystem.quotes.quote', lead.id), { preserveScroll: true });
+            }}
+        >
+            <FormSteps
+                label="Your quote"
+                errors={form.errors}
+                steps={[
+                    {
+                        title: 'Price',
+                        fields: ['amount'],
+                        ready: amount > 0,
+                        content: (
+                            <label className="block space-y-1">
+                                <span className="font-medium">Your price in rand, including VAT if you charge it</span>
+                                <Input
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={1}
+                                    placeholder="4500"
+                                    value={form.data.amount}
+                                    onChange={(e) => form.setData('amount', e.target.value)}
+                                />
+                                <InputError message={form.errors.amount} />
+                            </label>
+                        ),
+                    },
+                    {
+                        title: 'What it includes',
+                        fields: ['quote_note'],
+                        content: (
+                            <label className="block space-y-1">
+                                <span className="font-medium">What the price includes, and what it does not</span>
+                                <Textarea
+                                    rows={4}
+                                    placeholder={'Monthly bookkeeping and VAT returns\nNot included: annual financial statements'}
+                                    value={form.data.quote_note}
+                                    onChange={(e) => form.setData('quote_note', e.target.value)}
+                                />
+                                <InputError message={form.errors.quote_note} />
+                            </label>
+                        ),
+                    },
+                    {
+                        title: 'Valid until',
+                        fields: ['valid_until'],
+                        content: (
+                            <div className="space-y-1">
+                                <span className="block font-medium">How long the price holds (optional)</span>
+                                <DateInput value={form.data.valid_until} onValue={(v) => form.setData('valid_until', v)} aria-label="Valid until" />
+                                <InputError message={form.errors.valid_until} />
+                            </div>
+                        ),
+                    },
+                ]}
+                review={
+                    <StepReview
+                        rows={[
+                            ['For', lead.need],
+                            ['Price', amount > 0 ? `R${new Intl.NumberFormat('en-ZA').format(amount)}` : ''],
+                            ['Includes', form.data.quote_note],
+                            ['Valid until', form.data.valid_until],
+                        ]}
+                    />
+                }
+                submit={
+                    <Button type="submit" disabled={form.processing}>
+                        Send quote
+                    </Button>
+                }
             />
-            <DateInput value={form.data.valid_until} onValue={(v) => form.setData('valid_until', v)} aria-label="Valid until" />
-            <Button size="sm" onClick={() => form.post(route('ecosystem.quotes.quote', lead.id), { preserveScroll: true })}>
-                Send quote
-            </Button>
-            <Textarea
-                className="sm:col-span-3"
-                rows={2}
-                placeholder="What the price includes"
-                aria-label="What the price includes"
-                value={form.data.quote_note}
-                onChange={(e) => form.setData('quote_note', e.target.value)}
-            />
-            <InputError message={form.errors.amount ?? form.errors.quote_note ?? form.errors.valid_until} />
-        </div>
+        </form>
     );
 }
 
@@ -218,7 +275,7 @@ export default function ProviderDashboard({ profile, status, planUrl, planPrice,
                                     key={k}
                                     type="button"
                                     aria-pressed={form.data.specialisms.includes(k)}
-                                    className={`min-h-9 rounded-full border px-3 ${form.data.specialisms.includes(k) ? 'border-emerald bg-emerald-50 font-medium' : ''}`}
+                                    className={`min-h-9 rounded-full border px-3 ${form.data.specialisms.includes(k) ? 'border-emerald bg-emerald-50 font-medium dark:bg-emerald-950/50 dark:text-emerald-100' : ''}`}
                                     onClick={() => toggle('specialisms', k)}
                                 >
                                     {v}
@@ -235,7 +292,7 @@ export default function ProviderDashboard({ profile, status, planUrl, planPrice,
                                     key={p.value}
                                     type="button"
                                     aria-pressed={form.data.provinces.includes(p.value)}
-                                    className={`min-h-9 rounded-full border px-3 ${form.data.provinces.includes(p.value) ? 'border-emerald bg-emerald-50 font-medium' : ''}`}
+                                    className={`min-h-9 rounded-full border px-3 ${form.data.provinces.includes(p.value) ? 'border-emerald bg-emerald-50 font-medium dark:bg-emerald-950/50 dark:text-emerald-100' : ''}`}
                                     onClick={() => toggle('provinces', p.value)}
                                 >
                                     {p.label}
