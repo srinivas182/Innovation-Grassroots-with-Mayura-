@@ -1,6 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { Check, ShieldAlert } from 'lucide-react';
 
+import { askConfirm } from '@/components/app-feedback';
 import { PeriodChart, type Periods, SupplierPayments, type SupplierRow } from '@/components/funding/periods';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -202,8 +203,8 @@ export default function FundShow({ fund, report, mentors, canManage, legal, stak
                 {canManage && fund.status === 'active' && (
                     <Button
                         variant="ghost"
-                        onClick={() =>
-                            confirm('Close this fund? Mentors stop spending from it; the record stays.') &&
+                        onClick={async () =>
+                            (await askConfirm('Close this fund? Mentors stop spending from it; the record stays.', { destructive: true })) &&
                             router.post(route('mentorship.funds.close', fund.id))
                         }
                     >

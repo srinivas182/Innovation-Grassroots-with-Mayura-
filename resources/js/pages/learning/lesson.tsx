@@ -101,7 +101,9 @@ export default function LessonPlayer({ course, lesson, lowData, completed, posit
                             <div
                                 className={cn(
                                     'rounded-xl p-4 text-sm font-medium',
-                                    quizResult.passed ? 'bg-green-50 text-green-800 dark:text-green-300' : 'bg-red-50 text-red-800 dark:text-red-300',
+                                    quizResult.passed
+                                        ? 'bg-green-50 text-green-800 dark:bg-green-950/40 dark:text-green-300'
+                                        : 'bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-300',
                                 )}
                                 role="status"
                             >
@@ -126,8 +128,8 @@ export default function LessonPlayer({ course, lesson, lowData, completed, posit
                                                 className={cn(
                                                     'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm',
                                                     chosen && !r && 'border-primary bg-primary/5',
-                                                    showRight && 'border-green-600 bg-green-50',
-                                                    showWrong && 'border-red-600 bg-red-50',
+                                                    showRight && 'border-green-600 bg-green-50 dark:bg-green-950/40',
+                                                    showWrong && 'border-red-600 bg-red-50 dark:bg-red-950/40',
                                                 )}
                                             >
                                                 <input

@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
+import { askConfirm } from '@/components/app-feedback';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -148,7 +149,10 @@ export default function PageEdit({ page }: Props) {
                             <Button
                                 type="button"
                                 variant="destructive"
-                                onClick={() => window.confirm('Delete this page?') && router.delete(route('ecosystem.admin.pages.destroy', page.id))}
+                                onClick={async () =>
+                                    (await askConfirm('Delete this page?', { destructive: true })) &&
+                                    router.delete(route('ecosystem.admin.pages.destroy', page.id))
+                                }
                             >
                                 Delete
                             </Button>

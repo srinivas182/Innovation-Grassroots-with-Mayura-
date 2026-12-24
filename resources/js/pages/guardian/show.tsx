@@ -2,6 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Award, BookOpen, CalendarCheck, ShieldCheck, Users } from 'lucide-react';
 import { FormEventHandler, useState, type ReactNode } from 'react';
 
+import { askConfirm } from '@/components/app-feedback';
 import { CodeInput } from '@/components/code-input';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -266,7 +267,10 @@ export default function GuardianPage({
                             </p>
                             <Button
                                 variant="destructive"
-                                onClick={() => window.confirm('Withdraw consent and pause the account?') && router.post(`${base}/withdraw`, {}, opts)}
+                                onClick={async () =>
+                                    (await askConfirm('Withdraw consent and pause the account?', { destructive: true })) &&
+                                    router.post(`${base}/withdraw`, {}, opts)
+                                }
                             >
                                 Withdraw consent
                             </Button>

@@ -51,12 +51,15 @@ export default function ReviewStatus({ venture, pitchStatus, canSubmit, blocker,
         { label: 'Decision', done: review !== null && ['approved', 'returned', 'rejected'].includes(review.status) },
     ];
     const outcome: Record<string, [string, string]> = {
-        approved: ['bg-emerald-50 text-emerald-900 dark:text-emerald-300', 'Approved and listed. Verified investors can now see your pitch.'],
+        approved: [
+            'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-300',
+            'Approved and listed. Verified investors can now see your pitch.',
+        ],
         returned: [
-            'bg-amber-50 text-amber-900 dark:text-amber-300',
+            'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300',
             'Returned with feedback. Fix the items below with your mentor, then submit again.',
         ],
-        rejected: ['bg-red-50 text-red-900 dark:text-red-300', 'Not accepted this time.'],
+        rejected: ['bg-red-50 dark:bg-red-950/40 text-red-900 dark:text-red-300', 'Not accepted this time.'],
     };
 
     return (

@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Check, Download, FileText, Plus, Trash2, Upload } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
+import { askConfirm } from '@/components/app-feedback';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -585,8 +586,8 @@ function DocumentsStep({ venture, limits }: { venture: VentureData; limits: NonN
                                             size="icon"
                                             variant="ghost"
                                             aria-label={`Delete ${d.name}`}
-                                            onClick={() =>
-                                                window.confirm(`Delete ${d.name}?`) &&
+                                            onClick={async () =>
+                                                (await askConfirm(`Delete ${d.name}?`, { destructive: true })) &&
                                                 router.delete(route('ventures.documents.destroy', d.id), { preserveScroll: true })
                                             }
                                         >

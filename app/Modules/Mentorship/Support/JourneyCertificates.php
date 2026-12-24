@@ -96,7 +96,7 @@ final class JourneyCertificates
      *
      * @return list<array{type: string, label: string, title: string, holder: string, code: string, issuedAt: string}>
      */
-    public static function forMentorship(Mentorship $m): array
+    public static function forMentorship(Mentorship $m, ?User $viewer = null): array
     {
         $people = self::people($m)->pluck('id');
         $subjects = [[MentorshipRequest::class, MentorshipRequest::where('team_id', $m->team_id)->where('mentor_id', $m->mentor_id)->pluck('id')],
@@ -106,18 +106,28 @@ final class JourneyCertificates
             foreach (Achievement::with('user:id,name')->where('subject_type', (new $class)->getMorphClass())->whereIn('subject_id', $ids)->whereIn('user_id', $people)
                 ->whereNull('revoked_at')->orderBy('issued_at')->get() as $a) {
                 $out[] = ['type' => $a->type, 'label' => Achievement::TYPES[$a->type] ?? 'Certificate', 'title' => $a->title, 'holder' => $a->user->name,
-                    'code' => $a->code, 'issuedAt' => $a->issued_at->format('j M Y')];
+                    'code' => $a->code, 'issuedAt' => $a->issued_at->format('j M Y'), 'holderId' => $a->user_id];
             }
         }
         // The mentor's onboarding certificate and everyone's profile certificate, for the full picture.
         foreach (Achievement::with('user:id,name')->where('type', 'profile_complete')->whereIn('user_id', $people)->get() as $a) {
-            $out[] = ['type' => $a->type, 'label' => Achievement::TYPES[$a->type], 'title' => $a->title, 'holder' => $a->user->name, 'code' => $a->code, 'issuedAt' => $a->issued_at->format('j M Y')];
+            $out[] = ['type' => $a->type, 'label' => Achievement::TYPES[$a->type], 'title' => $a->title, 'holder' => $a->user->name, 'code' => $a->code,
+                'issuedAt' => $a->issued_at->format('j M Y'), 'holderId' => $a->user_id];
         }
         $onboarding = Certificate::with('course:id,title,slug')->where('user_id', $m->mentor_id)->whereHas('course', fn ($q) => $q->where('slug', 'mentor-onboarding'))->first();
         if ($onboarding !== null) {
             $out[] = ['type' => 'mentor_onboarding', 'label' => 'Mentor onboarding completed', 'title' => $onboarding->course->title, 'holder' => $m->mentor->name,
-                'code' => $onboarding->code, 'issuedAt' => $onboarding->issued_at->format('j M Y')];
+                'code' => $onboarding->code, 'issuedAt' => $onboarding->issued_at->format('j M Y'), 'holderId' => $m->mentor_id];
         }
+
+        // Issues 24 Dec: each person sees their own certificates first, marked as theirs, so a learner never opens the mentor's by mistake.
+        $out = array_map(function (array $c) use ($viewer): array {
+            $c['mine'] = $viewer !== null && $c['holderId'] === $viewer->id;
+            unset($c['holderId']);
+
+            return $c;
+        }, $out);
+        usort($out, fn (array $a, array $b): int => (int) $b['mine'] <=> (int) $a['mine']);
 
         return $out;
     }

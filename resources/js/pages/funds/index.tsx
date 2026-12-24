@@ -2,6 +2,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { HandCoins, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 
+import { askConfirm } from '@/components/app-feedback';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -112,8 +113,10 @@ export default function Funds({ funds, memberships, organisations, isMentor, leg
                                             <Button
                                                 size="sm"
                                                 variant="ghost"
-                                                onClick={() =>
-                                                    confirm('Leave this fund? Spending after today counts as your own money.') &&
+                                                onClick={async () =>
+                                                    (await askConfirm('Leave this fund? Spending after today counts as your own money.', {
+                                                        destructive: true,
+                                                    })) &&
                                                     router.post(
                                                         route('mentorship.funds.respond', m.id),
                                                         { decision: 'leave' },

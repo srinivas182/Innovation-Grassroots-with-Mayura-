@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Sparkles } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
+import { askConfirm } from '@/components/app-feedback';
 import { ChipPicker, TagInput } from '@/components/chip-picker';
 import { IndustryPicker } from '@/components/industry-picker';
 import InputError from '@/components/input-error';
@@ -59,8 +60,8 @@ export default function MentorProfile({ profile, listed, toBeShown, days, slots,
     const [drafting, setDrafting] = useState(false);
     const [drafted, setDrafted] = useState<string | null>(null);
     // QA 23 Dec: a headline and bio drafted from the sign-up and mentor-form answers. Nothing is saved until Save profile.
-    const draft = () => {
-        if ((form.data.headline || form.data.bio) && !window.confirm('Replace your headline and bio with a new draft?')) return;
+    const draft = async () => {
+        if ((form.data.headline || form.data.bio) && !(await askConfirm('Replace your headline and bio with a new draft?'))) return;
         setDrafting(true);
         axios
             .post<{ headline: string; bio: string; ai: boolean }>(route('mentorship.profile.draft'))

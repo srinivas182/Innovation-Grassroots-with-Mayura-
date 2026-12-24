@@ -82,7 +82,7 @@ function Chips({
                         key={k}
                         aria-pressed={on}
                         onClick={() => onChange(on ? value.filter((x) => x !== k) : value.length < max ? [...value, k] : value)}
-                        className={`min-h-9 rounded-full border px-3 text-sm ${on ? 'border-emerald bg-emerald-50 font-medium' : ''}`}
+                        className={`min-h-9 rounded-full border px-3 text-sm ${on ? 'border-emerald bg-emerald-50 font-medium dark:bg-emerald-950/40' : ''}`}
                     >
                         {label}
                     </button>

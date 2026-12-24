@@ -82,7 +82,7 @@ export default function Verifications({ rows, counts, roles, filters }: Props) {
                         {rows.map((r) => (
                             <li key={r.id}>
                                 <Link href={`/admin/verifications/${r.id}`} className="hover:bg-muted flex flex-wrap items-center gap-3 p-4 text-sm">
-                                    <span className="min-w-0 flex-1">
+                                    <span className="min-w-0 flex-1 basis-full sm:basis-auto">
                                         <span className="block font-medium">{r.name}</span>
                                         <span className="text-muted-foreground text-xs">
                                             {r.role} · joined {r.joined}

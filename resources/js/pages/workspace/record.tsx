@@ -26,7 +26,7 @@ interface Props extends WorkspaceFrame {
     items: Item[];
     summary: { items: number; signed: number; sessions: number; hours: number; milestones: number };
     records: { code: string; issuedAt: string; signed: number; items: number; checkUrl: string }[];
-    certificates: { type: string; label: string; title: string; holder: string; code: string; issuedAt: string }[];
+    certificates: { type: string; label: string; title: string; holder: string; code: string; issuedAt: string; mine: boolean }[];
     acceptance: string | null;
 }
 
@@ -100,27 +100,44 @@ export default function Record({ side, groups, items, summary, records, certific
                         complete and the move to Venture Builder.
                     </p>
                 ) : (
-                    <ul className="bg-card divide-y rounded-2xl border text-sm">
-                        {certificates.map((c) => (
-                            <li key={c.code} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
-                                <Award aria-hidden="true" className="size-4 shrink-0 text-[#b45309] dark:text-amber-300" />
-                                <span className="min-w-0 flex-1">
-                                    <span className="block font-medium">{c.label}</span>
-                                    <span className="text-muted-foreground block text-xs">
-                                        {c.holder} · {c.issuedAt} · {c.title}
-                                    </span>
-                                </span>
-                                <a
-                                    className="inline-flex min-h-10 items-center font-mono text-xs text-[#0b5f46] underline dark:text-emerald-200"
-                                    href={`/certificates/${c.code}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    {c.code}
-                                </a>
-                            </li>
-                        ))}
-                    </ul>
+                    <>
+                        {/* Issues 24 Dec: your own certificates first, in your name; then the team's and the mentor's, each named. */}
+                        {[
+                            { key: 'mine', title: 'Yours', list: certificates.filter((c) => c.mine) },
+                            { key: 'others', title: 'The team and mentor', list: certificates.filter((c) => !c.mine) },
+                        ]
+                            .filter((g) => g.list.length > 0)
+                            .map((g) => (
+                                <div key={g.key} className="space-y-1.5">
+                                    <h3 className="text-muted-foreground text-xs font-semibold">{g.title}</h3>
+                                    <ul className="bg-card divide-y rounded-2xl border text-sm">
+                                        {g.list.map((c) => (
+                                            <li key={c.code} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
+                                                <Award aria-hidden="true" className="size-4 shrink-0 text-[#b45309] dark:text-amber-300" />
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block font-medium">
+                                                        {c.label}
+                                                        {!c.mine && <span className="text-muted-foreground font-normal"> · {c.holder}</span>}
+                                                    </span>
+                                                    <span className="text-muted-foreground block text-xs">
+                                                        {c.mine ? `In your name, ${c.holder}` : `In ${c.holder}'s name`} · {c.issuedAt} · {c.title}
+                                                    </span>
+                                                </span>
+                                                <a
+                                                    className="inline-flex min-h-10 items-center text-xs font-medium text-[#0b5f46] underline dark:text-emerald-200"
+                                                    href={`/certificates/${c.code}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    aria-label={`Open ${c.label} for ${c.holder}`}
+                                                >
+                                                    Open <span className="ml-1 font-mono">{c.code}</span>
+                                                </a>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            ))}
+                    </>
                 )}
             </section>
 

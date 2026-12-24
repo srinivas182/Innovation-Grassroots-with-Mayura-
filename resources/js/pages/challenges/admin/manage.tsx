@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Download, Megaphone, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
+import { askConfirm } from '@/components/app-feedback';
 import { NdaGate } from '@/components/challenges/nda-gate';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -147,8 +148,8 @@ export default function ManageChallenge({ challenge: c, ndaAccepted, submissions
                         </div>
                         <Button
                             variant="outline"
-                            onClick={() =>
-                                window.confirm('Close entries now and start judging?') &&
+                            onClick={async () =>
+                                (await askConfirm('Close entries now and start judging?', { destructive: true })) &&
                                 router.post(route('ecosystem.challenges.close', c.slug), {}, { preserveScroll: true })
                             }
                         >

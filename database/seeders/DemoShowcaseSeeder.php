@@ -14,6 +14,7 @@ use App\Modules\Ecosystem\Rewards\ChapterReward;
 use App\Modules\Ecosystem\Rewards\PayoutDetail;
 use App\Modules\Ecosystem\Sponsors\SponsorProfile;
 use App\Modules\Ecosystem\Support\SiteSettings;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\GuardianConsent;
 use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Identity\Models\MemberCheck;
@@ -379,6 +380,23 @@ class DemoShowcaseSeeder extends Seeder
                 MemberCheck::updateOrCreate(['user_id' => $person->id], ['role' => $main->value, 'status' => MemberCheck::APPROVED,
                     'criminal_consent_at' => now()->subMonth(), 'criminal_result' => 'clear', 'criminal_reference' => 'DEMO-SAPS-'.$person->id,
                     'criminal_checked_at' => now()->subMonth(), 'submitted_at' => now()->subMonth(), 'decided_at' => now()->subMonth()]);
+                Consents::set($person, Consents::conductPurpose($main->value), true);
+                $check = MemberCheck::where('user_id', $person->id)->first();
+                if ($check !== null && in_array($main, TrustCheck::ORGANISATION_ROLES, true) && ! $check->documents()->where('checklist_item', 'registration')->exists()) {
+                    app(DocumentStorage::class)->store($this->demoPicture('DEMO REGISTRATION - '.$person->name, 'demo-registration.png'), $check, $person)
+                        ->update(['checklist_item' => 'registration']);
+                }
+                // Issues 24 Dec: verified demo mentors have their two references called, so HQ's list shows 7/7 steps.
+                $application = $main === Role::Mentor ? MentorApplication::where('user_id', $person->id)->latest('id')->first() : null;
+                if ($application !== null) {
+                    if ($application->references()->count() === 0) {
+                        $application->references()->createMany([
+                            ['name' => 'Demo Reference One', 'relationship' => 'Former colleague', 'mobile' => '+27820000081', 'email' => null],
+                            ['name' => 'Demo Reference Two', 'relationship' => 'Client', 'mobile' => '+27820000082', 'email' => null],
+                        ]);
+                    }
+                    $application->references()->whereNull('checked_at')->update(['checked_at' => now()->subMonth()]);
+                }
             }
         }
         foreach (['mentor' => 2, 'investor' => 1] as $role => $days) {

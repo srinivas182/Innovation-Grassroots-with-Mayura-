@@ -2,6 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
+import { askConfirm } from '@/components/app-feedback';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -277,8 +278,8 @@ export default function EditCourse({ course, lessons }: Props) {
                                         size="icon"
                                         variant="ghost"
                                         aria-label="Delete lesson"
-                                        onClick={() =>
-                                            window.confirm('Delete this lesson?') &&
+                                        onClick={async () =>
+                                            (await askConfirm('Delete this lesson?', { destructive: true })) &&
                                             router.delete(route('learning.manage.lessons.destroy', [course.slug, l.id]), { preserveScroll: true })
                                         }
                                     >

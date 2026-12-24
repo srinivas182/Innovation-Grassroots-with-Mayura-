@@ -39,7 +39,7 @@ class RecordController extends Controller
             'items' => array_map(fn (array $i): array => $i + ['complete' => MentorshipEvidence::complete($i)], $items),
             'summary' => MentorshipEvidence::summary($m),
             // S47 Certificates of the journey, and the acceptance certificate made when the mentor accepted.
-            'certificates' => JourneyCertificates::forMentorship($m),
+            'certificates' => JourneyCertificates::forMentorship($m, $user),
             'acceptance' => $m->acceptance_document_id !== null ? '/teams/'.$team->slug.'/workspace/record/acceptance' : null,
             'records' => MentorshipRecord::where('mentorship_id', $m->id)->latest('id')->limit(5)->get()->map(fn (MentorshipRecord $r): array => [
                 'code' => $r->code, 'issuedAt' => $r->issued_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'),

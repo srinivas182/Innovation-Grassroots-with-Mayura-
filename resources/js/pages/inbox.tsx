@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, ChevronRight, MessagesSquare } from 'lucide-react';
 
 import { ActionList } from '@/components/ux/action-list';
 import { type InboxItem } from '@/components/ux/now-card';
@@ -20,6 +20,18 @@ export default function Inbox({ items, roleLabel }: { items: InboxItem[]; roleLa
                         {urgent > 0 ? `: ${urgent} need${urgent === 1 ? 's' : ''} you soon.` : '.'}
                     </p>
                 </header>
+                {/* Issues 24 Dec: messages are one tap from the Inbox, not only behind the header icon. */}
+                <Link
+                    href="/messages"
+                    className="bg-card hover:bg-muted/50 flex min-h-14 items-center gap-3 rounded-2xl border px-4 py-3 focus-visible:ring-2 focus-visible:ring-[#0b7f67] focus-visible:outline-none"
+                >
+                    <MessagesSquare className="text-primary size-5 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                        <span className="block font-medium">Messages</span>
+                        <span className="text-muted-foreground block text-sm">Your conversations with people on the platform</span>
+                    </span>
+                    <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+                </Link>
                 {items.length === 0 ? (
                     <section className="bg-card flex flex-col items-center gap-3 rounded-2xl border p-8 text-center">
                         <CheckCircle2 className="text-primary size-10" aria-hidden="true" />

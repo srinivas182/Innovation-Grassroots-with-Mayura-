@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Check, CreditCard } from 'lucide-react';
 
+import { askConfirm } from '@/components/app-feedback';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
@@ -103,9 +104,10 @@ export default function Billing({
                                             <Button
                                                 size="sm"
                                                 variant="ghost"
-                                                onClick={() =>
-                                                    confirm('Cancel this plan? You keep access until the end of the paid period.') &&
-                                                    router.post(route('platform.billing.cancel', s.id), {}, { preserveScroll: true })
+                                                onClick={async () =>
+                                                    (await askConfirm('Cancel this plan? You keep access until the end of the paid period.', {
+                                                        destructive: true,
+                                                    })) && router.post(route('platform.billing.cancel', s.id), {}, { preserveScroll: true })
                                                 }
                                             >
                                                 Cancel

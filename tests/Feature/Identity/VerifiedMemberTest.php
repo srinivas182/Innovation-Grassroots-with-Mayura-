@@ -141,6 +141,9 @@ class VerifiedMemberTest extends TestCase
             ->where('mentor.references.0.checked', true)->where('mentor.references.0.checkedAt', now()->format('j M Y'))->where('mentor.references.0.checkedBy', $this->staff->name));
         $this->actingAs($this->staff)->post("/admin/verifications/{$check->id}/decision", ['decision' => 'approve'])->assertSessionHasNoErrors();
         $this->assertSame([MentorApplication::APPROVED, 'passed'], [$application->fresh()?->status, $application->fresh()?->background_check]);
+        // Issues 24 Dec: an approved member shows every step done (7/7), not 6/7.
+        $this->actingAs($this->staff)->get('/admin/verifications?status=approved')->assertInertia(fn (Assert $p) => $p
+            ->where('rows.0.passed', 7)->where('rows.0.total', 7));
     }
 
     public function test_students_are_never_held_and_hq_can_ask_for_more(): void

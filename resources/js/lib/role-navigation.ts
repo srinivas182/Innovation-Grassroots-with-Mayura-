@@ -437,9 +437,19 @@ export function navGroups(ctx: NavContext | null | undefined, modules: Record<st
     const on = (i: NavItem) => !i.module || modules[i.module] !== false;
     // S36 The five tabs lead the menu on every screen size; the role's other pages follow, without repeating them.
     const tabs = primaryTabs(context, modules);
-    const tabUrls = new Set(tabs.map((t) => t.url));
+    /*
+     * Issues 24 Dec: on the side menu, Messages sits under Inbox (not only behind the header icon), and mentors find
+     * their profile in Main. The phone's bottom bar keeps its five tabs.
+     */
+    const main: NavItem[] = [
+        ...tabs.slice(0, 2),
+        { title: 'Messages', url: '/messages', icon: MessagesSquare },
+        ...tabs.slice(2),
+        ...(context.role === 'mentor' ? [{ title: 'My profile', url: '/mentor/profile', icon: UserCheck }] : []),
+    ];
+    const tabUrls = new Set(main.map((t) => t.url));
     const groups = [
-        { label: 'Main', items: tabs },
+        { label: 'Main', items: main },
         ...roleGroups(context).map((g) => ({ ...g, items: g.items.filter((i) => on(i) && !tabUrls.has(i.url)) })),
     ];
     const seen = new Set(groups.flatMap((g) => g.items.map((i) => i.url)));

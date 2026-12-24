@@ -171,7 +171,7 @@ export default function OrganisationMentors({ organisation, mentors, quietDays, 
                                 </tr>
                             )}
                             {mentors.map((m) => (
-                                <tr key={m.membershipId} className={(m.alerts ?? []).length > 0 ? 'bg-amber-50/60' : undefined}>
+                                <tr key={m.membershipId} className={(m.alerts ?? []).length > 0 ? 'bg-amber-50/60 dark:bg-amber-950/40' : undefined}>
                                     <td className="p-2">
                                         {m.status === 'active' && m.mentorId ? (
                                             <a href={`/mentors/${m.mentorId}/contribution`} className="font-medium hover:underline">

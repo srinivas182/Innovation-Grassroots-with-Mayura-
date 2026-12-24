@@ -187,7 +187,9 @@ function Agreement({
     const open = pilot.status === 'running' || pilot.status === 'invited';
 
     return (
-        <section className={`space-y-3 rounded-xl border p-4 text-sm ${signed ? 'border-emerald-300 bg-emerald-50' : 'bg-card'}`}>
+        <section
+            className={`space-y-3 rounded-xl border p-4 text-sm ${signed ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40' : 'bg-card'}`}
+        >
             <div className="flex items-center gap-2">
                 <FileSignature className="text-primary size-5" aria-hidden />
                 <h2 className="flex-1 font-semibold">Pilot agreement</h2>
