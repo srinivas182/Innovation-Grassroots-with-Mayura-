@@ -161,6 +161,8 @@ class MatchingTest extends TestCase
         $this->assertSame(2, Achievement::where('type', 'mentorship_accepted')->count());
         $this->assertNotNull($team->activeMentorship()?->acceptance_document_id);
         $this->actingAs($lead)->get('/teams/'.$team->slug.'/workspace/record')->assertInertia(fn ($p) => $p->where('certificates.0.label', 'Mentorship accepted')
+            // Issues 24 Dec: the learner's own certificate comes first, in their name; the mentor's is marked as not theirs.
+            ->where('certificates.0.mine', true)->where('certificates.0.holder', $lead->name)->where('certificates.1.mine', false)
             ->where('acceptance', '/teams/'.$team->slug.'/workspace/record/acceptance'));
         $pdf = $this->actingAs($lead)->get('/teams/'.$team->slug.'/workspace/record/acceptance');
         $pdf->assertOk();

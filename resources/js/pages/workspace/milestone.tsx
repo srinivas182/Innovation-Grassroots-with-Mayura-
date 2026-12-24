@@ -2,6 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, Check, Mic, Paperclip, Trash2 } from 'lucide-react';
 import { type FormEventHandler, useRef, useState } from 'react';
 
+import { askConfirm } from '@/components/app-feedback';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { DateInput } from '@/components/ui/date-input';
@@ -167,8 +168,9 @@ export default function Milestone({ milestone: m, side, people, statuses, maxKil
                 <Button
                     variant="ghost"
                     className="text-red-700 dark:text-red-300"
-                    onClick={() =>
-                        confirm('Remove this milestone and its tasks?') && router.delete(route('mentorship.workspace.plan.destroy', [slug, m.id]))
+                    onClick={async () =>
+                        (await askConfirm('Remove this milestone and its tasks?', { destructive: true })) &&
+                        router.delete(route('mentorship.workspace.plan.destroy', [slug, m.id]))
                     }
                 >
                     Remove milestone

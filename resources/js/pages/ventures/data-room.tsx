@@ -2,6 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, Circle, Download, Eye, FolderPlus, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
 
+import { askConfirm } from '@/components/app-feedback';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -118,8 +119,8 @@ export default function DataRoom({ venture, folders, checklist, limits, agreemen
                                                         size="icon"
                                                         variant="ghost"
                                                         aria-label={`Delete ${d.name}`}
-                                                        onClick={() =>
-                                                            window.confirm(`Delete ${d.name}?`) &&
+                                                        onClick={async () =>
+                                                            (await askConfirm(`Delete ${d.name}?`, { destructive: true })) &&
                                                             router.delete(route('ventures.documents.destroy', d.id), opts)
                                                         }
                                                     >

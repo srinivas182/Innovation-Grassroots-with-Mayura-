@@ -2,6 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Copy, Trash2, Upload } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
+import { askConfirm } from '@/components/app-feedback';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -67,8 +68,8 @@ export default function MediaLibrary({ media }: { media: { id: number; name: str
                                     size="icon"
                                     variant="ghost"
                                     aria-label={`Delete ${m.name}`}
-                                    onClick={() =>
-                                        window.confirm('Delete this image?') &&
+                                    onClick={async () =>
+                                        (await askConfirm('Delete this image?', { destructive: true })) &&
                                         router.delete(route('ecosystem.admin.media.destroy', m.id), { preserveScroll: true })
                                     }
                                 >

@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Check, Lightbulb, MapPin, Sparkles, Users } from 'lucide-react';
 import { useState } from 'react';
 
+import { askConfirm } from '@/components/app-feedback';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -55,6 +56,10 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
     const sendAnswer = (id: number) => router.post(route('mentorship.requests.answer', id), { answer: answers[id] ?? '' }, { preserveScroll: true });
     const [busy, setBusy] = useState<number | null>(null);
     const full = open >= maxOpen;
+    // Issues 24 Dec: mentors whose teams are full are hidden unless you already applied to them; you can still show them.
+    const [showFull, setShowFull] = useState(false);
+    const fullCount = mentors.filter((m) => !m.accepting && !m.status).length;
+    const shown = showFull ? mentors : mentors.filter((m) => m.accepting || m.status);
 
     const apply = (m: MentorCard) => {
         setBusy(m.id);
@@ -115,10 +120,11 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                                             <Button
                                                 size="sm"
                                                 variant="outline"
-                                                onClick={() =>
-                                                    window.confirm(
+                                                onClick={async () =>
+                                                    (await askConfirm(
                                                         `Withdraw your application to ${a.mentor}? The place frees up for another mentor.`,
-                                                    ) && router.post(route('mentorship.requests.withdraw', a.id), {}, { preserveScroll: true })
+                                                        { destructive: true },
+                                                    )) && router.post(route('mentorship.requests.withdraw', a.id), {}, { preserveScroll: true })
                                                 }
                                             >
                                                 Withdraw
@@ -220,7 +226,7 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                     </p>
                 )}
 
-                {mentor ? null : mentors.length === 0 ? (
+                {mentor ? null : shown.length === 0 && !fullCount ? (
                     <EmptyState
                         icon={Users}
                         title="No mentors are taking teams yet"
@@ -228,7 +234,7 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                     />
                 ) : (
                     <ul className="grid gap-4 md:grid-cols-2">
-                        {mentors.map((m) => (
+                        {shown.map((m) => (
                             <li key={m.id} className="bg-card flex flex-col gap-3 rounded-xl border p-4">
                                 <div className="flex items-start gap-3">
                                     <div className="min-w-0 flex-1">
@@ -277,6 +283,20 @@ export default function MentorsForYou({ team, mentors, mentor, open, maxOpen, pi
                             </li>
                         ))}
                     </ul>
+                )}
+                {!mentor && fullCount > 0 && (
+                    <p className="text-muted-foreground text-center text-sm">
+                        {showFull
+                            ? 'Mentors marked “Full for now” cannot take a new team until a place frees up.'
+                            : `${fullCount} ${fullCount === 1 ? 'mentor is' : 'mentors are'} full right now and hidden.`}{' '}
+                        <button
+                            type="button"
+                            className="text-primary inline-flex min-h-11 items-center underline"
+                            onClick={() => setShowFull(!showFull)}
+                        >
+                            {showFull ? 'Hide full mentors' : 'Show them'}
+                        </button>
+                    </p>
                 )}
                 <p className="text-muted-foreground text-center text-sm">
                     Want to look wider?{' '}

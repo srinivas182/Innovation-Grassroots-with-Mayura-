@@ -91,7 +91,8 @@ class MentorMatches
         }
 
         return [
-            'mentors' => array_slice(self::for($user, $team), 0, 3),
+            // Issues 24 Dec: the home page suggests only mentors who can take a new team.
+            'mentors' => array_slice(array_values(array_filter(self::for($user, $team), fn (array $c): bool => $c['accepting'] || $c['status'] !== null)), 0, 3),
             'pitch' => self::pitch($user, $team),
             'open' => $team->requests()->whereIn('status', MentorshipRequest::COUNTS_TO_LIMIT)->count(),
             'maxOpen' => MentorshipRequest::MAX_OPEN,

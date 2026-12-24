@@ -38,6 +38,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import AuthLayout from '@/layouts/auth-layout';
+import { focusFirstError } from '@/lib/focus-error';
 import { completeSouthAfricanMobile, typeMobile } from '@/lib/phone';
 import { cn } from '@/lib/utils';
 
@@ -498,6 +499,7 @@ export default function Register({
                           password_confirmation: data.password !== data.password_confirmation && 'The two passwords do not match.',
                       });
         if (ok) setStep((s) => s + 1);
+        else focusFirstError();
     };
 
     const submit: FormEventHandler = (e) => {
@@ -520,8 +522,10 @@ export default function Register({
                 accept_data:
                     !data.accept_data && 'Tick the box to give us permission to hold your information. We cannot open an account without it.',
             })
-        )
+        ) {
+            focusFirstError();
             return;
+        }
         transform((d) => {
             // S28 Send only the chosen role's answers (the form keeps others the person looked at first).
             const sent: Record<string, unknown> = { ...d, mobile: toInternational(d.mobile, abroad) };
@@ -538,6 +542,7 @@ export default function Register({
                     // ignore
                 }
             },
+            onError: () => focusFirstError(),
             onFinish: () => reset('password', 'password_confirmation'),
         });
     };

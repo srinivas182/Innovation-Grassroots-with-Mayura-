@@ -98,6 +98,9 @@ export default function Dashboard({ home, checkinDay, mentorMatches, now, journe
                     </section>
                 ) : null}
 
+                {/* Issues 24 Dec: the greeting comes first on every home, then the welcome and the one thing to do now. */}
+                <Hero home={home} hideNext={promoted} />
+
                 {welcome && welcome.length > 0 && <WelcomeCard screens={welcome} roleLabel={home.roleLabel} />}
 
                 {/* S36 The one thing to do first, on every role's home. */}
@@ -116,8 +119,6 @@ export default function Dashboard({ home, checkinDay, mentorMatches, now, journe
                 {yourMentor && <YourMentorCard m={yourMentor} />}
 
                 {mentorMatches && <HomeMentorMatchesCard data={mentorMatches} />}
-
-                <Hero home={home} hideNext={promoted} />
 
                 {home.kpis.length > 0 && (
                     <div

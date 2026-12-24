@@ -5,6 +5,33 @@ import { Input } from '@/components/ui/input';
 
 const toShown = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 
+/**
+ * Issues 24 Dec: slashes appear by themselves as the date is typed (22 → 22/, 2212 → 22/12/).
+ * A slash typed after one digit pads it (1/ → 01/). Deleting is left alone so backspace works normally.
+ */
+export function maskDate(raw: string): string {
+    let out = '';
+    let buf = '';
+    let seg = 0;
+    for (const ch of raw) {
+        if (/\d/.test(ch)) {
+            if (seg === 2 && buf.length === 4) break;
+            buf += ch;
+            if (seg < 2 && buf.length === 2) {
+                out += `${buf}/`;
+                buf = '';
+                seg++;
+            }
+        } else if (ch === '/' && seg < 2 && buf.length === 1) {
+            out += `0${buf}/`;
+            buf = '';
+            seg++;
+        }
+    }
+
+    return (out + buf).slice(0, 10);
+}
+
 /** dd/mm/yyyy to yyyy-mm-dd, or null when it is not a real date. */
 function toIso(text: string): string | null {
     const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
@@ -54,20 +81,22 @@ export function DateInput({
     return (
         <span className="block space-y-1">
             {/* S46 Type the date, or pick it from a calendar (minutes 23 Dec, point 2). */}
-            <span className="relative block">
+            {/* Issues 24 Dec: width classes go on the wrapper too, so the calendar button sits inside the field. */}
+            <span className={`relative block ${className ?? ''}`}>
                 <Input
                     id={id}
                     inputMode="numeric"
                     autoComplete={autoComplete ?? 'off'}
                     placeholder="dd/mm/yyyy"
                     disabled={disabled}
-                    className={`pr-11 ${className ?? ''}`}
+                    className={`w-full pr-11 ${className ?? ''}`}
                     aria-label={ariaLabel}
                     value={text}
                     aria-invalid={bad || invalid || undefined}
                     aria-describedby={id ? `${id}-hint` : undefined}
                     onChange={(e) => {
-                        const next = e.target.value.replace(/[^\d/]/g, '').slice(0, 10);
+                        const raw = e.target.value;
+                        const next = raw.length < text.length ? raw.replace(/[^\d/]/g, '').slice(0, 10) : maskDate(raw);
                         setText(next);
                         const iso = toIso(next);
                         setBad(next !== '' && next.length >= 8 && iso === null);

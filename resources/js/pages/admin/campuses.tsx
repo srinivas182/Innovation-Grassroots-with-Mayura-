@@ -2,6 +2,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Eye, EyeOff, FileUp, Plus, Unlink } from 'lucide-react';
 import { useState } from 'react';
 
+import { askConfirm } from '@/components/app-feedback';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -216,10 +217,11 @@ export default function Campuses({ campuses, filters, totals, provinces, kinds }
                                         <Button
                                             size="sm"
                                             variant="outline"
-                                            onClick={() =>
-                                                window.confirm(
+                                            onClick={async () =>
+                                                (await askConfirm(
                                                     `Free ${c.name} so another ambassador can take it? ${c.ambassador?.name} stops being its ambassador.`,
-                                                ) && router.post(`/admin/campuses/${c.id}/release`, {}, { preserveScroll: true })
+                                                    { destructive: true },
+                                                )) && router.post(`/admin/campuses/${c.id}/release`, {}, { preserveScroll: true })
                                             }
                                         >
                                             <Unlink className="size-4" /> Free campus

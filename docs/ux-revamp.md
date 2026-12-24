@@ -194,3 +194,23 @@ A **Record** tab in the team workspace lists everything the mentorship can prove
 - **Funds** (funder's report): money **by month** (last 12) **and quarter** (last 4), **supplier payments** (supplier, team, amount, date, whether the team confirmed; no bank details), and **every spend as CSV**. Each mentor's name opens their contribution.
 - **My contribution** (mentor menu) and `/mentors/{id}/contribution` for the mentor's organisation admins, the funder and staff: teams, sessions and hours, money put in, milestones done; team by team with plan progress; money by month and quarter; supplier payments; CSV of the money history. Organisation admins open it from Our mentors.
 - CSV cells that start with =, +, - or @ are written as text, so spreadsheets do not run them as formulas.
+
+## S49 Team test findings (24 Dec 2026)
+
+Fixes from the "Grassroot issues" document:
+
+| # | Finding | Fix |
+|---|---|---|
+| 1, 4 | Greeting below other cards on mentor and admin home | The greeting is first on every role's home, then the welcome, "Do this now" and the journey |
+| 2 | Date needs slashes typed | Slashes appear as you type (22 → 22/); the calendar button sits inside the field |
+| 3 | "Waiting for HQ" box misaligned in dark mode | Status boxes have dark colours everywhere (13 places) |
+| 5 | Profile hard to find | "My profile" in the mentor's Main menu |
+| 6 | Browser "site says" popup | One platform dialog for every confirmation (14 places) |
+| 7 | No message after saving the profile | A short "Profile saved." message at the bottom after any save |
+| 8 | Verified members showed 6/7 steps | The list loaded the person without their phone and email confirmation dates; now 7/7. Days waiting show only while HQ has to act |
+| 9 | Create account did not show the problem field | Scrolls to the first field with a problem and puts the cursor there |
+| 10 | Inbox blank until refresh | Happens when the site is redeployed while a page is open; it now reloads once by itself or shows a Reload button, never a blank page |
+| 11 | Messages only behind the header icon | "Messages" in the side menu under Inbox, and at the top of the Inbox |
+| 12 | Certificate showed the mentor's name | Record tab lists "Yours" first (in your name), then the team's and mentor's, each named |
+| 13 | Who signs the plan first | Either side can sign the plan first; for a milestone the team marks it done and the mentor confirms |
+| 14 | Full mentors still shown | Hidden from Mentors for you and the home page unless you applied; "Show them" brings them back |

@@ -45,7 +45,7 @@ class VerificationController extends Controller
         // S28 Everyone not yet decided by default, so a new sign-up shows up straight away (still on their steps, or sent).
         $status = $filters['status'] ?? 'open';
         $statuses = $status === 'open' ? [MemberCheck::SUBMITTED, MemberCheck::IN_PROGRESS, MemberCheck::MORE_INFO] : [$status];
-        $rows = MemberCheck::with('user:id,name,created_at')
+        $rows = MemberCheck::with('user:id,name,created_at,email_verified_at,mobile_verified_at,verified_at') // Issues 24 Dec: the steps need these (was 6/7 for approved members)
             ->when($filters['role'] ?? null, fn ($q, $r) => $q->where('role', $r))
             ->whereIn('status', $statuses)
             ->orderByRaw("case status when 'submitted' then 0 when 'more_info' then 1 else 2 end")
@@ -54,7 +54,8 @@ class VerificationController extends Controller
         return Inertia::render('admin/verifications/index', [
             'rows' => $rows->map(fn (MemberCheck $c): array => [
                 'id' => $c->id, 'name' => $c->user->name, 'role' => TrustCheck::roleLabel($c),
-                'sent' => $c->submitted_at?->format('j M Y'), 'waitingDays' => $c->submitted_at === null ? null : (int) $c->submitted_at->diffInDays(now()),
+                'sent' => $c->submitted_at?->format('j M Y'), // Issues 24 Dec: days waiting only while HQ still has to act.
+                'waitingDays' => $c->submitted_at === null || ! in_array($c->status, [MemberCheck::SUBMITTED, MemberCheck::MORE_INFO], true) ? null : (int) $c->submitted_at->diffInDays(now()),
                 'joined' => $c->user->created_at?->format('j M Y'),
                 'passed' => collect($steps = TrustCheck::steps($c->user, $c))->where('passed', true)->count(), 'total' => count($steps),
                 'criminal' => $c->criminal_result, 'status' => MemberCheck::STATUS_LABELS[$c->status] ?? $c->status,
