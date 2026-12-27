@@ -158,7 +158,14 @@ final class MentorshipEvidence
             $lines[] = 'Application sent '.$request->submitted_at->format('j M Y').' and accepted '.($request->responded_at?->format('j M Y') ?? $m->started_at->format('j M Y')).'.';
         }
         if ($terms !== []) {
-            $lines[] = 'Terms both saw: '.collect($terms)->map(fn ($v, $k): string => str_replace('_', ' ', (string) $k).': '.(is_array($v) ? implode(', ', $v) : (is_bool($v) ? ($v ? 'yes' : 'no') : (string) $v)))->implode('; ').'.';
+            // Retest 27 Dec: the terms read as plain sentences, not as a list of stored field names.
+            $lines[] = 'Terms both saw: '.(is_string($terms['summary'] ?? null) && $terms['summary'] !== '' ? $terms['summary'] : 'as in the mentor\'s offer.');
+            if (! empty($terms['services']) && is_array($terms['services'])) {
+                $lines[] = 'Help the mentor offers: '.implode(', ', $terms['services']).'.';
+            }
+            if (is_string($terms['notes'] ?? null) && trim($terms['notes']) !== '') {
+                $lines[] = 'Mentor\'s note: '.trim($terms['notes']);
+            }
         } else {
             $lines[] = 'Terms: mentoring with nothing asked in return.';
         }

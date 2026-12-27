@@ -8,6 +8,7 @@ use App\Modules\Mentorship\Models\MentorFund;
 use App\Modules\Mentorship\Models\MentorFundMentor;
 use App\Modules\Mentorship\Models\MentorInvestment;
 use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\MoneyRequest;
 use App\Modules\Mentorship\Models\OrganisationMentor;
 use App\Modules\Mentorship\Models\PlanMilestone;
@@ -101,7 +102,32 @@ final class FundingReport
             'teams' => $teams,
             'periods' => self::periods($spends),
             'suppliers' => self::suppliers(MoneyRequest::where('mentor_id', $mentor->id)),
+            'stakes' => self::stakes($mentorships->load('mentor:id,name')),
         ];
+    }
+
+    /**
+     * Story 27 Dec: the stake each team agreed to, and whose name it is in (the funder, or the mentor with their own money).
+     * Taken from the terms both sides saw when the mentor accepted. A share stake is earned only if the venture goes to market.
+     *
+     * @param  Collection<int, Mentorship>  $mentorships
+     * @return list<array{team: string, mentor: string, stake: string, holder: string, when: string}>
+     */
+    public static function stakes(Collection $mentorships): array
+    {
+        return $mentorships->map(function (Mentorship $m): array {
+            $terms = MentorshipRequest::where('team_id', $m->team_id)->where('mentor_id', $m->mentor_id)->where('status', 'accepted')->latest('id')->value('offer_terms') ?? [];
+            $ask = is_array($terms) ? (string) ($terms['ask'] ?? 'none') : 'none';
+            [$stake, $when] = match ($ask) {
+                'equity' => [rtrim(rtrim(number_format((float) ($terms['equityPercent'] ?? 0), 2, '.', ''), '0'), '.').'% of the shares'
+                    .(! empty($terms['vestingMonths']) ? ', vesting over '.(int) $terms['vestingMonths'].' months' : ''), 'Only if the venture goes to market'],
+                'revenue_share' => [rtrim(rtrim(number_format((float) ($terms['revenueSharePercent'] ?? 0), 2, '.', ''), '0'), '.').'% of revenue'
+                    .(! empty($terms['revenueShareCap']) ? ' up to R'.number_format((int) $terms['revenueShareCap'], 0, '.', ' ') : ''), 'From the team’s revenue'],
+                default => ['Nothing asked in return', '—'],
+            };
+
+            return ['team' => $m->team->name, 'mentor' => $m->mentor->name, 'stake' => $stake, 'holder' => Funds::stakeHolder($m)['name'], 'when' => $when];
+        })->values()->all();
     }
 
     /** The mentor, staff, admins of the mentor's organisations, and managers of a fund the mentor is in. */

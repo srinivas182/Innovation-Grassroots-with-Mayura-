@@ -9,6 +9,7 @@ use App\Modules\Mentorship\Models\MentorFund;
 use App\Modules\Mentorship\Models\MentorFundMentor;
 use App\Modules\Mentorship\Models\MentorInvestment;
 use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\MoneyRequest;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Support\Funds;
@@ -133,8 +134,14 @@ class MentorFundsTest extends TestCase
             'purpose' => 'Pump', 'payee' => 'supplier', 'supplier_name' => 'Joburg Pumps', 'status' => 'received', 'paid_on' => now(), 'paid_at' => now(),
             'bank_details' => ['bank' => 'FNB', 'holder' => 'Joburg Pumps', 'account' => '62000000000', 'branch' => '250655'], 'mentor_fund_id' => $fund->id]);
 
+        // Story 27 Dec: the stake the team agreed, held in the funder's name.
+        MentorshipRequest::create(['team_id' => $this->team->id, 'mentor_id' => $this->mentor->id, 'submitted_by' => $this->lead->id, 'status' => 'accepted', 'pitch' => 'x',
+            'submitted_at' => now(), 'expires_at' => now(), 'responded_at' => now(), 'offer_terms' => ['ask' => 'equity', 'equityPercent' => 8, 'vestingMonths' => 24]]);
+
         $page = $this->actingAs($this->admin)->get("/funds/{$fund->id}");
-        $page->assertInertia(fn (Assert $p) => $p->has('periods.months', 12)->has('periods.quarters', 4)->where('periods.months.11.amount', 3000)
+        $page->assertInertia(fn (Assert $p) => $p->where('stakes.0.stake', '8% of the shares, vesting over 24 months')
+            ->where('stakes.0.holder', $fund->funderName())->where('stakes.0.when', 'Only if the venture goes to market')
+            ->has('periods.months', 12)->has('periods.quarters', 4)->where('periods.months.11.amount', 3000)
             ->where('suppliers.0.supplier', 'Joburg Pumps')->where('suppliers.0.confirmed', true));
         $this->assertStringNotContainsString('62000000000', (string) $page->getContent());
 

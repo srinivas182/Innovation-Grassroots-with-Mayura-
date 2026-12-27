@@ -90,7 +90,9 @@ class TeamPlanTest extends TestCase
         $this->assertNotNull($m->fresh()?->team_signed_at);
         $this->assertContains('plan-review-'.$m->id, array_column(ActionInbox::for($this->mentor, 'mentor'), 'key'));
 
-        $this->actingAs($this->mentor)->post("/teams/solarcool/workspace/plan/{$m->id}/review", ['decision' => 'approve'])->assertRedirect();
+        // Story 27 Dec: a finished milestone is celebrated.
+        $this->actingAs($this->mentor)->post("/teams/solarcool/workspace/plan/{$m->id}/review", ['decision' => 'approve'])->assertRedirect()
+            ->assertSessionHas('status', fn (string $s): bool => str_starts_with($s, 'Milestone done'));
         $done = $m->fresh();
         $this->assertSame('done', $done?->status);
         $this->assertNotNull($done?->mentor_signed_at);

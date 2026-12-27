@@ -87,7 +87,8 @@ export default function WorkspaceOverview({
             {frame.role === 'member' && <RateMentoring slug={frame.team.slug} mentor={frame.mentor.name} />}
             <section className="bg-card flex flex-wrap items-center gap-3 rounded-2xl border p-4">
                 <CalendarClock aria-hidden="true" className="size-6 text-[#0b7f67]" />
-                <div className="min-w-0 flex-1">
+                {/* Retest 27 Dec: on phones the date takes the row and the buttons go below it. */}
+                <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-auto">
                     <p className="text-muted-foreground text-xs">Next session</p>
                     <p className="font-semibold">{nextMeeting ? `${nextMeeting.label} SAST · ${nextMeeting.minutes} min` : 'Nothing booked yet'}</p>
                 </div>

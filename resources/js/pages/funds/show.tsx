@@ -2,7 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { Check, ShieldAlert } from 'lucide-react';
 
 import { askConfirm } from '@/components/app-feedback';
-import { PeriodChart, type Periods, SupplierPayments, type SupplierRow } from '@/components/funding/periods';
+import { PeriodChart, type Periods, StakeList, type StakeRow, SupplierPayments, type SupplierRow } from '@/components/funding/periods';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,13 +41,14 @@ interface Props {
     mentors: { id: number; name: string; status: string; since: string | null; contribution: string }[];
     periods: Periods;
     suppliers: SupplierRow[];
+    stakes: StakeRow[];
     canManage: boolean;
     legal: string;
     stakeRule: string;
 }
 
 /** S45 What a funder sees: who spent how much, on which team and for what. No bank, contact or personal details. */
-export default function FundShow({ fund, report, mentors, canManage, legal, stakeRule, periods, suppliers }: Props) {
+export default function FundShow({ fund, report, mentors, canManage, legal, stakeRule, periods, suppliers, stakes }: Props) {
     const zar = useMoney();
     const invite = useForm({ email: '' });
     const used = report.pledged ? Math.round((report.spent / report.pledged) * 100) : 0;
@@ -100,6 +101,7 @@ export default function FundShow({ fund, report, mentors, canManage, legal, stak
                 </div>
 
                 <PeriodChart periods={periods} />
+                <StakeList rows={stakes} />
                 <SupplierPayments rows={suppliers} />
 
                 <section className="space-y-2" aria-labelledby="spends">

@@ -214,3 +214,13 @@ Fixes from the "Grassroot issues" document:
 | 12 | Certificate showed the mentor's name | Record tab lists "Yours" first (in your name), then the team's and mentor's, each named |
 | 13 | Who signs the plan first | Either side can sign the plan first; for a milestone the team marks it done and the mentor confirms |
 | 14 | Full mentors still shown | Hidden from Mentors for you and the home page unless you applied; "Show them" brings them back |
+
+## S50 Collaboration polish (27 Dec 2026)
+
+Found while preparing the collaboration story for the client meeting:
+
+- Finished milestones and an agreed plan are celebrated with a gold "Milestone done" or "The plan is agreed" message; signing, money approval, payment and confirmation each show a short confirmation.
+- Funders and mentors see "Stakes agreed": each team's stake (for example 8% of the shares vesting over 24 months), whose name it is in, and when it applies.
+- The signed agreement shows the terms as sentences instead of stored field names.
+- The payment date error says "Enter the date you paid".
+- Overview: the next-session date no longer squeezes on phones; Files show small files in KB.

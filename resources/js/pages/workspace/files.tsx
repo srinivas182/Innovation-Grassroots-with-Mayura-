@@ -71,7 +71,7 @@ export default function Files(props: Props) {
     const { flash } = usePage<SharedData>().props;
     const upload = useForm<{ file: File | null }>({ file: null });
     const canWrite = props.role !== 'staff';
-    const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1)} MB`;
+    const mb = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
 
     return (
         <WorkspaceShell frame={props} title="Files and feedback">
