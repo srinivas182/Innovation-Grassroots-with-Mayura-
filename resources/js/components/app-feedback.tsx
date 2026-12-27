@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { CheckCircle2, X } from 'lucide-react';
+import { CheckCircle2, PartyPopper, X } from 'lucide-react';
 import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -96,6 +96,9 @@ export function statusMessage(status: unknown): string | null {
     return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 
+/** Story 27 Dec: a finished milestone or an agreed plan gets a celebration colour and icon. */
+const celebrate = (text: string) => /^(Milestone done|The plan is agreed)/.test(text);
+
 const flashOf = (props: unknown) => (props as { flash?: { status?: unknown } } | undefined)?.flash?.status;
 
 export function Toaster({ initial }: { initial?: unknown }) {
@@ -113,7 +116,7 @@ export function Toaster({ initial }: { initial?: unknown }) {
     );
     useEffect(() => {
         if (!toast) return;
-        const t = window.setTimeout(() => setToast(null), 4500);
+        const t = window.setTimeout(() => setToast(null), celebrate(toast.text) ? 7000 : 4500);
         return () => window.clearTimeout(t);
     }, [toast]);
 
@@ -122,9 +125,15 @@ export function Toaster({ initial }: { initial?: unknown }) {
             {toast && (
                 <div
                     key={toast.id}
-                    className="pointer-events-auto flex min-h-12 items-center gap-3 rounded-xl bg-[#0b4f43] px-4 py-2 text-sm font-medium text-white shadow-lg"
+                    className={`pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-xl px-4 py-2 text-sm font-medium shadow-lg ${
+                        celebrate(toast.text) ? 'bg-[#f6c453] text-[#3d2a00]' : 'bg-[#0b4f43] text-white'
+                    }`}
                 >
-                    <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
+                    {celebrate(toast.text) ? (
+                        <PartyPopper className="size-5 shrink-0" aria-hidden="true" />
+                    ) : (
+                        <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
+                    )}
                     <span>{toast.text}</span>
                     <button
                         type="button"

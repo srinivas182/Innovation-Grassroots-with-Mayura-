@@ -334,9 +334,12 @@ class PlanController extends Controller
         if ($milestone->mentor_signed_at !== null) {
             $milestone->update(['status' => 'done']);
             JourneyCertificates::milestoneDone($milestone);
+
+            // Story 27 Dec: every finished step is celebrated where the person is looking.
+            return back()->with('status', 'Milestone done: “'.$milestone->title.'”. Well done! Your certificate is on the Record tab.');
         }
 
-        return back();
+        return back()->with('status', 'Signed as done. Your mentor is asked to approve it.');
     }
 
     public function review(Request $request, Team $team, PlanMilestone $milestone): RedirectResponse
@@ -347,8 +350,13 @@ class PlanController extends Controller
         $data = $request->validate(['decision' => ['required', Rule::in(['approve', 'changes'])], 'note' => ['nullable', 'required_if:decision,changes', 'string', 'max:2000']],
             ['note.required_if' => 'Say what needs to change.']);
         TeamPlanBoard::review($milestone, $user, $data['decision'] === 'approve', $data['note'] ?? null);
+        $milestone->refresh();
 
-        return back();
+        return back()->with('status', match (true) {
+            $data['decision'] !== 'approve' => 'Sent back to the team with your note.',
+            $milestone->status === 'done' => 'Milestone done: “'.$milestone->title.'”. Well done to the team! Certificates are on the Record tab.',
+            default => 'Approved. The team signs it as done next.',
+        });
     }
 
     public function signPlan(Request $request, Team $team): RedirectResponse
@@ -357,7 +365,7 @@ class PlanController extends Controller
         abort_if(PlanMilestone::where('team_id', $team->id)->doesntExist(), 422, 'Add at least one milestone first.');
         TeamPlanBoard::signPlan($team, $user);
 
-        return back();
+        return back()->with('status', TeamPlanBoard::plan($team)->agreed() ? 'The plan is agreed. Both of you have signed. Time to get going!' : 'Signed. The other side is asked to sign too.');
     }
 
     /** @return array<string, mixed> */

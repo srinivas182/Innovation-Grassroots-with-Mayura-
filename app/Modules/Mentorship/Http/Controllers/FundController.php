@@ -8,6 +8,7 @@ use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Mentorship\Models\MentorFund;
 use App\Modules\Mentorship\Models\MentorFundMentor;
 use App\Modules\Mentorship\Models\MentorInvestment;
+use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MoneyRequest;
 use App\Modules\Mentorship\Support\FundingReport;
 use App\Modules\Mentorship\Support\Funds;
@@ -77,6 +78,9 @@ class FundController extends Controller
             // S48 Money by month and quarter, supplier payments, and the full history as CSV.
             'periods' => FundingReport::periods(MentorInvestment::where('mentor_fund_id', $fund->id)->get()),
             'suppliers' => FundingReport::suppliers(MoneyRequest::where('mentor_fund_id', $fund->id)),
+            // Story 27 Dec: the stake each team agreed with this fund's mentors, held in the funder's name.
+            'stakes' => FundingReport::stakes(Mentorship::with('team:id,name', 'mentor:id,name')->where('status', 'active')
+                ->whereIn('mentor_id', $fund->mentors()->where('status', 'active')->pluck('mentor_id'))->orderByDesc('started_at')->get()),
             'mentors' => $fund->mentors()->with('mentor:id,name')->orderByRaw("case status when 'active' then 0 when 'invited' then 1 else 2 end")->get()
                 ->map(fn (MentorFundMentor $m): array => ['id' => $m->id, 'name' => $m->mentor->name, 'status' => $m->status, 'since' => $m->joined_at?->format('j M Y'),
                     'contribution' => '/mentors/'.$m->mentor_id.'/contribution'])->values(),

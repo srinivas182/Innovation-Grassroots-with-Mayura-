@@ -83,7 +83,7 @@ class MoneyRequestController extends Controller
             ? [$mentor->name.' approved your request for R'.number_format($money->amount, 0, '.', ' '), 'They will pay '.($money->payee === 'supplier' ? $money->supplier_name : 'you').' and upload the proof of payment.']
             : [$mentor->name.' declined your request for R'.number_format($money->amount, 0, '.', ' '), $money->decision_note]);
 
-        return back();
+        return back()->with('status', $data['decision'] === 'approve' ? 'Approved. Pay from your bank, then record it here.' : 'Declined. The team sees your note.');
     }
 
     /** The mentor paid, outside the platform, and uploads the proof of payment. */
@@ -96,7 +96,10 @@ class MoneyRequestController extends Controller
             'paid_on' => ['required', 'date', 'before_or_equal:today', 'after_or_equal:'.$money->created_at?->toDateString()],
             'payment_reference' => ['required', 'string', 'max:80'],
             'proof' => ['required', ...self::FILE],
-        ], ['proof.required' => 'Upload the proof of payment from your bank.', 'payment_reference.required' => 'Enter the payment reference.']);
+        ], ['proof.required' => 'Upload the proof of payment from your bank.', 'payment_reference.required' => 'Enter the payment reference.',
+            // Retest 27 Dec: plain words, not "The paid on field is required".
+            'paid_on.required' => 'Enter the date you paid.', 'paid_on.date' => 'Enter the date as dd/mm/yyyy.',
+            'paid_on.before_or_equal' => 'The date paid cannot be in the future.', 'paid_on.after_or_equal' => 'The date paid cannot be before the team asked.']);
         if ($money->proof_path !== null) {
             Storage::disk(DocumentStorage::disk())->delete($money->proof_path);
         }
@@ -106,7 +109,7 @@ class MoneyRequestController extends Controller
         app(RecordAuditEvent::class)->handle('mentor_money.paid', $money, [], ['reference' => $money->payment_reference]);
         $this->tellTeam($team, [$mentor->name.' paid R'.number_format($money->amount, 0, '.', ' '), 'Check that it arrived, then confirm it on the Mentor money page.']);
 
-        return back();
+        return back()->with('status', 'Payment recorded. The team is asked to confirm it arrived.');
     }
 
     /** The team confirms the money arrived (it goes into the ledger for HQ), or says it did not (HQ is told). */
@@ -137,7 +140,7 @@ class MoneyRequestController extends Controller
         }
         app(RecordAuditEvent::class)->handle('mentor_money.'.$money->status, $money);
 
-        return back();
+        return back()->with('status', $data['received'] ? 'Thank you. The money is recorded on your venture and in the funder’s report.' : 'Sent to your mentor and HQ. They will sort it out.');
     }
 
     public function cancel(Request $request, Team $team, MoneyRequest $money): RedirectResponse

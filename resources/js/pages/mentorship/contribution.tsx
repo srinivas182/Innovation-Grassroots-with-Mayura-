@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 
-import { PeriodChart, type Periods, SupplierPayments, type SupplierRow } from '@/components/funding/periods';
+import { PeriodChart, type Periods, StakeList, type StakeRow, SupplierPayments, type SupplierRow } from '@/components/funding/periods';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Ring, StatTiles } from '@/components/ux/charts';
@@ -26,12 +26,13 @@ interface Props {
     teams: TeamRow[];
     periods: Periods;
     suppliers: SupplierRow[];
+    stakes: StakeRow[];
     own: boolean;
     csv: string;
 }
 
 /** S48 What a mentor has put in, team by team: sessions, hours, progress, money and milestones. */
-export default function Contribution({ mentor, totals, teams, periods, suppliers, own, csv }: Props) {
+export default function Contribution({ mentor, totals, teams, periods, suppliers, stakes, own, csv }: Props) {
     const zar = useMoney();
 
     return (
@@ -111,6 +112,7 @@ export default function Contribution({ mentor, totals, teams, periods, suppliers
                 </section>
 
                 <PeriodChart periods={periods} />
+                <StakeList rows={stakes} />
                 <SupplierPayments rows={suppliers} />
                 <p className="text-muted-foreground text-xs">
                     {zar(totals.checked)} of {zar(totals.funding)} checked against receipts by HQ. Grassroots Enterprise never holds money.

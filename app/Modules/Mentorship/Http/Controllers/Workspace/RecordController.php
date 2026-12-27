@@ -61,7 +61,7 @@ class RecordController extends Controller
                 '/teams/'.$team->slug.'/workspace/record', 'Open');
         }
 
-        return back();
+        return back()->with('status', 'Signed and recorded. The other side is asked to sign too.');
     }
 
     public function issue(Request $request, Team $team, MentorshipRecordPdf $pdf): RedirectResponse

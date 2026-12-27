@@ -102,3 +102,39 @@ export function SupplierPayments({ rows }: { rows: SupplierRow[] }) {
         </section>
     );
 }
+
+export interface StakeRow {
+    team: string;
+    mentor: string;
+    stake: string;
+    holder: string;
+    when: string;
+}
+
+/** Story 27 Dec: what each team agreed to give, and whose name it is in. */
+export function StakeList({ rows }: { rows: StakeRow[] }) {
+    return (
+        <section className="space-y-2" aria-labelledby="stakes">
+            <h2 id="stakes" className="font-semibold">
+                Stakes agreed
+            </h2>
+            {rows.length === 0 ? (
+                <p className="text-muted-foreground bg-card rounded-2xl border p-4 text-sm">No teams yet.</p>
+            ) : (
+                <ul className="bg-card divide-y rounded-2xl border text-sm">
+                    {rows.map((r, i) => (
+                        <li key={i} className="grid gap-0.5 px-4 py-2.5">
+                            <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                                <span className="font-medium">{r.team}</span>
+                                <span className="font-semibold">{r.stake}</span>
+                            </span>
+                            <span className="text-muted-foreground text-xs">
+                                Mentor {r.mentor} · held by {r.holder} · {r.when}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
+    );
+}
