@@ -22,6 +22,7 @@ use App\Modules\Mentorship\Http\Controllers\Talent\CofounderController;
 use App\Modules\Mentorship\Http\Controllers\Talent\JobController;
 use App\Modules\Mentorship\Http\Controllers\TeamController;
 use App\Modules\Mentorship\Http\Controllers\TeamGoalController;
+use App\Modules\Mentorship\Http\Controllers\Workspace\MarketController;
 use App\Modules\Mentorship\Http\Controllers\Workspace\MentorSessionsController;
 use App\Modules\Mentorship\Http\Controllers\Workspace\PlanController;
 use App\Modules\Mentorship\Http\Controllers\Workspace\RecordController;
@@ -92,6 +93,10 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::get('team', [TeamController::class, 'show'])->name('team');
         // S42–S43 The signed record of the mentorship.
         Route::get('record', [RecordController::class, 'index'])->name('record');
+        // S54 Investors & buyers: matches, send pitch, accept or decline interest, idea buyer offers.
+        Route::get('market', [MarketController::class, 'index'])->name('market');
+        Route::post('market/send', [MarketController::class, 'send'])->middleware('throttle:30,60')->name('market.send');
+        Route::post('market/investors/{investor}', [MarketController::class, 'respond'])->middleware('throttle:30,60')->name('market.respond');
         Route::post('record/sign', [RecordController::class, 'sign'])->middleware('throttle:30,1')->name('record.sign');
         Route::post('record/issue', [RecordController::class, 'issue'])->middleware('throttle:6,1')->name('record.issue');
         Route::get('record/acceptance', [RecordController::class, 'acceptance'])->name('record.acceptance');

@@ -64,7 +64,9 @@ final class JourneyCertificates
     {
         $ventureIds = Venture::where('team_id', $m->team_id)->pluck('id');
         $prototype = PrototypeEvidence::whereIn('venture_id', $ventureIds)->where('level', '>=', 3)->latest('level')->first();
-        $marketReady = Venture::where('team_id', $m->team_id)->where('kind', 'market_ready')->first();
+        // S54 Minutes 28 Dec: the Venture Builder certificate means the mentor approved the prototype and it is ready for the
+        // market. Registering the company comes after it, with a service provider, so it is no longer a condition here.
+        $prototypeSigned = RecordSignature::where('mentorship_id', $m->id)->where('item', 'confirm:prototype')->count() >= 2;
 
         return [
             ['key' => 'confirm:prototype', 'title' => 'Prototype complete',
@@ -72,9 +74,8 @@ final class JourneyCertificates
                     : $m->team->name.' has a working prototype: '.$prototype->label().', tested with '.$prototype->users_tested.' people. '.$prototype->summary,
                 'ready' => $prototype !== null, 'why' => $prototype === null ? 'Record a working prototype (level 3 or more) on the venture first.' : null],
             ['key' => 'confirm:venture', 'title' => 'Moved to Venture Builder',
-                'statement' => $marketReady === null ? 'Not registered as a business yet.'
-                    : $m->team->name.' has moved from a team project to a registered venture, '.$marketReady->name.($marketReady->cipc_number ? ' (CIPC '.$marketReady->cipc_number.')' : '').'.',
-                'ready' => $marketReady !== null, 'why' => $marketReady === null ? 'Register the business as a venture first.' : null],
+                'statement' => $m->team->name.'\'s prototype is approved by the mentor and ready to take to market. The team can now register the company with a service provider, list its pitch for investors and show its idea to idea buyers.',
+                'ready' => $prototypeSigned, 'why' => $prototypeSigned ? null : 'Both sides sign "Prototype complete" first.'],
         ];
     }
 

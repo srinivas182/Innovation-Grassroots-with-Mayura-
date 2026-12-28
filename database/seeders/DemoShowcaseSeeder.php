@@ -18,14 +18,18 @@ use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\GuardianConsent;
 use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Identity\Models\MemberCheck;
+use App\Modules\Identity\Models\Profile;
 use App\Modules\Identity\Support\Consents;
 use App\Modules\Identity\Support\DataConsent;
 use App\Modules\Identity\Support\Locations;
 use App\Modules\Identity\Support\TrustCheck;
 use App\Modules\Investing\Fica\FicaCheck;
 use App\Modules\Investing\Milestones\MilestonePlan;
+use App\Modules\Investing\Models\InvestorDecision;
 use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Investing\Models\InvestorQuestion;
+use App\Modules\Investing\Models\PitchIntroduction;
+use App\Modules\Investing\Models\PitchLinkAnswer;
 use App\Modules\Investing\Models\VentureUpdate;
 use App\Modules\Investing\Partners\InvestmentPartner;
 use App\Modules\Investing\Partners\Partners;
@@ -57,11 +61,13 @@ use App\Modules\Mentorship\Models\TeamPlan;
 use App\Modules\Mentorship\Models\VentureJob;
 use App\Modules\Mentorship\Support\AcceptancePdf;
 use App\Modules\Mentorship\Support\JourneyCertificates;
+use App\Modules\Mentorship\Support\MentorshipEvidence;
 use App\Modules\Platform\Models\SafeguardingCase;
 use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Platform\Operations\ContentReport;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Idea;
+use App\Modules\Ventures\Models\IdeaOffer;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\PrototypeEvidence;
 use App\Modules\Ventures\Models\Venture;
@@ -142,6 +148,7 @@ class DemoShowcaseSeeder extends Seeder
         $this->teamPlan($people);
         $this->mentorFund($people);
         $this->acceptances();
+        $this->marketStory($people);
         // S24 Demo people have given POPIA permission (under-18s through their guardian), so they can sign straight in.
         User::query()->each(function (User $u): void {
             if (DataConsent::current($u) === null) {
@@ -854,6 +861,87 @@ class DemoShowcaseSeeder extends Seeder
             $m->update(['mentorship_request_id' => $r->id]);
             JourneyCertificates::accepted($r, $m);
             app(AcceptancePdf::class)->issue($r, $m, $m->mentor);
+        }
+    }
+
+    /**
+     * S54 Demo for the minutes of 28 Dec: Nomsa, a community innovator (no college), whose team finished the journey with
+     * Thandi Energy Mentor and holds the Venture Builder certificate. Her pitch is listed, three investors fit it (one already
+     * interested and waiting for her answer, one said no), and Bongani the idea buyer has offered to licence her idea.
+     *
+     * @param  Collection<string, User>  $people
+     */
+    private function marketStory(Collection $people): void
+    {
+        // Lima Water and Kasi Solar were already running businesses when they joined: HQ let them in through due diligence.
+        Venture::whereIn('slug', ['demo-lima-water', 'demo-kasi-solar'])->whereNull('market_access_at')
+            ->update(['market_access_at' => now()->subMonths(2), 'market_access_note' => 'Existing business: approved by HQ due diligence']);
+        $mentor = User::where('email', 'mentor2@demo.grassroots.test')->first();
+        if ($mentor === null || Team::where('slug', 'demo-ecobricks')->exists()) {
+            return;
+        }
+        $make = fn (string $name, string $email, string $mobile, array $roles, int $age): User => tap(User::where('email', $email)->first() ?? User::forceCreate([
+            'name' => $name, 'email' => $email, 'mobile' => $mobile, 'password' => Hash::make(DemoSeeder::PASSWORD), 'email_verified_at' => now(), 'mobile_verified_at' => now(),
+            'date_of_birth' => now()->subYears($age)->toDateString(), 'status' => 'active', 'preferred_channel' => 'sms', 'terms_accepted_at' => now(), 'verified_at' => now()->subMonths(2),
+        ]), fn (User $u) => $u->syncRoles($roles));
+
+        $nomsa = $make('Nomsa Dube', 'innovator@demo.grassroots.test', '+27820000101', ['student', 'founder'], 27);
+        Profile::updateOrCreate(['user_id' => $nomsa->id], ['joined_as' => 'innovator', 'innovator_type' => 'community', 'province' => 'kwazulu_natal', 'completed_at' => now()->subMonths(5)]);
+        $team = Team::create(['name' => 'EcoBricks team', 'slug' => 'demo-ecobricks', 'created_by' => $nomsa->id, 'invite_code' => 'DEMO04',
+            'sector' => 'manufacturing', 'province' => 'kwazulu_natal', 'languages' => ['English', 'isiZulu'], 'stage' => 'pilot']);
+        $team->members()->attach($nomsa->id, ['role' => 'lead', 'joined_at' => now()->subMonths(5)]);
+        $m = Mentorship::create(['team_id' => $team->id, 'mentor_id' => $mentor->id, 'status' => 'active', 'started_at' => now()->subMonths(4)]);
+        foreach ([['Paver mould works with 60% plastic', now()->subMonths(3)], ['20 test pavers pass the load test', now()->subMonths(2)], ['First paying customer: 400 pavers', now()->subWeeks(3)]] as $i => [$title, $at]) {
+            PlanMilestone::create(['team_id' => $team->id, 'title' => $title, 'status' => 'done', 'position' => $i + 1, 'due_on' => $at->toDateString(),
+                'team_signed_by' => $nomsa->id, 'team_signed_at' => $at, 'mentor_signed_by' => $mentor->id, 'mentor_signed_at' => $at]);
+        }
+        $venture = Venture::create(['team_id' => $team->id, 'created_by' => $nomsa->id, 'kind' => 'team_project', 'name' => 'EcoBricks', 'slug' => 'demo-ecobricks',
+            'tagline' => 'Paving bricks made from township plastic waste', 'description' => 'EcoBricks collects plastic waste from Umlazi and presses it with sand into paving bricks that are cheaper than concrete. Waste pickers are paid per kilogram.',
+            'stage' => 'pilot', 'status' => 'live', 'sector' => 'manufacturing', 'province' => 'kwazulu_natal', 'submitted_at' => now()->subWeeks(2), 'listed_at' => now()->subWeek()]);
+        Pitch::create(['venture_id' => $venture->id, 'status' => 'listed', 'deal_type' => 'equity', 'amount' => 250000,
+            'story' => 'Umlazi throws away 30 tonnes of plastic a month. Our pavers cost 20% less than concrete and the first 400 are already laid.']);
+        PrototypeEvidence::create(['venture_id' => $venture->id, 'level' => 4, 'created_by' => $nomsa->id, 'users_tested' => 25,
+            'summary' => '400 pavers laid at a crèche in Umlazi; they passed the load test and cost 20% less than concrete.',
+            'verified_at' => now()->subMonth(), 'verified_by' => $people['admin']->id, 'verification_note' => 'Saw the pavers and the load-test report.']);
+        // Both sides signed the agreement, the prototype and "Moved to Venture Builder": the certificate is issued by the app itself.
+        $this->acceptances();
+        foreach (['agreement', 'confirm:prototype', 'confirm:venture'] as $item) {
+            foreach ([$nomsa, $mentor] as $who) {
+                MentorshipEvidence::sign($m->fresh() ?? $m, $item, $who, '127.0.0.1', 'demo');
+            }
+        }
+
+        // Investors who fit EcoBricks: manufacturing, pilot stage, KwaZulu-Natal, equity.
+        $fits = [
+            ['Lerato Mokoena', 'investor2@demo.grassroots.test', '+27820000102', 'individual', ['manufacturing', 'environment'], ['pilot', 'raise'], ['kwazulu_natal'], 20000, 150000],
+            ['Ubuntu Seed Fund', 'investor3@demo.grassroots.test', '+27820000103', 'company', ['manufacturing', 'construction'], ['pilot'], [], 100000, 500000],
+            ['Kabelo Angel', 'investor4@demo.grassroots.test', '+27820000104', 'individual', ['environment', 'manufacturing'], ['idea', 'prototype'], ['gauteng'], 10000, 50000],
+        ];
+        foreach ($fits as [$name, $email, $mobile, $type, $sectors, $stages, $provinces, $min, $max]) {
+            $investor = $make($name, $email, $mobile, ['investor'], 44);
+            InvestorProfile::updateOrCreate(['user_id' => $investor->id], ['plan' => 'member', 'onboarded_at' => now()->subMonths(3), 'investor_type' => $type,
+                'sectors' => $sectors, 'stages' => $stages, 'provinces' => $provinces, 'deal_types' => ['equity'], 'ticket_min' => $min, 'ticket_max' => $max]);
+            PitchLinkAnswer::firstOrCreate(['user_id' => $investor->id, 'venture_id' => $venture->id], ['linked' => false, 'answered_at' => now()->subDays(4)]);
+        }
+        $ubuntu = User::where('email', 'investor3@demo.grassroots.test')->firstOrFail();
+        PitchIntroduction::create(['venture_id' => $venture->id, 'investor_id' => $ubuntu->id, 'sent_by' => $nomsa->id, 'sent_at' => now()->subDays(4), 'viewed_at' => now()->subDays(3),
+            'message' => 'We are raising R250 000 to buy a second press. You back pilot-stage manufacturing, so we thought of you.']);
+        InvestorDecision::create(['venture_id' => $venture->id, 'user_id' => $ubuntu->id, 'decision' => 'interested', 'comment' => 'Strong pilot. We want to see the unit costs.']);
+        InvestorQuestion::create(['venture_id' => $venture->id, 'user_id' => $ubuntu->id, 'body' => 'What does one paver cost you to make, and what do you sell it for?', 'shared' => false]);
+        $kabelo = User::where('email', 'investor4@demo.grassroots.test')->firstOrFail();
+        PitchIntroduction::create(['venture_id' => $venture->id, 'investor_id' => $kabelo->id, 'sent_by' => $nomsa->id, 'sent_at' => now()->subDays(6), 'viewed_at' => now()->subDays(5)]);
+        InvestorDecision::create(['venture_id' => $venture->id, 'user_id' => $kabelo->id, 'decision' => 'pass', 'reason' => 'fit', 'comment' => 'I only back idea and prototype stage.']);
+
+        // Nomsa's idea, visible to idea buyers because she holds the certificate, with an open licence offer from Bongani.
+        $idea = Idea::create(['owner_id' => $nomsa->id, 'slug' => 'demo-plastic-paver-press', 'title' => 'Hand-operated plastic paver press',
+            'teaser' => 'A press any community can build to turn plastic waste and sand into paving bricks.',
+            'body' => str_repeat('Melted plastic is mixed with sand in a heated drum and pressed into a steel mould; one press makes 300 pavers a day. ', 3),
+            'sector' => 'manufacturing', 'deal' => 'either', 'asking_price' => 80000, 'readiness' => 'validated', 'interviews' => 30, 'status' => 'draft']);
+        $idea->forceFill(['fingerprint' => $idea->computeFingerprint(), 'registered_at' => now()->subWeeks(2), 'status' => 'listed'])->save();
+        $buyer = $people->get('idea_buyer');
+        if ($buyer !== null) {
+            IdeaOffer::create(['idea_id' => $idea->id, 'buyer_id' => $buyer->id, 'deal' => 'licence', 'amount' => 60000, 'status' => 'open', 'waiting_on' => $nomsa->id,
+                'terms' => 'Licence to build and sell the press in Gauteng for 3 years.']);
         }
     }
 }

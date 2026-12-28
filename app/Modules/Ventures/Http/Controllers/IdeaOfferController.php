@@ -5,6 +5,7 @@ namespace App\Modules\Ventures\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Investing\Partners\Partners;
+use App\Modules\Mentorship\Support\VentureBuilder;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Legal\LegalSigning;
 use App\Modules\Platform\Notifications\Category;
@@ -27,7 +28,7 @@ class IdeaOfferController extends Controller
     public function store(Request $request, Idea $idea, Notifier $notifier): RedirectResponse
     {
         $user = $this->user($request);
-        abort_unless(IdeaBank::isBuyer($user) && $idea->status === 'listed' && IdeaBank::canSeeFull($user, $idea) && $idea->owner_id !== $user->id, 403);
+        abort_unless(IdeaBank::isBuyer($user) && $idea->status === 'listed' && IdeaBank::canSeeFull($user, $idea) && $idea->owner_id !== $user->id && VentureBuilder::ideaCertified($idea), 403);
         abort_if($idea->deal === 'team', 403, 'This innovator is looking for a team, not a buyer.');
         $data = $request->validate([
             'deal' => ['required', Rule::in($idea->deal === 'either' ? ['sale', 'licence'] : [$idea->deal])],

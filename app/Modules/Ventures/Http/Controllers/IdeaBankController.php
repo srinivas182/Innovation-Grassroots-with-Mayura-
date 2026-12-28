@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Home\IdeaBuyerHome;
 use App\Modules\Identity\Support\Industries;
+use App\Modules\Mentorship\Support\VentureBuilder;
 use App\Modules\Platform\Billing\Models\Plan;
 use App\Modules\Platform\Legal\LegalSigning;
 use App\Modules\Ventures\IdeaBank\IdeaBank;
@@ -35,7 +36,8 @@ class IdeaBankController extends Controller
 
         // QA GE-007 Every buyer deal type can be filtered; "Sale or licence" ideas show under both Sale and Licence.
         // Ideas looking for a team are not for sale, so they stay in the team finder, not here.
-        $ideas = ! $buyer ? collect() : Idea::where('status', 'listed')->where('owner_id', '!=', $user->id)->where('deal', '!=', 'team')
+        // S54 Idea buyers only see the ideas of innovators holding the Venture Builder certificate.
+        $ideas = ! $buyer ? collect() : VentureBuilder::ideas(Idea::where('status', 'listed')->where('owner_id', '!=', $user->id)->where('deal', '!=', 'team'))
             ->when($filters['sector'] ?? null, fn ($q, $s) => $q->where('sector', $s))
             ->when($filters['deal'] ?? null, fn ($q, $d) => $q->whereIn('deal', in_array($d, ['sale', 'licence'], true) ? [$d, 'either'] : [$d]))
             ->latest('registered_at')->limit(100)->get()
@@ -60,7 +62,7 @@ class IdeaBankController extends Controller
     public function show(Request $request, Idea $idea): Response
     {
         $user = $this->user($request);
-        abort_unless($idea->owner_id === $user->id || (IdeaBank::isBuyer($user) && in_array($idea->status, ['listed', 'sold'], true)), 404);
+        abort_unless($idea->owner_id === $user->id || (IdeaBank::isBuyer($user) && in_array($idea->status, ['listed', 'sold'], true) && VentureBuilder::ideaCertified($idea)), 404);
         $unlock = IdeaBank::unlock($user, $idea);
         $full = IdeaBank::canSeeFull($user, $idea);
 
@@ -87,7 +89,7 @@ class IdeaBankController extends Controller
     public function unlock(Request $request, Idea $idea, LegalSigning $signing): RedirectResponse
     {
         $user = $this->user($request);
-        abort_unless(IdeaBank::isBuyer($user) && $idea->status === 'listed' && $idea->owner_id !== $user->id, 403);
+        abort_unless(IdeaBank::isBuyer($user) && $idea->status === 'listed' && $idea->owner_id !== $user->id && VentureBuilder::ideaCertified($idea), 403);
         $unlock = IdeaBank::unlock($user, $idea);
         if ($unlock === null) {
             if (IdeaBank::unlocksLeft($user) < 1) {

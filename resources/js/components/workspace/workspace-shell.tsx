@@ -33,6 +33,8 @@ const TABS = [
     ['Files', '/files', null],
     ['Team', '/team', null],
     ['Record', '/record', null],
+    // S54 After the Venture Builder certificate: providers, investors and idea buyers.
+    ['Investors & buyers', '/market', null],
 ] as const;
 
 /** Header, tabs and breadcrumbs shared by every workspace page. */

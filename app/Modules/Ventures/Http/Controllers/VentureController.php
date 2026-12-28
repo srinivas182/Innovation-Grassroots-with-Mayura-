@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Support\Industries;
 use App\Modules\Mentorship\Models\Team;
+use App\Modules\Mentorship\Support\VentureBuilder;
 use App\Modules\Ventures\Actions\CreateVenture;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Enums\PersonRole;
@@ -178,6 +179,10 @@ class VentureController extends Controller
 
         if ($missing !== []) {
             return back()->withErrors(['submit' => 'Before submitting, add '.implode(', ', $missing).'.']);
+        }
+        // S54 Listing for investors needs the Venture Builder certificate.
+        if (VentureBuilder::needsCertificate($venture)) {
+            return back()->withErrors(['submit' => VentureBuilder::LOCKED]);
         }
 
         $venture->update(['status' => VentureStatus::InReview, 'submitted_at' => now()]);
