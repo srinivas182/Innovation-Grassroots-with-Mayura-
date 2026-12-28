@@ -39,6 +39,8 @@ use Illuminate\Support\Carbon;
  * @property VentureStatus $status
  * @property Carbon|null $submitted_at
  * @property Carbon|null $listed_at
+ * @property Carbon|null $market_access_at S54 HQ let a direct business reach investors
+ * @property string|null $market_access_note
  * @property Carbon|null $listing_fee_paid_at
  * @property Carbon|null $listing_fee_waived_at
  * @property string|null $escrow_token payout account at the escrow partner (S12.2)
@@ -68,7 +70,7 @@ class Venture extends Model
     }
 
     protected $fillable = [
-        'team_id', 'created_by', 'kind', 'name', 'slug', 'tagline', 'description', 'legal_name', 'cipc_number',
+        'team_id', 'created_by', 'kind', 'market_access_at', 'market_access_note', 'name', 'slug', 'tagline', 'description', 'legal_name', 'cipc_number',
         'founded_on', 'website', 'nda_required', 'nda_text', 'stage', 'sector', 'province', 'status', 'submitted_at', 'listed_at', 'listing_fee_paid_at', 'listing_fee_waived_at',
         'bbbee_level', 'black_ownership', 'black_women_ownership', 'black_youth_ownership',
     ];
@@ -90,7 +92,7 @@ class Venture extends Model
             'nda_required' => 'boolean',
             'black_ownership' => 'float', 'black_women_ownership' => 'float', 'black_youth_ownership' => 'float',
             'submitted_at' => 'datetime',
-            'listed_at' => 'datetime', 'listing_fee_paid_at' => 'datetime', 'listing_fee_waived_at' => 'datetime',
+            'listed_at' => 'datetime', 'market_access_at' => 'datetime', 'listing_fee_paid_at' => 'datetime', 'listing_fee_waived_at' => 'datetime',
         ];
     }
 

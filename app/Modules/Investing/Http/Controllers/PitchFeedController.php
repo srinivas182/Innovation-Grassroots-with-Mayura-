@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Identity\Enums\Province;
 use App\Modules\Identity\Support\Industries;
+use App\Modules\Investing\Models\PitchIntroduction;
 use App\Modules\Investing\Models\PitchLinkAnswer;
 use App\Modules\Investing\Models\WatchlistItem;
 use App\Modules\Investing\Support\AngelAcademy;
 use App\Modules\Investing\Support\InvestorAccess;
 use App\Modules\Investing\Support\PitchFeed;
+use App\Modules\Mentorship\Support\VentureBuilder;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Ai\AiAssistant;
 use App\Modules\Platform\Ai\AiInteraction;
@@ -133,8 +135,17 @@ TXT;
         $summary = AiInteraction::where('user_id', $user->id)->where('purpose', 'data_room_summary')->where('subject_type', $venture->getMorphClass())
             ->where('subject_id', $venture->id)->whereIn('status', [AiInteraction::DRAFT, AiInteraction::APPROVED])->latest('id')->first();
 
+        // S54 A pitch the team sent to this investor: mark it seen, and show the team's note and the certificate.
+        $intro = PitchIntroduction::where('venture_id', $venture->id)->where('investor_id', $user->id)->whereNotNull('sent_at')->first();
+        if ($intro !== null && $intro->viewed_at === null) {
+            $intro->forceFill(['viewed_at' => now()])->save();
+        }
+        $certificate = $venture->team !== null ? VentureBuilder::certificate($venture->team) : null;
+
         return Inertia::render('investing/pitch', [
             'slug' => $venture->slug,
+            'introduction' => $intro === null ? null : ['message' => $intro->message, 'sentOn' => $intro->sent_at?->format('j M Y')],
+            'certificate' => $certificate === null ? null : ['url' => '/certificates/'.$certificate->code, 'issuedOn' => $certificate->issued_at->format('j M Y')],
             'listing' => ListingView::for($venture),
             'watching' => WatchlistItem::where('user_id', $user->id)->where('venture_id', $venture->id)->exists(),
             'conflicts' => ConflictCheck::reasons($user, $venture),

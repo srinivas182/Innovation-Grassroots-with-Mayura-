@@ -6,6 +6,9 @@
 */
 
 return [
+    // S54 Investors and idea buyers only see teams with the Venture Builder certificate (minutes 28 Dec 2026).
+    'venture_builder_gate' => (bool) env('VENTURE_BUILDER_GATE', true),
+
     // Syndicates (S14) run whenever commitments, escrow and a nominee partner are active; there is no separate switch.
     // The platform never moves money itself: backers pay the escrow partner and the nominee partner holds the shares.
 

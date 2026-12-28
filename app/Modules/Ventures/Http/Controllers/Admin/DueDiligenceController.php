@@ -4,6 +4,7 @@ namespace App\Modules\Ventures\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Mentorship\Support\VentureBuilder;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Ai\AiAssistant;
 use App\Modules\Platform\Ai\AiInteraction;
@@ -167,6 +168,7 @@ class DueDiligenceController extends Controller
                 $items->contains('status', 'pending') => 'Check every item before approving.',
                 $items->contains('status', 'fail') => 'An item failed. Return the pitch with feedback or reject it.',
                 $review->risk_grade === null => 'Give a risk grade.',
+                VentureBuilder::needsCertificate($venture) => 'This team does not have the Venture Builder certificate yet, so it cannot be listed for investors.',
                 Str::length(trim((string) $review->thesis)) < 100 => 'Write the investment thesis (at least a short paragraph).',
                 default => null,
             },
@@ -189,7 +191,9 @@ class DueDiligenceController extends Controller
                 'returned' => [VentureStatus::Draft, 'returned'],
                 default => [VentureStatus::Closed, 'rejected'],
             };
-            $venture->update(['status' => $ventureStatus, 'listed_at' => $ventureStatus === VentureStatus::Live ? now() : $venture->listed_at]);
+            $venture->update(['status' => $ventureStatus, 'listed_at' => $ventureStatus === VentureStatus::Live ? now() : $venture->listed_at]
+                // S54 A business that applied directly reaches investors through this due diligence.
+                + ($status === 'approved' && $venture->team_id === null && $venture->market_access_at === null ? ['market_access_at' => now(), 'market_access_note' => 'Approved by HQ due diligence'] : []));
             // A returned pitch needs the mentor's approval again after the fixes.
             $pitch->update(['status' => $pitchStatus] + ($status === 'returned' ? ['mentor_approved_at' => null, 'mentor_approved_by' => null] : []));
         });

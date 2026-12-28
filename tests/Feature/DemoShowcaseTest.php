@@ -28,7 +28,8 @@ class DemoShowcaseTest extends TestCase
     {
         $this->seed(DemoShowcaseSeeder::class);
         $this->seed(DemoShowcaseSeeder::class);
-        $this->assertSame(2, Venture::count());
+        // S54 adds EcoBricks, the certified community-innovator team.
+        $this->assertSame(3, Venture::count());
         $this->assertSame('tradesafe', Partners::active('escrow')?->key);
         // S19 the prospect's features have demo data.
         $lima = Venture::where('slug', 'demo-lima-water')->firstOrFail();

@@ -5,6 +5,7 @@ namespace App\Modules\Investing\Support;
 use App\Models\User;
 use App\Modules\Investing\Models\InvestorProfile;
 use App\Modules\Investing\Models\WatchlistItem;
+use App\Modules\Mentorship\Support\VentureBuilder;
 use App\Modules\Ventures\Enums\VentureStatus;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\Venture;
@@ -30,9 +31,10 @@ final class PitchFeed
     /** @return Builder<Venture> */
     public static function listed(): Builder
     {
-        return Venture::query()
+        // S54 Only ventures with the Venture Builder certificate reach investors.
+        return VentureBuilder::ventures(Venture::query()
             ->where('status', VentureStatus::Live)
-            ->whereHas('pitch', fn ($q) => $q->where('status', 'listed'));
+            ->whereHas('pitch', fn ($q) => $q->where('status', 'listed')));
     }
 
     /**

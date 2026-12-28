@@ -4,6 +4,7 @@ namespace App\Modules\Ventures\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Mentorship\Support\VentureBuilder;
 use App\Modules\Platform\Ai\AiAssistant;
 use App\Modules\Platform\Ai\AiInteraction;
 use App\Modules\Platform\Ai\AiPrompts;
@@ -183,6 +184,10 @@ class PitchController extends Controller
 
         if ($pitch->completedSections() < count(Pitch::SECTIONS) || ! $pitch->hasDeal() || $score < self::READY_SCORE) {
             return back()->withErrors(['ready' => 'Complete every section and the deal terms, and reach a readiness score of '.self::READY_SCORE.' or more.']);
+        }
+
+        if (VentureBuilder::needsCertificate($venture)) {
+            return back()->withErrors(['ready' => VentureBuilder::LOCKED]);
         }
 
         $pitch->update(['status' => 'ready', 'ready_at' => now()]);
