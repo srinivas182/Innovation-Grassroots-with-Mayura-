@@ -25,6 +25,13 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $criminal_checked_at
  * @property int|null $criminal_document_id
  * @property string|null $criminal_provider
+ * @property string|null $criminal_id_number
+ * @property string|null $criminal_status
+ * @property Carbon|null $criminal_ordered_at
+ * @property string|null $criminal_payment_url
+ * @property Carbon|null $criminal_next_due_on
+ * @property Carbon|null $criminal_hold_at
+ * @property array<string, mixed>|null $criminal_raw
  * @property Carbon|null $submitted_at
  * @property int|null $decided_by
  * @property Carbon|null $decided_at
@@ -52,14 +59,25 @@ class MemberCheck extends Model
     /** Criminal record check results staff can record. */
     public const CRIMINAL = ['clear' => 'No record found', 'record' => 'Record found'];
 
+    /** S52 Where an automatic (provider) check is up to. */
+    public const SCREENING = [
+        'awaiting_capture' => 'Waiting for fingerprints', 'ready' => 'Fingerprints on file, ready to check', 'ordered' => 'Check requested, waiting for the result',
+        'needs_review' => 'Result needs HQ to read it', 'done' => 'Result received', 'failed' => 'The provider could not be reached',
+    ];
+
+    /** S52 Never sent to a page or an export by accident: the ID number and the provider's raw report. */
+    protected $hidden = ['criminal_id_number', 'criminal_raw'];
+
     protected $fillable = [
         'user_id', 'role', 'status', 'criminal_consent_at', 'criminal_result', 'criminal_reference', 'criminal_note', 'criminal_checked_by',
-        'criminal_checked_at', 'criminal_document_id', 'criminal_provider', 'submitted_at', 'decided_by', 'decided_at', 'decision_note',
+        'criminal_checked_at', 'criminal_document_id', 'criminal_provider', 'criminal_id_number', 'criminal_status', 'criminal_ordered_at',
+        'criminal_payment_url', 'criminal_next_due_on', 'criminal_hold_at', 'criminal_raw', 'submitted_at', 'decided_by', 'decided_at', 'decision_note',
     ];
 
     protected function casts(): array
     {
-        return ['criminal_consent_at' => 'datetime', 'criminal_checked_at' => 'datetime', 'submitted_at' => 'datetime', 'decided_at' => 'datetime'];
+        return ['criminal_consent_at' => 'datetime', 'criminal_checked_at' => 'datetime', 'criminal_id_number' => 'encrypted', 'criminal_ordered_at' => 'datetime',
+            'criminal_next_due_on' => 'date', 'criminal_hold_at' => 'datetime', 'criminal_raw' => 'array', 'submitted_at' => 'datetime', 'decided_at' => 'datetime'];
     }
 
     /** @return BelongsTo<User, $this> */

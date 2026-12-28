@@ -11,6 +11,7 @@ use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Identity\Models\MemberCheck;
 use App\Modules\Identity\Models\MemberCheckRemark;
 use App\Modules\Identity\Support\Consents;
+use App\Modules\Identity\Support\CriminalScreening;
 use App\Modules\Identity\Support\Locations;
 use App\Modules\Identity\Support\TrustCheck;
 use App\Modules\Mentorship\Models\MentorApplication;
@@ -111,6 +112,12 @@ class VerificationController extends Controller
             'check' => [
                 'id' => $check->id, 'status' => $check->status, 'statusLabel' => MemberCheck::STATUS_LABELS[$check->status] ?? $check->status,
                 'role' => TrustCheck::roleLabel($check), 'sent' => $check->submitted_at?->format('j M Y H:i'), 'note' => $check->decision_note,
+                // S52 Automatic checks (HURU), when switched on.
+                'screening' => ['enabled' => CriminalScreening::enabled(), 'provider' => CriminalScreening::provider()->label(), 'automatic' => CriminalScreening::provider()->automatic(),
+                    'status' => $check->criminal_status, 'statusLabel' => $check->criminal_status !== null ? (MemberCheck::SCREENING[$check->criminal_status] ?? null) : null,
+                    'idNumber' => CriminalScreening::masked($check->criminal_id_number), 'orderedAt' => $check->criminal_ordered_at?->format('j M Y H:i'),
+                    'paymentUrl' => $check->criminal_payment_url, 'nextDue' => $check->criminal_next_due_on?->format('j M Y'), 'hold' => $check->criminal_hold_at !== null,
+                    'accepted' => ! empty($check->criminal_raw['accepted_at'] ?? null), 'fromProvider' => $check->criminal_provider === 'huru'],
                 'criminal' => ['result' => $check->criminal_result, 'reference' => $check->criminal_reference, 'note' => $check->criminal_note,
                     'evidence' => $check->criminal_document_id !== null && ($evidenceDoc = Document::find($check->criminal_document_id)) !== null
                         ? ['name' => $evidenceDoc->original_name, 'url' => app(DocumentStorage::class)->temporaryLink($evidenceDoc)] : null,
@@ -188,14 +195,66 @@ class VerificationController extends Controller
         /** @var User $staff */
         $staff = $request->user();
         TrustCheck::recordCriminal($check, $data['result'], $data['reference'], $data['note'] ?? null, $staff);
+        // S52 Recorded by hand, even when HURU is on: marked as manual; a clear result ends any hold and sets the next yearly check.
+        $check->update(['criminal_provider' => 'manual', 'criminal_status' => $check->criminal_status !== null ? 'done' : null,
+            'criminal_hold_at' => $data['result'] === 'clear' ? null : $check->criminal_hold_at,
+            'criminal_next_due_on' => $data['result'] === 'clear' ? now()->addMonthsNoOverflow(CriminalScreening::provider()->refreshMonths())->toDateString() : $check->criminal_next_due_on]);
         // S46 The provider's report or clearance certificate, kept with the check for staff only.
         $file = $request->file('evidence');
         if ($file instanceof UploadedFile) {
-            $check->update(['criminal_document_id' => app(DocumentStorage::class)->store($file, $check, $staff)->id,
-                'criminal_provider' => (string) config('integrations.background.driver')]);
+            $check->update(['criminal_document_id' => app(DocumentStorage::class)->store($file, $check, $staff)->id]);
         }
 
-        return back();
+        return back()->with('status', 'Criminal record check result recorded.');
+    }
+
+    /**
+     * S52 HQ's buttons for automatic checks: look the person up, run the check, fetch a late result, and decide on a
+     * record found (accept it with a reason, or end the verification). Manual recording stays available beside these.
+     */
+    public function screening(Request $request, MemberCheck $check): RedirectResponse
+    {
+        Gate::authorize('staff');
+        $data = $request->validate([
+            'action' => ['required', Rule::in(['lookup', 'order', 'fetch', 'accept', 'revoke'])],
+            'note' => ['nullable', 'required_if:action,accept,revoke', 'string', 'max:1000'],
+        ], ['note.required_if' => 'Write the reason. The person and the audit log see it.']);
+        /** @var User $staff */
+        $staff = $request->user();
+        if (in_array($data['action'], ['lookup', 'order', 'fetch'], true)) {
+            abort_unless(CriminalScreening::enabled() && $check->criminal_consent_at !== null, 409);
+            abort_if($check->criminal_id_number === null, 422, 'This person has no South African ID number on file. Record the result by hand.');
+        }
+        $status = match ($data['action']) {
+            'lookup' => (function () use ($check): string {
+                CriminalScreening::lookup($check);
+
+                return $check->criminal_status === 'ready' ? 'Fingerprints are on file. You can run the check.' : 'Not captured yet. We will tell you when they have been to a PostNet or Jetline.';
+            })(),
+            'order' => (function () use ($check, $staff): string {
+                CriminalScreening::order($check, $staff);
+
+                return $check->criminal_status === 'ordered' ? 'Check requested. The result usually comes within 2 to 48 hours.' : 'HURU could not be reached. Try again, or record the result by hand.';
+            })(),
+            'fetch' => CriminalScreening::fetch($check) ? 'Result received.' : 'No result yet.',
+            'accept' => (function () use ($check, $staff, $data): string {
+                abort_unless($check->criminal_result === 'record', 409);
+                $check->update(['criminal_hold_at' => null, 'criminal_note' => trim(($check->criminal_note ? $check->criminal_note."\n" : '').'Accepted by '.$staff->name.': '.$data['note']),
+                    'criminal_raw' => array_merge($check->criminal_raw ?? [], ['accepted_at' => now()->toIso8601String(), 'accepted_by' => $staff->id])]);
+                app(RecordAuditEvent::class)->handle('trust_check.criminal_record_accepted', $check, [], ['note' => $data['note']]);
+
+                return 'Recorded. The record no longer stands in the way.';
+            })(),
+            'revoke' => (function () use ($check, $staff, $data): string {
+                $check->update(['criminal_hold_at' => null]);
+                TrustCheck::decide($check, 'reject', $data['note'], $staff);
+
+                return 'The verification has ended and the person has been told why.';
+            })(),
+            default => abort(422),
+        };
+
+        return back()->with('status', $status);
     }
 
     public function decide(Request $request, MemberCheck $check): RedirectResponse

@@ -15,6 +15,7 @@ final class Catalog
         'messaging' => 'Messaging',
         'signin' => 'Sign-in',
         'video' => 'Video calls',
+        'checks' => 'Background checks',
     ];
 
     /** @var array<string, array{required: list<string>, group: string, label: string, summary: string, initials: string, tone: string, fields: array<string, array{0: string, 1: bool, 2?: string}>, test: string|null, docs: string}> */
@@ -69,6 +70,19 @@ final class Catalog
             'required' => ['base_url'], 'group' => 'video', 'label' => 'Jitsi video calls', 'summary' => 'Mentoring sessions and investor meetings', 'initials' => 'J', 'tone' => 'teal',
             'fields' => ['base_url' => ['Server address', false, 'https://meet.jit.si, or your own Jitsi server']],
             'test' => 'http', 'docs' => 'https://jitsi.github.io/handbook/',
+        ],
+        // S52 Optional: with HURU on, criminal record checks are ordered from the platform; off, HQ records them by hand as before.
+        'huru' => [
+            'required' => ['api_key', 'webhook_token'], 'group' => 'checks', 'label' => 'HURU criminal record checks', 'summary' => 'SAPS fingerprint checks ordered from the platform, and once a year after approval', 'initials' => 'HU', 'tone' => 'slate',
+            'fields' => [
+                'api_key' => ['API key', true, 'HURU business portal → API credentials.'],
+                'base_url' => ['API address', false, 'Usually https://business.huru.co.za/api'],
+                'webhook_token' => ['Postback secret', true, 'Any long random text. The postback address is /webhooks/huru/<this secret>; Test registers it with HURU.'],
+                'automatic' => ['Order checks by themselves', false, 'yes: order as soon as the fingerprints are on file. no: HQ taps Run criminal check.'],
+                'refresh_months' => ['Check again every (months)', false, 'Usually 12'],
+                'turnaround' => ['Turnaround option', false, 'Optional, as named in your HURU account (faster costs more).'],
+            ],
+            'test' => 'huru', 'docs' => 'https://huru.co.za/about/criminal-background-checks-frequently-asked-questions/',
         ],
     ];
 

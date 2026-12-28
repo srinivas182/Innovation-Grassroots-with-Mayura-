@@ -235,3 +235,21 @@ From the "suggestion and issues" document:
 | Mentor: question details out of order, no labels | "Asked by … · time" first, then "Question:" and "Description:", then the answer box |
 | Student: time above the question | Same layout for both sides; the answer shows "Answer from … · time" |
 | Download the record did nothing | The button now opens the PDF (the redirect was being followed in the background) |
+
+## S52 Optional automatic criminal record checks (HURU, 28 Dec 2026)
+
+Off by default. Admin → Integrations → Background checks → HURU: API key, postback secret, "order checks by themselves" (yes/no), "check again every (months)" (12). **Test** registers the postback address `/webhooks/huru/<secret>` with HURU.
+
+| Off (default) | On |
+|---|---|
+| HQ records the result by hand, with reference, remarks and evidence | The applicant gives permission and their SA ID number (encrypted, masked for staff, never shown to anyone else). People without an SA ID tick a box and HQ checks them by hand |
+| | HURU is asked whether their fingerprints are on file; if not, the applicant is told to visit any PostNet or Jetline (free), and HURU tells the platform when they have been |
+| | HQ taps **Run criminal check** (or it runs by itself when switched on). The result arrives by postback; a daily job collects late results |
+| | **Clear**: the step passes, the report PDF is kept, the next check is set for 12 months |
+| | **Record found**: nothing is rejected automatically. The application is held (an approved member takes no new teams) and HQ decides with a written reason: "It does not stand in the way" or "Reject / End their verification". The person is told they can explain first (POPIA s71) |
+| | **Unreadable report**: goes to HQ to record by hand; nothing is decided on a guess |
+| | **Yearly**: reminder 30 days before, then a new check from the fingerprints on file. The person can withdraw permission; HQ is told |
+
+HQ can always record a result by hand, also when HURU is on; each result shows whether it came from HURU or was entered by hand.
+
+HURU's detailed field names are only in its portal: every field the platform reads is in `HuruBackgroundCheck`, read leniently. Confirm them against the account's API documentation when the credentials arrive. Legal advice should confirm the rejection policy before go-live.

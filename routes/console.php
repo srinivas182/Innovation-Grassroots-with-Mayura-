@@ -73,3 +73,6 @@ Schedule::command('popia:deadline-alerts')->dailyAt('07:45')->timezone('Africa/J
 Schedule::command('ambassadors:payout-runs')->monthlyOn(1, '06:30')->timezone('Africa/Johannesburg')->withoutOverlapping();
 // S23.3 Sponsors' payments into escrow for approved ambassador payout runs.
 Schedule::command('ambassadors:payout-status')->everyFifteenMinutes()->withoutOverlapping();
+
+// S52 Yearly criminal record checks (HURU, when switched on) and late results.
+Schedule::command('identity:criminal-checks')->dailyAt('06:15')->timezone('Africa/Johannesburg')->withoutOverlapping();

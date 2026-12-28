@@ -47,7 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
         }
 
         // Payment gateways post notifications without a CSRF token; each one is verified by its driver.
-        $middleware->validateCsrfTokens(except: ['payments/*/notify', 'webhooks/whatsapp', 'webhooks/sms', 'webhooks/escrow/*']);
+        $middleware->validateCsrfTokens(except: ['payments/*/notify', 'webhooks/whatsapp', 'webhooks/sms', 'webhooks/escrow/*', 'webhooks/huru/*']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // S16.1 The mobile API always answers in JSON.

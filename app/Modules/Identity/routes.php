@@ -23,6 +23,7 @@ use App\Modules\Identity\Http\Controllers\Settings\SecuritySettingsController;
 use App\Modules\Identity\Http\Controllers\SocialAuthController;
 use App\Modules\Identity\Http\Controllers\TrustCheckController;
 use App\Modules\Identity\Http\Controllers\TwoStepChallengeController;
+use App\Modules\Identity\Http\Controllers\Webhooks\HuruWebhookController;
 use App\Modules\Mentorship\Http\Controllers\GuardianOfferController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,6 +40,8 @@ Route::middleware('guest')->group(function () {
 });
 
 // S26 Part C Address look-up for the sign-up and profile address box (no account needed: it is used during sign-up).
+// S52 HURU postbacks (capture notices and reports), proven by the secret in the address.
+Route::post('webhooks/huru/{token}', HuruWebhookController::class)->middleware('throttle:120,1')->name('webhooks.huru');
 Route::get('address-lookup', AddressLookupController::class)->middleware('throttle:10,1')->name('address.lookup');
 Route::get('address-suggest', [AddressLookupController::class, 'suggest'])->middleware('throttle:60,1')->name('address.suggest');
 
@@ -98,6 +101,7 @@ Route::middleware('auth')->group(function () {
         Route::get('trust-check', [TrustCheckController::class, 'show'])->name('trust.show');
         Route::post('trust-check/conduct', [TrustCheckController::class, 'conduct'])->name('trust.conduct');
         Route::post('trust-check/criminal-consent', [TrustCheckController::class, 'criminalConsent'])->name('trust.criminal-consent');
+        Route::post('trust-check/criminal-withdraw', [TrustCheckController::class, 'criminalWithdraw'])->name('trust.criminal-withdraw');
         Route::post('trust-check/documents', [TrustCheckController::class, 'upload'])->middleware('throttle:20,1')->name('trust.upload');
         Route::post('trust-check/campus', [TrustCheckController::class, 'campus'])->name('trust.campus');
         Route::post('trust-check/send', [TrustCheckController::class, 'send'])->name('trust.send');
@@ -106,6 +110,7 @@ Route::middleware('auth')->group(function () {
         Route::post('admin/verifications/{check}/references/{reference}', [VerificationController::class, 'reference'])->name('admin.verifications.reference');
         Route::post('admin/verifications/{check}/remarks', [VerificationController::class, 'remark'])->name('admin.verifications.remark');
         Route::post('admin/verifications/{check}/criminal', [VerificationController::class, 'criminal'])->name('admin.verifications.criminal');
+        Route::post('admin/verifications/{check}/screening', [VerificationController::class, 'screening'])->middleware('throttle:30,1')->name('admin.verifications.screening');
         Route::post('admin/verifications/{check}/decision', [VerificationController::class, 'decide'])->name('admin.verifications.decide');
 
         Route::get('verify-identity', [IdentityVerificationController::class, 'show'])->name('verification.show');

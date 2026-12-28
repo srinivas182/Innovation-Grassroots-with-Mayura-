@@ -9,8 +9,11 @@ use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\IdentityVerification;
 use App\Modules\Identity\Models\MemberCheck;
 use App\Modules\Identity\Support\Consents;
+use App\Modules\Identity\Support\CriminalScreening;
 use App\Modules\Identity\Support\TrustCheck;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Notifications\Category;
+use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Document;
 use Illuminate\Http\RedirectResponse;
@@ -45,6 +48,10 @@ class TrustCheckController extends Controller
             // S27 Campus ambassadors without a campus (added the role later, or their campus was released) choose one here.
             'campuses' => $role === Role::CampusAmbassador ? CampusAmbassadors::options() : [],
             'campusId' => CampusAmbassadors::campusOf($user)?->id,
+            // S52 Automatic criminal record checks (HURU) when switched on.
+            'screening' => ['enabled' => CriminalScreening::enabled(), 'status' => $check->criminal_status,
+                'statusLabel' => $check->criminal_status !== null ? (MemberCheck::SCREENING[$check->criminal_status] ?? null) : null,
+                'hasId' => $check->criminal_id_number !== null, 'nextDue' => $check->criminal_next_due_on?->format('j M Y'), 'consented' => $check->criminal_consent_at !== null],
         ]);
     }
 
@@ -73,11 +80,44 @@ class TrustCheckController extends Controller
     {
         $user = $this->user($request);
         $check = $this->check($user);
-        $request->validate(['accept' => ['accepted']], ['accept.accepted' => 'Tick the box to give permission for the check.']);
-        $check->update(['criminal_consent_at' => now()]);
-        app(RecordAuditEvent::class)->handle('trust_check.criminal_consent', $check);
+        $screening = CriminalScreening::enabled();
+        $data = $request->validate([
+            'accept' => ['accepted'],
+            // S52 With automatic checks on, the provider needs the South African ID number; others are checked by HQ by hand.
+            'not_sa' => ['sometimes', 'boolean'],
+            'id_number' => [Rule::requiredIf($screening && ! $request->boolean('not_sa')), 'nullable', 'string',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (is_string($value) && $value !== '' && ! CriminalScreening::validSaId(preg_replace('/\s+/', '', $value) ?? '')) {
+                        $fail('Enter your 13-digit South African ID number as it is on your ID.');
+                    }
+                }],
+        ], ['accept.accepted' => 'Tick the box to give permission for the check.', 'id_number.required' => 'Enter your South African ID number, or tick that you do not have one.']);
+        $id = isset($data['id_number']) && ! $request->boolean('not_sa') ? preg_replace('/\s+/', '', (string) $data['id_number']) : null;
+        $check->update(['criminal_consent_at' => now(), 'criminal_id_number' => $id]);
+        app(RecordAuditEvent::class)->handle('trust_check.criminal_consent', $check, [], ['automatic' => $screening && $id !== null]);
+        CriminalScreening::start($check->refresh());
 
-        return back();
+        return back()->with('status', match (true) {
+            $check->criminal_status === 'awaiting_capture' => 'Thank you. Next: have your fingerprints taken, free, at any PostNet or Jetline with your ID.',
+            $check->criminal_status === 'ordered' => 'Thank you. Your check is with SAPS; results usually come within 2 to 48 hours.',
+            default => 'Thank you. Permission recorded.',
+        });
+    }
+
+    /** S52 Withdrawing permission stops yearly checks; HQ is told, because an approved member needs a current check. */
+    public function criminalWithdraw(Request $request): RedirectResponse
+    {
+        $user = $this->user($request);
+        $check = TrustCheck::start($user);
+        abort_if($check === null || $check->criminal_consent_at === null, 404);
+        $check->update(['criminal_consent_at' => null, 'criminal_id_number' => null, 'criminal_next_due_on' => null]);
+        app(RecordAuditEvent::class)->handle('trust_check.criminal_consent_withdrawn', $check);
+        foreach (User::role([Role::Admin->value, Role::Moderator->value])->get() as $staff) {
+            app(Notifier::class)->send($staff, Category::Account, $user->name.' withdrew permission for criminal record checks',
+                'Yearly checks have stopped. Decide whether their verification can stand.', '/admin/verifications/'.$check->id, 'Open');
+        }
+
+        return back()->with('status', 'Permission withdrawn. HQ will be in touch about your verification.');
     }
 
     public function upload(Request $request, DocumentStorage $storage): RedirectResponse

@@ -59,6 +59,7 @@ const GROUP_ICON: Record<string, string> = {
     messaging: 'msg',
     signin: 'key',
     video: 'calendar',
+    checks: 'shield',
 };
 
 /** S21.4 Admin → Integrations: connect, switch on and test every outside service, and see their health. */
