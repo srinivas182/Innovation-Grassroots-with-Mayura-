@@ -192,7 +192,13 @@ class MentorInboxController extends Controller
             }
         }
 
-        return to_route('mentorship.inbox');
+        // S54 Say what happened, not just "Saved.".
+        return to_route('mentorship.inbox')->with('status', match ($data['decision']) {
+            'accept' => 'Team accepted. Their workspace is open.',
+            'question' => 'Question sent to the team.',
+            'waitlist' => 'Team added to your waitlist.',
+            default => 'Team declined. They were told why.',
+        });
     }
 
     private function mentor(Request $request): User
