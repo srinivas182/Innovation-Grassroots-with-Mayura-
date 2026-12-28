@@ -15,7 +15,9 @@ use App\Modules\Platform\Billing\Models\Invoice;
 use App\Modules\Platform\Legal\Http\LegalDocumentController;
 use App\Modules\Platform\Legal\Models\LegalDocument;
 use App\Modules\Platform\Models\Message;
+use App\Modules\Ventures\IdeaBank\IdeaBank;
 use App\Modules\Ventures\Models\Document;
+use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\Venture;
 
 /** A document is visible to whoever may see what it belongs to. */
@@ -39,6 +41,11 @@ class DocumentPolicy
 
         if ($owner instanceof Invoice) {
             return $owner->user_id === $user->id || $user->can('admin');
+        }
+
+        // S55 Prototype proof on an idea: the seller, buyers who signed the NDA, and staff.
+        if ($owner instanceof Idea) {
+            return $owner->owner_id === $user->id || $user->can('staff') || IdeaBank::canSeeFull($user, $owner);
         }
 
         if ($owner instanceof ProviderProfile) {

@@ -149,7 +149,7 @@ class MarketController extends Controller
     private function ideas(array $memberIds, bool $unlocked): array
     {
         return Idea::whereIn('owner_id', $memberIds)->where('deal', '!=', 'team')->latest('id')->get()->map(fn (Idea $i): array => [
-            'slug' => $i->slug, 'title' => $i->title, 'status' => $i->status, 'visible' => $unlocked && $i->status === 'listed',
+            'slug' => $i->slug, 'title' => $i->title, 'status' => $i->status, 'visible' => $i->status === 'listed',
             'offers' => IdeaOffer::where('idea_id', $i->id)->latest('id')->get()->map(fn (IdeaOffer $o): array => [
                 'id' => $o->id, 'amount' => $o->amount, 'deal' => $o->deal, 'status' => $o->status, 'statusLabel' => IdeaOffer::STATUSES[$o->status] ?? $o->status,
                 'url' => '/idea-offers/'.$o->id,

@@ -10,6 +10,7 @@ use App\Modules\Ventures\Http\Controllers\DataRoomController;
 use App\Modules\Ventures\Http\Controllers\DocumentController;
 use App\Modules\Ventures\Http\Controllers\IdeaBankController;
 use App\Modules\Ventures\Http\Controllers\IdeaController;
+use App\Modules\Ventures\Http\Controllers\IdeaMarketController;
 use App\Modules\Ventures\Http\Controllers\IdeaOfferController;
 use App\Modules\Ventures\Http\Controllers\IdeaTeamController;
 use App\Modules\Ventures\Http\Controllers\MentorApprovalController;
@@ -87,6 +88,9 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
 
 // S8-C Idea Bank: innovators register ideas; buyers unlock them with an NDA, make offers and negotiate.
 Route::get('idea-bank/verify', [IdeaController::class, 'verify'])->middleware('throttle:30,1,idea-verify')->name('idea-bank.verify');
+// S55 The public idea marketplace: categories, featured ideas and teasers, no account needed.
+Route::get('idea-market', [IdeaMarketController::class, 'index'])->middleware('throttle:120,1')->name('idea-market');
+Route::get('idea-market/{idea:slug}', [IdeaMarketController::class, 'show'])->middleware('throttle:120,1')->name('idea-market.show');
 Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('ideas', [IdeaController::class, 'index'])->name('ideas.index');
     Route::post('ideas', [IdeaController::class, 'store'])->middleware('throttle:20,60,ideas-store')->name('ideas.store');
@@ -94,6 +98,8 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::put('ideas/{idea}', [IdeaController::class, 'update'])->name('ideas.update');
     Route::post('ideas/{idea}/register', [IdeaController::class, 'register'])->name('ideas.register');
     Route::post('ideas/{idea}/withdraw', [IdeaController::class, 'withdraw'])->name('ideas.withdraw');
+    // S55 a featured spot at the top of the category.
+    Route::post('ideas/{idea}/feature', [IdeaController::class, 'feature'])->middleware('throttle:10,60')->name('ideas.feature');
     Route::get('ideas/{idea}/certificate', [IdeaController::class, 'certificate'])->name('ideas.certificate');
 
     // S19.4 readiness, "find me a team" and escrow for idea deals.
@@ -103,11 +109,14 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('idea-team-interests/{interest}', [IdeaTeamController::class, 'respond'])->name('idea-teams.respond');
     Route::get('admin/idea-deals', [IdeaDealsController::class, 'index'])->name('admin.idea-deals');
     Route::post('admin/idea-deals/settings', [IdeaDealsController::class, 'settings'])->name('admin.idea-deals.settings');
+    Route::post('admin/idea-deals/market', [IdeaDealsController::class, 'market'])->name('admin.idea-deals.market');
+    Route::post('admin/idea-deals/ideas/{idea:id}', [IdeaDealsController::class, 'idea'])->name('admin.idea-deals.idea');
     Route::post('admin/idea-deals/{offer}', [IdeaDealsController::class, 'act'])->name('admin.idea-deals.act');
     Route::get('idea-bank', [IdeaBankController::class, 'index'])->name('idea-bank.index');
     Route::get('idea-bank/profile', [IdeaBankController::class, 'profile'])->name('idea-bank.profile');
     Route::put('idea-bank/profile', [IdeaBankController::class, 'saveProfile'])->name('idea-bank.profile.update');
     Route::get('idea-bank/deals', [IdeaBankController::class, 'deals'])->name('idea-bank.deals');
+    Route::post('idea-bank/unlocks', [IdeaBankController::class, 'buyUnlocks'])->middleware('throttle:10,60')->name('idea-bank.unlocks');
     Route::get('idea-bank/{idea}', [IdeaBankController::class, 'show'])->name('idea-bank.show');
     Route::post('idea-bank/{idea}/unlock', [IdeaBankController::class, 'unlock'])->middleware('throttle:20,60,idea-unlock')->name('idea-bank.unlock');
     Route::post('idea-bank/{idea}/offers', [IdeaOfferController::class, 'store'])->middleware('throttle:20,60,idea-offer')->name('idea-bank.offer');

@@ -27,7 +27,13 @@ interface Props {
         readiness?: string;
         interviews?: number;
         guidance?: [number, number];
+        problem?: string | null;
+        kind?: string;
+        prototypeChecked?: boolean;
+        certified?: boolean;
+        featured?: boolean;
     };
+    unlockPrice?: { cents: number; covered: boolean; reason: string | null };
     protection?: string;
     isOwner: boolean;
     unlock: { signed: boolean; document: number | null } | null;
@@ -39,7 +45,7 @@ interface Props {
 const rand = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
 
 /** S8-C2 Teaser (IB-04), unlock with NDA (IB-05), full idea (IB-06) and making an offer (IB-07). */
-export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offers, commissionPercent, protection }: Props) {
+export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offers, commissionPercent, protection, unlockPrice }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const form = useForm<{ deal: string; amount: string; terms: string; commission_seen: boolean; royalty_percent: string; royalty_years: string }>({
         deal: idea.deal === 'either' ? 'sale' : idea.deal,
@@ -63,6 +69,33 @@ export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offer
             <Head title={idea.title} />
             <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
                 <PageHeader eyebrow={`${label(idea.sector)} · ${idea.dealLabel}`} title={idea.title} description={idea.teaser} />
+                {/* S55 shelf and badges */}
+                <div className="flex flex-wrap gap-1.5 text-xs font-medium">
+                    <span
+                        className={
+                            idea.kind === 'prototype' ? 'rounded-full bg-[#0b5f46] px-2.5 py-1 text-white' : 'bg-muted rounded-full px-2.5 py-1'
+                        }
+                    >
+                        {idea.kind === 'prototype' ? 'Prototype' : 'Idea'}
+                    </span>
+                    {idea.prototypeChecked && (
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+                            Prototype checked by HQ
+                        </span>
+                    )}
+                    {idea.certified && (
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+                            Seller is Venture Builder certified
+                        </span>
+                    )}
+                    {idea.featured && <span className="rounded-full bg-amber-400 px-2.5 py-1 text-amber-950">Featured</span>}
+                </div>
+                {idea.problem && (
+                    <div className="space-y-1 text-sm">
+                        <h2 className="font-semibold">The problem it solves</h2>
+                        <p className="text-muted-foreground">{idea.problem}</p>
+                    </div>
+                )}
                 <p className="text-muted-foreground text-xs">
                     Registered {idea.registeredOn}
                     {idea.askingPrice !== null && ` · asking ${rand(idea.askingPrice)}`}
@@ -90,15 +123,27 @@ export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offer
                     !isOwner && (
                         <section className="bg-card space-y-2 rounded-xl border p-4 text-sm">
                             <h2 className="font-semibold">See the full idea</h2>
-                            <p>Sign a non-disclosure agreement with a one-time code. It uses one of your {unlocksLeft} unlocks left this month.</p>
+                            <p>
+                                Sign a non-disclosure agreement with a one-time code.{' '}
+                                {unlocksLeft > 0
+                                    ? `It uses one of your ${unlocksLeft} ${unlocksLeft === 1 ? 'unlock' : 'unlocks'}.`
+                                    : `You have no unlocks left. Buy one for ${rand((unlockPrice?.cents ?? 0) / 100)}.`}
+                            </p>
                             {unlock && !unlock.signed && unlock.document ? (
                                 <Button asChild>
                                     <Link href={`/documents/legal/${unlock.document}`}>Sign the NDA</Link>
                                 </Button>
                             ) : (
-                                <Button disabled={unlocksLeft < 1} onClick={() => router.post(route('ventures.idea-bank.unlock', idea.slug))}>
-                                    Unlock with an NDA
-                                </Button>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button disabled={unlocksLeft < 1} onClick={() => router.post(route('ventures.idea-bank.unlock', idea.slug))}>
+                                        Unlock with an NDA
+                                    </Button>
+                                    {unlocksLeft < 1 && (
+                                        <Button variant="outline" onClick={() => router.post('/idea-bank/unlocks', { quantity: 1 })}>
+                                            Buy an unlock
+                                        </Button>
+                                    )}
+                                </div>
                             )}
                             {errors.unlock && <p className="text-red-700 dark:text-red-300">{errors.unlock}</p>}
                         </section>

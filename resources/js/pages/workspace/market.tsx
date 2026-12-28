@@ -241,7 +241,7 @@ export default function Market(props: Props) {
 
             <Step n={5} icon={<Lightbulb className="size-5" />} title="Idea buyers">
                 <p className="text-muted-foreground text-sm">
-                    Idea buyers only see ideas from Venture Builder certified innovators. They can ask to buy or licence your idea.
+                    Buyers can see your listed ideas in the Idea Bank, with a Venture Builder badge. They can ask to buy or licence them.
                 </p>
                 {ideas.length === 0 ? (
                     <Button asChild size="sm" variant="outline">

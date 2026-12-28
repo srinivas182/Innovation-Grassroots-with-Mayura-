@@ -10,6 +10,8 @@ export interface IdeaFields {
     sector: string;
     deal: string;
     asking_price: string;
+    problem: string;
+    readiness: string;
     [key: string]: string;
 }
 
@@ -22,12 +24,14 @@ export function IdeaForm({
     errors,
     sectors,
     deals,
+    hideSector = false,
 }: {
     data: IdeaFields;
     setData: (key: keyof IdeaFields, value: string) => void;
     errors: Partial<Record<keyof IdeaFields, string>>;
     sectors: string[];
     deals: Record<string, string>;
+    hideSector?: boolean;
 }) {
     return (
         <div className="space-y-3 text-sm">
@@ -42,6 +46,11 @@ export function IdeaForm({
                 <InputError message={errors.teaser} />
             </label>
             <label className="block space-y-1">
+                <span>The problem it solves (shown to buyers before the NDA, optional)</span>
+                <Textarea rows={2} value={data.problem} onChange={(e) => setData('problem', e.target.value)} />
+                <InputError message={errors.problem} />
+            </label>
+            <label className="block space-y-1">
                 <span>The full idea: only buyers who sign the NDA see this (at least 200 characters)</span>
                 <Textarea rows={10} value={data.body} onChange={(e) => setData('body', e.target.value)} aria-describedby="body-count" />
                 {/* QA E2E-13 The minimum is shown up front, with a live count. */}
@@ -54,7 +63,7 @@ export function IdeaForm({
                 <InputError message={errors.body} />
             </label>
             <div className="grid gap-3 sm:grid-cols-3">
-                <label className="space-y-1">
+                <label className={hideSector ? 'hidden' : 'space-y-1'}>
                     <span>Sector</span>
                     <select className={selectClass} value={data.sector} onChange={(e) => setData('sector', e.target.value)}>
                         <option value="">Choose</option>

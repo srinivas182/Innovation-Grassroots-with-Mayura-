@@ -10,6 +10,7 @@ const NAV = [
     { label: 'Who it is for', href: '/#roles' },
     { label: 'Features', href: '/#whats-new' },
     { label: 'Pricing', href: '/#pricing' },
+    { label: 'Idea marketplace', href: '/idea-market' },
     { label: 'Challenges', href: '/challenges' },
     { label: 'Impact', href: '/impact' },
     { label: 'Help', href: '/help' },
