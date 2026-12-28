@@ -64,14 +64,16 @@ class RecordController extends Controller
         return back()->with('status', 'Signed and recorded. The other side is asked to sign too.');
     }
 
-    public function issue(Request $request, Team $team, MentorshipRecordPdf $pdf): RedirectResponse
+    public function issue(Request $request, Team $team, MentorshipRecordPdf $pdf): \Symfony\Component\HttpFoundation\Response
     {
         $user = $this->participant($request, $team);
         $m = Workspace::mentorship($team);
         abort_if($m === null, 404);
         $record = $pdf->issue($m, $user);
 
-        return to_route('mentorship.workspace.record.download', [$team, $record->code]);
+        // Retest 28 Dec: the button posts from the page, so tell the browser to open the file itself
+        // (a plain redirect was followed in the background and nothing appeared to happen).
+        return Inertia::location(route('mentorship.workspace.record.download', [$team, $record->code]));
     }
 
     public function download(Request $request, Team $team, string $code, DocumentStorage $storage): StreamedResponse

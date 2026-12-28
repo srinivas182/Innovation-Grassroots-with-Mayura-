@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ConfirmActions;
 use App\Http\Middleware\EnforceModuleSwitches;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RecordActivityDay;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->web(append: [
             HandleInertiaRequests::class,
+            ConfirmActions::class,
             AddLinkHeadersForPreloadedAssets::class,
             EnforceModuleSwitches::class,
             RecordActivityDay::class,

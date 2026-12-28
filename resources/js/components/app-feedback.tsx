@@ -89,7 +89,7 @@ const DONE =
 export function statusMessage(status: unknown): string | null {
     if (typeof status !== 'string' || status === '' || status === 'welcome') return null;
     if (WORDS[status]) return WORDS[status];
-    if (/\s/.test(status)) return status;
+    if (/\s/.test(status) || /\.$/.test(status)) return status;
     if (!DONE.test(status)) return null;
     const text = status.replace(/-/g, ' ');
 
@@ -121,7 +121,12 @@ export function Toaster({ initial }: { initial?: unknown }) {
     }, [toast]);
 
     return (
-        <div aria-live="polite" role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex justify-center px-4 md:bottom-6">
+        <div
+            aria-live="polite"
+            role="status"
+            // Retest 28 Dec: success messages appear at the top right on every screen (top, full width on phones).
+            className="pointer-events-none fixed inset-x-0 top-16 z-[60] flex justify-center px-4 md:top-4 md:right-4 md:left-auto md:justify-end md:px-0"
+        >
             {toast && (
                 <div
                     key={toast.id}

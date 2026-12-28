@@ -77,18 +77,27 @@ export default function Questions(props: WorkspaceFrame & { questions: Question[
             <ul className="space-y-3">
                 {props.questions.map((q) => (
                     <li key={q.id} className="bg-card space-y-2 rounded-xl border p-4 text-sm">
+                        {/* Retest 28 Dec: who asked and when comes first, then the question and the description, each labelled. */}
                         <div className="flex flex-wrap items-center gap-2">
-                            <span className="flex-1 font-medium">{q.title}</span>
+                            <p className="text-muted-foreground flex-1 text-xs">
+                                Asked by {q.asker} · {q.asked}
+                            </p>
                             <Badge variant={q.answer ? 'success' : 'warning'}>{q.answer ? 'Answered' : 'Waiting'}</Badge>
                         </div>
-                        <p className="text-muted-foreground text-xs">
-                            {q.asker} · {q.asked}
+                        <p>
+                            <span className="text-muted-foreground">Question: </span>
+                            <span className="font-medium">{q.title}</span>
                         </p>
-                        {q.body && <p className="whitespace-pre-line">{q.body}</p>}
+                        {q.body && (
+                            <p className="whitespace-pre-line">
+                                <span className="text-muted-foreground">Description: </span>
+                                {q.body}
+                            </p>
+                        )}
                         {q.answer ? (
                             <div className="bg-muted rounded-md p-3">
                                 <p className="text-muted-foreground mb-1 text-xs">
-                                    {q.answerer} · {q.answered}
+                                    Answer from {q.answerer} · {q.answered}
                                 </p>
                                 <p className="whitespace-pre-line">{q.answer}</p>
                             </div>

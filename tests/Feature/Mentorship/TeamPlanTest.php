@@ -55,6 +55,21 @@ class TeamPlanTest extends TestCase
         return PlanMilestone::where('title', $title)->firstOrFail();
     }
 
+    public function test_every_action_from_a_page_is_confirmed_unless_it_already_says_something(): void
+    {
+        // Retest 28 Dec: a plain action gets "Saved.", an action with its own message keeps it, a failed one gets none.
+        $m = $this->milestone();
+        $this->actingAs($this->lead)->withHeaders(['X-Inertia' => 'true'])
+            ->post("/teams/solarcool/workspace/plan/{$m->id}/tasks", ['title' => 'Call the co-op'])->assertSessionHas('status', 'Saved.');
+        $this->post('/teams/solarcool/workspace/plan', ['title' => 'Pilot', 'done_when' => 'Signed', 'due_on' => now()->addMonth()->toDateString()])
+            ->assertSessionHas('status', 'milestone-added');
+        $this->post('/teams/solarcool/workspace/questions', ['title' => 'Which supplier?'])->assertSessionHas('status', 'Question sent to Sipho Dlamini.');
+        $this->post('/teams/solarcool/workspace/questions', ['title' => ''])->assertSessionMissing('status');
+        $this->flushHeaders();
+        // Without the page header (a plain form or a test client) nothing is added.
+        $this->post("/teams/solarcool/workspace/plan/{$m->id}/tasks", ['title' => 'Send the quote'])->assertSessionMissing('status');
+    }
+
     public function test_the_old_team_page_opens_the_workspace_and_team_and_money_are_tabs(): void
     {
         $this->actingAs($this->lead)->get('/teams/solarcool')->assertRedirect('/teams/solarcool/workspace');

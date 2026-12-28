@@ -80,6 +80,10 @@ class MentorshipRecordTest extends TestCase
         $response = $this->actingAs($this->mentor)->post('/teams/solarcool/workspace/record/issue');
         $record = MentorshipRecord::firstOrFail();
         $response->assertRedirect('/teams/solarcool/workspace/record/'.$record->code);
+        // Retest 28 Dec: from the page (an Inertia request) the browser is told to open the file itself.
+        $this->actingAs($this->mentor)->withHeaders(['X-Inertia' => 'true'])->post('/teams/solarcool/workspace/record/issue')
+            ->assertStatus(409)->assertHeader('X-Inertia-Location');
+        $this->flushHeaders();
         $this->assertNotNull($record->document_id);
         $pdf = $this->actingAs($this->lead)->get('/teams/solarcool/workspace/record/'.$record->code);
         $pdf->assertOk();
