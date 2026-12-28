@@ -75,7 +75,7 @@ class IntegrationsController extends Controller
 
         return Inertia::render('admin/integrations', [
             'cards' => $cards,
-            'groups' => ['email' => 'Email', 'payments' => 'Payments', 'escrow' => 'Escrow and payouts', 'ai' => 'AI', 'messaging' => 'Messaging', 'signin' => 'Sign-in', 'video' => 'Video calls'],
+            'groups' => ['email' => 'Email', 'payments' => 'Payments', 'escrow' => 'Escrow and payouts', 'ai' => 'AI', 'messaging' => 'Messaging', 'signin' => 'Sign-in', 'video' => 'Video calls', 'checks' => 'Background checks'],
             'builtIn' => [
                 ['label' => 'SMS', 'text' => config('integrations.sms.driver') === 'fake' ? 'Test mode: messages go to the demo inbox. A South African SMS provider is connected at go-live.' : 'Live'],
                 ['label' => 'Identity checks (KYC)', 'text' => config('integrations.kyc.driver') === 'fake' ? 'Test mode: results are simulated until the provider account is approved.' : 'Live'],

@@ -23,5 +23,9 @@ class IdentityServiceProvider extends ModuleServiceProvider
 
         // Platform staff: moderators and administrators.
         Gate::define('staff', fn (User $user): bool => $user->hasAnyRole([Role::Moderator->value, Role::Admin->value]));
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([Console\RefreshCriminalChecks::class]);
+        }
     }
 }

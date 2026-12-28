@@ -8,6 +8,7 @@ use App\Modules\Investing\Partners\InvestmentPartner;
 use App\Modules\Investing\Partners\TradeSafeClient;
 use App\Modules\Platform\Billing\Gateways\PayFastGateway;
 use App\Modules\Platform\Billing\Models\PaymentMethod;
+use App\Modules\Platform\Integrations\Drivers\HuruBackgroundCheck;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
@@ -32,6 +33,7 @@ final class Tester
                 'whatsapp' => self::whatsapp($s, $to ?: (string) $admin->mobile),
                 'google', 'facebook' => self::signin($key, $s),
                 'jitsi' => self::http(rtrim($s?->value('base_url') ?: 'https://meet.jit.si', '/')),
+                'huru' => self::huru($s),
                 default => PaymentMethod::where('key', $key)->exists() ? self::payment($key) : self::escrow($key),
             };
         } catch (ConnectionException) {
@@ -149,6 +151,25 @@ final class Tester
         }
 
         return [null, 'Saved. Open the sign-in page in a private window and press the '.ucfirst($provider).' button to finish the check. Callback URL: '.config("services.{$provider}.redirect")];
+    }
+
+    /** @return array{0: bool, 1: string} */
+    /**
+     * S52 Registers the platform's postback address with HURU; a pass means the key works and HURU will send capture
+     * notices and reports back to the platform.
+     *
+     * @return array{0: bool, 1: string}
+     */
+    private static function huru(?IntegrationSetting $s): array
+    {
+        if ($s === null || $s->value('api_key') === '' || $s->value('webhook_token') === '') {
+            return [false, 'Save the API key and a postback secret first.'];
+        }
+        config(['services.huru.key' => $s->value('api_key'), 'services.huru.base_url' => rtrim($s->value('base_url') ?: (string) config('services.huru.base_url'), '/')]);
+        $url = route('identity.webhooks.huru', ['token' => $s->value('webhook_token')]);
+        (new HuruBackgroundCheck)->setup($url);
+
+        return [true, 'HURU accepted the key and will send capture notices and reports to '.preg_replace('#/webhooks/huru/.+$#', '/webhooks/huru/••••', $url).'.'];
     }
 
     /** @return array{0: bool, 1: string} */

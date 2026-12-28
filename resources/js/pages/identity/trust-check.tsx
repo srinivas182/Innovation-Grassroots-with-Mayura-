@@ -31,6 +31,7 @@ interface Props {
     isMentor: boolean;
     campuses: CampusOption[];
     campusId: number | null;
+    screening: { enabled: boolean; status: string | null; statusLabel: string | null; hasId: boolean; nextDue: string | null; consented: boolean };
 }
 
 function FileField({
@@ -94,6 +95,7 @@ export default function TrustCheck({
     isMentor,
     campuses,
     campusId,
+    screening,
 }: Props) {
     const [sending, setSending] = useState(false);
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
@@ -102,6 +104,9 @@ export default function TrustCheck({
     const reg = useForm<{ kind: string; file: File | null }>({ kind: 'registration', file: null });
     const [conduct, setConduct] = useState(false);
     const [criminal, setCriminal] = useState(false);
+    // S52 With automatic checks (HURU) on, the check needs the South African ID number; people without one are checked by HQ by hand.
+    const [idNumber, setIdNumber] = useState('');
+    const [notSa, setNotSa] = useState(false);
     const youLeft = steps.filter((s) => s.who === 'You' && !s.passed).length;
 
     return (
@@ -257,23 +262,84 @@ export default function TrustCheck({
                             )}
 
                             {!locked && s.key === 'criminal_consent' && !s.passed && (
-                                <div className="space-y-2">
+                                <div className="space-y-3">
+                                    {screening.enabled && (
+                                        <div className="space-y-2">
+                                            <label htmlFor="id_number" className="text-sm font-medium">
+                                                South African ID number
+                                            </label>
+                                            <input
+                                                id="id_number"
+                                                inputMode="numeric"
+                                                autoComplete="off"
+                                                maxLength={13}
+                                                disabled={notSa}
+                                                value={idNumber}
+                                                onChange={(e) => setIdNumber(e.target.value.replace(/\D/g, ''))}
+                                                aria-invalid={errors.id_number ? true : undefined}
+                                                className="border-input bg-background h-11 w-full max-w-xs rounded-md border px-3 text-base tracking-wider disabled:opacity-50"
+                                            />
+                                            <p className="text-muted-foreground text-xs">
+                                                Used only for the fingerprint check with SAPS, kept encrypted, and never shown to anyone else on the
+                                                platform.
+                                            </p>
+                                            <label className="flex items-start gap-3 text-sm">
+                                                <Checkbox checked={notSa} onCheckedChange={(v) => setNotSa(v === true)} className="mt-0.5" />
+                                                <span>I do not have a South African ID number (HQ will arrange the check with you).</span>
+                                            </label>
+                                            <InputError message={errors.id_number} />
+                                        </div>
+                                    )}
                                     <label className="flex items-start gap-3 text-sm">
                                         <Checkbox checked={criminal} onCheckedChange={(v) => setCriminal(v === true)} className="mt-0.5" />
                                         <span>
                                             I give Grassroots Enterprise permission to run a criminal record check on me (through SAPS or an
-                                            accredited screening company) and to keep the result, under POPIA.
+                                            accredited screening company)
+                                            {screening.enabled ? ', and again once a year while I am a verified member,' : ''} and to keep the result,
+                                            under POPIA.
                                         </span>
                                     </label>
+                                    <InputError message={errors.accept} />
                                     <Button
                                         size="sm"
+                                        className="min-h-11"
                                         disabled={!criminal}
                                         onClick={() =>
-                                            router.post(route('identity.trust.criminal-consent'), { accept: true }, { preserveScroll: true })
+                                            router.post(
+                                                route('identity.trust.criminal-consent'),
+                                                { accept: true, ...(screening.enabled ? { id_number: notSa ? '' : idNumber, not_sa: notSa } : {}) },
+                                                { preserveScroll: true },
+                                            )
                                         }
                                     >
                                         Give permission
                                     </Button>
+                                </div>
+                            )}
+
+                            {s.key === 'criminal_consent' && s.passed && screening.enabled && screening.hasId && (
+                                <div className="bg-muted/50 space-y-1 rounded-lg p-3 text-sm">
+                                    {screening.status === 'awaiting_capture' ? (
+                                        <>
+                                            <p className="font-medium">Next: have your fingerprints taken</p>
+                                            <p className="text-muted-foreground">
+                                                Go to any PostNet or Jetline with your ID. It is free and needs no booking. We start the check as soon
+                                                as they are on file.
+                                            </p>
+                                        </>
+                                    ) : (
+                                        screening.statusLabel && <p className="text-muted-foreground">{screening.statusLabel}</p>
+                                    )}
+                                    {screening.nextDue && <p className="text-muted-foreground">Next yearly check: {screening.nextDue}</p>}
+                                    {status === 'approved' && (
+                                        <button
+                                            type="button"
+                                            className="text-muted-foreground inline-flex min-h-10 items-center text-xs underline"
+                                            onClick={() => router.post(route('identity.trust.criminal-withdraw'), {}, { preserveScroll: true })}
+                                        >
+                                            Withdraw permission for yearly checks
+                                        </button>
+                                    )}
                                 </div>
                             )}
 

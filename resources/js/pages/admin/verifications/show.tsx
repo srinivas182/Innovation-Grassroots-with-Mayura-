@@ -23,6 +23,20 @@ interface Props {
         role: string;
         sent: string | null;
         note: string | null;
+        screening: {
+            enabled: boolean;
+            provider: string;
+            automatic: boolean;
+            status: string | null;
+            statusLabel: string | null;
+            idNumber: string | null;
+            orderedAt: string | null;
+            paymentUrl: string | null;
+            nextDue: string | null;
+            hold: boolean;
+            accepted: boolean;
+            fromProvider: boolean;
+        };
         criminal: {
             result: string | null;
             reference: string | null;
@@ -87,8 +101,102 @@ export default function VerificationShow({ check, person, steps, canApprove, doc
     const decision = useForm({ decision: '', note: '' });
     const decided = check.status === 'approved';
     // QA 23 Dec: the criminal record result is recorded inside its step, next to the remarks.
+    // S52 Automatic checks (HURU), when switched on: HQ's buttons, beside the manual form below.
+    const [screenNote, setScreenNote] = useState('');
+    const screen = (action: string, note?: string) =>
+        router.post(`/admin/verifications/${check.id}/screening`, { action, note: note ?? null }, { preserveScroll: true });
+    const sc = check.screening;
+    const screeningPanel = sc.enabled && (
+        <div className="space-y-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm dark:border-sky-800 dark:bg-sky-950/40">
+            <p className="font-medium">Automatic check (HURU){sc.automatic ? ' · orders by itself' : ''}</p>
+            {!check.criminal.consentAt ? (
+                <p className="text-muted-foreground">Waiting for the person to give permission.</p>
+            ) : !sc.idNumber ? (
+                <p className="text-muted-foreground">
+                    No South African ID number on file. Arrange the check with the person and record it by hand below.
+                </p>
+            ) : (
+                <>
+                    <p className="text-muted-foreground">
+                        ID {sc.idNumber} · {sc.statusLabel ?? 'Not looked up yet'}
+                        {sc.orderedAt ? ` · requested ${sc.orderedAt}` : ''}
+                        {sc.nextDue ? ` · next yearly check ${sc.nextDue}` : ''}
+                    </p>
+                    {sc.paymentUrl && (
+                        <a
+                            href={sc.paymentUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-10 items-center font-medium underline"
+                        >
+                            Pay for this check at HURU
+                        </a>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                        {(sc.status === null || sc.status === 'awaiting_capture' || sc.status === 'failed') && (
+                            <Button size="sm" variant="outline" className="min-h-10" onClick={() => screen('lookup')}>
+                                Check fingerprints are on file
+                            </Button>
+                        )}
+                        {(sc.status === 'ready' || sc.status === 'failed' || sc.status === 'done') && (
+                            <Button size="sm" className="min-h-10" onClick={() => screen('order')}>
+                                {sc.status === 'done' ? 'Run the check again' : 'Run criminal check'}
+                            </Button>
+                        )}
+                        {sc.status === 'ordered' && (
+                            <Button size="sm" variant="outline" className="min-h-10" onClick={() => screen('fetch')}>
+                                Fetch the result
+                            </Button>
+                        )}
+                    </div>
+                </>
+            )}
+            {check.criminal.result === 'record' && !sc.accepted && (
+                <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40">
+                    <p className="font-medium">
+                        A record was found{sc.hold ? '. They cannot take new teams until you decide.' : '.'} Read the report, give the person a chance
+                        to explain, then decide.
+                    </p>
+                    <label htmlFor="screen-note" className="text-xs font-medium">
+                        Reason (the person and the audit log see it)
+                    </label>
+                    <textarea
+                        id="screen-note"
+                        value={screenNote}
+                        onChange={(e) => setScreenNote(e.target.value)}
+                        rows={2}
+                        className="border-input bg-background w-full rounded-md border p-2 text-sm"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            className="min-h-10"
+                            disabled={screenNote.trim() === ''}
+                            onClick={() => screen('accept', screenNote)}
+                        >
+                            It does not stand in the way
+                        </Button>
+                        <Button
+                            size="sm"
+                            variant="destructive"
+                            className="min-h-10"
+                            disabled={screenNote.trim() === ''}
+                            onClick={() => screen('revoke', screenNote)}
+                        >
+                            {decided ? 'End their verification' : 'Reject the application'}
+                        </Button>
+                    </div>
+                </div>
+            )}
+            <p className="text-muted-foreground text-xs">
+                You can still record a result by hand below, for example for someone without a South African ID.
+            </p>
+        </div>
+    );
     const criminalForm = (
         <div className="bg-background space-y-3 rounded-lg border p-3">
+            {screeningPanel}
             <p className="text-muted-foreground text-sm">
                 {check.criminal.consentAt ? `Permission given ${check.criminal.consentAt}.` : 'The person has not given permission yet.'}{' '}
                 {check.criminal.checkedAt ? `Result recorded ${check.criminal.checkedAt}.` : 'Approval is blocked until a result is recorded.'}

@@ -60,6 +60,16 @@ return [
         'base_url' => env('JITSI_BASE_URL', 'https://meet.jit.si'),
     ],
 
+    // S52 HURU criminal record checks. Off unless a key is saved under Admin → Integrations (or set here).
+    'huru' => [
+        'key' => env('HURU_API_KEY', ''),
+        'base_url' => env('HURU_BASE_URL', 'https://business.huru.co.za/api'),
+        'webhook_token' => env('HURU_WEBHOOK_TOKEN', ''),
+        'automatic' => (bool) env('HURU_AUTOMATIC', false),
+        'refresh_months' => (int) env('HURU_REFRESH_MONTHS', 12),
+        'turnaround' => env('HURU_TURNAROUND', ''),
+    ],
+
     // S6-A: Meta WhatsApp Cloud API (decision 3).
     'whatsapp' => [
         'token' => env('WHATSAPP_TOKEN'),

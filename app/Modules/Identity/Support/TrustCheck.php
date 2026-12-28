@@ -120,8 +120,16 @@ class TrustCheck
             $steps['campus'] = ['label' => $campus !== null ? 'Campus: '.$campus->label() : 'Choose your campus', 'who' => 'You', 'passed' => $campus !== null,
                 'hint' => 'One ambassador a campus. It is held for you while HQ checks your details.'];
         }
-        $steps['criminal'] = ['label' => 'Criminal record check result', 'who' => 'HQ', 'passed' => $check->criminal_result === 'clear',
-            'hint' => $check->criminal_result === 'record' ? 'A record was found. HQ will contact you.' : 'HQ records the result before approving.'];
+        // S52 A record found passes only when HQ has read it and decided it does not stand in the way (with a written reason).
+        $accepted = $check->criminal_result === 'record' && ! empty($check->criminal_raw['accepted_at'] ?? null);
+        $steps['criminal'] = ['label' => 'Criminal record check result', 'who' => 'HQ', 'passed' => $check->criminal_result === 'clear' || $accepted,
+            'hint' => match (true) {
+                $accepted => 'HQ read the result and accepted it.',
+                $check->criminal_result === 'record' => 'A record was found. HQ will contact you, and you can explain before anything is decided.',
+                $check->criminal_status === 'awaiting_capture' => 'Have your fingerprints taken, free, at any PostNet or Jetline with your ID. No booking needed.',
+                $check->criminal_status === 'ordered' => 'Your check is with SAPS. Results usually come within 2 to 48 hours.',
+                default => 'HQ records the result before approving.',
+            }];
 
         return $steps;
     }
@@ -190,10 +198,11 @@ class TrustCheck
         return $check->user->profile?->joined_as === 'sponsor' ? 'Sponsor / funder' : (Role::tryFrom($check->role)?->label() ?? $check->role);
     }
 
-    public static function recordCriminal(MemberCheck $check, string $result, ?string $reference, ?string $note, User $staff): void
+    /** S52 $staff is null when the result came from the provider (HURU) rather than being typed in by HQ. */
+    public static function recordCriminal(MemberCheck $check, string $result, ?string $reference, ?string $note, ?User $staff): void
     {
         $before = ['criminal_result' => $check->criminal_result];
-        $check->update(['criminal_result' => $result, 'criminal_reference' => $reference, 'criminal_note' => $note, 'criminal_checked_by' => $staff->id, 'criminal_checked_at' => now()]);
+        $check->update(['criminal_result' => $result, 'criminal_reference' => $reference, 'criminal_note' => $note, 'criminal_checked_by' => $staff?->id, 'criminal_checked_at' => now()]);
         // Mentors' own vetting record follows the same result.
         MentorApplication::where('user_id', $check->user_id)->where('status', MentorApplication::SUBMITTED)->update(['background_check' => $result === 'clear' ? 'passed' : 'failed']);
         app(RecordAuditEvent::class)->handle('trust_check.criminal_recorded', $check, $before, ['criminal_result' => $result]);

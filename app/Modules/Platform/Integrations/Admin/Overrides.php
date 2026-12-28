@@ -53,6 +53,14 @@ final class Overrides
         if (($j = $settings['jitsi'] ?? null) && $j->enabled && $j->value('base_url') !== '') {
             config(['services.jitsi.base_url' => rtrim($j->value('base_url'), '/')]);
         }
+
+        // S52 HURU: switched on here, criminal record checks go through HURU; switched off, HQ records them by hand.
+        if (($h = $settings['huru'] ?? null) && $h->enabled && $h->value('api_key') !== '') {
+            config(['integrations.background.driver' => 'huru', 'services.huru.key' => $h->value('api_key'),
+                'services.huru.base_url' => rtrim($h->value('base_url') ?: (string) config('services.huru.base_url'), '/'),
+                'services.huru.webhook_token' => $h->value('webhook_token'), 'services.huru.automatic' => in_array(strtolower($h->value('automatic')), ['yes', 'y', 'true', '1', 'on'], true),
+                'services.huru.refresh_months' => (int) ($h->value('refresh_months') ?: 12), 'services.huru.turnaround' => $h->value('turnaround')]);
+        }
     }
 
     /** @return array<string, IntegrationSetting> */
