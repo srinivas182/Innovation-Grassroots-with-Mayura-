@@ -73,7 +73,7 @@ class TeamworkController extends Controller
         $question = $team->hasMany(TeamQuestion::class)->create($data + ['asked_by' => $user->id]);
         app(Notifier::class)->send($this->mentorship($team)->mentor, Category::Mentoring, $team->name.' asked: '.$question->title, $user->name, '/mentor/questions', 'Answer');
 
-        return back();
+        return back()->with('status', 'Question sent to '.$this->mentorship($team)->mentor->name.'.');
     }
 
     public function answer(Request $request, Team $team, TeamQuestion $question): RedirectResponse
@@ -84,7 +84,7 @@ class TeamworkController extends Controller
         $question->update(['answer' => $data['answer'], 'answered_by' => $mentor->id, 'answered_at' => now()]);
         app(Notifier::class)->send($question->asker, Category::Mentoring, $mentor->name.' answered: '.$question->title, null, '/teams/'.$team->slug.'/workspace/questions', 'Read');
 
-        return back();
+        return back()->with('status', 'Answer sent to the team.');
     }
 
     public function files(Request $request, Team $team): Response

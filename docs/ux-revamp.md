@@ -224,3 +224,14 @@ Found while preparing the collaboration story for the client meeting:
 - The signed agreement shows the terms as sentences instead of stored field names.
 - The payment date error says "Enter the date you paid".
 - Overview: the next-session date no longer squeezes on phones; Files show small files in KB.
+
+## S51 Retest findings (28 Dec 2026)
+
+From the "suggestion and issues" document:
+
+| Finding | Fix |
+|---|---|
+| Success message should be at the top right, for every action | Messages show at the top right (top, full width on phones). Every action from a page now confirms: its own message where it has one, otherwise "Saved." or "Removed." Failed actions and background housekeeping stay quiet |
+| Mentor: question details out of order, no labels | "Asked by … · time" first, then "Question:" and "Description:", then the answer box |
+| Student: time above the question | Same layout for both sides; the answer shows "Answer from … · time" |
+| Download the record did nothing | The button now opens the PDF (the redirect was being followed in the background) |
