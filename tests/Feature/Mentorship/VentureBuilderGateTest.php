@@ -72,7 +72,7 @@ class VentureBuilderGateTest extends TestCase
         }
     }
 
-    public function test_investors_and_idea_buyers_only_see_teams_with_the_certificate(): void
+    public function test_investors_only_see_teams_with_the_certificate_and_ideas_stay_open_to_buyers(): void
     {
         $buyer = User::factory()->create(['verified_at' => now()]);
         $buyer->assignRole('idea_buyer');
@@ -84,13 +84,14 @@ class VentureBuilderGateTest extends TestCase
 
         $this->actingAs($this->investor)->get('/investor/pitches')->assertInertia(fn (Assert $p) => $p->has('pitches.data', 1)->where('pitches.data.0.name', 'Old Business'));
         $this->actingAs($this->investor)->get('/investor/pitches/ecobricks')->assertNotFound();
-        $this->actingAs($buyer)->get('/idea-bank')->assertInertia(fn (Assert $p) => $p->has('ideas', 0));
-        $this->actingAs($buyer)->get('/idea-bank/paver-press')->assertNotFound();
+        // S55 Pure ideas are sold without a prototype or certificate: buyers see them, with a badge once the seller is certified.
+        $this->actingAs($buyer)->get('/idea-bank')->assertInertia(fn (Assert $p) => $p->has('ideas', 1)->where('ideas.0.certified', false));
+        $this->actingAs($buyer)->get('/idea-bank/paver-press')->assertOk();
 
         $this->certify();
         $this->assertDatabaseHas('achievements', ['user_id' => $this->nomsa->id, 'type' => 'venture_builder']);
         $this->actingAs($this->investor)->get('/investor/pitches')->assertInertia(fn (Assert $p) => $p->has('pitches.data', 2));
-        $this->actingAs($buyer)->get('/idea-bank')->assertInertia(fn (Assert $p) => $p->has('ideas', 1)->where('ideas.0.slug', $idea->slug));
+        $this->actingAs($buyer)->get('/idea-bank')->assertInertia(fn (Assert $p) => $p->has('ideas', 1)->where('ideas.0.slug', $idea->slug)->where('ideas.0.certified', true));
     }
 
     public function test_the_certificate_follows_the_prototype_sign_off_and_registering_the_company_comes_after(): void

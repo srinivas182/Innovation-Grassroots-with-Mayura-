@@ -59,21 +59,50 @@ class IdeaBank
                 'prize' => $c->prize_description, 'closes' => $c->closes_at->format('j M Y')])->values()->all();
     }
 
+    /** Members with the idea-buyer plan (and staff): five unlocks a month included. */
     public static function isBuyer(User $user): bool
     {
         return $user->hasRole(Role::IdeaBuyer->value) || $user->can('staff');
     }
 
-    public static function unlocksLeft(User $user): int
+    /**
+     * S55 Anyone in the ecosystem may browse and buy ideas: innovators, mentors, investors, organisations, philanthropists.
+     * Under-18s see the open challenges instead.
+     */
+    public static function canBrowse(User $user): bool
+    {
+        return $user->date_of_birth === null || $user->date_of_birth->age >= 18;
+    }
+
+    /** Unlocks this calendar month that came from the monthly allowance (not from bought unlocks). */
+    private static function monthlyLeft(User $user): int
     {
         if ($user->can('staff')) {
             return self::UNLOCKS_PER_MONTH;
         }
+        // S55 Members get five a month; while Idea Bank fees are off, everyone does.
+        $allowance = self::isBuyer($user) || ! IdeaMarket::feesOn() ? self::UNLOCKS_PER_MONTH : 0;
         // QA E2E-37 An unlock is used when the NDA is signed. An NDA waiting for a signature holds a place for 7 days, then frees it.
-        $used = IdeaUnlock::where('buyer_id', $user->id)->where(fn ($q) => $q->where('signed_at', '>=', now('Africa/Johannesburg')->startOfMonth())
+        $used = IdeaUnlock::where('buyer_id', $user->id)->where('used_credit', false)->where(fn ($q) => $q->where('signed_at', '>=', now('Africa/Johannesburg')->startOfMonth())
             ->orWhere(fn ($p) => $p->whereNull('signed_at')->where('created_at', '>=', now()->subDays(7))))->count();
 
-        return max(0, self::UNLOCKS_PER_MONTH - $used);
+        return max(0, $allowance - $used);
+    }
+
+    public static function unlocksLeft(User $user): int
+    {
+        return self::monthlyLeft($user) + (int) IdeaBuyerProfile::where('user_id', $user->id)->value('extra_unlocks');
+    }
+
+    /** S55 Use the monthly allowance first, then a bought unlock. Null when none is left. */
+    public static function takeUnlock(User $user, Idea $idea): ?IdeaUnlock
+    {
+        if (self::monthlyLeft($user) > 0) {
+            return IdeaUnlock::create(['idea_id' => $idea->id, 'buyer_id' => $user->id]);
+        }
+        $taken = IdeaBuyerProfile::where('user_id', $user->id)->where('extra_unlocks', '>', 0)->decrement('extra_unlocks');
+
+        return $taken > 0 ? IdeaUnlock::create(['idea_id' => $idea->id, 'buyer_id' => $user->id, 'used_credit' => true]) : null;
     }
 
     public static function unlock(User $user, Idea $idea): ?IdeaUnlock

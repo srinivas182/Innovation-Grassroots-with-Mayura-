@@ -51,7 +51,7 @@ class IdeaBankTest extends TestCase
     {
         $this->actingAs($this->innovator)->post(route('ventures.ideas.store'), $this->idea())->assertSessionHasNoErrors();
         $idea = Idea::firstOrFail();
-        $this->actingAs($this->innovator)->post(route('ventures.ideas.register', $idea))->assertSessionHasNoErrors();
+        $this->actingAs($this->innovator)->post(route('ventures.ideas.register', $idea), ['ownership' => 'own', 'declare' => true])->assertSessionHasNoErrors();
 
         return $idea->refresh();
     }
@@ -77,9 +77,9 @@ class IdeaBankTest extends TestCase
     {
         $idea = $this->register();
 
-        // Not a buyer yet: no ideas, no teaser page.
-        $this->actingAs($this->buyer)->get('/idea-bank')->assertInertia(fn ($p) => $p->where('buyer', false)->has('ideas', 0)->where('plan.price', 300));
-        $this->actingAs($this->buyer)->get('/idea-bank/'.$idea->slug)->assertNotFound();
+        // S55 Anyone in the ecosystem can browse teasers; while fees are off everyone gets five unlocks a month.
+        $this->actingAs($this->buyer)->get('/idea-bank')->assertInertia(fn ($p) => $p->where('buyer', false)->where('browse', true)->has('ideas', 1)->where('unlocksLeft', 5)->where('plan.price', 300));
+        $this->actingAs($this->buyer)->get('/idea-bank/'.$idea->slug)->assertOk();
 
         $this->buyer->assignRole('idea_buyer');
         $this->actingAs($this->buyer)->put(route('ventures.idea-bank.profile.update'), ['organisation' => 'AquaCo', 'interests' => ['water_sanitation']])->assertSessionHasNoErrors();
@@ -108,12 +108,12 @@ class IdeaBankTest extends TestCase
         foreach (range(1, 4) as $i) {
             $this->actingAs($this->innovator)->post(route('ventures.ideas.store'), $this->idea(['title' => 'Idea '.$i]));
             $other = Idea::where('title', 'Idea '.$i)->firstOrFail();
-            $this->actingAs($this->innovator)->post(route('ventures.ideas.register', $other));
+            $this->actingAs($this->innovator)->post(route('ventures.ideas.register', $other), ['ownership' => 'own', 'declare' => true]);
             $this->actingAs($this->buyer)->post(route('ventures.idea-bank.unlock', $other))->assertRedirect();
         }
         $this->actingAs($this->innovator)->post(route('ventures.ideas.store'), $this->idea(['title' => 'Idea six']));
         $sixth = Idea::where('title', 'Idea six')->firstOrFail();
-        $this->actingAs($this->innovator)->post(route('ventures.ideas.register', $sixth));
+        $this->actingAs($this->innovator)->post(route('ventures.ideas.register', $sixth), ['ownership' => 'own', 'declare' => true]);
         $this->actingAs($this->buyer)->post(route('ventures.idea-bank.unlock', $sixth))->assertSessionHasErrors('unlock');
         $this->travel(1)->months();
         $this->actingAs($this->buyer)->post(route('ventures.idea-bank.unlock', $sixth))->assertSessionHasNoErrors();

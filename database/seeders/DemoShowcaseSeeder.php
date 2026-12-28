@@ -66,7 +66,10 @@ use App\Modules\Platform\Models\SafeguardingCase;
 use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Platform\Operations\ContentReport;
 use App\Modules\Ventures\Documents\DocumentStorage;
+use App\Modules\Ventures\Http\Controllers\IdeaController;
+use App\Modules\Ventures\Models\Document;
 use App\Modules\Ventures\Models\Idea;
+use App\Modules\Ventures\Models\IdeaBuyerProfile;
 use App\Modules\Ventures\Models\IdeaOffer;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\PrototypeEvidence;
@@ -76,6 +79,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Staging only: everything a prospect demo needs on top of DemoSeeder, with Phase 2 switched on so
@@ -149,6 +153,7 @@ class DemoShowcaseSeeder extends Seeder
         $this->mentorFund($people);
         $this->acceptances();
         $this->marketStory($people);
+        $this->ideaMarket($people);
         // S24 Demo people have given POPIA permission (under-18s through their guardian), so they can sign straight in.
         User::query()->each(function (User $u): void {
             if (DataConsent::current($u) === null) {
@@ -946,6 +951,84 @@ class DemoShowcaseSeeder extends Seeder
         if ($buyer !== null) {
             IdeaOffer::create(['idea_id' => $idea->id, 'buyer_id' => $buyer->id, 'deal' => 'licence', 'amount' => 60000, 'status' => 'open', 'waiting_on' => $nomsa->id,
                 'terms' => 'Licence to build and sell the press in Gauteng for 3 years.']);
+        }
+    }
+
+    /**
+     * S55 Idea marketplace demo: ideas and prototypes across categories from several sellers, two featured, one prototype
+     * checked by HQ and one waiting, and Bongani's buying preferences so "For you" has matches.
+     *
+     * @param  Collection<string, User>  $people
+     */
+    private function ideaMarket(Collection $people): void
+    {
+        if (Idea::where('slug', 'demo-spaza-group-buying')->exists()) {
+            return;
+        }
+        $seller = fn (string $email): ?User => User::where('email', $email)->first();
+        $thabo = User::where('email', 'seller@demo.grassroots.test')->first() ?? User::forceCreate([
+            'name' => 'Thabo Mokoena', 'email' => 'seller@demo.grassroots.test', 'mobile' => '+27820000120', 'password' => Hash::make(DemoSeeder::PASSWORD),
+            'email_verified_at' => now(), 'mobile_verified_at' => now(), 'date_of_birth' => now()->subYears(41)->toDateString(), 'status' => 'active',
+            'preferred_channel' => 'sms', 'terms_accepted_at' => now(), 'verified_at' => now()->subMonths(3),
+        ]);
+        $thabo->syncRoles(['founder']);
+        Profile::updateOrCreate(['user_id' => $thabo->id], ['joined_as' => 'innovator', 'innovator_type' => 'community', 'province' => 'gauteng', 'completed_at' => now()->subMonths(3)]);
+
+        $ideas = [
+            ['demo-spaza-group-buying', 'zanele@demo.grassroots.test', 'retail', 'idea', 'either', 35000, 'Spaza shops order stock together on WhatsApp and get wholesale prices.',
+                'Small shops pay up to 25% more than supermarkets because they buy in small amounts.', false],
+            ['demo-school-shoe-swap', $thabo->email, 'education', 'idea', 'sale', 15000, 'A school-shoe swap and repair network run by parents through schools.',
+                'Families spend R600 a year per child on school shoes that are outgrown in months.', false],
+            ['demo-greywater-garden-kit', $thabo->email, 'water_sanitation', 'prototype', 'licence', 120000, 'A R900 kit that sends bath and washing water to a food garden, built from parts sold at any hardware store.',
+                'Townships face water restrictions while food gardens die in dry months.', true],
+            ['demo-taxi-rank-solar-lockers', $thabo->email, 'energy', 'prototype', 'either', 180000, 'Solar phone-charging lockers at taxi ranks, paid with a cell-phone voucher.',
+                'Commuters lose hours finding a place to charge during load shedding.', false],
+            ['demo-maize-moisture-meter', 'learner@demo.grassroots.test', 'agriculture', 'idea', 'royalty', null, 'A R150 moisture meter that tells small farmers when maize is dry enough to store.',
+                'Up to a third of stored maize rots on small farms because it was stored too wet.', false],
+            ['demo-clinic-queue-sms', $thabo->email, 'health', 'idea', 'sale', 25000, 'Patients get an SMS when their turn at the clinic is close, so they wait at home.',
+                'People queue for five hours at public clinics, many of them sick or elderly.', false],
+            ['demo-braai-briquettes', 'innovator@demo.grassroots.test', 'environment', 'prototype', 'sale', 60000, 'Braai briquettes pressed from sawdust and waste paper, sold in 5 kg bags.',
+                'Charcoal is expensive and comes from cut trees; sawmills throw sawdust away.', false],
+            ['demo-hair-salon-booking', 'zanele@demo.grassroots.test', 'beauty', 'idea', 'either', 20000, 'Township hair salons take bookings and deposits through a USSD menu.',
+                'Salons lose a day of income a week to no-shows.', false],
+            ['demo-tourism-homestay-guide', $thabo->email, 'tourism', 'idea', 'licence', 40000, 'Village homestays with local guides, bookable by foreign tourists in one place.',
+                'Tourist money skips rural villages that have the stories and the hospitality.', false],
+            ['demo-borehole-sensor-app', 'learner@demo.grassroots.test', 'water_sanitation', 'idea', 'either', 30000, 'A phone alert when a community borehole pump stops or the tank runs low.',
+                'Broken pumps go unreported for weeks and villages go without water.', false],
+        ];
+        foreach ($ideas as [$slug, $email, $sector, $readiness, $deal, $price, $teaser, $problem, $checked]) {
+            $owner = $seller($email);
+            if ($owner === null) {
+                continue;
+            }
+            $title = match ($slug) {
+                'demo-spaza-group-buying' => 'Spaza group buying', 'demo-school-shoe-swap' => 'School shoe swap', 'demo-greywater-garden-kit' => 'Greywater garden kit',
+                'demo-taxi-rank-solar-lockers' => 'Taxi-rank solar charging lockers', 'demo-maize-moisture-meter' => 'Maize moisture meter', 'demo-clinic-queue-sms' => 'Clinic queue SMS',
+                'demo-braai-briquettes' => 'Sawdust braai briquettes', 'demo-hair-salon-booking' => 'Salon bookings by USSD', 'demo-tourism-homestay-guide' => 'Village homestays',
+                default => 'Borehole sensor alert',
+            };
+            $idea = Idea::create(['owner_id' => $owner->id, 'slug' => $slug, 'title' => $title, 'teaser' => $teaser, 'problem' => $problem,
+                'body' => $teaser.' '.str_repeat('Here is exactly how it works, what it costs to make, who buys it and how to start in the first month. ', 3),
+                'sector' => $sector, 'deal' => $deal, 'asking_price' => $price, 'readiness' => $readiness, 'interviews' => $readiness === 'idea' ? 6 : 25, 'status' => 'draft']);
+            $idea->forceFill(['fingerprint' => $idea->computeFingerprint(), 'registered_at' => now()->subDays(random_int(3, 40)), 'status' => 'listed', 'ownership' => 'own',
+                'declaration' => ['text' => IdeaController::DECLARATION, 'hash' => hash('sha256', IdeaController::DECLARATION), 'at' => now()->subDays(3)->toIso8601String(), 'ip' => '127.0.0.1'],
+                'listing_fee' => 'covered', 'fee_note' => 'Covered by Grassroots Enterprise during the pilot', 'views' => random_int(4, 60),
+                'proof_verified_at' => $checked ? now()->subDays(2) : null, 'proof_verified_by' => $checked ? $people['admin']->id : null,
+                'featured_until' => in_array($slug, ['demo-greywater-garden-kit', 'demo-spaza-group-buying'], true) ? now()->addDays(20) : null])->save();
+        }
+        // The taxi-rank lockers prototype has proof uploaded and is waiting for HQ's check.
+        $lockers = Idea::where('slug', 'demo-taxi-rank-solar-lockers')->first();
+        if ($lockers !== null) {
+            $doc = Document::create(['documentable_type' => $lockers->getMorphClass(), 'documentable_id' => $lockers->id, 'disk' => DocumentStorage::disk(), 'path' => 'demo/locker-test-report.pdf', 'original_name' => 'Locker test report.pdf',
+                'mime_type' => 'application/pdf', 'size' => 1200, 'checksum' => hash('sha256', 'demo-locker'), 'uploaded_by' => $lockers->owner_id]);
+            Storage::disk(DocumentStorage::disk())->put('demo/locker-test-report.pdf', "%PDF-1.4\n% demo test report\n");
+            $lockers->forceFill(['proof_document_id' => $doc->id])->save();
+        }
+        // Bongani buys water, agriculture and energy ideas and prototypes, to licence, up to R150 000.
+        $buyer = $people->get('idea_buyer');
+        if ($buyer !== null) {
+            IdeaBuyerProfile::updateOrCreate(['user_id' => $buyer->id], ['organisation' => 'Bongani Development Partners', 'interests' => ['water_sanitation', 'agriculture', 'energy'],
+                'kinds' => ['prototype', 'idea'], 'deals' => ['licence'], 'budget_max' => 150000, 'about' => 'Ideas we can licence and roll out in rural municipalities.']);
         }
     }
 }

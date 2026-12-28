@@ -21,11 +21,11 @@ use Illuminate\Support\Carbon;
  */
 class IdeaUnlock extends Model
 {
-    protected $fillable = ['idea_id', 'buyer_id', 'legal_document_id', 'signed_at'];
+    protected $fillable = ['idea_id', 'buyer_id', 'legal_document_id', 'signed_at', 'used_credit'];
 
     protected function casts(): array
     {
-        return ['signed_at' => 'datetime'];
+        return ['signed_at' => 'datetime', 'used_credit' => 'boolean'];
     }
 
     /** @return BelongsTo<Idea, $this> */

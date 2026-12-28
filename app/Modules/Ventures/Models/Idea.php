@@ -27,6 +27,16 @@ use Illuminate\Support\Carbon;
  * @property string|null $fingerprint
  * @property Carbon|null $registered_at
  * @property string $status
+ * @property string|null $problem
+ * @property string|null $ownership S55 own, team, licensed or employer_cleared
+ * @property array<string, mixed>|null $declaration
+ * @property int|null $proof_document_id
+ * @property Carbon|null $proof_verified_at
+ * @property int|null $proof_verified_by
+ * @property string|null $listing_fee due, paid or covered
+ * @property string|null $fee_note
+ * @property Carbon|null $featured_until
+ * @property int $views
  * @property Carbon|null $created_at
  * @property-read User $owner
  */
@@ -37,13 +47,21 @@ class Idea extends Model
     /** S19.4 How far the idea has gone; a further level earns a higher guidance price. */
     public const READINESS = ['idea' => 'Idea only', 'validated' => 'Validated with customer interviews', 'prototype' => 'Prototype built'];
 
-    public const STATUSES = ['draft' => 'Draft', 'listed' => 'Listed', 'sold' => 'Sold', 'withdrawn' => 'Withdrawn'];
+    public const STATUSES = ['draft' => 'Draft', 'awaiting_fee' => 'Waiting for the listing fee', 'listed' => 'Listed', 'sold' => 'Sold', 'withdrawn' => 'Withdrawn'];
 
-    protected $fillable = ['owner_id', 'slug', 'title', 'teaser', 'body', 'sector', 'deal', 'asking_price', 'fingerprint', 'registered_at', 'status', 'readiness', 'interviews'];
+    /** S55 Who owns the idea, as the seller declares it. */
+    public const OWNERSHIP = [
+        'own' => 'It is my own idea',
+        'team' => 'It belongs to my team, and they agree to sell it',
+        'licensed' => 'I hold the rights through a written agreement',
+        'employer_cleared' => 'I made it at work or university, and they confirmed in writing it is mine',
+    ];
+
+    protected $fillable = ['owner_id', 'slug', 'title', 'teaser', 'body', 'sector', 'deal', 'asking_price', 'fingerprint', 'registered_at', 'status', 'readiness', 'interviews', 'problem'];
 
     protected function casts(): array
     {
-        return ['registered_at' => 'datetime', 'asking_price' => 'integer', 'interviews' => 'integer'];
+        return ['registered_at' => 'datetime', 'asking_price' => 'integer', 'interviews' => 'integer', 'declaration' => 'array', 'proof_verified_at' => 'datetime', 'featured_until' => 'datetime', 'views' => 'integer'];
     }
 
     public function getRouteKeyName(): string
@@ -72,5 +90,16 @@ class Idea extends Model
     public function isRegistered(): bool
     {
         return $this->registered_at !== null;
+    }
+
+    /** S55 Shelf: a pure idea, or a prototype. */
+    public function isPrototype(): bool
+    {
+        return $this->readiness === 'prototype';
+    }
+
+    public function isFeatured(): bool
+    {
+        return $this->featured_until !== null && $this->featured_until->isFuture();
     }
 }

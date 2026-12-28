@@ -5,6 +5,7 @@ namespace App\Modules\Platform\Billing;
 use App\Models\User;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Platform\Billing\Events\InvoicePaid;
 use App\Modules\Platform\Billing\Gateways\GatewayResult;
 use App\Modules\Platform\Billing\Models\Coupon;
 use App\Modules\Platform\Billing\Models\Invoice;
@@ -100,6 +101,7 @@ class Billing
         }
 
         app(RecordAuditEvent::class)->handle('billing.invoice_paid', $invoice, [], ['method' => $method, 'total' => $invoice->total_cents]);
+        event(new InvoicePaid($invoice));
         $this->notifier->send($invoice->user, Category::Account, 'Payment received: '.$invoice->description,
             'Invoice '.$invoice->number.' · R'.number_format($invoice->total_cents / 100, 2), '/billing/invoices/'.$invoice->reference, 'View invoice');
     }
