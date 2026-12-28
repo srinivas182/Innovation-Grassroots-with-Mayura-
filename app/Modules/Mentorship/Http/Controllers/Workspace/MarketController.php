@@ -45,7 +45,8 @@ class MarketController extends Controller
         $venture = $this->venture($team);
         $pitch = $venture === null ? null : Pitch::where('venture_id', $venture->id)->first();
         $listed = $venture !== null && $pitch?->status === 'listed' && $venture->status->value === 'live';
-        $unlocked = $certificate !== null || ! VentureBuilder::enforced();
+        // An existing business HQ let in (no certificate needed) is unlocked too.
+        $unlocked = $certificate !== null || ! VentureBuilder::enforced() || $venture?->market_access_at !== null;
         $signed = fn (string $item): int => $mentorship === null ? 0 : RecordSignature::where('mentorship_id', $mentorship->id)->where('item', $item)->count();
 
         return Inertia::render('workspace/market', [
@@ -167,9 +168,9 @@ class MarketController extends Controller
         /** @var User $user */
         $user = $request->user();
         abort_unless($team->isMember($user), 403);
-        abort_unless(VentureBuilder::certificate($team) !== null || ! VentureBuilder::enforced(), 403, VentureBuilder::LOCKED);
         $venture = $this->venture($team);
         abort_if($venture === null, 404);
+        abort_unless(VentureBuilder::certificate($team) !== null || ! VentureBuilder::enforced() || $venture->market_access_at !== null, 403, VentureBuilder::LOCKED);
 
         return [$user, $venture];
     }

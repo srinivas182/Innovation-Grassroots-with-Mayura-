@@ -80,6 +80,14 @@ export default function Market(props: Props) {
                         Check the certificate
                     </a>
                 </div>
+            ) : unlocked ? (
+                <div className="flex items-center gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-100">
+                    <BadgeCheck className="size-6 shrink-0" aria-hidden="true" />
+                    <p>
+                        HQ approved this venture as an existing business, so investors and idea buyers can see it without the Venture Builder
+                        certificate.
+                    </p>
+                </div>
             ) : (
                 <section className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
                     <div className="flex items-start gap-3">
