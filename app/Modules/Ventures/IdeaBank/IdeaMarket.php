@@ -103,7 +103,7 @@ final class IdeaMarket
             return $record;
         }
         $label = self::FEES[$fee].($idea !== null ? ': '.$idea->title : '').($quantity > 1 ? ' (x'.$quantity.')' : '');
-        $invoice = app(Billing::class)->oneOff($user, 'idea_'.$fee, 'Idea Bank: '.$label, $record->amount_cents, ['name' => $user->name], 7);
+        $invoice = app(Billing::class)->oneOff($user, 'idea', 'Idea Bank: '.$label, $record->amount_cents, ['name' => $user->name], 7);
         $record->update(['invoice_id' => $invoice->id]);
 
         return $record;
