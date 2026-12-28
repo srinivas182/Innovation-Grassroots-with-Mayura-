@@ -75,6 +75,10 @@ class DemoSeeder extends Seeder
             'cipc_number' => '2021/123456/07', 'stage' => 'pilot', 'status' => 'live', 'sector' => 'agriculture', 'province' => 'kwazulu_natal', 'listed_at' => now()->subMonths(3),
             'submitted_at' => now()->subMonths(4),
         ]);
+        // S54 Lima Water was already trading when it joined: HQ let it in through due diligence, without the Venture Builder certificate.
+        if ($venture->market_access_at === null) {
+            $venture->forceFill(['market_access_at' => now()->subMonths(2), 'market_access_note' => 'Existing business: approved by HQ due diligence'])->save();
+        }
         Pitch::firstOrCreate(['venture_id' => $venture->id], ['status' => 'listed', 'deal_type' => 'equity', 'amount' => 500000, 'story' => 'Farmers lose crops when diesel pumps fail.',
             'diaspora_showcase_at' => now()]);
 

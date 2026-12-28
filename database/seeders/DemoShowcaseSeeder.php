@@ -885,6 +885,10 @@ class DemoShowcaseSeeder extends Seeder
             'date_of_birth' => now()->subYears($age)->toDateString(), 'status' => 'active', 'preferred_channel' => 'sms', 'terms_accepted_at' => now(), 'verified_at' => now()->subMonths(2),
         ]), fn (User $u) => $u->syncRoles($roles));
 
+        // Zanele has just signed up as a community innovator (no college): no team and no mentor yet, for the live demo of step 1.
+        $zanele = $make('Zanele Khumalo', 'zanele@demo.grassroots.test', '+27820000111', ['student', 'founder'], 24);
+        Profile::updateOrCreate(['user_id' => $zanele->id], ['joined_as' => 'innovator', 'innovator_type' => 'community', 'province' => 'gauteng', 'completed_at' => now()->subDay(),
+            'idea_summary' => 'An app that lets spaza shops order stock together to get wholesale prices.']);
         $nomsa = $make('Nomsa Dube', 'innovator@demo.grassroots.test', '+27820000101', ['student', 'founder'], 27);
         Profile::updateOrCreate(['user_id' => $nomsa->id], ['joined_as' => 'innovator', 'innovator_type' => 'community', 'province' => 'kwazulu_natal', 'completed_at' => now()->subMonths(5)]);
         $team = Team::create(['name' => 'EcoBricks team', 'slug' => 'demo-ecobricks', 'created_by' => $nomsa->id, 'invite_code' => 'DEMO04',

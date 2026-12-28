@@ -151,8 +151,8 @@ test.describe('Idea buyer', () => {
     test.use({ storageState: statePath('buyer') });
     test('browses the Idea Bank and reads a teaser', async ({ page }) => {
         await visit(page, '/idea-bank', /Idea Bank/);
-        await page.getByRole('link', { name: 'Borehole pump controller' }).click();
-        await expect(page.getByRole('button', { name: 'Unlock with an NDA' })).toBeVisible();
+        // S54 Buyers only see ideas of innovators with the Venture Builder certificate; the demo learner has none yet.
+        await expect(page.getByRole('link', { name: 'Borehole pump controller' })).toHaveCount(0);
         await expectNoSidewaysScroll(page);
     });
 });
