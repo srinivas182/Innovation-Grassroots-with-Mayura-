@@ -78,7 +78,7 @@ class MinutesDec28Test extends TestCase
         $this->actingAs($this->mentor)->post("/teams/solarcool/workspace/meetings/{$cancelled->id}/cancel", ['reason' => 'Load shedding']);
         $this->actingAs($this->lead)->post('/teams/solarcool/workspace/files', ['file' => UploadedFile::fake()->create('pitch.pdf', 20, 'application/pdf')]);
         $proof = UploadedFile::fake()->create('proof.pdf', 10, 'application/pdf')->store('mentor-money/proofs', ['disk' => 'documents']);
-        MoneyRequest::create(['team_id' => $this->team->id, 'mentor_id' => $this->mentor->id, 'requested_by' => $this->lead->id, 'category' => 'materials', 'amount' => 1500,
+        $request = MoneyRequest::create(['team_id' => $this->team->id, 'mentor_id' => $this->mentor->id, 'requested_by' => $this->lead->id, 'category' => 'materials', 'amount' => 1500,
             'purpose' => 'Panels', 'payee' => 'team', 'bank_details' => ['bank' => 'FNB', 'holder' => 'Thandi', 'account' => '62000011122', 'branch' => '250655'],
             'status' => 'paid', 'proof_path' => $proof, 'paid_at' => now()]);
 
@@ -104,7 +104,7 @@ class MinutesDec28Test extends TestCase
         $this->assertContains('01 Project Agreement.pdf', $names);
         $this->assertContains('02 Project Plan.pdf', $names);
         $this->assertContains('Files/pitch.pdf', $names);
-        $this->assertContains('Money/Request 1 proof of payment.pdf', $names);
+        $this->assertContains('Money/Request '.$request->id.' proof of payment.pdf', $names);
         $this->assertStringContainsString('Load shedding', $all);
         $this->assertStringNotContainsString('62000011122', $all);
     }
