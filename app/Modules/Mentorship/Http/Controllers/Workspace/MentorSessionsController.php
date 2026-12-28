@@ -21,16 +21,18 @@ class MentorSessionsController extends Controller
     public function sessions(Request $request): Response
     {
         $mentor = $this->mentor($request);
-        $meetings = Meeting::with('team:id,name,slug')->whereIn('mentorship_id', Mentorship::where('mentor_id', $mentor->id)->pluck('id'))
-            ->where('starts_at', '>=', now()->subDays(30))->orderBy('starts_at')->get();
+        // S53 Minutes 28 Dec: the full history across teams (not only the last 30 days), filtered on the page.
+        $meetings = Meeting::with('team:id,name,slug', 'canceller:id,name', 'log:id,meeting_id,summary')->whereIn('mentorship_id', Mentorship::where('mentor_id', $mentor->id)->pluck('id'))
+            ->orderBy('starts_at')->limit(1000)->get();
         $row = fn (Meeting $m): array => [
             'id' => $m->id, 'team' => $m->team->name, 'teamSlug' => $m->team->slug, 'status' => $m->status, 'minutes' => $m->minutes, 'joinUrl' => $m->join_url, 'calendar' => $m->status === 'scheduled' ? CalendarLinks::for($m) : null,
             'label' => $m->starts_at->copy()->setTimezone(MeetingSlots::TIMEZONE)->format('D j M Y, H:i'), 'agenda' => $m->agenda,
-        ];
+            'hasLog' => $m->log?->summary !== null,
+        ] + WorkspaceController::history($m);
 
         return Inertia::render('mentorship/sessions', [
-            'upcoming' => $meetings->where('status', 'scheduled')->where('starts_at', '>=', now())->values()->map($row),
-            'recent' => $meetings->where('starts_at', '<', now())->sortByDesc('starts_at')->values()->map($row),
+            'upcoming' => $meetings->filter(fn (Meeting $m): bool => $m->outcome() === 'upcoming')->values()->map($row),
+            'recent' => $meetings->reject(fn (Meeting $m): bool => $m->outcome() === 'upcoming')->sortByDesc('starts_at')->values()->map($row),
             'meetingLink' => MentorProfile::where('user_id', $mentor->id)->value('meeting_link'),
         ]);
     }

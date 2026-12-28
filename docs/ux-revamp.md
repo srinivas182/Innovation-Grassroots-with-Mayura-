@@ -253,3 +253,9 @@ Off by default. Admin → Integrations → Background checks → HURU: API key, 
 HQ can always record a result by hand, also when HURU is on; each result shows whether it came from HURU or was entered by hand.
 
 HURU's detailed field names are only in its portal: every field the platform reads is in `HuruBackgroundCheck`, read leniently. Confirm them against the account's API documentation when the credentials arrive. Legal advice should confirm the rejection policy before go-live.
+
+## S53 — Minutes of 28 Dec 2026
+
+1. **Discussion on every goal and milestone.** Each goal on the workspace overview has a "Discussion (N)" button that opens one thread for the team and the mentor (both are told of a new comment, the mentor included). Milestone cards on the Plan tab always show "Discussion (N)"; the milestone page's thread is now "Discussion and files". Both use one shared `Discussion` component.
+2. **Downloads on the Record tab.** "Download project documents": Project agreement (PDF with both signatures), Project plan (PDF: milestones, dates, status, owners, tasks, sign-off, comment counts) and Everything (ZIP: agreement, plan, session history CSV, signed records, acceptance certificate, team files, money invoices and proofs, and a read-me with certificate check links). Bank details are never exported. Only people who can open the workspace can download.
+3. **Session history.** Team Sessions tab and the mentor's Sessions page show every past session (no 30-day cut-off) with filters All / Completed / Cancelled / Not marked done. Cancelling asks for an optional reason; the history shows who cancelled, when and why, and the other side's message includes the reason. New columns `meetings.cancelled_by`, `cancelled_at`, `cancel_reason`.

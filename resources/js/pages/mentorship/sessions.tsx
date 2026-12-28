@@ -2,11 +2,11 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { Video } from 'lucide-react';
 
 import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { AddToCalendar, type CalendarLinksData } from '@/components/workspace/add-to-calendar';
+import { SessionHistory } from '@/components/workspace/session-history';
 import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
 
@@ -20,6 +20,11 @@ type Row = {
     label: string;
     agenda: string | null;
     calendar: CalendarLinksData | null;
+    hasLog: boolean;
+    outcome: string;
+    cancelledBy: string | null;
+    cancelledAt: string | null;
+    cancelReason: string | null;
 };
 
 export default function MentorSessions({ upcoming, recent, meetingLink }: { upcoming: Row[]; recent: Row[]; meetingLink: string | null }) {
@@ -31,15 +36,11 @@ export default function MentorSessions({ upcoming, recent, meetingLink }: { upco
                 <span className="font-medium">{m.label}</span> · {m.team} · {m.minutes} min
             </Link>
             {m.calendar && <AddToCalendar links={m.calendar} />}
-            {m.status === 'scheduled' ? (
-                <Button asChild size="sm">
-                    <a href={m.joinUrl} target="_blank" rel="noopener noreferrer">
-                        <Video className="size-4" /> Join
-                    </a>
-                </Button>
-            ) : (
-                <Badge variant={m.status === 'completed' ? 'success' : 'neutral'}>{m.status}</Badge>
-            )}
+            <Button asChild size="sm">
+                <a href={m.joinUrl} target="_blank" rel="noopener noreferrer">
+                    <Video className="size-4" /> Join
+                </a>
+            </Button>
         </li>
     );
 
@@ -60,12 +61,7 @@ export default function MentorSessions({ upcoming, recent, meetingLink }: { upco
                         <ul className="divide-y rounded-xl border">{upcoming.map(row)}</ul>
                     )}
                 </section>
-                {recent.length > 0 && (
-                    <section className="space-y-2">
-                        <h2 className="font-semibold">Last 30 days</h2>
-                        <ul className="divide-y rounded-xl border">{recent.map(row)}</ul>
-                    </section>
-                )}
+                <SessionHistory rows={recent.map((m) => ({ ...m, href: `/teams/${m.teamSlug}/workspace/meetings/${m.id}` }))} />
                 <form
                     className="bg-card space-y-2 rounded-xl border p-4"
                     onSubmit={(e) => {

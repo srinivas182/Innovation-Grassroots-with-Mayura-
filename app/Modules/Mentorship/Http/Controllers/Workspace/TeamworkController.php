@@ -128,11 +128,19 @@ class TeamworkController extends Controller
             'team_goal_id' => ['nullable', 'required_without:document_id', Rule::exists('team_goals', 'id')->where('team_id', $team->id)],
         ]);
         $team->hasMany(WorkspaceFeedback::class)->create($data + ['author_id' => $user->id]);
-        foreach ($team->members()->where('users.id', '!=', $user->id)->get() as $member) {
-            app(Notifier::class)->send($member, Category::Mentoring, 'New feedback from '.$user->name, $data['body'], '/teams/'.$team->slug.'/workspace/files', 'Read');
+        // S53 Goal talk lives on the overview; the mentor hears about it too, not only team members.
+        $onGoal = ($data['team_goal_id'] ?? null) !== null;
+        $people = $team->members()->where('users.id', '!=', $user->id)->get();
+        $mentor = Workspace::mentorship($team)?->mentor;
+        if ($mentor !== null && $mentor->id !== $user->id && ! $people->contains('id', $mentor->id)) {
+            $people->push($mentor);
+        }
+        foreach ($people as $person) {
+            app(Notifier::class)->send($person, Category::Mentoring, ($onGoal ? 'New comment on a goal from ' : 'New feedback from ').$user->name, $data['body'],
+                '/teams/'.$team->slug.'/workspace'.($onGoal ? '' : '/files'), 'Read');
         }
 
-        return back();
+        return back()->with('status', 'Comment sent.');
     }
 
     public function updates(Request $request, Team $team): Response

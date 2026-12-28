@@ -54,6 +54,35 @@ export default function Record({ side, groups, items, summary, records, certific
                 )}
             </section>
 
+            {/* S53 Minutes 28 Dec: each project document on its own, or all of them in one ZIP. */}
+            <section className="bg-card space-y-3 rounded-2xl border p-4" aria-labelledby="downloads">
+                <div>
+                    <h2 id="downloads" className="font-semibold">
+                        Download project documents
+                    </h2>
+                    <p className="text-muted-foreground text-sm">Bank details are never included.</p>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-3">
+                    {[
+                        ['agreement', 'Project agreement', 'PDF with both signatures'],
+                        ['plan', 'Project plan', 'PDF: milestones, tasks, dates'],
+                        ['everything', 'Everything (ZIP)', 'Agreement, plan, sessions, records, files, receipts'],
+                    ].map(([key, label, hint]) => (
+                        <a
+                            key={key}
+                            href={route(`mentorship.workspace.record.${key}`, frame.team.slug)}
+                            className="hover:bg-muted flex min-h-14 items-start gap-2 rounded-xl border p-3 text-sm"
+                        >
+                            <Download aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#0b5f46] dark:text-emerald-200" />
+                            <span>
+                                <span className="block font-medium">{label}</span>
+                                <span className="text-muted-foreground block text-xs">{hint}</span>
+                            </span>
+                        </a>
+                    ))}
+                </div>
+            </section>
+
             <StatTiles
                 items={[
                     { label: 'Sessions', value: String(summary.sessions) },

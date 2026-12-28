@@ -4,11 +4,13 @@ namespace App\Modules\Mentorship\Http\Controllers\Workspace;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipRecord;
 use App\Modules\Mentorship\Models\Team;
 use App\Modules\Mentorship\Support\JourneyCertificates;
 use App\Modules\Mentorship\Support\MentorshipEvidence;
 use App\Modules\Mentorship\Support\MentorshipRecordPdf;
+use App\Modules\Mentorship\Support\ProjectPack;
 use App\Modules\Mentorship\Support\Workspace;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
@@ -18,6 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -95,6 +98,30 @@ class RecordController extends Controller
         return $storage->download($doc, $user);
     }
 
+    public function agreement(Request $request, Team $team, ProjectPack $pack): \Symfony\Component\HttpFoundation\Response
+    {
+        $m = $this->viewed($request, $team);
+
+        return $this->pdf($pack->agreement($m), ProjectPack::fileName($m, 'project-agreement', 'pdf'));
+    }
+
+    public function plan(Request $request, Team $team, ProjectPack $pack): \Symfony\Component\HttpFoundation\Response
+    {
+        $m = $this->viewed($request, $team);
+
+        return $this->pdf($pack->plan($m), ProjectPack::fileName($m, 'project-plan', 'pdf'));
+    }
+
+    /** Every project document in one ZIP. Only the team, the mentor and staff can open the workspace, so only they get it. */
+    public function everything(Request $request, Team $team, ProjectPack $pack): BinaryFileResponse
+    {
+        $m = $this->viewed($request, $team);
+
+        return response()->download($pack->zip($m), ProjectPack::fileName($m, 'project-documents', 'zip'), [
+            'Content-Type' => 'application/zip', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
+        ])->deleteFileAfterSend();
+    }
+
     /** Public: anyone with the code (from the QR) can check a record is genuine. Only names, dates and counts. */
     public function check(string $code): Response
     {
@@ -104,6 +131,21 @@ class RecordController extends Controller
             'issuedAt' => $record->issued_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'), 'fingerprint' => $record->content_hash,
             'active' => $record->mentorship->status === 'active',
         ]]);
+    }
+
+    private function viewed(Request $request, Team $team): Mentorship
+    {
+        $this->viewer($request, $team);
+        $m = Workspace::mentorship($team);
+        abort_if($m === null, 404);
+
+        return $m->loadMissing('team', 'mentor');
+    }
+
+    private function pdf(string $body, string $name): \Illuminate\Http\Response
+    {
+        return response($body, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.$name.'"',
+            'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     private function viewer(Request $request, Team $team): User
