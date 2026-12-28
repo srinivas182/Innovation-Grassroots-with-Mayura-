@@ -1,12 +1,13 @@
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { Video } from 'lucide-react';
+import { useState } from 'react';
 
 import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ActionList } from '@/components/workspace/action-list';
 import { AddToCalendar } from '@/components/workspace/add-to-calendar';
+import { SessionHistory } from '@/components/workspace/session-history';
 import { type ActionItem, type WorkspaceFrame, WorkspaceShell } from '@/components/workspace/workspace-shell';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
@@ -57,21 +58,7 @@ export default function Meetings(props: Props) {
                                 </a>
                             </Button>
                             {m.calendar && <AddToCalendar links={m.calendar} />}
-                            {props.role !== 'staff' && (
-                                <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() =>
-                                        router.post(
-                                            route('mentorship.workspace.meetings.cancel', [props.team.slug, m.id]),
-                                            {},
-                                            { preserveScroll: true },
-                                        )
-                                    }
-                                >
-                                    Cancel
-                                </Button>
-                            )}
+                            {props.role !== 'staff' && <CancelSession slug={props.team.slug} id={m.id} />}
                         </li>
                     ))}
                 </ul>
@@ -142,22 +129,46 @@ export default function Meetings(props: Props) {
                 </section>
             )}
             <ActionList frame={props} actions={agenda} title="Next agenda: open actions" />
-            {past.length > 0 && (
-                <section className="space-y-2">
-                    <h2 className="font-semibold">Past sessions</h2>
-                    <ul className="divide-y rounded-xl border text-sm">
-                        {past.map((m) => (
-                            <li key={m.id} className="flex items-center gap-2 p-3">
-                                <Link href={`${base}/meetings/${m.id}`} className="flex-1 hover:underline">
-                                    {m.label}
-                                </Link>
-                                <Badge variant={m.status === 'completed' ? 'success' : 'neutral'}>{m.status}</Badge>
-                                {m.hasLog && <Badge variant="info">Summary</Badge>}
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
+            <SessionHistory rows={past.map((m) => ({ ...m, href: `${base}/meetings/${m.id}` }))} />
         </WorkspaceShell>
+    );
+}
+
+/** S53 Cancelling asks for a short reason, which the other side reads in the message and in the session history. */
+function CancelSession({ slug, id }: { slug: string; id: number }) {
+    const [open, setOpen] = useState(false);
+    const form = useForm({ reason: '' });
+    if (!open) {
+        return (
+            <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+                Cancel
+            </Button>
+        );
+    }
+    return (
+        <form
+            className="w-full space-y-2 pt-1"
+            onSubmit={(e) => {
+                e.preventDefault();
+                form.post(route('mentorship.workspace.meetings.cancel', [slug, id]), { preserveScroll: true });
+            }}
+        >
+            <Textarea
+                aria-label="Reason for cancelling"
+                rows={2}
+                placeholder="Why are you cancelling? (optional, the other side sees this)"
+                value={form.data.reason}
+                onChange={(e) => form.setData('reason', e.target.value)}
+            />
+            <InputError message={form.errors.reason} />
+            <div className="flex gap-2">
+                <Button type="submit" size="sm" variant="destructive" disabled={form.processing}>
+                    Cancel the session
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
+                    Keep it
+                </Button>
+            </div>
+        </form>
     );
 }

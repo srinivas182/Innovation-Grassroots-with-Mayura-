@@ -301,12 +301,15 @@ function Card({
                         {m.teamSigned ? 'Team signed' : 'Team to sign'} · {m.mentorSigned ? 'mentor signed' : 'mentor to sign'}
                     </span>
                 )}
-                {m.comments > 0 && (
-                    <span className="text-muted-foreground inline-flex items-center gap-1">
-                        <MessageSquare aria-hidden="true" className="size-3.5" />
-                        {m.comments}
-                    </span>
-                )}
+                <span
+                    className={cn(
+                        'inline-flex items-center gap-1',
+                        m.comments > 0 ? 'font-medium text-[#0b5f46] dark:text-emerald-200' : 'text-muted-foreground',
+                    )}
+                >
+                    <MessageSquare aria-hidden="true" className="size-3.5" />
+                    Discussion ({m.comments})
+                </span>
                 {m.files > 0 && (
                     <span className="text-muted-foreground inline-flex items-center gap-1">
                         <Paperclip aria-hidden="true" className="size-3.5" />

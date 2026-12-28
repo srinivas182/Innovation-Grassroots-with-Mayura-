@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { AlertTriangle, CalendarClock, CircleCheck, ClipboardList, Sparkles, Video } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CircleCheck, ClipboardList, MessageSquare, Sparkles, Video } from 'lucide-react';
 import { useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { BarList, Ring, StatTiles } from '@/components/ux/charts';
 import { ActionList } from '@/components/workspace/action-list';
 import { AddToCalendar, type CalendarLinksData } from '@/components/workspace/add-to-calendar';
+import { Discussion, type DiscussionComment } from '@/components/workspace/discussion';
 import { ActivityFeed, type ActivityRow } from '@/components/workspace/plan-bits';
 import { type ActionItem, type WorkspaceFrame, WorkspaceShell } from '@/components/workspace/workspace-shell';
 import { useMoney } from '@/lib/money';
@@ -26,6 +27,10 @@ export interface MeetingRow {
     status: string;
     hasLog: boolean | null;
     calendar?: CalendarLinksData | null;
+    outcome: string;
+    cancelledBy: string | null;
+    cancelledAt: string | null;
+    cancelReason: string | null;
 }
 
 interface Props extends WorkspaceFrame {
@@ -50,6 +55,7 @@ interface Props extends WorkspaceFrame {
         due: string | null;
         projection: { projected: number; willMeet: boolean } | null;
         suggestion: { id: number; output: string } | null;
+        discussion: DiscussionComment[];
     }[];
     actions: ActionItem[];
 }
@@ -278,6 +284,7 @@ export default function WorkspaceOverview({
                                 label={g.title}
                                 tone={g.light === 'green' ? 'success' : g.light === 'amber' ? 'warning' : g.status === 'done' ? 'brand' : 'danger'}
                             />
+                            <GoalTalk slug={frame.team.slug} goalId={g.id} thread={g.discussion} canPost={frame.role !== 'staff'} />
                             {g.projection && !g.projection.willMeet && (
                                 <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
                                     Early warning: at this pace about {g.projection.projected} by {g.due}.
@@ -385,5 +392,37 @@ function RateMentoring({ slug, mentor }: { slug: string; mentor: string }) {
                 Send
             </Button>
         </section>
+    );
+}
+
+/** S53 Discussion on a goal: closed until opened, with the count on the button so nobody misses a new comment. */
+function GoalTalk({ slug, goalId, thread, canPost }: { slug: string; goalId: number; thread: DiscussionComment[]; canPost: boolean }) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <div className="pt-1">
+            <button
+                type="button"
+                className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[#0b5f46] underline-offset-4 hover:underline dark:text-emerald-200"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+            >
+                <MessageSquare className="size-3.5" aria-hidden="true" /> Discussion ({thread.length})
+            </button>
+            {open && (
+                <div className="mt-2 space-y-2">
+                    <Discussion
+                        thread={thread}
+                        people={[]}
+                        maxKilobytes={0}
+                        canPost={canPost}
+                        files={false}
+                        extra={{ team_goal_id: goalId }}
+                        postUrl={route('mentorship.workspace.feedback', slug)}
+                        empty="Ask about this goal, share what is blocking it or what helped."
+                    />
+                </div>
+            )}
+        </div>
     );
 }

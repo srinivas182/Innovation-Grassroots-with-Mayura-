@@ -52,6 +52,8 @@ class WorkspaceController extends Controller
         $latest = SessionLog::where('team_id', $team->id)->whereNotNull('summary')->latest('updated_at')->first();
         $goals = $team->goals()->get();
 
+        $talk = WorkspaceFeedback::with('author:id,name')->where('team_id', $team->id)->whereNotNull('team_goal_id')->oldest('id')->get()->groupBy('team_goal_id');
+
         return Inertia::render('workspace/overview', $this->frame($team, $user, $mentorship) + app(PlanController::class)->glance($team) + [
             'readiness' => $venture !== null ? ['venture' => $venture->name, 'slug' => $venture->slug, 'score' => ReadinessScore::for($venture, $venture->pitch)['score']] : null,
             'nextMeeting' => ($next = Meeting::where('team_id', $team->id)->where('status', 'scheduled')->where('starts_at', '>=', now())->orderBy('starts_at')->first()) !== null ? $this->meeting($next) : null,
@@ -64,6 +66,11 @@ class WorkspaceController extends Controller
             'latestSummary' => $latest !== null ? ['text' => $latest->summary, 'date' => $latest->updated_at?->format('j M Y')] : null,
             'goals' => $goals->map(fn (TeamGoal $g): array => [
                 'id' => $g->id, 'title' => $g->title, 'progress' => $g->progress(), 'status' => $g->status(), 'light' => $g->light(),
+                // S53 The talk about this goal: both sides comment, ask and answer in one thread.
+                'discussion' => ($talk->get($g->id) ?? collect())->map(fn (WorkspaceFeedback $f): array => [
+                    'id' => $f->id, 'author' => $f->author->name, 'mine' => $f->author_id === $user->id, 'mentor' => Workspace::isMentor($f->author, $team),
+                    'body' => $f->body, 'at' => $f->created_at->diffForHumans(), 'file' => null,
+                ])->values(),
                 'projection' => $g->projection(), 'due' => $g->due_on?->toDateString(),
                 'suggestion' => Workspace::isMentor($user, $team) ? AiInteraction::where('subject_type', $g->getMorphClass())->where('subject_id', $g->id)
                     ->where('purpose', 'goal_suggestion')->where('status', AiInteraction::DRAFT)->latest('id')->first()?->only(['id', 'output']) : null,
@@ -77,7 +84,8 @@ class WorkspaceController extends Controller
         $user = $this->viewer($request, $team);
         $mentorship = $this->mentorship($team);
         $profile = MentorProfile::where('user_id', $mentorship->mentor_id)->first();
-        $meetings = Meeting::with('log')->where('team_id', $team->id)->orderByDesc('starts_at')->limit(50)->get();
+        // S53 Minutes 28 Dec: the whole history, not only the last 50, so completed and cancelled sessions can always be found.
+        $meetings = Meeting::with('log', 'canceller:id,name')->where('team_id', $team->id)->orderByDesc('starts_at')->limit(500)->get();
 
         return Inertia::render('workspace/meetings', $this->frame($team, $user, $mentorship) + [
             // QA GE-002 Upcoming means still to come; a past session not yet marked done sits with the past ones, waiting for notes.
@@ -128,12 +136,14 @@ class WorkspaceController extends Controller
         $user = $this->participant($request, $team);
         $this->owned($team, $meeting);
         abort_unless($meeting->status === 'scheduled', 422);
-        $meeting->update(['status' => 'cancelled']);
+        $reason = trim((string) $request->validate(['reason' => ['nullable', 'string', 'max:500']])['reason']);
+        $meeting->update(['status' => 'cancelled', 'cancelled_by' => $user->id, 'cancelled_at' => now(), 'cancel_reason' => $reason !== '' ? $reason : null]);
         foreach ($this->people($team, $meeting->mentorship)->reject(fn (User $p): bool => $p->is($user)) as $person) {
-            app(Notifier::class)->send($person, Category::Mentoring, 'Session cancelled', $user->name.' cancelled the session on '.$meeting->starts_at->copy()->setTimezone(MeetingSlots::TIMEZONE)->format('D j M, H:i').'.', '/teams/'.$team->slug.'/workspace/meetings', 'Book another', urgent: true);
+            app(Notifier::class)->send($person, Category::Mentoring, 'Session cancelled', $user->name.' cancelled the session on '.$meeting->starts_at->copy()->setTimezone(MeetingSlots::TIMEZONE)->format('D j M, H:i').'.'
+                .($reason !== '' ? ' Reason: '.$reason : ''), '/teams/'.$team->slug.'/workspace/meetings', 'Book another', urgent: true);
         }
 
-        return back();
+        return back()->with('status', 'Session cancelled. Everyone was told.');
     }
 
     public function session(Request $request, Team $team, Meeting $meeting): Response
@@ -254,6 +264,21 @@ class WorkspaceController extends Controller
             'joinUrl' => $m->join_url, 'provider' => $m->provider, 'agenda' => $m->agenda, 'status' => $m->status,
             'hasLog' => $m->relationLoaded('log') ? $m->log?->summary !== null : null,
             'calendar' => $m->status === 'scheduled' ? CalendarLinks::for($m) : null,
+        ] + self::history($m);
+    }
+
+    /**
+     * S53 What the session history shows: the outcome, and for a cancelled session who cancelled, when and why.
+     *
+     * @return array{outcome: string, cancelledBy: string|null, cancelledAt: string|null, cancelReason: string|null}
+     */
+    public static function history(Meeting $m): array
+    {
+        return [
+            'outcome' => $m->outcome(),
+            'cancelledBy' => $m->status === 'cancelled' ? ($m->canceller->name ?? null) : null,
+            'cancelledAt' => $m->cancelled_at?->copy()->setTimezone(MeetingSlots::TIMEZONE)->format('j M Y, H:i'),
+            'cancelReason' => $m->cancel_reason,
         ];
     }
 

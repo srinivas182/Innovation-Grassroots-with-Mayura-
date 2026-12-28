@@ -1,6 +1,6 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Check, Mic, Paperclip, Trash2 } from 'lucide-react';
-import { type FormEventHandler, useRef, useState } from 'react';
+import { ArrowLeft, Check, Trash2 } from 'lucide-react';
+import { type FormEventHandler, useState } from 'react';
 
 import { askConfirm } from '@/components/app-feedback';
 import InputError from '@/components/input-error';
@@ -9,6 +9,7 @@ import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Ring } from '@/components/ux/charts';
+import { Discussion, type DiscussionComment } from '@/components/workspace/discussion';
 import { Avatar, type MilestoneCard, type Person, STATUS_TONE } from '@/components/workspace/plan-bits';
 import { type WorkspaceFrame, WorkspaceShell } from '@/components/workspace/workspace-shell';
 import { cn } from '@/lib/utils';
@@ -22,22 +23,13 @@ interface Task {
     due: string | null;
     late: boolean;
 }
-interface Comment {
-    id: number;
-    author: string;
-    mine: boolean;
-    mentor: boolean;
-    body: string | null;
-    at: string;
-    file: { name: string; url: string; image: boolean; audio: boolean } | null;
-}
 interface Props extends WorkspaceFrame {
     milestone: MilestoneCard & {
         doneWhen: string | null;
         startsOn: string | null;
         reviewNote: string | null;
         tasks: Task[];
-        thread: Comment[];
+        thread: DiscussionComment[];
         teamSignedBy: string | null;
     };
     side: 'team' | 'mentor' | 'staff';
@@ -125,43 +117,16 @@ export default function Milestone({ milestone: m, side, people, statuses, maxKil
 
             <section className="space-y-2" aria-labelledby="talk">
                 <h2 id="talk" className="font-semibold">
-                    Comments and files
+                    Discussion and files
                 </h2>
-                <ul className="space-y-2">
-                    {m.thread.length === 0 && (
-                        <li className="text-muted-foreground text-sm">Ask a question, share a photo of progress or a voice note.</li>
-                    )}
-                    {m.thread.map((c) => (
-                        <li key={c.id} className="flex gap-3">
-                            <Avatar name={c.author} mentor={c.mentor} />
-                            <div className="bg-card min-w-0 flex-1 rounded-2xl border px-3 py-2 text-sm">
-                                <p className="text-xs">
-                                    <span className="font-semibold">{c.author}</span>
-                                    {c.mentor && ' · mentor'} <span className="text-muted-foreground">· {c.at}</span>
-                                </p>
-                                {c.body && <p className="mt-0.5 whitespace-pre-line">{c.body}</p>}
-                                {c.file &&
-                                    (c.file.image ? (
-                                        <a href={c.file.url} target="_blank" rel="noopener noreferrer">
-                                            <img src={c.file.url} alt={c.file.name} className="mt-2 max-h-64 rounded-lg" />
-                                        </a>
-                                    ) : c.file.audio ? (
-                                        <audio controls src={c.file.url} className="mt-2 w-full">
-                                            <track kind="captions" />
-                                        </audio>
-                                    ) : (
-                                        <a
-                                            href={c.file.url}
-                                            className="mt-1 inline-flex items-center gap-1 font-medium text-[#0b5f46] underline dark:text-emerald-200"
-                                        >
-                                            <Paperclip className="size-4" aria-hidden="true" /> {c.file.name}
-                                        </a>
-                                    ))}
-                            </div>
-                        </li>
-                    ))}
-                </ul>
-                {side !== 'staff' && <AddComment slug={slug} id={m.id} people={people} maxKilobytes={maxKilobytes} />}
+                <Discussion
+                    thread={m.thread}
+                    people={people}
+                    maxKilobytes={maxKilobytes}
+                    canPost={side !== 'staff'}
+                    postUrl={route('mentorship.workspace.plan.comment', [slug, m.id])}
+                    empty="Ask a question, share a photo of progress or a voice note."
+                />
             </section>
 
             {canEdit && m.status !== 'review' && (
@@ -277,91 +242,6 @@ function AddTask({ slug, id, people }: { slug: string; id: number; people: Perso
                 Add
             </Button>
             <InputError message={form.errors.title} />
-        </form>
-    );
-}
-
-function AddComment({ slug, id, people, maxKilobytes }: { slug: string; id: number; people: Person[]; maxKilobytes: number }) {
-    const form = useForm<{ body: string; file: File | null }>({ body: '', file: null });
-    const fileRef = useRef<HTMLInputElement>(null);
-    const [recording, setRecording] = useState<MediaRecorder | null>(null);
-    const submit: FormEventHandler = (e) => {
-        e.preventDefault();
-        form.post(route('mentorship.workspace.plan.comment', [slug, id]), {
-            preserveScroll: true,
-            forceFormData: true,
-            onSuccess: () => {
-                form.reset();
-                if (fileRef.current) fileRef.current.value = '';
-            },
-        });
-    };
-    const voice = async () => {
-        if (recording) {
-            recording.stop();
-            return;
-        }
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            const rec = new MediaRecorder(stream);
-            const parts: Blob[] = [];
-            rec.ondataavailable = (e) => parts.push(e.data);
-            rec.onstop = () => {
-                stream.getTracks().forEach((t) => t.stop());
-                form.setData('file', new File(parts, 'voice-note.webm', { type: 'audio/webm' }));
-                setRecording(null);
-            };
-            rec.start();
-            setRecording(rec);
-        } catch {
-            alert('Allow the microphone to record a voice note.');
-        }
-    };
-    const mention = (name: string) =>
-        form.setData('body', `${form.data.body}${form.data.body && !form.data.body.endsWith(' ') ? ' ' : ''}@${name.split(' ')[0]} `);
-
-    return (
-        <form onSubmit={submit} className="bg-card space-y-2 rounded-2xl border p-3" aria-label="Add a comment">
-            <Textarea
-                rows={2}
-                aria-label="Comment"
-                placeholder="Write a comment"
-                value={form.data.body}
-                onChange={(e) => form.setData('body', e.target.value)}
-            />
-            <div className="flex flex-wrap gap-1" aria-label="Mention">
-                {people.map((p) => (
-                    <button key={p.id} type="button" className="bg-muted min-h-8 rounded-full px-2.5 text-xs" onClick={() => mention(p.name)}>
-                        @{p.name.split(' ')[0]}
-                    </button>
-                ))}
-            </div>
-            {form.data.file && <p className="text-muted-foreground text-xs">Attached: {form.data.file.name}</p>}
-            <InputError message={form.errors.body ?? form.errors.file} />
-            <div className="flex flex-wrap items-center gap-2">
-                <input
-                    ref={fileRef}
-                    type="file"
-                    className="sr-only"
-                    id={`file-${id}`}
-                    accept="image/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt"
-                    onChange={(e) => form.setData('file', e.target.files?.[0] ?? null)}
-                />
-                <Button asChild type="button" variant="outline" size="sm">
-                    <label htmlFor={`file-${id}`} className="cursor-pointer">
-                        <Paperclip className="size-4" aria-hidden="true" /> Photo or file
-                    </label>
-                </Button>
-                {typeof window !== 'undefined' && 'MediaRecorder' in window && (
-                    <Button type="button" variant={recording ? 'destructive' : 'outline'} size="sm" onClick={voice}>
-                        <Mic className="size-4" aria-hidden="true" /> {recording ? 'Stop' : 'Voice note'}
-                    </Button>
-                )}
-                <span className="text-muted-foreground text-xs">Up to {Math.round(maxKilobytes / 1024)} MB</span>
-                <Button type="submit" size="sm" className="ml-auto" disabled={form.processing || (!form.data.body && !form.data.file)}>
-                    Send
-                </Button>
-            </div>
         </form>
     );
 }

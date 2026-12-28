@@ -95,6 +95,10 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::post('record/sign', [RecordController::class, 'sign'])->middleware('throttle:30,1')->name('record.sign');
         Route::post('record/issue', [RecordController::class, 'issue'])->middleware('throttle:6,1')->name('record.issue');
         Route::get('record/acceptance', [RecordController::class, 'acceptance'])->name('record.acceptance');
+        // S53 Minutes 28 Dec: the agreement and plan as their own PDFs, and every project document in one ZIP.
+        Route::get('record/agreement.pdf', [RecordController::class, 'agreement'])->middleware('throttle:20,1')->name('record.agreement');
+        Route::get('record/plan.pdf', [RecordController::class, 'plan'])->middleware('throttle:20,1')->name('record.plan');
+        Route::get('record/everything.zip', [RecordController::class, 'everything'])->middleware('throttle:6,1')->name('record.everything');
         Route::get('record/{code}', [RecordController::class, 'download'])->name('record.download');
         Route::get('money', [MentorOfferController::class, 'ledger'])->name('money');
         Route::get('meetings', [WorkspaceController::class, 'meetings'])->name('meetings');
