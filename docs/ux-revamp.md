@@ -287,3 +287,15 @@ HURU's detailed field names are only in its portal: every field the platform rea
 - **Mentor conflict:** a mentor (current or past) of a team the seller belongs to must tick "I mentor this innovator" on the offer. The declaration is stored on the offer (`mentor_declared_at`), HQ admins and moderators are notified, and both sides see it on the negotiation page.
 - **Buying for an organisation:** the offer has an optional organisation name (pre-filled from the buyer's preferences). It is stored on the offer and used in the deal agreement; blank means the buyer acts in their own name.
 - Test fix: `MentorsForYouTest` now runs at 10:00 SAST, because emails wait during quiet hours and the test failed when run at night.
+
+## S57 — Issues of 29 Dec 2026
+
+1. **Quiz "Try again"** clears the answers and the marking so the learner answers afresh (it resent the same answers and showed "Saved."). Lesson completion no longer shows a generic "Saved." toast.
+2. **Back to academy** after finishing a course: the last lesson always shows "Course complete" with the certificate (if any) and Back to academy, not only right after the final click.
+3. **Date of birth**: the calendar and typed dates cannot be in the future or more than 100 years ago, with a clear message; the server already refused them.
+4. **Offers below the asking price**: the minimum offer and counter-offer is now R100 (was R1 000).
+5. **Money on the offer page**: price (the seller receives it in full), commission (+, paid by the buyer), and what the buyer pays in total.
+6. **Accepting an offer** opens the agreement to sign straight away; the other side's message goes straight to the agreement too. Offer actions say what happened ("Counter-offer sent. … was told.").
+7. **Escrow status explained**: after signing, three steps with who does each (buyer pays → HQ confirms the money arrived, status becomes "Paid and transferred" → HQ pays the seller) and which step is now.
+8. **Mentor directory**: a team with a mentor sees "Your mentor" on that card and no Apply buttons; applied mentors show "Applied: waiting for a reply".
+9. **Provider quotes**: "Send quote" confirms "Quote sent to <name>", the date is really optional, the message carries the quote note, and "My quotes" appears in the menu for anyone who asked for a quote (mentors and learners too).

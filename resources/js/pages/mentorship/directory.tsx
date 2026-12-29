@@ -13,6 +13,7 @@ import { label } from '@/lib/labels';
 
 type Option = { value: string; label: string };
 interface Mentor {
+    userId: number;
     id: number;
     name: string;
     headline: string | null;
@@ -30,7 +31,7 @@ interface Mentor {
 interface Props {
     mentors: Mentor[];
     filters: { sector: string; province: string; language: string; team: string };
-    team: { slug: string; name: string } | null;
+    team: { slug: string; name: string; mentorUserId: number | null; appliedTo: number[] } | null;
     myTeams: { slug: string; name: string }[];
     sectors: string[];
     languages: string[];
@@ -165,11 +166,20 @@ export default function MentorDirectory({ mentors, filters, team, myTeams, secto
                                             />
                                             Compare
                                         </label>
-                                        {team && (
-                                            <Button asChild size="sm">
-                                                <Link href={`/teams/${team.slug}/apply/${m.id}`}>Apply</Link>
-                                            </Button>
-                                        )}
+                                        {team &&
+                                            (team.mentorUserId === m.userId ? (
+                                                <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+                                                    Your mentor
+                                                </span>
+                                            ) : team.mentorUserId !== null ? (
+                                                <span className="text-muted-foreground text-xs">{team.name} already has a mentor</span>
+                                            ) : team.appliedTo.includes(m.userId) ? (
+                                                <span className="text-muted-foreground text-xs">Applied: waiting for a reply</span>
+                                            ) : (
+                                                <Button asChild size="sm">
+                                                    <Link href={`/teams/${team.slug}/apply/${m.id}`}>Apply</Link>
+                                                </Button>
+                                            ))}
                                     </div>
                                 </li>
                             ))}

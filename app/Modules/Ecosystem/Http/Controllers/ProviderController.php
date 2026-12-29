@@ -198,12 +198,13 @@ class ProviderController extends Controller
         $user = $this->user($request);
         abort_unless($quote->provider->user_id === $user->id && in_array($quote->status, ['requested', 'quoted'], true), 403);
         $data = $request->validate(['amount' => ['required', 'integer', 'min:1', 'max:100000000'], 'quote_note' => ['required', 'string', 'min:10', 'max:2000'],
-            'valid_until' => ['required', 'date', 'after_or_equal:today']]);
+            // S57 the form says "optional": a quote without an end date is valid until the provider changes it.
+            'valid_until' => ['nullable', 'date', 'after_or_equal:today']]);
         $quote->update($data + ['status' => 'quoted', 'quoted_at' => now()]);
         app(Notifier::class)->send($quote->user, Category::Applications, $quote->provider->business_name.' sent a quote: R'.number_format($data['amount'], 0, '.', ' '),
-            null, '/quotes', 'See the quote');
+            $data['quote_note'], '/quotes', 'See the quote', urgent: true);
 
-        return back();
+        return back()->with('status', 'Quote sent to '.$quote->user->name.'. They can accept it under My quotes.');
     }
 
     // ---- Staff ----

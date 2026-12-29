@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, Award, CheckCircle2, WifiOff, XCircle } from 'lucide-react';
+import { useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { RichText } from '@/components/learning/rich-text';
@@ -40,14 +41,39 @@ interface Props {
     nextId: number | null;
     quizResult: QuizResult | null;
     certificateCode: string | null;
+    courseComplete?: boolean;
+    earnedCode?: string | null;
 }
 
-export default function LessonPlayer({ course, lesson, lowData, completed, position, previousId, nextId, quizResult, certificateCode }: Props) {
+export default function LessonPlayer({
+    course,
+    lesson,
+    lowData,
+    completed,
+    position,
+    previousId,
+    nextId,
+    quizResult: serverResult,
+    certificateCode,
+    courseComplete = false,
+    earnedCode = null,
+}: Props) {
     const form = useForm<{ answers: Record<number, number> }>({ answers: {} });
+    // S57 "Try again" clears the answers and the marking, so the learner answers afresh (it used to resend the same answers).
+    const [cleared, setCleared] = useState(false);
+    const quizResult = cleared ? null : serverResult;
+    const retry = () => {
+        form.setData('answers', {});
+        setCleared(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
     const resultFor = (id: number) => quizResult?.results.find((r) => r.id === id);
+    const code = certificateCode ?? earnedCode;
+    const finished = courseComplete && !nextId;
     const allAnswered = lesson.questions.every((q) => form.data.answers[q.id] !== undefined);
 
-    const submit = () => form.post(route('learning.lessons.complete', [course.slug, lesson.id]), { preserveScroll: true });
+    const submit = () =>
+        form.post(route('learning.lessons.complete', [course.slug, lesson.id]), { preserveScroll: true, onSuccess: () => setCleared(false) });
 
     return (
         <AppLayout
@@ -66,15 +92,17 @@ export default function LessonPlayer({ course, lesson, lowData, completed, posit
                     <h1 className="mt-1 text-2xl font-semibold">{lesson.title}</h1>
                 </header>
 
-                {certificateCode && (
+                {(certificateCode || finished) && (
                     <div className="bg-navy flex flex-col items-start gap-3 rounded-2xl p-6 text-white" role="status">
                         <Award className="text-amber size-10" aria-hidden />
                         <h2 className="text-xl font-semibold">Course complete. Well done!</h2>
-                        <p className="text-sm text-white/80">Your certificate code is {certificateCode}. Anyone can check it online.</p>
+                        {code && <p className="text-sm text-white/80">Your certificate code is {code}. Anyone can check it online.</p>}
                         <div className="flex flex-wrap gap-2">
-                            <Button asChild>
-                                <a href={route('learning.certificates.verify', certificateCode)}>View certificate</a>
-                            </Button>
+                            {code && (
+                                <Button asChild>
+                                    <a href={route('learning.certificates.verify', code)}>View certificate</a>
+                                </Button>
+                            )}
                             <Button asChild variant="outline" className="text-navy">
                                 <Link href={route('learning.home')}>Back to academy</Link>
                             </Button>
@@ -153,7 +181,7 @@ export default function LessonPlayer({ course, lesson, lowData, completed, posit
                         })}
                         <InputError message={form.errors.answers} />
                         {!quizResult?.passed && (
-                            <Button onClick={submit} disabled={form.processing || !allAnswered}>
+                            <Button onClick={quizResult ? retry : submit} disabled={form.processing || (!quizResult && !allAnswered)}>
                                 {quizResult ? 'Try again' : 'Check my answers'}
                             </Button>
                         )}
@@ -182,9 +210,16 @@ export default function LessonPlayer({ course, lesson, lowData, completed, posit
                         </Button>
                     ) : (
                         completed && (
-                            <Button asChild variant="outline">
-                                <Link href={route('learning.courses.show', course.slug)}>Back to course</Link>
-                            </Button>
+                            <div className="flex flex-wrap gap-2">
+                                <Button asChild variant="outline">
+                                    <Link href={route('learning.courses.show', course.slug)}>Back to course</Link>
+                                </Button>
+                                {finished && (
+                                    <Button asChild>
+                                        <Link href={route('learning.home')}>Back to academy</Link>
+                                    </Button>
+                                )}
+                            </div>
                         )
                     )}
                 </nav>

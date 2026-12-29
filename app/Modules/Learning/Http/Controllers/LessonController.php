@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Learning\Actions\CompleteLesson;
 use App\Modules\Learning\Actions\GradeQuiz;
 use App\Modules\Learning\Enums\LessonType;
+use App\Modules\Learning\Models\Certificate;
 use App\Modules\Learning\Models\Course;
 use App\Modules\Learning\Models\Lesson;
 use App\Modules\Learning\Models\LessonProgress;
@@ -54,6 +55,10 @@ class LessonController extends Controller
             'nextId' => $lessons->get($index + 1)?->id,
             'quizResult' => $request->session()->get('quizResult'),
             'certificateCode' => $request->session()->get('certificateCode'),
+            // S57 once every lesson is done, the last lesson always offers the certificate and the way back to the academy.
+            'courseComplete' => ($done = LessonProgress::where('user_id', $user->id)->whereIn('lesson_id', $lessons->pluck('id'))->whereNotNull('completed_at')->count()) > 0
+                && $done >= $lessons->count(),
+            'earnedCode' => Certificate::where('user_id', $user->id)->where('course_id', $course->id)->value('code'),
         ]);
     }
 

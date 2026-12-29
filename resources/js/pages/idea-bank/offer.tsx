@@ -80,14 +80,19 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, 
                         innovator decides freely and can decline without giving a reason.
                     </p>
                 )}
-                <div className="bg-card grid gap-3 rounded-xl border p-4 text-sm sm:grid-cols-3">
+                {/* S57 The money in one line: the seller gets the price in full; the buyer pays the price plus the commission. */}
+                <div className="bg-card grid grid-cols-2 gap-3 rounded-xl border p-4 text-sm sm:grid-cols-4">
                     <div>
-                        <p className="text-muted-foreground text-xs">Price on the table</p>
+                        <p className="text-muted-foreground text-xs">Price on the table (the seller receives this in full)</p>
                         <p className="text-xl font-semibold">{rand(offer.amount)}</p>
                     </div>
                     <div>
-                        <p className="text-muted-foreground text-xs">Commission ({offer.commissionPercent}%, paid by the buyer)</p>
-                        <p className="text-xl font-semibold">{rand(offer.commission)}</p>
+                        <p className="text-muted-foreground text-xs">Commission ({offer.commissionPercent}%, paid by the buyer on top)</p>
+                        <p className="text-xl font-semibold">+ {rand(offer.commission)}</p>
+                    </div>
+                    <div>
+                        <p className="text-muted-foreground text-xs">The buyer pays in total</p>
+                        <p className="text-xl font-semibold">{rand(offer.amount + offer.commission)}</p>
                     </div>
                     <div>
                         <p className="text-muted-foreground text-xs">Status</p>
@@ -110,20 +115,50 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, 
                     </p>
                 )}
                 {offer.status === 'concluded' && offer.escrow && (
-                    <div className="space-y-1 rounded-xl bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950/40 dark:text-sky-300">
-                        <p className="font-medium">Signed on {offer.concludedOn}. Waiting for payment into escrow.</p>
-                        {role === 'buyer' ? (
-                            <p>
-                                Pay {rand(offer.escrow.toPay)} (the price and the commission) with the reference{' '}
-                                <strong>{offer.escrow.reference}</strong>.
-                                {offer.escrow.instructions && (
-                                    <span className="block">{offer.escrow.instructions.replace('{reference}', offer.escrow.reference)}</span>
-                                )}
-                                The idea is transferred to you when the funds arrive.
+                    <div className="space-y-3 rounded-xl bg-sky-50 p-4 text-sm text-sky-900 dark:bg-sky-950/40 dark:text-sky-300">
+                        <p className="font-medium">Signed on {offer.concludedOn}. What happens next:</p>
+                        {/* S57 Who does each step and what changes the status, so nobody wonders where it comes from. */}
+                        <ol className="space-y-2">
+                            {[
+                                [
+                                    'The buyer pays into escrow',
+                                    `${rand(offer.escrow.toPay)} (price plus commission) with the reference ${offer.escrow.reference}.`,
+                                    'Buyer',
+                                    !offer.escrow.received,
+                                ],
+                                [
+                                    'HQ confirms the money arrived',
+                                    'The escrow partner tells HQ, and HQ marks the money received. The status then changes to “Paid and transferred” and the full idea is the buyer’s.',
+                                    'HQ',
+                                    !!offer.escrow.received && !offer.escrow.released,
+                                ],
+                                ['HQ pays the seller', `The seller receives ${rand(offer.amount)} from escrow. Both of you are told.`, 'HQ', false],
+                            ].map(([title, text, who, now], i) => (
+                                <li key={i} className="flex gap-3">
+                                    <span
+                                        className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${now ? 'bg-amber-400 text-amber-950' : 'bg-white text-sky-900 dark:bg-sky-900 dark:text-sky-100'}`}
+                                    >
+                                        {i + 1}
+                                    </span>
+                                    <span>
+                                        <span className="font-medium">{title as string}</span>{' '}
+                                        <span className="text-xs opacity-80">· done by {who as string}</span>
+                                        {now && (
+                                            <span className="ml-1 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-semibold text-amber-950">
+                                                Now
+                                            </span>
+                                        )}
+                                        <span className="block">{text as string}</span>
+                                    </span>
+                                </li>
+                            ))}
+                        </ol>
+                        {role === 'buyer' && offer.escrow.instructions && (
+                            <p className="rounded-lg bg-white p-3 dark:bg-sky-950">
+                                {offer.escrow.instructions.replace('{reference}', offer.escrow.reference)}
                             </p>
-                        ) : (
-                            <p>The buyer pays into escrow. You are paid {rand(offer.amount)} once the funds arrive.</p>
                         )}
+                        <p className="text-xs">You get a message at each step. This page shows the latest status whenever you open it.</p>
                     </div>
                 )}
                 {offer.status === 'transferred' && (

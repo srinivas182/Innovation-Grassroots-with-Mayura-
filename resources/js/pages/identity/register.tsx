@@ -494,7 +494,9 @@ export default function Register({
                                 'Enter your number with its country code, for example +44 7700 900123.'
                               : !completeSouthAfricanMobile(data.mobile) &&
                                 'Enter a South African mobile number: 10 digits, for example 082 123 4567.',
-                          date_of_birth: !data.date_of_birth && 'Enter your date of birth.',
+                          date_of_birth:
+                              (!data.date_of_birth && 'Enter your date of birth.') ||
+                              (age !== null && age < 10 && 'Check your date of birth: you must be at least 10 years old.'),
                           password: data.password.length < 8 && 'Use at least 8 characters.',
                           password_confirmation: data.password !== data.password_confirmation && 'The two passwords do not match.',
                       });
@@ -515,7 +517,9 @@ export default function Register({
                 mobile:
                     !(abroad ? /^\+[1-9]\d{7,14}$/.test(data.mobile.replace(/\s/g, '')) : completeSouthAfricanMobile(data.mobile)) &&
                     'Enter your mobile number.',
-                date_of_birth: !data.date_of_birth && 'Enter your date of birth.',
+                date_of_birth:
+                    (!data.date_of_birth && 'Enter your date of birth.') ||
+                    (age !== null && age < 10 && 'Check your date of birth: you must be at least 10 years old.'),
                 password: data.password.length < 8 && 'Use at least 8 characters.',
                 password_confirmation: data.password !== data.password_confirmation && 'The two passwords do not match.',
                 accept_terms: !data.accept_terms && 'Please accept the terms to continue.',
@@ -1163,6 +1167,9 @@ export default function Register({
                             <DateInput
                                 id="date_of_birth"
                                 autoComplete="bday"
+                                // S57 no birthdays in the future, and nobody older than 100.
+                                max={new Date().toISOString().slice(0, 10)}
+                                min={`${new Date().getFullYear() - 100}-01-01`}
                                 value={data.date_of_birth}
                                 className="sm:max-w-[14rem]"
                                 onValue={(v) => setData('date_of_birth', v)}

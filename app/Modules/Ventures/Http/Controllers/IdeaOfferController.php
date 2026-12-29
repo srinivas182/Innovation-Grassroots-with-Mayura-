@@ -40,7 +40,7 @@ class IdeaOfferController extends Controller
             'mentor_declared' => $conflict ? ['required', 'accepted'] : ['nullable'],
             'deal' => ['required', Rule::in($idea->deal === 'either' ? ['sale', 'licence'] : [$idea->deal])],
             // S19.4 a royalty deal may have no upfront payment.
-            'amount' => ['required', 'integer', $idea->deal === 'royalty' ? 'min:0' : 'min:1000', 'max:1000000000'],
+            'amount' => ['required', 'integer', $idea->deal === 'royalty' ? 'min:0' : 'min:100', 'max:1000000000'],
             'royalty_percent' => [Rule::requiredIf($idea->deal === 'royalty'), 'nullable', 'numeric', 'between:0.5,30'],
             'royalty_years' => [Rule::requiredIf($idea->deal === 'royalty'), 'nullable', 'integer', 'between:1,20'],
             'terms' => ['nullable', 'string', 'max:3000'],
@@ -108,7 +108,7 @@ class IdeaOfferController extends Controller
         $this->party($user, $offer);
         $data = $request->validate([
             'action' => ['required', Rule::in(['counter', 'accept', 'decline', 'withdraw', 'message'])],
-            'amount' => ['required_if:action,counter', 'nullable', 'integer', 'min:1000', 'max:1000000000'],
+            'amount' => ['required_if:action,counter', 'nullable', 'integer', 'min:100', 'max:1000000000'],
             'body' => ['required_if:action,message', 'nullable', 'string', 'max:3000'],
         ]);
         $action = $data['action'];
@@ -146,9 +146,21 @@ class IdeaOfferController extends Controller
             'withdraw' => 'Offer withdrawn for "'.$offer->idea->title.'"',
             'message' => 'New message about "'.$offer->idea->title.'"',
         ];
-        $notifier->send($other, Category::Ventures, $titles[$action], $data['body'] ?? null, '/idea-offers/'.$offer->id, 'Open the negotiation', urgent: $action === 'accept');
+        // S57 After an acceptance both sides go straight to the agreement: the one who accepted now, the other from the message.
+        $accepted = $action === 'accept' && $offer->legal_document_id !== null;
+        $notifier->send($other, Category::Ventures, $titles[$action], $data['body'] ?? null,
+            $accepted ? '/documents/legal/'.$offer->legal_document_id : '/idea-offers/'.$offer->id, $accepted ? 'Sign the agreement' : 'Open the negotiation', urgent: $action === 'accept');
 
-        return back()->with('status', 'offer-'.$action);
+        if ($accepted) {
+            return redirect('/documents/legal/'.$offer->legal_document_id)->with('status', 'Offer accepted. Sign the agreement with a one-time code.');
+        }
+
+        return back()->with('status', match ($action) {
+            'counter' => 'Counter-offer sent. '.$other->name.' was told.',
+            'decline' => 'Offer declined. '.$other->name.' was told.',
+            'withdraw' => 'Offer withdrawn.',
+            default => 'Message sent.',
+        });
     }
 
     /** Royalty terms, escrow and any further terms the two sides agreed (S19.4). */

@@ -57,6 +57,8 @@ export function DateInput({
     'aria-label': ariaLabel,
     autoComplete,
     showHint = true,
+    min,
+    max,
 }: {
     id?: string;
     value: string;
@@ -68,7 +70,11 @@ export function DateInput({
     autoComplete?: string;
     /** Hide the line under the field in compact rows, so it lines up with its neighbours (QA E2E-43). Errors still show. */
     showHint?: boolean;
+    /** S57 Earliest and latest dates allowed (yyyy-mm-dd), for the calendar and typed dates, e.g. no birthdays in the future. */
+    min?: string;
+    max?: string;
 }) {
+    const outOfRange = (iso: string | null) => iso !== null && ((max !== undefined && iso > max) || (min !== undefined && iso < min));
     const [text, setText] = useState(toShown(value));
     const [bad, setBad] = useState(false);
     const picker = useRef<HTMLInputElement>(null);
@@ -99,8 +105,8 @@ export function DateInput({
                         const next = raw.length < text.length ? raw.replace(/[^\d/]/g, '').slice(0, 10) : maskDate(raw);
                         setText(next);
                         const iso = toIso(next);
-                        setBad(next !== '' && next.length >= 8 && iso === null);
-                        onValue(next === '' ? '' : (iso ?? ''));
+                        setBad(next !== '' && next.length >= 8 && (iso === null || outOfRange(iso)));
+                        onValue(next === '' ? '' : outOfRange(iso) ? '' : (iso ?? ''));
                     }}
                 />
                 <button
@@ -124,6 +130,8 @@ export function DateInput({
                 <input
                     ref={picker}
                     type="date"
+                    min={min}
+                    max={max}
                     tabIndex={-1}
                     aria-hidden="true"
                     className="pointer-events-none absolute right-0 bottom-0 h-0 w-0 opacity-0"
@@ -140,7 +148,13 @@ export function DateInput({
                 id={id ? `${id}-hint` : undefined}
                 hidden={!showHint && !bad}
                 className={bad ? 'text-destructive block text-xs' : 'text-muted-foreground block text-xs'}>
-                {bad ? 'That is not a real date. Use day/month/year, e.g. 28/02/2027.' : 'Day/month/year, e.g. 28/02/2027'}
+                {bad
+                    ? max !== undefined && toIso(text) !== null && (toIso(text) as string) > max
+                        ? `The date cannot be after ${toShown(max)}.`
+                        : min !== undefined && toIso(text) !== null && (toIso(text) as string) < min
+                          ? `The date cannot be before ${toShown(min)}.`
+                          : 'That is not a real date. Use day/month/year, e.g. 28/02/2027.'
+                    : 'Day/month/year, e.g. 28/02/2027'}
             </span>
         </span>
     );

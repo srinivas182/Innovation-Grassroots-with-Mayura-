@@ -77,6 +77,7 @@ export interface NavContext {
     chapter: { slug: string; name: string } | null;
     partnerPortal?: boolean;
     sponsorPortal?: boolean;
+    hasQuotes?: boolean;
 }
 
 const overview: NavItem = { title: 'Overview', url: '/dashboard', icon: LayoutDashboard };
@@ -453,7 +454,10 @@ export function navGroups(ctx: NavContext | null | undefined, modules: Record<st
         ...roleGroups(context).map((g) => ({ ...g, items: g.items.filter((i) => on(i) && !tabUrls.has(i.url)) })),
     ];
     const seen = new Set(groups.flatMap((g) => g.items.map((i) => i.url)));
-    const rest = explore.filter((i) => on(i) && !seen.has(i.url));
+    // S57 Quotes asked for from any role (a mentor, a learner) are always reachable.
+    const quotes: NavItem[] =
+        context.hasQuotes && !seen.has('/quotes') ? [{ title: 'My quotes', url: '/quotes', icon: FileCheck, module: 'providers' }] : [];
+    const rest = [...quotes, ...explore].filter((i) => on(i) && !seen.has(i.url));
     const partner: NavGroup[] = context.partnerPortal
         ? [{ label: 'Licensed partner', items: [{ title: 'Partner portal', url: '/partner', icon: Landmark }] }]
         : [];
