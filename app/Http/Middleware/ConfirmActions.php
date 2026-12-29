@@ -16,7 +16,9 @@ class ConfirmActions
 {
     /** Route names (wildcards allowed) that never get the generic message. */
     private const QUIET = ['login', 'logout', 'register*', 'password.*', 'verification.*', 'two-factor*', 'identity.email-code.*',
-        '*.read', '*.read-all', 'welcome.seen', '*.draft', '*.draft.*', '*.suggest', '*.prompt', '*.briefing', '*.track', 'api.*', 'appearance*'];
+        '*.read', '*.read-all', 'welcome.seen', '*.draft', '*.draft.*', '*.suggest', '*.prompt', '*.briefing', '*.track', 'api.*', 'appearance*',
+        // S57 a quiz shows its own result, and a lesson moves on to the next one.
+        'learning.lessons.complete'];
 
     public function handle(Request $request, Closure $next): Response
     {

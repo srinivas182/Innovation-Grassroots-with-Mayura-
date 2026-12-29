@@ -29,7 +29,7 @@ final class NavContext
         $role = Home::roleFor($user);
         $context = ['role' => $role, 'roleLabel' => Home::LABELS[$role] ?? 'Member', 'roles' => array_values(array_filter(
             array_map(fn (string $r): ?array => isset(Home::LABELS[$r]) ? ['value' => $r, 'label' => Home::LABELS[$r]] : null, $user->roleNames()),
-        )), 'counts' => [], 'venture' => null, 'organisation' => null, 'chapter' => null, 'partnerPortal' => false, 'sponsorPortal' => false];
+        )), 'counts' => [], 'venture' => null, 'organisation' => null, 'chapter' => null, 'partnerPortal' => false, 'sponsorPortal' => false, 'hasQuotes' => false];
 
         try {
             // S22.3 Staff of licensed partners get the partner portal in their menu.
@@ -37,6 +37,9 @@ final class NavContext
             // S23.2 Staff of sponsor organisations get the sponsor portal.
             $context['sponsorPortal'] = Sponsors::isMember($user);
             $context = self::fill($user, $role, $context);
+            // S57 Anyone who asked a service provider for a quote finds it under My quotes, whatever role they are viewing as.
+            $context['hasQuotes'] = QuoteRequest::where('user_id', $user->id)->exists();
+            $context['counts']['/quotes'] ??= $context['hasQuotes'] ? QuoteRequest::where('user_id', $user->id)->where('status', 'quoted')->count() : 0;
         } catch (Throwable $e) {
             // The menu must never break a page: counters are a convenience.
             report($e);
