@@ -65,7 +65,7 @@ class IdeaOfferController extends Controller
         $notifier->send($idea->owner, Category::Ventures, 'New offer for "'.$idea->title.'": R'.number_format($offer->amount, 0, '.', ' '),
             'Accept, decline or make a counter-offer.', '/idea-offers/'.$offer->id, 'Open the offer', urgent: true);
 
-        return redirect('/idea-offers/'.$offer->id);
+        return redirect('/idea-offers/'.$offer->id)->with('status', 'Offer sent. '.$idea->owner->name.' was told.');
     }
 
     public function show(Request $request, IdeaOffer $offer): Response
