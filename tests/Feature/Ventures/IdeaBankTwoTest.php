@@ -66,7 +66,7 @@ class IdeaBankTwoTest extends TestCase
     public function test_royalty_offers_need_their_terms_and_put_them_in_the_agreement(): void
     {
         $idea = $this->idea('royalty');
-        $buyer = User::factory()->create();
+        $buyer = User::factory()->create(['verified_at' => now()]);
         $buyer->assignRole('idea_buyer');
         IdeaUnlock::create(['idea_id' => $idea->id, 'buyer_id' => $buyer->id, 'signed_at' => now()]);
         $this->actingAs($buyer)->post(route('ventures.idea-bank.offer', $idea), ['deal' => 'royalty', 'amount' => 0, 'commission_seen' => true])
@@ -84,7 +84,7 @@ class IdeaBankTwoTest extends TestCase
     public function test_innovators_can_look_for_a_team_instead_of_a_buyer(): void
     {
         $idea = $this->idea('team');
-        $buyer = User::factory()->create();
+        $buyer = User::factory()->create(['verified_at' => now()]);
         $buyer->assignRole('idea_buyer');
         $this->actingAs($buyer)->get('/idea-bank')->assertInertia(fn ($p) => $p->has('ideas', 0));
         IdeaUnlock::create(['idea_id' => $idea->id, 'buyer_id' => $buyer->id, 'signed_at' => now()]);

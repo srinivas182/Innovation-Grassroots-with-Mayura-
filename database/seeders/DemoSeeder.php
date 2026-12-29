@@ -52,7 +52,7 @@ class DemoSeeder extends Seeder
             $user = User::where('email', $email)->first() ?? User::forceCreate([
                 'name' => $name, 'email' => $email, 'email_verified_at' => now(), 'password' => Hash::make(self::PASSWORD), 'mobile' => $mobile,
                 'mobile_verified_at' => now(), 'date_of_birth' => now()->subYears(30)->toDateString(), 'status' => 'active', 'preferred_channel' => 'sms',
-                'terms_accepted_at' => now(), 'verified_at' => in_array($role, ['mentor', 'investor', 'admin'], true) ? now() : null,
+                'terms_accepted_at' => now(), 'verified_at' => in_array($role, ['mentor', 'investor', 'admin', 'idea_buyer'], true) ? now() : null,
             ]);
             $user->syncRoles([$role]);
             $people[$role] = $user;

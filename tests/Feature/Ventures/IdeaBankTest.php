@@ -26,7 +26,7 @@ class IdeaBankTest extends TestCase
         $this->seed(RolesSeeder::class);
         $this->innovator = User::factory()->create(['name' => 'Lerato Zulu', 'mobile' => '+27821110000', 'mobile_verified_at' => now()]);
         $this->innovator->assignRole('student');
-        $this->buyer = User::factory()->create(['name' => 'AquaCo Buyer', 'mobile' => '+27822220000', 'mobile_verified_at' => now()]);
+        $this->buyer = User::factory()->create(['name' => 'AquaCo Buyer', 'mobile' => '+27822220000', 'mobile_verified_at' => now(), 'verified_at' => now()]);
     }
 
     /** @return array<string, mixed> */

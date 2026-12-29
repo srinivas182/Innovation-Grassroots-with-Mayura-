@@ -35,7 +35,7 @@ class IdeaMarketTest extends TestCase
         Storage::fake('documents');
         $this->seller = User::factory()->create(['name' => 'Thabo Seller', 'date_of_birth' => now()->subYears(41)->toDateString()]);
         $this->seller->assignRole('founder');
-        $this->buyer = User::factory()->create(['name' => 'Ubuntu Partners', 'date_of_birth' => now()->subYears(45)->toDateString()]);
+        $this->buyer = User::factory()->create(['name' => 'Ubuntu Partners', 'date_of_birth' => now()->subYears(45)->toDateString(), 'verified_at' => now()]);
         $this->buyer->assignRole('mentor');
     }
 

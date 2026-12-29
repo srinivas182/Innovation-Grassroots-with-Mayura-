@@ -96,6 +96,10 @@ class IdeaBankController extends Controller
             'offers' => IdeaOffer::where('idea_id', $idea->id)->where('buyer_id', $user->id)->latest('id')->get(['id', 'amount', 'status'])
                 ->map(fn (IdeaOffer $o): array => ['id' => $o->id, 'amount' => $o->amount, 'status' => IdeaOffer::STATUSES[$o->status] ?? $o->status])->values(),
             'commissionPercent' => IdeaBank::commissionPercent(),
+            // S56 buyer guards: verified first, a mentor declares the relationship, and the organisation the buyer acts for.
+            'verified' => IdeaBank::isVerifiedBuyer($user),
+            'mentorsSeller' => $idea->owner_id !== $user->id && IdeaBank::mentorsSeller($user, $idea),
+            'organisation' => (string) IdeaBuyerProfile::where('user_id', $user->id)->value('organisation'),
         ]);
     }
 
@@ -104,6 +108,9 @@ class IdeaBankController extends Controller
         $user = $this->user($request);
         abort_unless(IdeaBank::canBrowse($user) && $idea->status === 'listed' && $idea->owner_id !== $user->id, 403);
         $unlock = IdeaBank::unlock($user, $idea);
+        if ($unlock === null && ! IdeaBank::isVerifiedBuyer($user)) {
+            throw ValidationException::withMessages(['unlock' => IdeaBank::VERIFY_FIRST]);
+        }
         if ($unlock === null) {
             $unlock = IdeaBank::takeUnlock($user, $idea);
             if ($unlock === null) {

@@ -117,6 +117,8 @@ class MentorsForYouTest extends TestCase
     {
         // S29 Up to three applications at a time; a no or a silent mentor frees a place, by email; a yes closes the rest.
         config(['mail.default' => 'array']);
+        // Emails wait during quiet hours at night (South African time), so run this in the morning.
+        $this->travelTo(now('Africa/Johannesburg')->setTime(10, 0));
         $mentors = collect(range(1, 5))->map(fn () => $this->mentor(['energy'], ['funding']));
         $student = $this->signUpStudent();
         foreach ($mentors->take(3) as $m) {

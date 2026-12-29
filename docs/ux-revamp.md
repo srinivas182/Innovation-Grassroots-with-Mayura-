@@ -279,3 +279,11 @@ HURU's detailed field names are only in its portal: every field the platform rea
 - **HQ** (Idea deals): fee settings, prototypes waiting for a check (open the proof, Checked / Ask for better proof), feature an idea free for 30 days, fees log.
 - **Demo**: 10 more ideas across retail, education, water, energy, agriculture, health, environment, beauty and tourism from Zanele, Thabo (`seller@`), Lebo and Nomsa; 2 featured; one prototype checked, one waiting; Bongani's preferences give him matches.
 - New: `ideas.problem/ownership/declaration/proof_*/listing_fee/fee_note/featured_until/views`, `idea_buyer_profiles.kinds/deals/budget_max/extra_unlocks`, `idea_unlocks.used_credit`, table `idea_fees`.
+
+## S56 — Anyone can buy ideas, with three guards
+
+- **Who can buy:** any adult member (idea buyers, investors, mentors, innovators, organisations, philanthropists). Browsing teasers stays open.
+- **Verified first:** unlocking an idea (NDA) and making an offer need a Verified member (checked ID). Unverified buyers see "Get verified" linking to the Verified member steps.
+- **Mentor conflict:** a mentor (current or past) of a team the seller belongs to must tick "I mentor this innovator" on the offer. The declaration is stored on the offer (`mentor_declared_at`), HQ admins and moderators are notified, and both sides see it on the negotiation page.
+- **Buying for an organisation:** the offer has an optional organisation name (pre-filled from the buyer's preferences). It is stored on the offer and used in the deal agreement; blank means the buyer acts in their own name.
+- Test fix: `MentorsForYouTest` now runs at 10:00 SAST, because emails wait during quiet hours and the test failed when run at night.

@@ -15,6 +15,8 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $idea_id
  * @property int $buyer_id
+ * @property string|null $organisation S56 who the buyer acts for
+ * @property Carbon|null $mentor_declared_at S56 the buyer declared they mentor the seller
  * @property string $deal
  * @property int $amount
  * @property string|null $terms
@@ -43,12 +45,12 @@ class IdeaOffer extends Model
         'transferred' => 'Paid and transferred', 'declined' => 'Declined', 'withdrawn' => 'Withdrawn',
     ];
 
-    protected $fillable = ['idea_id', 'buyer_id', 'deal', 'amount', 'terms', 'status', 'waiting_on', 'legal_document_id', 'concluded_at',
+    protected $fillable = ['idea_id', 'buyer_id', 'organisation', 'mentor_declared_at', 'deal', 'amount', 'terms', 'status', 'waiting_on', 'legal_document_id', 'concluded_at',
         'royalty_percent', 'royalty_years', 'commission_percent', 'commission_amount', 'escrow_reference', 'funds_received_at', 'released_at', 'escrow_note'];
 
     protected function casts(): array
     {
-        return ['amount' => 'integer', 'concluded_at' => 'datetime', 'commission_amount' => 'integer', 'royalty_years' => 'integer',
+        return ['mentor_declared_at' => 'datetime', 'amount' => 'integer', 'concluded_at' => 'datetime', 'commission_amount' => 'integer', 'royalty_years' => 'integer',
             'funds_received_at' => 'datetime', 'released_at' => 'datetime'];
     }
 

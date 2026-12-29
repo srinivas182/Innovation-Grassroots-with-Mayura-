@@ -34,6 +34,9 @@ interface Props {
         featured?: boolean;
     };
     unlockPrice?: { cents: number; covered: boolean; reason: string | null };
+    verified?: boolean;
+    mentorsSeller?: boolean;
+    organisation?: string;
     protection?: string;
     isOwner: boolean;
     unlock: { signed: boolean; document: number | null } | null;
@@ -45,9 +48,32 @@ interface Props {
 const rand = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
 
 /** S8-C2 Teaser (IB-04), unlock with NDA (IB-05), full idea (IB-06) and making an offer (IB-07). */
-export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offers, commissionPercent, protection, unlockPrice }: Props) {
+export default function IdeaBankShow({
+    idea,
+    isOwner,
+    unlock,
+    unlocksLeft,
+    offers,
+    commissionPercent,
+    protection,
+    unlockPrice,
+    verified = true,
+    mentorsSeller = false,
+    organisation = '',
+}: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
-    const form = useForm<{ deal: string; amount: string; terms: string; commission_seen: boolean; royalty_percent: string; royalty_years: string }>({
+    const form = useForm<{
+        deal: string;
+        amount: string;
+        terms: string;
+        commission_seen: boolean;
+        royalty_percent: string;
+        royalty_years: string;
+        organisation: string;
+        mentor_declared: boolean;
+    }>({
+        organisation,
+        mentor_declared: false,
         deal: idea.deal === 'either' ? 'sale' : idea.deal,
         amount: idea.askingPrice === null ? (idea.deal === 'royalty' ? '0' : '') : String(idea.askingPrice),
         terms: '',
@@ -129,7 +155,18 @@ export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offer
                                     ? `It uses one of your ${unlocksLeft} ${unlocksLeft === 1 ? 'unlock' : 'unlocks'}.`
                                     : `You have no unlocks left. Buy one for ${rand((unlockPrice?.cents ?? 0) / 100)}.`}
                             </p>
-                            {unlock && !unlock.signed && unlock.document ? (
+                            {/* S56 Unlocking and offering are legally binding: buyers need a checked ID first. */}
+                            {!verified && !unlock ? (
+                                <div className="space-y-2 rounded-xl bg-amber-50 p-3 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+                                    <p>
+                                        Get verified first. Unlocking an idea and making an offer are legally binding, so buyers need a checked ID. It
+                                        takes a few minutes.
+                                    </p>
+                                    <Button asChild size="sm">
+                                        <Link href="/trust-check">Get verified</Link>
+                                    </Button>
+                                </div>
+                            ) : unlock && !unlock.signed && unlock.document ? (
                                 <Button asChild>
                                     <Link href={`/documents/legal/${unlock.document}`}>Sign the NDA</Link>
                                 </Button>
@@ -160,6 +197,36 @@ export default function IdeaBankShow({ idea, isOwner, unlock, unlocksLeft, offer
                 {idea.body !== null && !isOwner && !live && idea.status === 'listed' && (
                     <section className="bg-card space-y-3 rounded-xl border p-4 text-sm">
                         <h2 className="font-semibold">Make an offer</h2>
+                        <label className="block space-y-1">
+                            <span>Buying for an organisation? (leave blank to buy in your own name)</span>
+                            <Input
+                                value={form.data.organisation}
+                                maxLength={150}
+                                onChange={(e) => form.setData('organisation', e.target.value)}
+                                placeholder="Company, fund or organisation name"
+                            />
+                            <span className="text-muted-foreground block text-xs">
+                                This name goes on the offer, the NDA wording and the deal agreement.
+                            </span>
+                            <InputError message={form.errors.organisation} />
+                        </label>
+                        {mentorsSeller && (
+                            <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+                                <label className="flex items-start gap-2">
+                                    <Checkbox
+                                        className="mt-0.5"
+                                        checked={form.data.mentor_declared}
+                                        onCheckedChange={(v) => form.setData('mentor_declared', v === true)}
+                                        aria-label="I mentor this innovator"
+                                    />
+                                    <span>
+                                        <span className="font-medium">I mentor this innovator.</span> I may have seen this idea in our workspace. The
+                                        innovator and HQ will see this on my offer.
+                                    </span>
+                                </label>
+                                <InputError message={form.errors.mentor_declared} />
+                            </div>
+                        )}
                         <div className="grid gap-3 sm:grid-cols-2">
                             {idea.deal === 'either' && (
                                 <label className="space-y-1">
