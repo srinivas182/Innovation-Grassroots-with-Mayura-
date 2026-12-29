@@ -7,6 +7,7 @@ use App\Modules\Ecosystem\Models\Challenge;
 use App\Modules\Ecosystem\Support\SiteSettings;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Investing\Partners\Partners;
+use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Platform\Legal\Events\LegalDocumentSigned;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
@@ -74,6 +75,23 @@ class IdeaBank
         return $user->date_of_birth === null || $user->date_of_birth->age >= 18;
     }
 
+    /**
+     * S56 Unlocking (an NDA) and making an offer are legally binding, so the buyer must be a Verified member first.
+     * Browsing teasers stays open to everyone.
+     */
+    public static function isVerifiedBuyer(User $user): bool
+    {
+        return $user->verified_at !== null || $user->can('staff');
+    }
+
+    public const VERIFY_FIRST = 'Get verified first: unlocking an idea and making an offer are legally binding, so buyers need a checked ID. It takes a few minutes under Verified member.';
+
+    /** S56 True when the buyer mentors (or mentored) a team the seller belongs to: a conflict of interest to declare. */
+    public static function mentorsSeller(User $buyer, Idea $idea): bool
+    {
+        return Mentorship::where('mentor_id', $buyer->id)->whereHas('team.members', fn ($q) => $q->where('users.id', $idea->owner_id))->exists();
+    }
+
     /** Unlocks this calendar month that came from the monthly allowance (not from bought unlocks). */
     private static function monthlyLeft(User $user): int
     {
@@ -124,9 +142,9 @@ class IdeaBank
         return [
             '{{idea.title}}' => $idea->title, '{{idea.fingerprint}}' => (string) $idea->fingerprint,
             '{{idea.registered}}' => $idea->registered_at?->timezone('Africa/Johannesburg')->format('j F Y H:i').' (South African time)',
-            '{{innovator.name}}' => $idea->owner->name, '{{buyer.name}}' => $buyer->name, '{{buyer.organisation}}' => $profile->organisation ?? '',
+            '{{innovator.name}}' => $idea->owner->name, '{{buyer.name}}' => $buyer->name, '{{buyer.organisation}}' => $organisation = (string) ($offer->organisation ?? $profile->organisation ?? ''),
             // QA E2E-39 A buyer without an organisation signs in their own name, without a placeholder in the text.
-            ...(blank($profile->organisation ?? null) ? [' of {{buyer.organisation}}' => ', acting in their personal capacity,'] : []),
+            ...(blank($organisation) ? [' of {{buyer.organisation}}' => ', acting in their personal capacity,'] : []),
             '{{price}}' => $offer === null ? '' : number_format($offer->amount, 0, '.', ' '),
             '{{commission}}' => $offer === null ? '' : number_format(self::commission($offer->amount), 0, '.', ' '),
             '{{idea.deal}}' => $offer === null ? '' : match ($offer->deal) {

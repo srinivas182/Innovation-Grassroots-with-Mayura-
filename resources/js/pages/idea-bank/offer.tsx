@@ -31,13 +31,15 @@ interface Props {
     role: 'buyer' | 'innovator';
     yourTurn: boolean;
     buyer: string;
+    organisation?: string | null;
+    mentorDeclared?: boolean;
     messages: { id: number; who: string; kind: string; amount: number | null; body: string | null; at: string }[];
     conversation: ConversationData;
 }
 
 const rand = (n: number) => `R${new Intl.NumberFormat('en-ZA').format(n)}`;
 /** S8-C Negotiation (IB-08) and deal (IB-09). The commission is shown on every step, before anyone signs. */
-export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, protection }: Props) {
+export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, protection, organisation, mentorDeclared }: Props) {
     const [amount, setAmount] = useState(String(offer.amount));
     const [body, setBody] = useState('');
     const respond = (action: string) =>
@@ -64,6 +66,20 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, 
                         return role === 'buyer' ? `You are ${verb}.` : `${buyer} is ${verb}.`;
                     })()}
                 />
+                {/* S56 who the buyer acts for, and a mentor's declared relationship */}
+                <p className="text-sm">
+                    Buyer: <span className="font-medium">{buyer}</span>
+                    {organisation ? `, for ${organisation}` : ', in their own name'}
+                </p>
+                {mentorDeclared && (
+                    <p
+                        role="note"
+                        className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100"
+                    >
+                        {role === 'innovator' ? 'This buyer is your mentor' : 'You declared that you mentor this innovator'}. HQ has been told. The
+                        innovator decides freely and can decline without giving a reason.
+                    </p>
+                )}
                 <div className="bg-card grid gap-3 rounded-xl border p-4 text-sm sm:grid-cols-3">
                     <div>
                         <p className="text-muted-foreground text-xs">Price on the table</p>

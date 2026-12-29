@@ -4,6 +4,7 @@ namespace App\Modules\Ventures\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Investing\Partners\Partners;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Legal\LegalSigning;
@@ -29,7 +30,14 @@ class IdeaOfferController extends Controller
         $user = $this->user($request);
         abort_unless(IdeaBank::canBrowse($user) && $idea->status === 'listed' && IdeaBank::canSeeFull($user, $idea) && $idea->owner_id !== $user->id, 403);
         abort_if($idea->deal === 'team', 403, 'This innovator is looking for a team, not a buyer.');
+        if (! IdeaBank::isVerifiedBuyer($user)) {
+            throw ValidationException::withMessages(['amount' => IdeaBank::VERIFY_FIRST]);
+        }
+        $conflict = IdeaBank::mentorsSeller($user, $idea);
         $data = $request->validate([
+            // S56 who the buyer acts for (blank: in their own name), and a mentor's declaration.
+            'organisation' => ['nullable', 'string', 'max:150'],
+            'mentor_declared' => $conflict ? ['required', 'accepted'] : ['nullable'],
             'deal' => ['required', Rule::in($idea->deal === 'either' ? ['sale', 'licence'] : [$idea->deal])],
             // S19.4 a royalty deal may have no upfront payment.
             'amount' => ['required', 'integer', $idea->deal === 'royalty' ? 'min:0' : 'min:1000', 'max:1000000000'],
@@ -38,15 +46,22 @@ class IdeaOfferController extends Controller
             'terms' => ['nullable', 'string', 'max:3000'],
             // ★ Decision 1: the buyer confirms they have seen the commission before making the offer.
             'commission_seen' => ['accepted'],
-        ]);
+        ], ['mentor_declared.required' => 'Please confirm that you mentor this innovator. They and HQ will see this.']);
         if (IdeaOffer::where('idea_id', $idea->id)->where('buyer_id', $user->id)->whereIn('status', ['open', 'accepted'])->exists()) {
             throw ValidationException::withMessages(['amount' => 'You already have an offer on this idea. Continue that negotiation.']);
         }
-        $offer = IdeaOffer::create(['idea_id' => $idea->id, 'buyer_id' => $user->id, 'deal' => $data['deal'], 'amount' => $data['amount'], 'terms' => $data['terms'] ?? null,
+        $offer = IdeaOffer::create(['idea_id' => $idea->id, 'buyer_id' => $user->id, 'organisation' => filled($data['organisation'] ?? null) ? trim($data['organisation']) : null,
+            'mentor_declared_at' => $conflict ? now() : null, 'deal' => $data['deal'], 'amount' => $data['amount'], 'terms' => $data['terms'] ?? null,
             'status' => 'open', 'waiting_on' => $idea->owner_id,
             'royalty_percent' => $data['deal'] === 'royalty' ? $data['royalty_percent'] : null, 'royalty_years' => $data['deal'] === 'royalty' ? $data['royalty_years'] : null]);
         IdeaOfferMessage::create(['idea_offer_id' => $offer->id, 'user_id' => $user->id, 'kind' => 'offer', 'amount' => $offer->amount, 'body' => $offer->terms, 'created_at' => now()]);
-        app(RecordAuditEvent::class)->handle('idea.offer_made', $offer, [], ['amount' => $offer->amount]);
+        app(RecordAuditEvent::class)->handle('idea.offer_made', $offer, [], ['amount' => $offer->amount, 'organisation' => $offer->organisation, 'mentor_declared' => $conflict]);
+        if ($conflict) {
+            foreach (User::role([Role::Admin->value, Role::Moderator->value])->get() as $staff) {
+                $notifier->send($staff, Category::Ventures, 'A mentor made an offer on their learner\'s idea', $user->name.' offered R'.number_format($offer->amount, 0, '.', ' ')
+                    .' for "'.$idea->title.'" and declared that they mentor the innovator.', '/admin/idea-deals', 'Review');
+            }
+        }
         $notifier->send($idea->owner, Category::Ventures, 'New offer for "'.$idea->title.'": R'.number_format($offer->amount, 0, '.', ' '),
             'Accept, decline or make a counter-offer.', '/idea-offers/'.$offer->id, 'Open the offer', urgent: true);
 
@@ -74,6 +89,8 @@ class IdeaOfferController extends Controller
             ],
             'protection' => IdeaBank::PROTECTION_NOTICE,
             'role' => $offer->buyer_id === $user->id ? 'buyer' : 'innovator',
+            'organisation' => $offer->organisation,
+            'mentorDeclared' => $offer->mentor_declared_at !== null,
             'yourTurn' => $offer->waiting_on === $user->id,
             'buyer' => $offer->buyer->name,
             // S41d The negotiation as a conversation with a stage bar.
