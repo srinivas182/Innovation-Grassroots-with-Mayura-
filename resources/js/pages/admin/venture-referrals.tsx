@@ -100,7 +100,7 @@ function Row({ r }: { r: Referral }) {
                         </Button>
                         {r.status === 'requested' && (
                             <Button size="sm" variant="ghost" disabled={form.processing} onClick={() => send('close')}>
-                                Close
+                                Close request
                             </Button>
                         )}
                     </div>
