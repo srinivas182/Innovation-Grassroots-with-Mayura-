@@ -273,8 +273,8 @@ export default function AdminEscrow({
                         Idea Bank sales
                     </h2>
                     <p className="text-muted-foreground text-xs">
-                        When the buyer’s money arrives, mark it received: the idea passes to the buyer and both sides see “Paid and transferred”. Then
-                        pay the seller and record it.
+                        Check the buyer’s proof of payment with the escrow partner, upload HQ’s receipt and tap Transaction completed: the idea passes
+                        to the buyer and the invoice and completion certificate are issued. Then pay the seller and upload the slip.
                     </p>
                     {ideaSales.length === 0 ? (
                         <p className="text-muted-foreground text-sm">No idea sales waiting.</p>
