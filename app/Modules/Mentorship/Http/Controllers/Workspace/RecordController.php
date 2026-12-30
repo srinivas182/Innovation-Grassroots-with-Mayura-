@@ -11,11 +11,13 @@ use App\Modules\Mentorship\Support\JourneyCertificates;
 use App\Modules\Mentorship\Support\MentorshipEvidence;
 use App\Modules\Mentorship\Support\MentorshipRecordPdf;
 use App\Modules\Mentorship\Support\ProjectPack;
+use App\Modules\Mentorship\Support\TeamPlanBoard;
 use App\Modules\Mentorship\Support\Workspace;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Document;
+use App\Modules\Ventures\Models\PrototypeEvidence;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -65,6 +67,35 @@ class RecordController extends Controller
         }
 
         return back()->with('status', 'Signed and recorded. The other side is asked to sign too.');
+    }
+
+    /**
+     * S58 Issues 30 Dec: a team member records the working prototype in the workspace (no venture needed). The mentor is
+     * told, and "Prototype complete" opens for both sides to sign. Self-reported until HQ checks it.
+     */
+    public function prototype(Request $request, Team $team): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($team->isMember($user), 403);
+        $m = Workspace::mentorship($team);
+        abort_if($m === null, 404);
+        $data = $request->validate([
+            'level' => ['required', 'integer', 'between:3,5'],
+            'users_tested' => ['required', 'integer', 'min:0', 'max:10000000'],
+            'summary' => ['required', 'string', 'min:20', 'max:1000'],
+            'media_url' => ['nullable', 'url:https', 'max:500'],
+        ], [
+            'level.between' => 'Choose how far the prototype has come.',
+            'summary.min' => 'Say in a sentence or two what you built and what you learnt (at least 20 characters).',
+            'media_url.url' => 'Paste a full link that starts with https://, for example a video or photos of it working.',
+        ]);
+        PrototypeEvidence::create([...$data, 'team_id' => $team->id, 'created_by' => $user->id]);
+        TeamPlanBoard::log($team, $user, 'added the working prototype for sign-off');
+        app(Notifier::class)->send($m->mentor, Category::Mentoring, $team->name.' added their working prototype',
+            'Read it on the Record tab and sign “Prototype complete” if it is right.', '/teams/'.$team->slug.'/workspace/record#journey', 'Open the Record tab', urgent: true);
+
+        return back()->with('status', 'Prototype added. Now sign “Prototype complete”; your mentor was asked to sign too.');
     }
 
     public function issue(Request $request, Team $team, MentorshipRecordPdf $pdf): \Symfony\Component\HttpFoundation\Response

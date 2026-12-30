@@ -36,6 +36,61 @@ interface Payment {
     partnerReport: { kind: string; reference: string; note: string | null; at: string } | null;
 }
 
+interface IdeaSale {
+    id: number;
+    idea: string;
+    seller: string;
+    buyer: string;
+    reference: string | null;
+    amount: number;
+    commission: number;
+    step: 'received' | 'released';
+    signed: string | null;
+    buyerPaid: string | null;
+}
+
+/** S58 Issues 30 Dec: an Idea Bank sale waiting for the buyer's money, or for the seller to be paid. */
+function IdeaSaleRow({ s }: { s: IdeaSale }) {
+    const form = useForm({ action: s.step, note: '' });
+    const received = s.step === 'received';
+    return (
+        <li className="space-y-2 p-3 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+                <strong className="flex-1">
+                    {s.reference} · “{s.idea}” · {s.buyer} → {s.seller}
+                </strong>
+                <Badge variant="warning">{received ? 'Waiting for the buyer’s money' : 'Pay the seller'}</Badge>
+            </div>
+            <p className="text-muted-foreground text-xs">
+                {received
+                    ? `Buyer pays ${zar(s.amount + s.commission)} (price ${zar(s.amount)} + commission ${zar(s.commission)}). Signed ${s.signed ?? ''}.`
+                    : `Money is in. Release ${zar(s.amount)} to the seller, then record it here.`}
+                {received && s.buyerPaid && <span className="block font-medium text-[#b45309]">Buyer says they paid: {s.buyerPaid}</span>}
+            </p>
+            <form
+                className="flex flex-wrap items-start gap-2"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    form.post(route('ventures.admin.idea-deals.act', s.id), { preserveScroll: true });
+                }}
+            >
+                <div className="min-w-0 flex-1">
+                    <Input
+                        aria-label={`Partner reference for ${s.reference}`}
+                        placeholder="Partner's reference or what you checked"
+                        value={form.data.note}
+                        onChange={(e) => form.setData('note', e.target.value)}
+                    />
+                    <InputError message={form.errors.note} />
+                </div>
+                <Button type="submit" size="sm" disabled={form.processing}>
+                    {received ? 'Mark money received' : 'Mark seller paid'}
+                </Button>
+            </form>
+        </li>
+    );
+}
+
 function Row({ p, statuses }: { p: Payment; statuses: Record<string, string> }) {
     const [note, setNote] = useState('');
     const act = (action: string) => router.post(route('investing.admin.escrow.act', p.id), { action, note }, { preserveScroll: true });
@@ -150,7 +205,9 @@ export default function AdminEscrow({
     filters,
     totals,
     ventures,
+    ideaSales,
 }: {
+    ideaSales: IdeaSale[];
     payments: Payment[];
     statuses: Record<string, string>;
     filters: { status?: string };
@@ -204,6 +261,24 @@ export default function AdminEscrow({
                             <Row key={p.id} p={p} statuses={statuses} />
                         ))}
                     </ul>
+                </section>
+                <section className="space-y-2" aria-labelledby="idea-sales">
+                    <h2 id="idea-sales" className="text-lg font-semibold">
+                        Idea Bank sales
+                    </h2>
+                    <p className="text-muted-foreground text-xs">
+                        When the buyer’s money arrives, mark it received: the idea passes to the buyer and both sides see “Paid and transferred”. Then
+                        pay the seller and record it.
+                    </p>
+                    {ideaSales.length === 0 ? (
+                        <p className="text-muted-foreground text-sm">No idea sales waiting.</p>
+                    ) : (
+                        <ul className="divide-y rounded-xl border">
+                            {ideaSales.map((s) => (
+                                <IdeaSaleRow key={s.id} s={s} />
+                            ))}
+                        </ul>
+                    )}
                 </section>
                 <section className="space-y-2">
                     <h2 className="text-lg font-semibold">Venture payout accounts at the partner</h2>

@@ -85,6 +85,7 @@ class IdeaOfferController extends Controller
                 'royaltyPercent' => $offer->royalty_percent !== null ? (float) $offer->royalty_percent : null, 'royaltyYears' => $offer->royalty_years,
                 'escrow' => $offer->escrow_reference === null ? null : ['reference' => $offer->escrow_reference, 'toPay' => $offer->amount + (int) $offer->commission_amount,
                     'received' => $offer->funds_received_at?->format('j M Y'), 'released' => $offer->released_at?->format('j M Y'),
+                    'buyerPaid' => $offer->buyer_paid_at?->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'),
                     'instructions' => Partners::active('escrow')?->payment_instructions],
             ],
             'protection' => IdeaBank::PROTECTION_NOTICE,
@@ -100,6 +101,26 @@ class IdeaOfferController extends Controller
                 'at' => $m->created_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'),
             ])->values(),
         ]);
+    }
+
+    /**
+     * S58 Issues 30 Dec: only HQ can mark the money received (it must show at the escrow partner first). The buyer can say
+     * they have paid, so HQ knows to check, and both sides see it.
+     */
+    public function paid(Request $request, IdeaOffer $offer, Notifier $notifier): RedirectResponse
+    {
+        $user = $this->user($request);
+        abort_unless($offer->buyer_id === $user->id && $offer->status === 'concluded', 403);
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:200']]);
+        $offer->update(['buyer_paid_at' => now(), 'buyer_paid_note' => $data['note'] ?? null]);
+        foreach (User::role(['moderator', 'admin'])->get() as $staff) {
+            $notifier->send($staff, Category::Ventures, 'Idea buyer says they paid: '.$offer->escrow_reference,
+                $user->name.' paid for "'.$offer->idea->title.'". Check the escrow partner, then mark it received.', '/admin/escrow#idea-sales', 'Open Escrow', urgent: true);
+        }
+        $notifier->send($offer->idea->owner, Category::Ventures, 'The buyer says they paid for "'.$offer->idea->title.'"',
+            'HQ now checks the money at the escrow partner. You will be told when it is confirmed.', '/idea-offers/'.$offer->id, 'Open the deal');
+
+        return back()->with('status', 'Thanks. HQ was told and will confirm when the money shows at the escrow partner.');
     }
 
     public function respond(Request $request, IdeaOffer $offer, LegalSigning $signing, Notifier $notifier): RedirectResponse

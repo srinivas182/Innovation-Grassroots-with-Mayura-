@@ -58,12 +58,14 @@ final class JourneyCertificates
     /**
      * Journey steps the two sides confirm on the Record tab, and whether each can be confirmed yet.
      *
-     * @return list<array{key: string, title: string, statement: string, ready: bool, why: string|null}>
+     * @return list<array{key: string, title: string, statement: string, ready: bool, why: string|null, needsPrototype: bool}>
      */
     public static function confirmable(Mentorship $m): array
     {
         $ventureIds = Venture::where('team_id', $m->team_id)->pluck('id');
-        $prototype = PrototypeEvidence::whereIn('venture_id', $ventureIds)->where('level', '>=', 3)->latest('level')->first();
+        // S58 Issues 30 Dec: the team can record it in the workspace before it has a venture.
+        $prototype = PrototypeEvidence::where(fn ($q) => $q->whereIn('venture_id', $ventureIds)->orWhere('team_id', $m->team_id))
+            ->where('level', '>=', 3)->latest('level')->latest('id')->first();
         // S54 Minutes 28 Dec: the Venture Builder certificate means the mentor approved the prototype and it is ready for the
         // market. Registering the company comes after it, with a service provider, so it is no longer a condition here.
         $prototypeSigned = RecordSignature::where('mentorship_id', $m->id)->where('item', 'confirm:prototype')->count() >= 2;
@@ -71,11 +73,12 @@ final class JourneyCertificates
         return [
             ['key' => 'confirm:prototype', 'title' => 'Prototype complete',
                 'statement' => $prototype === null ? 'No working prototype recorded yet.'
-                    : $m->team->name.' has a working prototype: '.$prototype->label().', tested with '.$prototype->users_tested.' people. '.$prototype->summary,
-                'ready' => $prototype !== null, 'why' => $prototype === null ? 'Record a working prototype (level 3 or more) on the venture first.' : null],
+                    : $m->team->name.' has a working prototype: '.$prototype->label().', tested with '.$prototype->users_tested.' people. '.$prototype->summary.($prototype->media_url ? ' Photo or video: '.$prototype->media_url : ''),
+                'ready' => $prototype !== null, 'why' => $prototype === null ? 'Waiting for the team to add its working prototype here on the Record tab.' : null,
+                'needsPrototype' => $prototype === null],
             ['key' => 'confirm:venture', 'title' => 'Moved to Venture Builder',
                 'statement' => $m->team->name.'\'s prototype is approved by the mentor and ready to take to market. The team can now register the company with a service provider, list its pitch for investors and show its idea to idea buyers.',
-                'ready' => $prototypeSigned, 'why' => $prototypeSigned ? null : 'Both sides sign "Prototype complete" first.'],
+                'ready' => $prototypeSigned, 'why' => $prototypeSigned ? null : 'Both sides sign "Prototype complete" first.', 'needsPrototype' => false],
         ];
     }
 

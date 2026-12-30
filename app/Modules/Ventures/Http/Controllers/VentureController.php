@@ -16,8 +16,11 @@ use App\Modules\Ventures\Enums\VentureStage;
 use App\Modules\Ventures\Enums\VentureStatus;
 use App\Modules\Ventures\Models\DataRoomFolder;
 use App\Modules\Ventures\Models\Document;
+use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Models\VenturePerson;
+use App\Modules\Ventures\Models\VentureReview;
+use App\Modules\Ventures\Support\ReviewQueue;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -185,7 +188,15 @@ class VentureController extends Controller
             return back()->withErrors(['submit' => VentureBuilder::LOCKED]);
         }
 
-        $venture->update(['status' => VentureStatus::InReview, 'submitted_at' => now()]);
+        // S58 Issues 30 Dec: open a round in HQ's due diligence queue and tell HQ, so the venture has a reviewer.
+        /** @var User $user */
+        $user = request()->user();
+        DB::transaction(function () use ($venture, $user): void {
+            if (! $venture->reviews()->whereIn('status', VentureReview::ACTIVE)->exists()) {
+                ReviewQueue::open($venture, $user, Pitch::where('venture_id', $venture->id)->first(), 'venture');
+            }
+            $venture->update(['status' => VentureStatus::InReview, 'submitted_at' => now()]);
+        });
 
         return to_route('ventures.index')->with('status', 'venture-submitted');
     }

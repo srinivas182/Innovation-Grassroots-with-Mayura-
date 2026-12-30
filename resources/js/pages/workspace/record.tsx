@@ -1,9 +1,12 @@
 import { router, useForm } from '@inertiajs/react';
-import { Award, Check, Download, FileCheck2, PenLine, QrCode } from 'lucide-react';
+import { Award, Check, Download, FileCheck2, PenLine, Plus, QrCode } from 'lucide-react';
 import { useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Ring, StatTiles } from '@/components/ux/charts';
 import { type WorkspaceFrame, WorkspaceShell } from '@/components/workspace/workspace-shell';
 import { cn } from '@/lib/utils';
@@ -19,6 +22,7 @@ interface Item {
     mentor: Signer;
     note: string | null;
     complete: boolean;
+    needsPrototype?: boolean;
 }
 interface Props extends WorkspaceFrame {
     side: 'team' | 'mentor' | null;
@@ -95,7 +99,7 @@ export default function Record({ side, groups, items, summary, records, certific
                 const list = items.filter((i) => i.group === g);
                 if (list.length === 0) return null;
                 return (
-                    <section key={g} className="space-y-2" aria-labelledby={`g-${g}`}>
+                    <section key={g} id={g} className="scroll-mt-20 space-y-2" aria-labelledby={`g-${g}`}>
                         <h2 id={`g-${g}`} className="font-semibold">
                             {label}
                         </h2>
@@ -242,6 +246,8 @@ function ItemCard({ item: i, side, slug }: { item: Item; side: Props['side']; sl
                     {i.note && <span className="text-muted-foreground mt-1 block text-xs">{i.note}</span>}
                 </span>
             </button>
+            {/* S58 Issues 30 Dec: the team adds its prototype right here; the mentor sees who it is waiting for. */}
+            {i.needsPrototype && side === 'team' && <PrototypeForm slug={slug} />}
             {(open || canSign) && (
                 <div className="mt-3 space-y-2 border-t pt-3">
                     <p className="bg-muted/50 rounded-xl p-3 text-sm whitespace-pre-line">{i.statement}</p>
@@ -271,5 +277,102 @@ function ItemCard({ item: i, side, slug }: { item: Item; side: Props['side']; sl
                 </div>
             )}
         </li>
+    );
+}
+
+const LEVELS: [number, string][] = [
+    [3, 'Working prototype: it does the main job'],
+    [4, 'Tested with real users'],
+    [5, 'Used by paying customers'],
+];
+
+/** S58 The team records its working prototype so both sides can sign "Prototype complete". */
+function PrototypeForm({ slug }: { slug: string }) {
+    const [open, setOpen] = useState(false);
+    const form = useForm<{ level: number; users_tested: number | ''; summary: string; media_url: string }>({
+        level: 3,
+        users_tested: '',
+        summary: '',
+        media_url: '',
+    });
+    if (!open) {
+        return (
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+                <span className="min-w-0 flex-1">Add your working prototype here. Then you and your mentor both sign it.</span>
+                <Button size="sm" onClick={() => setOpen(true)}>
+                    <Plus className="size-4" /> Add your prototype
+                </Button>
+            </div>
+        );
+    }
+    return (
+        <form
+            className="mt-3 space-y-3 border-t pt-3"
+            onSubmit={(e) => {
+                e.preventDefault();
+                form.post(route('mentorship.workspace.record.prototype', slug), { preserveScroll: true, onSuccess: () => setOpen(false) });
+            }}
+        >
+            <fieldset className="space-y-1.5">
+                <legend className="text-sm font-medium">How far has it come?</legend>
+                {LEVELS.map(([value, text]) => (
+                    <label key={value} className="flex min-h-10 items-center gap-2 text-sm">
+                        <input
+                            type="radio"
+                            name="level"
+                            className="size-4"
+                            checked={form.data.level === value}
+                            onChange={() => form.setData('level', value)}
+                        />
+                        {text}
+                    </label>
+                ))}
+                <InputError message={form.errors.level} />
+            </fieldset>
+            <div className="grid gap-1.5">
+                <Label htmlFor="proto-summary">What did you build, and what did you learn?</Label>
+                <Textarea
+                    id="proto-summary"
+                    rows={3}
+                    value={form.data.summary}
+                    onChange={(e) => form.setData('summary', e.target.value)}
+                    placeholder="e.g. A solar water pump that fills 200 litres a day. Farmers asked for a stronger hose."
+                />
+                <InputError message={form.errors.summary} />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-1.5">
+                    <Label htmlFor="proto-users">People who tried it</Label>
+                    <Input
+                        id="proto-users"
+                        type="number"
+                        min={0}
+                        inputMode="numeric"
+                        value={form.data.users_tested}
+                        onChange={(e) => form.setData('users_tested', e.target.value === '' ? '' : Number(e.target.value))}
+                    />
+                    <InputError message={form.errors.users_tested} />
+                </div>
+                <div className="grid gap-1.5">
+                    <Label htmlFor="proto-link">Photo or video link (optional)</Label>
+                    <Input
+                        id="proto-link"
+                        type="url"
+                        placeholder="https://"
+                        value={form.data.media_url}
+                        onChange={(e) => form.setData('media_url', e.target.value)}
+                    />
+                    <InputError message={form.errors.media_url} />
+                </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+                <Button type="submit" size="sm" disabled={form.processing}>
+                    Add the prototype
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
+                    Cancel
+                </Button>
+            </div>
+        </form>
     );
 }

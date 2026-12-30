@@ -63,6 +63,14 @@ const rand = (n: number | null) => (n === null ? '' : `R${n.toLocaleString('en-Z
  * S54 Minutes 28 Dec: from the Venture Builder certificate to the market. Register the company with a provider,
  * list the pitch, send it to matched investors, answer them, accept or decline interest, and see idea buyer offers.
  */
+/** S58 Issues 30 Dec: say plainly where the venture stands and who checks it. */
+const VENTURE_STATUS: Record<string, string> = {
+    draft: 'draft, not sent yet',
+    in_review: 'sent to HQ, being checked',
+    live: 'checked by HQ and live',
+    closed: 'closed',
+};
+
 export default function Market(props: Props) {
     const { frame, certificate, unlocked, journey, company, pitch, matches, replies, ideas, canAct } = props;
     const slug = frame.team.slug;
@@ -112,8 +120,10 @@ export default function Market(props: Props) {
                             </li>
                         ))}
                     </ul>
-                    <Button asChild size="sm" variant="outline">
-                        <Link href={`/teams/${slug}/workspace/record`}>Open the Record tab</Link>
+                    <Button asChild size="sm" variant={!journey[0]?.done && canAct ? 'default' : 'outline'}>
+                        <Link href={`/teams/${slug}/workspace/record#journey`}>
+                            {!journey[0]?.done ? (canAct ? 'Add your prototype' : 'Open the Record tab') : 'Sign on the Record tab'}
+                        </Link>
                     </Button>
                 </section>
             )}
@@ -123,9 +133,18 @@ export default function Market(props: Props) {
                     <p className="text-sm">
                         <span className="font-medium">{company.venture.name}</span>
                         {company.venture.cipc ? ` · CIPC ${company.venture.cipc}` : ' · not registered with CIPC yet'}
+                        {' · '}
+                        {VENTURE_STATUS[company.venture.status] ?? company.venture.status}
+                    </p>
+                ) : canAct ? (
+                    <p className="text-sm">
+                        Register your venture so you can build a pitch for investors. The team registers it; Grassroots Enterprise HQ checks it.
                     </p>
                 ) : (
-                    <p className="text-sm">Register your venture so you can build a pitch for investors.</p>
+                    <p className="text-sm">
+                        The team registers the venture here, not the mentor. Grassroots Enterprise HQ checks it. You will see it here once the team
+                        has registered it.
+                    </p>
                 )}
                 <p className="text-muted-foreground text-sm">
                     Verified service providers register companies, do accounts, tax, legal and design. Ask for quotes and compare.

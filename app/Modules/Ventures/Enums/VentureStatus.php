@@ -13,7 +13,7 @@ enum VentureStatus: string
     {
         return match ($this) {
             self::Draft => 'Draft',
-            self::InReview => 'In review',
+            self::InReview => 'In review by HQ',
             self::Live => 'Live',
             self::Closed => 'Closed',
         };

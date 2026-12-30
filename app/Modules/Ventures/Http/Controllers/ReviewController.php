@@ -4,7 +4,6 @@ namespace App\Modules\Ventures\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Ventures\Enums\VentureStatus;
@@ -15,6 +14,7 @@ use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Models\VentureReview;
 use App\Modules\Ventures\Support\ListingView;
 use App\Modules\Ventures\Support\ReviewNotifications;
+use App\Modules\Ventures\Support\ReviewQueue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -67,25 +67,11 @@ class ReviewController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $review = DB::transaction(function () use ($venture, $pitch, $user): VentureReview {
-            $review = VentureReview::create([
-                'venture_id' => $venture->id, 'pitch_id' => $pitch->id, 'round' => $venture->reviews()->count() + 1, 'submitted_by' => $user->id,
-                'submitted_at' => now(), 'due_at' => now()->addDays((int) config('ventures.review.target_days', 7)),
-            ]);
-            foreach ((array) config('ventures.review.checklist') as $area => $group) {
-                foreach ($group['items'] as $key => $label) {
-                    $review->items()->create(['area' => $area, 'item_key' => $area.'.'.$key, 'label' => $label]);
-                }
-            }
+        DB::transaction(function () use ($venture, $pitch, $user): void {
+            ReviewQueue::open($venture, $user, $pitch, 'pitch');
             $venture->update(['status' => VentureStatus::InReview, 'submitted_at' => $venture->submitted_at ?? now()]);
             $pitch->update(['status' => 'submitted']);
-
-            return $review;
         });
-        app(RecordAuditEvent::class)->handle('review.submitted', $review, [], ['venture' => $venture->id, 'round' => $review->round]);
-        foreach (User::role(['moderator', 'admin'])->get() as $staff) {
-            app(Notifier::class)->send($staff, Category::Ventures, 'New pitch to review: '.$venture->name, 'Round '.$review->round.'.', '/admin/reviews/'.$review->id, 'Open');
-        }
 
         return back()->with('status', 'review-submitted');
     }

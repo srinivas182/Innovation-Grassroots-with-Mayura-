@@ -16,6 +16,7 @@ use App\Modules\Investing\Milestones\MilestoneVotes;
 use App\Modules\Investing\Partners\InvestmentPartner;
 use App\Modules\Investing\Partners\PartnerReport;
 use App\Modules\Platform\Actions\RecordAuditEvent;
+use App\Modules\Ventures\Models\IdeaOffer;
 use App\Modules\Ventures\Models\Venture;
 use App\Support\Excel\XlsxWriter;
 use Illuminate\Http\RedirectResponse;
@@ -129,6 +130,15 @@ class EscrowController extends Controller
                 'staged' => $p->milestone_plan_id !== null, 'releasedSoFar' => $p->releasedAmount(),
                 'due' => $p->releases->where('status', 'due')->map(fn (EscrowRelease $r): string => ($r->kind === 'refund' ? 'Refund ' : 'Milestone '.$r->milestone?->position.': ').'R'.number_format($r->amount, 0, '.', ' '))->values()->all(),
             ]),
+            // S58 Issues 30 Dec: idea sales waiting for money or for the seller's payout show here too, not only on Idea deals.
+            'ideaSales' => IdeaOffer::with(['idea:id,title,owner_id', 'idea.owner:id,name', 'buyer:id,name'])
+                ->where(fn ($q) => $q->where('status', 'concluded')->orWhere(fn ($q) => $q->where('status', 'transferred')->whereNull('released_at')->where('amount', '>', 0)))
+                ->orderByRaw("status = 'transferred'")->latest('concluded_at')->limit(50)->get()->map(fn (IdeaOffer $o): array => [
+                    'id' => $o->id, 'idea' => $o->idea->title, 'seller' => $o->idea->owner->name, 'buyer' => $o->buyer->name, 'reference' => $o->escrow_reference,
+                    'amount' => $o->amount, 'commission' => (int) $o->commission_amount, 'step' => $o->status === 'concluded' ? 'received' : 'released',
+                    'signed' => $o->concluded_at?->format('j M Y'),
+                    'buyerPaid' => $o->buyer_paid_at === null ? null : $o->buyer_paid_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i').($o->buyer_paid_note ? ' · '.$o->buyer_paid_note : ''),
+                ])->values(),
             'ventures' => Venture::whereIn('id', EscrowPayment::join('commitments', 'commitments.id', '=', 'escrow_payments.commitment_id')->select('commitments.venture_id'))
                 ->orWhereNotNull('escrow_token')->orderBy('name')->get(['id', 'name', 'slug', 'escrow_token']),
         ]);

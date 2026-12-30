@@ -97,10 +97,23 @@ export function FormSteps({
                     </Button>
                 )}
                 <div className="ml-auto flex flex-wrap gap-2">
+                    {/* S58 Issues 30 Dec: the Next button and the submit button are different elements (own keys). Reusing one
+                        element let the click on "Next" land on the submit button that replaced it, which sent the form and
+                        skipped the last step. */}
                     {last ? (
-                        submit
+                        <span key="submit" className="contents">
+                            {submit}
+                        </span>
                     ) : (
-                        <Button type="button" disabled={step.ready === false} onClick={() => go(current + 1)}>
+                        <Button
+                            key={`next-${current}`}
+                            type="button"
+                            disabled={step.ready === false}
+                            onClick={(e) => {
+                                e.preventDefault();
+                                go(current + 1);
+                            }}
+                        >
                             Next: {steps[current + 1].title}
                         </Button>
                     )}

@@ -30,6 +30,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $commission_amount
  * @property string|null $escrow_reference
  * @property Carbon|null $funds_received_at
+ * @property Carbon|null $buyer_paid_at
+ * @property string|null $buyer_paid_note
  * @property Carbon|null $released_at
  * @property string|null $escrow_note
  * @property Carbon|null $created_at
@@ -46,12 +48,12 @@ class IdeaOffer extends Model
     ];
 
     protected $fillable = ['idea_id', 'buyer_id', 'organisation', 'mentor_declared_at', 'deal', 'amount', 'terms', 'status', 'waiting_on', 'legal_document_id', 'concluded_at',
-        'royalty_percent', 'royalty_years', 'commission_percent', 'commission_amount', 'escrow_reference', 'funds_received_at', 'released_at', 'escrow_note'];
+        'royalty_percent', 'royalty_years', 'commission_percent', 'commission_amount', 'escrow_reference', 'funds_received_at', 'released_at', 'escrow_note', 'buyer_paid_at', 'buyer_paid_note'];
 
     protected function casts(): array
     {
         return ['mentor_declared_at' => 'datetime', 'amount' => 'integer', 'concluded_at' => 'datetime', 'commission_amount' => 'integer', 'royalty_years' => 'integer',
-            'funds_received_at' => 'datetime', 'released_at' => 'datetime'];
+            'funds_received_at' => 'datetime', 'buyer_paid_at' => 'datetime', 'released_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Idea, $this> */

@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentController extends Controller
@@ -32,6 +33,8 @@ class DocumentController extends Controller
             'folder_id' => ['required', 'integer', Rule::exists('data_room_folders', 'id')->where('venture_id', $venture->id)],
             'checklist_item' => ['nullable', Rule::in(array_keys(DataRoomChecklist::items()))],
         ], [
+            'file.required' => 'Choose a file to upload.',
+            'file.uploaded' => 'The file did not arrive. It may be over 20 MB; try a smaller file.',
             'file.max' => 'Files can be up to 20 MB.',
             'file.mimes' => 'Upload a PDF, Word, Excel, PowerPoint, PNG or JPG file.',
         ]);
@@ -40,6 +43,15 @@ class DocumentController extends Controller
         $user = $request->user();
         /** @var UploadedFile $file */
         $file = $request->file('file');
+        // S58 Issues 30 Dec: an empty file, or the same file again, is not a document for this folder.
+        if ((int) $file->getSize() === 0) {
+            throw ValidationException::withMessages(['file' => 'This file is empty. Check it opens on your phone or computer, then upload it again.']);
+        }
+        $checksum = (string) hash_file('sha256', $file->getRealPath());
+        $same = $venture->documents()->with('folder:id,name')->where('checksum', $checksum)->first();
+        if ($same !== null) {
+            throw ValidationException::withMessages(['file' => 'You already uploaded this file'.($same->folder ? ' to '.$same->folder->name : '').'. Each folder needs its own document, for example the CIPC certificate in Company and bank statements in Financial.']);
+        }
         $document = $this->storage->store($file, $venture, $user, $venture->folders()->findOrFail($data['folder_id']));
         if (! empty($data['checklist_item'])) {
             $document->update(['checklist_item' => $data['checklist_item']]);

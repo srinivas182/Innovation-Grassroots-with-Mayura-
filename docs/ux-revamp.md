@@ -299,3 +299,15 @@ HURU's detailed field names are only in its portal: every field the platform rea
 7. **Escrow status explained**: after signing, three steps with who does each (buyer pays → HQ confirms the money arrived, status becomes "Paid and transferred" → HQ pays the seller) and which step is now.
 8. **Mentor directory**: a team with a mentor sees "Your mentor" on that card and no Apply buttons; applied mentors show "Applied: waiting for a reply".
 9. **Provider quotes**: "Send quote" confirms "Quote sent to <name>", the date is really optional, the message carries the quote note, and "My quotes" appears in the menu for anyone who asked for a quote (mentors and learners too).
+
+## S58 Issues of 30 Dec
+
+1. **Prototype in the workspace.** Journey steps on the Record tab now have "Add your prototype" for team members (level 3–5, what was built, people who tried it, optional photo/video link). It needs no registered venture: `prototype_evidence.team_id` (venture_id now nullable). The mentor is told and both sides then sign "Prototype complete", then "Moved to Venture Builder". The Investors & buyers checklist starts with "The team adds its working prototype" and its button goes straight to `record#journey`.
+2. **Offer tiles.** Four equal tiles (label, hint, figure on one baseline); Status is a tile like the others.
+3. **Idea payments in admin Escrow.** New "Idea Bank sales" section: sales waiting for the buyer's money ("Mark money received" → Paid and transferred) and payouts to the seller ("Mark seller paid"). Same action as Idea deals, now with a clear toast.
+4. **Buyer says they paid.** "I have paid" on the signed offer (optional reference) tells HQ and the seller; only HQ marks the money received. Steps on the offer page show what is done, by whom, and what is next, also after the transfer.
+5. **Step forms no longer skip the last step.** `FormSteps`: the Next and submit buttons are separate elements, so the click on Next can no longer submit the form ("Stage and place" was skipped). Applies to every step form.
+6. **B-BBEE.** Each figure is a share of the whole company (0–100); black women and black youth cannot exceed black ownership. Explained on the form and checked as you type.
+7. **Uploads.** Checked before sending (type, size, empty) with the message under the folder; the server refuses empty files and the same file twice in one venture. Each folder says what belongs in it.
+8. **Who reviews a venture.** Submitting a venture opens a round in HQ's Due diligence queue (`ReviewQueue::open`, shared with pitch submission) and notifies moderators and admins. The button says "Send to HQ for review"; the message names HQ's due diligence team and the 7-day target; status reads "In review by HQ".
+9. **Mentor and the venture.** The team registers the venture; the mentor's Investors & buyers tab says so and shows the venture's status once registered.

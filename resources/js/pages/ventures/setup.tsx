@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Check, Download, FileText, Plus, Trash2, Upload } from 'lucide-react';
-import { FormEventHandler } from 'react';
+import { FormEventHandler, useState } from 'react';
 
 import { askConfirm } from '@/components/app-feedback';
 import InputError from '@/components/input-error';
@@ -81,6 +81,14 @@ const ROLE_LABELS: Record<Person['role'], string> = {
     shareholder: 'Shareholder',
     both: 'Director and shareholder',
     team_member: 'Team member',
+};
+/** What belongs in each standard folder, so founders upload the right document. */
+const FOLDER_HINTS: Record<string, string> = {
+    Company: 'CIPC registration certificate (CoR14.3), MOI, B-BBEE affidavit',
+    Financial: 'Bank confirmation letter, bank statements, management accounts',
+    Legal: 'Shareholder agreement, contracts with customers or suppliers',
+    'Intellectual property': 'Patent, trade mark or design registration, licences',
+    Team: 'CVs of the founders and key people',
 };
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
 const pretty = (s: string) => label(s);
@@ -293,7 +301,10 @@ function CompanyStep({ venture, teams, canMarketReady, provinces, sectors, stage
                                               <fieldset className="grid gap-3 rounded-xl border p-4 sm:col-span-2 sm:grid-cols-4">
                                                   <legend className="px-1 text-sm font-semibold">B-BBEE (optional)</legend>
                                                   <p className="text-muted-foreground text-xs sm:col-span-4">
-                                                      Used only for reports to funders and programmes, never shown on your public profile.
+                                                      Used only for reports to funders and programmes, never shown on your public profile. Each figure
+                                                      is a share of the whole company, from 0 to 100, so they do not add up to 100. Black women and
+                                                      black youth are part of black ownership, so neither can be higher than it. Example: black
+                                                      ownership 60, black women 30, black youth 20.
                                                   </p>
                                                   <div className="grid gap-2">
                                                       <Label htmlFor="bbbee_level">B-BBEE level</Label>
@@ -332,7 +343,19 @@ function CompanyStep({ venture, teams, canMarketReady, provinces, sectors, stage
                                                                   form.setData(name, e.target.value === '' ? '' : Number(e.target.value))
                                                               }
                                                           />
-                                                          <InputError message={form.errors[name]} />
+                                                          <InputError
+                                                              message={
+                                                                  form.errors[name] ??
+                                                                  (name !== 'black_ownership' &&
+                                                                  form.data[name] !== '' &&
+                                                                  form.data.black_ownership !== '' &&
+                                                                  Number(form.data[name]) > Number(form.data.black_ownership)
+                                                                      ? 'Cannot be higher than black ownership.'
+                                                                      : Number(form.data[name]) > 100 || Number(form.data[name]) < 0
+                                                                        ? 'Use a number from 0 to 100.'
+                                                                        : undefined)
+                                                              }
+                                                          />
                                                       </div>
                                                   ))}
                                               </fieldset>
@@ -534,13 +557,32 @@ function DocumentsStep({ venture, limits }: { venture: VentureData; limits: NonN
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const upload = useForm<{ file: File | null; folder_id: number }>({ file: null, folder_id: venture.folders[0]?.id ?? 0 });
     const draft = venture.status === 'draft';
+    // S58 Issues 30 Dec: check the file before sending it, and show the problem under the folder it was meant for.
+    const [problem, setProblem] = useState<{ folder: number; text: string } | null>(null);
+    const [lastFolder, setLastFolder] = useState<number | null>(null);
 
     const send = (folderId: number, el: HTMLInputElement) => {
         const file = el.files?.[0];
         if (!file) return;
+        const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+        const text = !limits.extensions.includes(ext)
+            ? `“${file.name}” is not a file type we take. Upload ${limits.extensions.join(', ').toUpperCase()}.`
+            : file.size > limits.maxMb * 1048576
+              ? `“${file.name}” is ${fileSize(file.size)}. Files can be up to ${limits.maxMb} MB.`
+              : file.size === 0
+                ? `“${file.name}” is empty. Check it opens, then upload it again.`
+                : null;
+        setLastFolder(folderId);
+        if (text) {
+            setProblem({ folder: folderId, text });
+            el.value = '';
+            return;
+        }
+        setProblem(null);
         upload.transform(() => ({ file, folder_id: folderId }));
         upload.post(route('ventures.documents.store', venture.slug), { forceFormData: true, preserveScroll: true, onFinish: () => (el.value = '') });
     };
+    const serverError = upload.errors.file ?? upload.errors.folder_id;
 
     return (
         <div className="space-y-5">
@@ -548,12 +590,14 @@ function DocumentsStep({ venture, limits }: { venture: VentureData; limits: NonN
                 Files are private. Only you and your co-founders can open them for now. Up to {limits.maxMb} MB each:{' '}
                 {limits.extensions.join(', ').toUpperCase()}.
             </p>
-            <InputError message={upload.errors.file ?? upload.errors.folder_id} />
             <ul className="space-y-3">
                 {venture.folders.map((f) => (
                     <li key={f.id} className="rounded-lg border">
                         <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
-                            <span className="font-medium">{f.name}</span>
+                            <span className="min-w-0">
+                                <span className="block font-medium">{f.name}</span>
+                                {FOLDER_HINTS[f.name] && <span className="text-muted-foreground block text-xs">{FOLDER_HINTS[f.name]}</span>}
+                            </span>
                             <label className="hover:bg-muted inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-medium">
                                 <Upload className="size-4" aria-hidden /> Upload
                                 <input
@@ -566,6 +610,11 @@ function DocumentsStep({ venture, limits }: { venture: VentureData; limits: NonN
                                 />
                             </label>
                         </div>
+                        {(problem?.folder === f.id || (serverError && lastFolder === f.id)) && (
+                            <p role="alert" className="border-b bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">
+                                {problem?.folder === f.id ? problem.text : serverError}
+                            </p>
+                        )}
                         {f.documents.length === 0 ? (
                             <p className="text-muted-foreground px-3 py-3 text-sm">No files yet.</p>
                         ) : (
@@ -600,13 +649,20 @@ function DocumentsStep({ venture, limits }: { venture: VentureData; limits: NonN
                     </li>
                 ))}
             </ul>
+            {serverError && lastFolder === null && <InputError message={serverError} />}
             <InputError message={errors.submit} />
+            {draft && (
+                <p className="text-muted-foreground text-sm">
+                    When you submit, your venture goes to Grassroots Enterprise HQ. A reviewer checks the company details and documents, usually
+                    within 7 days, and tells you here and on WhatsApp.
+                </p>
+            )}
             <div className="flex justify-between">
                 <Button asChild variant="ghost">
                     <Link href={route('ventures.setup', [venture.slug, 'people'])}>Back</Link>
                 </Button>
                 {draft ? (
-                    <Button onClick={() => router.post(route('ventures.submit', venture.slug))}>Submit for review</Button>
+                    <Button onClick={() => router.post(route('ventures.submit', venture.slug))}>Send to HQ for review</Button>
                 ) : (
                     <Button asChild variant="outline">
                         <Link href={route('ventures.index')}>Done</Link>
