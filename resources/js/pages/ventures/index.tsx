@@ -44,7 +44,8 @@ export default function FounderHome({ ventures, canCreate }: { ventures: Row[]; 
                 />
                 {flash?.status === 'venture-submitted' && (
                     <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800 dark:bg-green-950/40 dark:text-green-300" role="status">
-                        Submitted for review. We will let you know on WhatsApp when it is checked.
+                        Sent to Grassroots Enterprise HQ. A reviewer in HQ’s due diligence team checks your company details and documents, usually
+                        within 7 days. You will get a message here and on WhatsApp, and they may ask you questions on the venture’s Review tab.
                     </p>
                 )}
                 {ventures.length === 0 ? (

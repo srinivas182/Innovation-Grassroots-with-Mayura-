@@ -3,6 +3,7 @@
 namespace App\Modules\Ventures\Models;
 
 use App\Models\User;
+use App\Modules\Mentorship\Models\Team;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -12,7 +13,8 @@ use Illuminate\Support\Carbon;
  * have checked it (verified_at), and labelled that way to investors.
  *
  * @property int $id
- * @property int $venture_id
+ * @property int|null $venture_id
+ * @property int|null $team_id
  * @property int $created_by
  * @property int $level
  * @property int $users_tested
@@ -36,7 +38,7 @@ class PrototypeEvidence extends Model
         5 => 'Used by paying customers',
     ];
 
-    protected $fillable = ['venture_id', 'created_by', 'level', 'users_tested', 'summary', 'media_url', 'verified_at', 'verified_by', 'verification_note'];
+    protected $fillable = ['venture_id', 'team_id', 'created_by', 'level', 'users_tested', 'summary', 'media_url', 'verified_at', 'verified_by', 'verification_note'];
 
     protected function casts(): array
     {
@@ -47,6 +49,18 @@ class PrototypeEvidence extends Model
     public function venture(): BelongsTo
     {
         return $this->belongsTo(Venture::class);
+    }
+
+    /** @return BelongsTo<Team, $this> */
+    public function team(): BelongsTo
+    {
+        return $this->belongsTo(Team::class);
+    }
+
+    /** What it belongs to, for staff lists: the venture, or the team before it has one. */
+    public function ownerName(): string
+    {
+        return $this->venture->name ?? $this->team->name ?? 'Unknown';
     }
 
     public function label(): string

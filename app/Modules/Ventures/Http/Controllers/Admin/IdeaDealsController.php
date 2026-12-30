@@ -119,7 +119,10 @@ class IdeaDealsController extends Controller
         app(RecordAuditEvent::class)->handle('idea.escrow_'.$data['action'], $offer, [], ['note' => $data['note']]);
         PartnerReport::close('idea_offer', $offer->id, $data['action'], $request->user());
 
-        return back();
+        // S58 Issues 30 Dec: say what changed, for both sides.
+        return back()->with('status', $data['action'] === 'received'
+            ? 'Money received. The status is now “Paid and transferred” for the buyer and the seller.'
+            : 'Seller payout recorded. The seller was told.');
     }
 
     public function settings(Request $request): RedirectResponse

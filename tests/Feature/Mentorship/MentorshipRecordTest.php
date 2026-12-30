@@ -99,7 +99,7 @@ class MentorshipRecordTest extends TestCase
     {
         $venture = Venture::create(['team_id' => $this->team->id, 'created_by' => $this->lead->id, 'kind' => 'team_project', 'name' => 'SolarCool', 'slug' => 'solarcool-v', 'stage' => 'prototype', 'status' => 'draft']);
         $this->actingAs($this->lead)->get('/teams/solarcool/workspace/record')->assertInertia(fn (Assert $p) => $p
-            ->where('items.3.key', 'confirm:prototype')->where('items.3.signable', false)->where('items.3.note', 'Record a working prototype (level 3 or more) on the venture first.'));
+            ->where('items.3.key', 'confirm:prototype')->where('items.3.signable', false)->where('items.3.note', 'Waiting for the team to add its working prototype here on the Record tab.'));
         PrototypeEvidence::create(['venture_id' => $venture->id, 'created_by' => $this->lead->id, 'level' => 3, 'users_tested' => 12, 'summary' => 'Fridge runs on solar for a week.']);
 
         $this->actingAs($this->lead)->post('/teams/solarcool/workspace/record/sign', ['item' => 'confirm:prototype', 'confirm' => true])->assertSessionHasNoErrors();

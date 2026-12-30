@@ -121,5 +121,6 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('idea-bank/{idea}/unlock', [IdeaBankController::class, 'unlock'])->middleware('throttle:20,60,idea-unlock')->name('idea-bank.unlock');
     Route::post('idea-bank/{idea}/offers', [IdeaOfferController::class, 'store'])->middleware('throttle:20,60,idea-offer')->name('idea-bank.offer');
     Route::get('idea-offers/{offer}', [IdeaOfferController::class, 'show'])->name('idea-offers.show');
+    Route::post('idea-offers/{offer}/paid', [IdeaOfferController::class, 'paid'])->middleware('throttle:10,60,idea-paid')->name('idea-offers.paid');
     Route::post('idea-offers/{offer}/respond', [IdeaOfferController::class, 'respond'])->middleware('throttle:60,60,idea-respond')->name('idea-offers.respond');
 });

@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { type PrototypeStep } from '@/components/ventures/listing-card';
 import AppLayout from '@/layouts/app-layout';
 
-type Row = PrototypeStep & { venture: string; slug: string };
+type Row = PrototypeStep & { venture: string; slug: string | null };
 
 function Decide({ row }: { row: Row }) {
     const form = useForm({ decision: row.verified ? 'unverify' : 'verify', note: '' });
@@ -52,9 +52,13 @@ export default function Prototypes({ evidence }: { evidence: Row[] }) {
                         {evidence.map((row) => (
                             <li key={row.id} className="bg-card space-y-2 rounded-xl border p-4 text-sm">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <Link href={`/ventures/${row.slug}/preview`} className="font-semibold hover:underline">
-                                        {row.venture}
-                                    </Link>
+                                    {row.slug ? (
+                                        <Link href={`/ventures/${row.slug}/preview`} className="font-semibold hover:underline">
+                                            {row.venture}
+                                        </Link>
+                                    ) : (
+                                        <span className="font-semibold">{row.venture} (team, no venture yet)</span>
+                                    )}
                                     <Badge variant="neutral">
                                         Level {row.level}: {row.label}
                                     </Badge>

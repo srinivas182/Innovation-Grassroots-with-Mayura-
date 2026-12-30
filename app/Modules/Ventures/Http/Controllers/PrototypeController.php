@@ -45,8 +45,8 @@ class PrototypeController extends Controller
         Gate::authorize('staff');
 
         return Inertia::render('admin/prototypes', [
-            'evidence' => PrototypeEvidence::with('venture:id,name,slug')->latest()->limit(100)->get()
-                ->map(fn (PrototypeEvidence $p): array => [...$p->toCard(), 'venture' => $p->venture->name, 'slug' => $p->venture->slug])->values(),
+            'evidence' => PrototypeEvidence::with(['venture:id,name,slug', 'team:id,name,slug'])->latest()->limit(100)->get()
+                ->map(fn (PrototypeEvidence $p): array => [...$p->toCard(), 'venture' => $p->ownerName(), 'slug' => $p->venture?->slug])->values(),
         ]);
     }
 

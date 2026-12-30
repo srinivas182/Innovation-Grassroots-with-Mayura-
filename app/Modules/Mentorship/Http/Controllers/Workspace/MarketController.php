@@ -12,6 +12,7 @@ use App\Modules\Investing\Models\PitchIntroduction;
 use App\Modules\Investing\Support\InvestorMatches;
 use App\Modules\Mentorship\Models\RecordSignature;
 use App\Modules\Mentorship\Models\Team;
+use App\Modules\Mentorship\Support\JourneyCertificates;
 use App\Modules\Mentorship\Support\VentureBuilder;
 use App\Modules\Mentorship\Support\Workspace;
 use App\Modules\Platform\Actions\RecordAuditEvent;
@@ -47,13 +48,16 @@ class MarketController extends Controller
         $listed = $venture !== null && $pitch?->status === 'listed' && $venture->status->value === 'live';
         // An existing business HQ let in (no certificate needed) is unlocked too.
         $unlocked = $certificate !== null || ! VentureBuilder::enforced() || $venture?->market_access_at !== null;
+        $hasPrototype = $mentorship !== null && collect(JourneyCertificates::confirmable($mentorship))->firstWhere('key', 'confirm:prototype')['ready'] === true;
         $signed = fn (string $item): int => $mentorship === null ? 0 : RecordSignature::where('mentorship_id', $mentorship->id)->where('item', $item)->count();
 
         return Inertia::render('workspace/market', [
             'frame' => Workspace::frame($team, $user),
             'certificate' => $certificate === null ? null : ['code' => $certificate->code, 'issuedOn' => $certificate->issued_at->format('j M Y'), 'url' => '/certificates/'.$certificate->code],
             'unlocked' => $unlocked,
+            // S58 Issues 30 Dec: the first step is the team adding its prototype, so it is clear what to do and where.
             'journey' => [
+                ['label' => 'The team adds its working prototype on the Record tab', 'done' => $hasPrototype],
                 ['label' => 'Prototype signed off by the team and the mentor', 'done' => $signed('confirm:prototype') >= 2],
                 ['label' => 'Moved to Venture Builder: both sides sign on the Record tab', 'done' => $signed('confirm:venture') >= 2],
             ],

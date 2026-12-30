@@ -2,13 +2,13 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { ProtectionNotice } from '@/components/ideas/idea-bank-extras';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Textarea } from '@/components/ui/textarea';
 import { Conversation, type ConversationData } from '@/components/ux/thread';
 import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
 
 interface Props {
     offer: {
@@ -25,7 +25,14 @@ interface Props {
         concludedOn: string | null;
         royaltyPercent?: number | null;
         royaltyYears?: number | null;
-        escrow?: { reference: string; toPay: number; received: string | null; released: string | null; instructions: string | null } | null;
+        escrow?: {
+            reference: string;
+            toPay: number;
+            received: string | null;
+            released: string | null;
+            buyerPaid: string | null;
+            instructions: string | null;
+        } | null;
     };
     protection?: string;
     role: 'buyer' | 'innovator';
@@ -81,24 +88,34 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, 
                     </p>
                 )}
                 {/* S57 The money in one line: the seller gets the price in full; the buyer pays the price plus the commission. */}
-                <div className="bg-card grid grid-cols-2 gap-3 rounded-xl border p-4 text-sm sm:grid-cols-4">
-                    <div>
-                        <p className="text-muted-foreground text-xs">Price on the table (the seller receives this in full)</p>
-                        <p className="text-xl font-semibold">{rand(offer.amount)}</p>
-                    </div>
-                    <div>
-                        <p className="text-muted-foreground text-xs">Commission ({offer.commissionPercent}%, paid by the buyer on top)</p>
-                        <p className="text-xl font-semibold">+ {rand(offer.commission)}</p>
-                    </div>
-                    <div>
-                        <p className="text-muted-foreground text-xs">The buyer pays in total</p>
-                        <p className="text-xl font-semibold">{rand(offer.amount + offer.commission)}</p>
-                    </div>
-                    <div>
-                        <p className="text-muted-foreground text-xs">Status</p>
-                        <Badge variant={['concluded', 'transferred'].includes(offer.status) ? 'success' : yourTurn ? 'warning' : 'neutral'}>
+                {/* S58 Issues 30 Dec: four equal tiles, label on top and the figure on one baseline, so they line up. */}
+                <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+                    {[
+                        { label: 'Price on the table', hint: 'The seller receives this in full', value: rand(offer.amount) },
+                        { label: `Commission (${offer.commissionPercent}%)`, hint: 'Paid by the buyer on top', value: `+ ${rand(offer.commission)}` },
+                        { label: 'The buyer pays in total', hint: 'Price plus commission', value: rand(offer.amount + offer.commission) },
+                    ].map((t) => (
+                        <div key={t.label} className="bg-card flex min-h-28 flex-col rounded-xl border p-3">
+                            <p className="text-xs font-medium">{t.label}</p>
+                            <p className="text-muted-foreground text-xs">{t.hint}</p>
+                            <p className="mt-auto pt-2 text-xl font-semibold tabular-nums">{t.value}</p>
+                        </div>
+                    ))}
+                    <div className="bg-card flex min-h-28 flex-col rounded-xl border p-3">
+                        <p className="text-xs font-medium">Status</p>
+                        <p className="text-muted-foreground text-xs">Where the deal is now</p>
+                        <p
+                            className={cn(
+                                'mt-auto pt-2 text-base leading-tight font-semibold',
+                                ['concluded', 'transferred'].includes(offer.status)
+                                    ? 'text-[#0b5f46] dark:text-emerald-200'
+                                    : yourTurn
+                                      ? 'text-[#b45309] dark:text-amber-300'
+                                      : '',
+                            )}
+                        >
                             {yourTurn ? 'Your turn' : offer.statusLabel}
-                        </Badge>
+                        </p>
                     </div>
                 </div>
                 {offer.status === 'accepted' && offer.document && (
@@ -114,7 +131,7 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, 
                         Royalty: {offer.royaltyPercent}% of revenue from the idea for {offer.royaltyYears} years, paid quarterly with a statement.
                     </p>
                 )}
-                {offer.status === 'concluded' && offer.escrow && (
+                {['concluded', 'transferred'].includes(offer.status) && offer.escrow && (
                     <div className="space-y-3 rounded-xl bg-sky-50 p-4 text-sm text-sky-900 dark:bg-sky-950/40 dark:text-sky-300">
                         <p className="font-medium">Signed on {offer.concludedOn}. What happens next:</p>
                         {/* S57 Who does each step and what changes the status, so nobody wonders where it comes from. */}
@@ -122,17 +139,28 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, 
                             {[
                                 [
                                     'The buyer pays into escrow',
-                                    `${rand(offer.escrow.toPay)} (price plus commission) with the reference ${offer.escrow.reference}.`,
+                                    offer.escrow.buyerPaid
+                                        ? `The buyer said they paid on ${offer.escrow.buyerPaid}.`
+                                        : `${rand(offer.escrow.toPay)} (price plus commission) with the reference ${offer.escrow.reference}.`,
                                     'Buyer',
-                                    !offer.escrow.received,
+                                    !offer.escrow.received && !offer.escrow.buyerPaid,
                                 ],
                                 [
                                     'HQ confirms the money arrived',
-                                    'The escrow partner tells HQ, and HQ marks the money received. The status then changes to “Paid and transferred” and the full idea is the buyer’s.',
+                                    offer.escrow.received
+                                        ? `Confirmed on ${offer.escrow.received}. The status is “Paid and transferred” and the idea is the buyer’s.`
+                                        : 'The escrow partner tells HQ, and HQ marks the money received. Only HQ can do this. The status then changes to “Paid and transferred” and the full idea is the buyer’s.',
+                                    'HQ',
+                                    !offer.escrow.received && !!offer.escrow.buyerPaid,
+                                ],
+                                [
+                                    'HQ pays the seller',
+                                    offer.escrow.released
+                                        ? `Paid on ${offer.escrow.released}.`
+                                        : `The seller receives ${rand(offer.amount)} from escrow. Both of you are told.`,
                                     'HQ',
                                     !!offer.escrow.received && !offer.escrow.released,
                                 ],
-                                ['HQ pays the seller', `The seller receives ${rand(offer.amount)} from escrow. Both of you are told.`, 'HQ', false],
                             ].map(([title, text, who, now], i) => (
                                 <li key={i} className="flex gap-3">
                                     <span
@@ -158,6 +186,7 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, 
                                 {offer.escrow.instructions.replace('{reference}', offer.escrow.reference)}
                             </p>
                         )}
+                        {role === 'buyer' && offer.status === 'concluded' && !offer.escrow.buyerPaid && <PaidButton id={offer.id} />}
                         <p className="text-xs">You get a message at each step. This page shows the latest status whenever you open it.</p>
                     </div>
                 )}
@@ -216,5 +245,35 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, 
                 )}
             </div>
         </AppLayout>
+    );
+}
+
+/** S58 Issues 30 Dec: the buyer tells HQ they have paid; HQ then checks the escrow partner and confirms. */
+function PaidButton({ id }: { id: number }) {
+    const [note, setNote] = useState('');
+    const [busy, setBusy] = useState(false);
+    return (
+        <div className="space-y-2 rounded-lg bg-white p-3 dark:bg-sky-950">
+            <p className="font-medium">Paid already? Tell HQ so they check for it.</p>
+            <Input
+                aria-label="Payment reference (optional)"
+                placeholder="Bank reference or note (optional)"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+            />
+            <Button
+                size="sm"
+                disabled={busy}
+                onClick={() =>
+                    router.post(
+                        route('ventures.idea-offers.paid', id),
+                        { note },
+                        { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) },
+                    )
+                }
+            >
+                I have paid
+            </Button>
+        </div>
     );
 }

@@ -98,6 +98,8 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::post('market/send', [MarketController::class, 'send'])->middleware('throttle:30,60')->name('market.send');
         Route::post('market/investors/{investor}', [MarketController::class, 'respond'])->middleware('throttle:30,60')->name('market.respond');
         Route::post('record/sign', [RecordController::class, 'sign'])->middleware('throttle:30,1')->name('record.sign');
+        // S58 Issues 30 Dec: the team adds its working prototype here, so both sides can sign "Prototype complete".
+        Route::post('record/prototype', [RecordController::class, 'prototype'])->middleware('throttle:20,1')->name('record.prototype');
         Route::post('record/issue', [RecordController::class, 'issue'])->middleware('throttle:6,1')->name('record.issue');
         Route::get('record/acceptance', [RecordController::class, 'acceptance'])->name('record.acceptance');
         // S53 Minutes 28 Dec: the agreement and plan as their own PDFs, and every project document in one ZIP.

@@ -28,7 +28,7 @@ use Illuminate\Support\Collection;
  * to a signed month), the item shows as changed and asks for signatures again.
  *
  * @phpstan-type Signer array{name: string, at: string, current: bool}|null
- * @phpstan-type Item array{key: string, group: string, title: string, statement: string, signable: bool, team: Signer, mentor: Signer, note: string|null}
+ * @phpstan-type Item array{key: string, group: string, title: string, statement: string, signable: bool, team: Signer, mentor: Signer, note: string|null, needsPrototype?: bool}
  */
 final class MentorshipEvidence
 {
@@ -68,6 +68,7 @@ final class MentorshipEvidence
                 $item['signable'] = false;
                 $item['note'] = $step['why'];
             }
+            $item['needsPrototype'] = $step['needsPrototype'];
             $items[] = $item;
         }
 
