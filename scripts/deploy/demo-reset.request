@@ -1,4 +1,4 @@
 # Changing this file (on main) makes the test server reload the demo once, after the next update.
 # It wipes the test database, so only change it when nobody is part-way through testing.
 # Never runs on production. Set AUTO_DEMO_RESET=0 in docker/.env.test to turn it off.
-2026-12-30 S61 Township jobs story data
+2026-12-31 clean demo for Mohit's Township jobs story test
