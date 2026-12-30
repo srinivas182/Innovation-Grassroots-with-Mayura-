@@ -38,7 +38,7 @@ class PublicSiteController extends Controller
             'stories' => StoryController::latest(3),
         ])->withViewData(['meta' => Seo::page(
             Seo::SITE_NAME,
-            'From idea to investment, guided by mentors who have done it. Free South African courses, vetted mentors and mentor-approved pitches to investors.',
+            'From an idea, to a product and to investment, guided by mentors who have done it all. Free South African courses, vetted mentors and mentor-approved pitches to investors.',
             [Seo::organization(), Seo::website(), Seo::faqPage($faqs)],
         )]);
     }

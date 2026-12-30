@@ -97,7 +97,7 @@ export default function AuthBrandLayout({ children, title, description, wide = f
                                     South Africa&apos;s innovation ecosystem
                                 </p>
                                 <h2 className="font-display max-w-md text-4xl leading-[1.1] font-semibold xl:text-[2.75rem]">
-                                    From idea to investment, guided by mentors who&apos;ve done it.
+                                    From an idea, to a product and to investment, guided by mentors who have done it all.
                                 </h2>
                                 <ul className="space-y-2.5 pt-2 text-white/80">
                                     {POINTS.map((p) => (
