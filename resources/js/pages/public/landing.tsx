@@ -562,7 +562,7 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
 
     return (
         <PublicLayout>
-            <Head title="From idea to investment" />
+            <Head title="From idea to product to investment" />
             <style>{`
                 @keyframes journey-draw { from { stroke-dashoffset: 1200; } to { stroke-dashoffset: 0; } }
                 .journey-draw { stroke-dasharray: 1200; animation: journey-draw 1.8s cubic-bezier(.4,0,.2,1) .3s both; }
@@ -586,7 +586,7 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                             <ArrowRight className="size-3.5" aria-hidden />
                         </a>
                         <h1 className="font-display mt-6 text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.02em] sm:text-6xl lg:text-[4.1rem]">
-                            From idea to investment, guided by mentors who&apos;ve done it.
+                            From an idea, to a product and to investment, guided by mentors who have done it all.
                         </h1>
                         <p className="mt-6 max-w-xl text-lg text-white/75">
                             South Africa&apos;s innovation ecosystem: learn the basics, get selected by a vetted mentor, build your prototype step by
