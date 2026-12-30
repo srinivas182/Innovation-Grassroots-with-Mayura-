@@ -62,6 +62,7 @@ Route::get('funding-report/{quarter}.csv', [FundingReportController::class, 'csv
 Route::get('p/{slug}', [PageController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('pages.show');
 
 // S7-B: chapter referral links, and the password link sent after an assisted sign-up at a hub.
+Route::get('r/{code}/c/{challenge:slug}', [ChapterController::class, 'challenge'])->where('code', '[a-z0-9]+')->middleware('throttle:60,1')->name('referral.challenge');
 Route::get('r/{code}', [ChapterController::class, 'referral'])->where('code', '[a-z0-9]+')->middleware('throttle:60,1')->name('referral');
 Route::middleware(['guest', 'signed', 'throttle:10,1'])->group(function () {
     Route::get('welcome/{user}', [HubController::class, 'welcome'])->name('welcome');

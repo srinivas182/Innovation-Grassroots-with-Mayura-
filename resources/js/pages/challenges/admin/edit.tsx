@@ -17,6 +17,7 @@ interface Props {
         sector: string | null;
         prize_description: string;
         prize_value: number | null;
+        sponsor_organisation_id: number | null;
         criteria: Criterion[];
         pathways: string[];
         nda_required: boolean;
@@ -44,6 +45,7 @@ export default function EditChallenge({ challenge: c, organisation, options }: P
         nda_text: c.nda_text ?? '',
         opens_at: c.opens_at,
         closes_at: c.closes_at,
+        sponsor_organisation_id: c.sponsor_organisation_id === null ? '' : String(c.sponsor_organisation_id),
     };
 
     return (

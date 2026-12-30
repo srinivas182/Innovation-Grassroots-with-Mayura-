@@ -4,13 +4,16 @@ namespace App\Modules\Mentorship\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Ecosystem\Models\ChallengeSubmission;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\OrganisationJoinRequest;
 use App\Modules\Ecosystem\Support\OrganisationJoins;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\MentorRating;
+use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\OrganisationMentor;
 use App\Modules\Mentorship\Models\Team;
+use App\Modules\Mentorship\Support\MentorCapacity;
 use App\Modules\Mentorship\Support\MentorVetting;
 use App\Modules\Mentorship\Support\OrganisationMentorStats;
 use App\Modules\Platform\Actions\RecordAuditEvent;
@@ -38,12 +41,51 @@ class OrganisationMentorController extends Controller
             'organisation' => ['slug' => $organisation->slug, 'name' => $organisation->name, 'code' => $organisation->mentor_code],
             'mentors' => OrganisationMentorStats::rows($organisation),
             'quietDays' => OrganisationMentorStats::QUIET_DAYS,
+            // S61 Township jobs story: winning and shortlisted challenge teams with no mentor yet, to match with one of ours.
+            'finalists' => ChallengeSubmission::with(['challenge:id,title,slug,organisation_id', 'challenge.organisation:id,name', 'team:id,name,slug'])
+                ->whereIn('status', ['winner', 'shortlisted'])->whereNotNull('team_id')
+                ->whereHas('challenge', fn ($q) => $q->whereNotNull('winners_announced_at'))
+                ->whereDoesntHave('team.mentorships', fn ($q) => $q->where('status', 'active'))
+                ->latest('id')->limit(20)->get()
+                ->map(fn (ChallengeSubmission $s): array => ['id' => $s->id, 'team' => $s->team->name, 'teamSlug' => $s->team->slug, 'title' => $s->title, 'summary' => $s->summary,
+                    'status' => $s->status, 'challenge' => $s->challenge->title, 'host' => $s->challenge->organisation->name])->values(),
             // S25 Part B Mentors and students who asked to belong to this organisation at sign-up.
             'joinRequests' => OrganisationJoinRequest::with('user:id,name')->where('organisation_id', $organisation->id)
                 ->where('status', OrganisationJoinRequest::REQUESTED)->oldest()->get()
                 ->map(fn (OrganisationJoinRequest $r): array => ['id' => $r->id, 'name' => $r->user->name, 'kind' => $r->kind,
                     'asked' => $r->created_at->format('j M Y'), 'mentorStatus' => $r->kind === OrganisationJoinRequest::MENTOR ? MentorVetting::statusFor($r->user) : null])->values(),
         ]);
+    }
+
+    /**
+     * S61 Match a challenge finalist team with one of this organisation's active mentors who has room. The mentor and the
+     * team are told; the team's open mentor applications are withdrawn.
+     */
+    public function matchFinalist(Request $request, Organisation $organisation, ChallengeSubmission $submission): RedirectResponse
+    {
+        $this->admin($request, $organisation);
+        abort_unless(in_array($submission->status, ['winner', 'shortlisted'], true) && $submission->team !== null, 404);
+        $data = $request->validate(['mentor_id' => ['required', 'integer']], ['mentor_id.required' => 'Choose one of your mentors.']);
+        $membership = OrganisationMentor::where('organisation_id', $organisation->id)->where('mentor_id', $data['mentor_id'])->where('status', OrganisationMentor::ACTIVE)->first();
+        $profile = MentorVetting::listed()->where('user_id', $data['mentor_id'])->first();
+        if ($membership === null || $profile === null || ! MentorCapacity::hasRoom($profile)) {
+            return back()->withErrors(['mentor_id' => 'Choose one of your vetted mentors with free capacity.']);
+        }
+        $team = $submission->team;
+        if ($team->activeMentorship() !== null) {
+            return back()->withErrors(['mentor_id' => 'This team already has a mentor.']);
+        }
+        Mentorship::create(['team_id' => $team->id, 'mentor_id' => $profile->user_id, 'started_at' => now()]);
+        $team->requests()->whereIn('status', ['open', 'question', 'waitlisted'])->update(['status' => 'withdrawn']);
+        app(RecordAuditEvent::class)->handle('organisation.finalist_matched', $submission, [], ['organisation' => $organisation->id, 'mentor' => $profile->user_id]);
+        $notifier = app(Notifier::class);
+        $notifier->send($profile->user, Category::Mentoring, 'You have been matched with '.$team->name, 'A finalist of "'.$submission->challenge->title.'", through '.$organisation->name.'.',
+            '/mentor/dashboard', 'Open', urgent: true);
+        foreach ($team->members as $member) {
+            $notifier->send($member, Category::Mentoring, $profile->user->name.' is now your mentor', 'Matched by '.$organisation->name.' after the challenge.', '/teams/'.$team->slug, 'Open your team');
+        }
+
+        return back()->with('status', 'Matched. '.$profile->user->name.' and '.$team->name.' were told.');
     }
 
     /** S25 Part B An organisation admin approves or declines someone who asked to join at sign-up. */

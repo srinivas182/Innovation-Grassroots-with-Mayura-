@@ -15,6 +15,7 @@ interface Row {
     signups: number;
     courses: number;
     events: number;
+    entries: number;
     points: number;
     badges: string[];
 }
@@ -25,8 +26,9 @@ interface Props {
     myLink: string | null;
     leaderboard: Row[];
     participation: { month: string; signups: number; verified: number; coursesCompleted: number; inTeams: number; eventsAttended: number }[];
-    points: { signup: number; course: number; event: number };
+    points: { signup: number; course: number; event: number; entry: number };
     rewards: Rewards;
+    challenges: { title: string; host: string; sponsor: string | null; closes: string; prize: string; link: string }[];
 }
 
 interface Rewards {
@@ -46,7 +48,7 @@ interface Rewards {
     } | null;
     runs: { id: number; month: string; status: string; total: number }[];
     mine: {
-        month: { signups: number; courses: number; events: number; points: number; amount: number; capped: boolean };
+        month: { signups: number; courses: number; events: number; entries: number; points: number; amount: number; capped: boolean };
         method: string;
         account: string | null;
         holder: string;
@@ -79,11 +81,12 @@ function MyRewards({ rewards }: { rewards: Rewards }) {
             </div>
             <p>
                 This month: <strong>{mine.month.points} points</strong> ({mine.month.signups} sign-ups, {mine.month.courses} courses,{' '}
-                {mine.month.events} events) ≈ <strong>R{mine.month.amount}</strong>
+                {mine.month.events} events, {mine.month.entries} challenge entries) ≈ <strong>R{mine.month.amount}</strong>
                 {mine.month.capped && ` (the monthly cap is R${rewards.cap})`}. Paid early next month after our team checks it.
             </p>
             <p className="text-muted-foreground text-xs">
-                R{rewards.randPerPoint} per point, up to R{rewards.cap} a month. Only verified sign-ups and attendance count.
+                R{rewards.randPerPoint} per point, up to R{rewards.cap} a month. Only verified sign-ups, finished courses, attendance and submitted
+                challenge entries count.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1">
@@ -274,7 +277,7 @@ function RewardSettings({ slug, rewards }: { slug: string; rewards: Rewards }) {
 }
 
 /** S7-B1 Campus chapter: ambassadors, links, leaderboard and the participation report (CA-01 to CA-03, SO-09). */
-export default function Chapter({ organisation, isAdmin, myLink, leaderboard, participation, points, rewards }: Props) {
+export default function Chapter({ organisation, isAdmin, myLink, leaderboard, participation, points, rewards, challenges = [] }: Props) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({ email: '' });
 
@@ -291,7 +294,7 @@ export default function Chapter({ organisation, isAdmin, myLink, leaderboard, pa
                 <PageHeader
                     eyebrow="Campus chapter"
                     title={organisation.name}
-                    description={`Points: ${points.signup} for each verified sign-up, ${points.course} for each course they finish, ${points.event} for each chapter event they attend.${rewards.enabled ? ` Points earn rewards funded by ${rewards.sponsor}.` : ' Points and badges.'}`}
+                    description={`Points: ${points.signup} for each verified sign-up, ${points.course} for each course they finish, ${points.event} for each chapter event they attend, ${points.entry} for each challenge entry they submit.${rewards.enabled ? ` Points earn rewards funded by ${rewards.sponsor}.` : ' Points and badges.'}`}
                     actions={
                         <Button asChild size="sm" variant="outline">
                             <Link href="/events/create">Create a chapter event</Link>
@@ -303,6 +306,40 @@ export default function Chapter({ organisation, isAdmin, myLink, leaderboard, pa
                         <h2 className="font-semibold">Your referral link</h2>
                         <Input readOnly value={myLink} onFocus={(e) => e.currentTarget.select()} aria-label="Referral link" />
                         <p className="text-muted-foreground">People who join through it count for you and the chapter.</p>
+                    </section>
+                )}
+                {challenges.length > 0 && (
+                    <section
+                        className="space-y-2 rounded-xl border-2 border-[#F7B32B]/60 bg-[#FFF4DA] p-4 text-sm dark:bg-amber-950/20"
+                        aria-labelledby="share-challenges"
+                    >
+                        <h2 id="share-challenges" className="font-semibold">
+                            Share a challenge
+                        </h2>
+                        <p className="text-muted-foreground text-xs">
+                            Each link opens the challenge and signs people up through you. Every entry they submit earns you {points.entry} points.
+                        </p>
+                        <ul className="space-y-2">
+                            {challenges.map((c) => (
+                                <li key={c.link} className="space-y-1.5 rounded-lg bg-white p-3 dark:bg-slate-900">
+                                    <p className="font-medium">{c.title}</p>
+                                    <p className="text-muted-foreground text-xs">
+                                        {c.host}
+                                        {c.sponsor ? ` · prize by ${c.sponsor}` : ''} · {c.prize} · closes {c.closes}
+                                    </p>
+                                    <Input readOnly value={c.link} onFocus={(e) => e.currentTarget.select()} aria-label={`Link for ${c.title}`} />
+                                    <Button asChild size="sm" variant="outline">
+                                        <a
+                                            href={`https://wa.me/?text=${encodeURIComponent(`${c.title}: ${c.prize}. Enter here: ${c.link}`)}`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                        >
+                                            Share on WhatsApp
+                                        </a>
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
                     </section>
                 )}
                 {rewards.mine && rewards.enabled && <MyRewards rewards={rewards} />}
@@ -320,7 +357,7 @@ export default function Chapter({ organisation, isAdmin, myLink, leaderboard, pa
                                     </Badge>
                                 ))}
                                 <span className="text-muted-foreground text-xs">
-                                    {r.signups} sign-ups · {r.courses} courses · {r.events} events
+                                    {r.signups} sign-ups · {r.courses} courses · {r.events} events · {r.entries} entries
                                 </span>
                                 <span className="font-semibold">{r.points} pts</span>
                             </li>

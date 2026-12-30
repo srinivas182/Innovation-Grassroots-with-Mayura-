@@ -39,12 +39,29 @@ type Run = {
     payees: { name: string; points: number; amount: number }[];
 };
 
+interface SponsoredChallenge {
+    slug: string;
+    title: string;
+    host: string;
+    phase: string;
+    closes: string;
+    prize: string;
+    prizeValue: number | null;
+    entries: number;
+    people: number;
+    viaCampus: number;
+    byChapter: { chapter: string; people: string }[];
+    shortlisted: number;
+    winners: string[];
+}
+
 export interface SponsorPortalProps {
     sponsor: { slug: string; name: string; isAdmin: boolean };
     others: { slug: string; name: string }[];
     profile: { auto_approve: boolean; finance_email: string; monthly_budget: number | null };
     budget: { budget: number | null; estimate: number; lastMonth: number; month: string };
     chapters: Chapter[];
+    challenges?: SponsoredChallenge[];
     impact: DemographicGroupData;
     runs: Run[];
     statuses: Record<string, string>;
@@ -264,7 +281,7 @@ function RunCard({
 
 /** S23.2 The sponsor portal: whom the sponsor supports, what they achieved, the monthly runs and statements. */
 export default function SponsorPortal(props: SponsorPortalProps) {
-    const { sponsor, others, profile, budget, chapters, impact, runs } = props;
+    const { sponsor, others, profile, budget, chapters, impact, runs, challenges = [] } = props;
     const { flash } = usePage<SharedData>().props;
     const totals = chapters.reduce(
         (t, c) => ({ signups: t.signups + c.totals.signups, courses: t.courses + c.totals.courses, events: t.events + c.totals.events }),
@@ -315,6 +332,47 @@ export default function SponsorPortal(props: SponsorPortalProps) {
                         trend={budget.budget !== null && budget.estimate > budget.budget ? 'down' : 'neutral'}
                     />
                 </div>
+
+                {challenges.length > 0 && (
+                    <section className="space-y-3" aria-labelledby="sponsored-challenges">
+                        <h2 id="sponsored-challenges" className="text-lg font-semibold">
+                            Challenges you sponsor
+                        </h2>
+                        {challenges.map((c) => (
+                            <article key={c.slug} className="space-y-3 rounded-xl border-2 border-[#F7B32B]/60 bg-[#FFF4DA] p-4 dark:bg-amber-950/20">
+                                <div className="flex flex-wrap items-baseline gap-2">
+                                    <Link href={`/challenges/${c.slug}`} className="flex-1 font-semibold underline">
+                                        {c.title}
+                                    </Link>
+                                    <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-medium dark:bg-slate-900">{c.phase}</span>
+                                </div>
+                                <p className="text-muted-foreground text-xs">
+                                    Run by {c.host} · prize: {c.prize} · closes {c.closes}
+                                </p>
+                                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                    {[
+                                        ['Entries', c.entries],
+                                        ['People reached', c.people],
+                                        ['Through campus ambassadors', c.viaCampus],
+                                        ['Shortlisted', c.shortlisted],
+                                    ].map(([label, value]) => (
+                                        <div key={label} className="rounded-lg bg-white p-3 dark:bg-slate-900">
+                                            <p className="text-muted-foreground text-xs">{label}</p>
+                                            <p className="font-display text-2xl font-semibold tabular-nums">{value}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                                {c.byChapter.length > 0 && (
+                                    <p className="text-sm">By campus: {c.byChapter.map((b) => `${b.chapter} (${b.people})`).join(' · ')}</p>
+                                )}
+                                {c.winners.length > 0 && <p className="text-sm font-medium">Winners: {c.winners.join(', ')}</p>}
+                                <p className="text-muted-foreground text-xs">
+                                    Totals only. You never see entrants’ names, contact details or demographics.
+                                </p>
+                            </article>
+                        ))}
+                    </section>
+                )}
 
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold">Chapters you fund</h2>

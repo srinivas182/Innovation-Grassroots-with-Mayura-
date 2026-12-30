@@ -26,7 +26,7 @@ class ChallengeController extends Controller
         $published = Challenge::with('organisation:id,name,slug')->whereNotNull('published_at')
             ->whereHas('organisation', fn ($q) => $q->whereNotNull('verified_at'))->orderBy('closes_at')->get();
         $card = fn (Challenge $c): array => [
-            'slug' => $c->slug, 'title' => $c->title, 'summary' => $c->summary, 'organisation' => $c->organisation->name, 'prize' => $c->prize_description,
+            'slug' => $c->slug, 'title' => $c->title, 'summary' => $c->summary, 'organisation' => $c->organisation->name, 'sponsor' => $c->sponsor?->name, 'prize' => $c->prize_description,
             'prizeValue' => $c->prize_value, 'phase' => $c->phase(), 'opens' => $c->opens_at->format('j M Y'), 'closes' => $c->closes_at->format('j M Y'),
         ];
 
@@ -46,6 +46,7 @@ class ChallengeController extends Controller
         return Inertia::render('challenges/show', [
             'challenge' => $challenge->only(['slug', 'title', 'summary', 'brief', 'sector', 'prize_description', 'prize_value', 'criteria', 'nda_required']) + [
                 'organisation' => ['name' => $challenge->organisation->name, 'slug' => $challenge->organisation->slug, 'logoUrl' => $challenge->organisation->logoUrl()],
+                'sponsor' => $challenge->sponsor?->name,
                 'phase' => $challenge->phase(), 'opens' => $challenge->opens_at->format('j M Y'), // QA WEB-005 A time only when it is not the end of the day.
                 'closes' => $challenge->closes_at->format($challenge->closes_at->format('H:i') === '23:59' || $challenge->closes_at->format('H:i') === '00:00' ? 'j M Y' : 'j M Y, H:i'),
                 'pathways' => array_map(fn (string $p): string => Challenge::PATHWAYS[$p] ?? $p, $challenge->pathways),

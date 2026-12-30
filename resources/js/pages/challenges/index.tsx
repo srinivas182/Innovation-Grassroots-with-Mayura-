@@ -10,6 +10,7 @@ type Card = {
     summary: string;
     organisation: string;
     prize: string;
+    sponsor?: string | null;
     prizeValue: number | null;
     phase: string;
     opens: string;
@@ -40,6 +41,7 @@ function Cards({ items }: { items: Card[] }) {
                     <p className="flex items-center gap-1 text-sm font-medium">
                         <Trophy className="text-amber size-4" /> {c.prize}
                     </p>
+                    {c.sponsor && <p className="text-muted-foreground text-xs">Prize sponsored by {c.sponsor}</p>}
                 </li>
             ))}
         </ul>

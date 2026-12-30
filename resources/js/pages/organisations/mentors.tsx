@@ -44,10 +44,11 @@ interface Props {
     mentors: Row[];
     quietDays: number;
     joinRequests?: JoinRequest[];
+    finalists?: Finalist[];
 }
 
 /** S19.3 The organisation's own mentor community: load, activity, ratings and what their teams achieved. */
-export default function OrganisationMentors({ organisation, mentors, quietDays, joinRequests = [] }: Props) {
+export default function OrganisationMentors({ organisation, mentors, quietDays, joinRequests = [], finalists = [] }: Props) {
     const decide = (r: JoinRequest, approve: boolean) =>
         router.post(route('mentorship.organisation.join-requests.decide', [organisation.slug, r.id]), { approve }, { preserveScroll: true });
     const invite = useForm({ email: '' });
@@ -71,6 +72,27 @@ export default function OrganisationMentors({ organisation, mentors, quietDays, 
                     title="Your mentors"
                     description={`How each mentor in your community is doing. Alerts show mentors over capacity or without a session in ${quietDays} days; you also get them by notification every Monday.`}
                 />
+                {/* S61 Challenge finalists who still need a mentor. */}
+                <section
+                    aria-labelledby="finalists-h"
+                    className="space-y-2 rounded-xl border-2 border-[#2F80ED]/40 bg-[#EAF2FE] p-4 dark:bg-sky-950/30"
+                >
+                    <h2 id="finalists-h" className="font-semibold">
+                        Challenge finalists who need a mentor
+                    </h2>
+                    <p className="text-muted-foreground text-sm">
+                        Winning and shortlisted teams from announced challenges. Match each with one of your mentors who has room.
+                    </p>
+                    {finalists.length === 0 ? (
+                        <p className="text-sm">No finalists waiting right now.</p>
+                    ) : (
+                        <ul className="space-y-2">
+                            {finalists.map((f) => (
+                                <FinalistRow key={f.id} f={f} slug={organisation.slug} mentors={active} />
+                            ))}
+                        </ul>
+                    )}
+                </section>
                 {/* S25 Part B People who chose this organisation when they signed up. */}
                 <section aria-labelledby="join-h" className="space-y-2">
                     <h2 id="join-h" className="font-semibold">
@@ -237,5 +259,60 @@ export default function OrganisationMentors({ organisation, mentors, quietDays, 
                 </p>
             </div>
         </AppLayout>
+    );
+}
+
+interface Finalist {
+    id: number;
+    team: string;
+    teamSlug: string;
+    title: string;
+    summary: string;
+    status: 'winner' | 'shortlisted';
+    challenge: string;
+    host: string;
+}
+
+function FinalistRow({ f, slug, mentors }: { f: Finalist; slug: string; mentors: Row[] }) {
+    const form = useForm({ mentor_id: '' });
+    const withRoom = mentors.filter((m) => m.mentorId && (m.capacity === undefined || (m.activeTeams ?? 0) < m.capacity));
+    return (
+        <li className="space-y-2 rounded-lg bg-white p-3 text-sm dark:bg-slate-900">
+            <div className="flex flex-wrap items-baseline gap-2">
+                <strong className="flex-1">{f.team}</strong>
+                <Badge variant={f.status === 'winner' ? 'success' : 'info'}>{f.status === 'winner' ? 'Winner' : 'Shortlisted'}</Badge>
+            </div>
+            <p className="text-muted-foreground text-xs">
+                {f.challenge} · {f.host}
+            </p>
+            <p>
+                <span className="font-medium">{f.title}.</span> {f.summary}
+            </p>
+            <form
+                className="flex flex-wrap items-start gap-2"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    form.post(route('mentorship.organisations.finalists.match', [slug, f.id]), { preserveScroll: true });
+                }}
+            >
+                <select
+                    aria-label={`Mentor for ${f.team}`}
+                    className="border-input bg-background h-10 min-w-48 flex-1 rounded-md border px-3 text-sm"
+                    value={form.data.mentor_id}
+                    onChange={(e) => form.setData('mentor_id', e.target.value)}
+                >
+                    <option value="">Choose a mentor with room</option>
+                    {withRoom.map((m) => (
+                        <option key={m.mentorId} value={m.mentorId}>
+                            {m.name} ({m.activeTeams ?? 0}/{m.capacity ?? '?'} teams)
+                        </option>
+                    ))}
+                </select>
+                <Button type="submit" size="sm" disabled={form.processing}>
+                    Match
+                </Button>
+                <InputError message={form.errors.mentor_id} />
+            </form>
+        </li>
     );
 }

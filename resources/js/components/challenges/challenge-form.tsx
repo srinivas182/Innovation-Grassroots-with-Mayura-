@@ -24,8 +24,9 @@ export type ChallengeForm = {
     nda_text: string;
     opens_at: string;
     closes_at: string;
+    sponsor_organisation_id: string;
 };
-export type ChallengeOptions = { sectors: string[]; pathways: Record<string, string> };
+export type ChallengeOptions = { sectors: string[]; pathways: Record<string, string>; sponsors?: { id: number; name: string }[] };
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
 
 export const emptyChallenge: ChallengeForm = {
@@ -45,6 +46,7 @@ export const emptyChallenge: ChallengeForm = {
     nda_text: '',
     opens_at: '',
     closes_at: '',
+    sponsor_organisation_id: '',
 };
 
 /** CO-03 Challenge brief: prize, judging criteria with weights, dates, optional NDA and winner pathways. */
@@ -137,8 +139,30 @@ export function ChallengeFormFields({
                     />
                 </div>
             </div>
+            {(options.sponsors ?? []).length > 0 && (
+                <div className="grid gap-1.5">
+                    <Label htmlFor="sponsor_organisation_id">Prize sponsor (optional)</Label>
+                    <select
+                        id="sponsor_organisation_id"
+                        className={selectClass}
+                        value={form.data.sponsor_organisation_id}
+                        onChange={(e) => form.setData('sponsor_organisation_id', e.target.value)}
+                    >
+                        <option value="">No sponsor: we fund the prize</option>
+                        {(options.sponsors ?? []).map((o) => (
+                            <option key={o.id} value={o.id}>
+                                {o.name}
+                            </option>
+                        ))}
+                    </select>
+                    <InputError message={errors.sponsor_organisation_id} />
+                    <span className="text-muted-foreground text-xs">
+                        The sponsor is named on the challenge and sees its reach as totals, never people’s details.
+                    </span>
+                </div>
+            )}
             <p className="text-muted-foreground text-xs">
-                Your organisation pays prizes directly to winners. Grassroots Enterprise never holds prize money.
+                Your organisation (or the sponsor) pays prizes directly to winners. Grassroots Enterprise never holds prize money.
             </p>
             <fieldset className="space-y-2" disabled={lockedCriteria}>
                 <legend className="text-sm font-medium">Judging criteria and weights {lockedCriteria && '(fixed once people have entered)'}</legend>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Ecosystem\Enums\OrganisationType;
 use App\Modules\Ecosystem\Models\Campus;
+use App\Modules\Ecosystem\Models\Challenge;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Ecosystem\Rewards\AmbassadorRewards;
@@ -44,6 +45,18 @@ class ChapterController extends Controller
         return $referral === null ? $response : $response->withCookie(Cookie::make(ReferralCode::COOKIE, $referral->code, 60 * 24 * 30));
     }
 
+    /** S61 An ambassador's link to one challenge: remembers who sent the visitor and opens the challenge. */
+    public function challenge(Request $request, string $code, Challenge $challenge): RedirectResponse
+    {
+        $referral = ReferralCode::where('code', $code)->first();
+        $response = redirect('/challenges/'.$challenge->slug);
+        if ($referral === null || $request->user() !== null) {
+            return $response;
+        }
+
+        return $response->withCookie(Cookie::make(ReferralCode::COOKIE, $referral->code, 60 * 24 * 30));
+    }
+
     /** Credits a new account to whoever's link was used (S8-D1 adds the fraud checks). */
     public static function credit(User $user, ?string $code, ?string $ip = null): void
     {
@@ -65,6 +78,11 @@ class ChapterController extends Controller
             'leaderboard' => ChapterStats::leaderboard($organisation),
             'participation' => $admin ? ChapterStats::participation($organisation) : [],
             'points' => ChapterStats::POINTS,
+            // S61 Open challenges to share: the link signs people up through you and takes them to the challenge.
+            'challenges' => $ambassador === null ? [] : Challenge::with('organisation:id,name', 'sponsor:id,name')->whereNotNull('published_at')
+                ->where('opens_at', '<=', now())->where('closes_at', '>', now())->orderBy('closes_at')->limit(6)->get()
+                ->map(fn (Challenge $c): array => ['title' => $c->title, 'host' => $c->organisation->name, 'sponsor' => $c->sponsor?->name, 'closes' => $c->closes_at->format('j M'),
+                    'prize' => $c->prize_description, 'link' => url('/r/'.$ambassador->code.'/c/'.$c->slug)])->values(),
             // S22.4 Sponsor-funded rewards.
             'rewards' => self::rewards($organisation, $user, $admin, $ambassador),
         ]);
