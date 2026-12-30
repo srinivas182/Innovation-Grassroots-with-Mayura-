@@ -173,6 +173,7 @@ class IdeaBank
         // S19.4 The commission is fixed at signing; the buyer pays into escrow before the idea is transferred.
         $offer->update(['status' => 'concluded', 'concluded_at' => now(), 'waiting_on' => null, 'commission_percent' => self::commissionPercent(),
             'commission_amount' => self::commission($offer->amount), 'escrow_reference' => 'GE-IDEA-'.str_pad((string) $offer->id, 6, '0', STR_PAD_LEFT)]);
+        IdeaDealPaperwork::snapshotBank($offer);
         IdeaOfferMessage::create(['idea_offer_id' => $offer->id, 'user_id' => $event->signer->id, 'kind' => 'concluded', 'amount' => $offer->amount, 'created_at' => now()]);
         if ($offer->amount === 0) {
             self::transfer($offer, 'No upfront payment: royalties only.');
@@ -192,13 +193,16 @@ class IdeaBank
     public static function transfer(IdeaOffer $offer, ?string $note = null): void
     {
         $offer->update(['status' => 'transferred', 'funds_received_at' => $offer->funds_received_at ?? now(), 'escrow_note' => $note ?? $offer->escrow_note]);
+        // S59 The invoice and the completion certificate are issued as soon as the transaction is completed.
+        IdeaDealPaperwork::issue($offer);
         if ($offer->deal === 'sale') {
             $offer->idea->update(['status' => 'sold']);
             IdeaOffer::where('idea_id', $offer->idea_id)->where('id', '!=', $offer->id)->where('status', 'open')->update(['status' => 'declined', 'waiting_on' => null]);
         }
         foreach ([$offer->idea->owner, $offer->buyer] as $person) {
             app(Notifier::class)->send($person, Category::Ventures, 'Deal complete: "'.$offer->idea->title.'"',
-                $offer->deal === 'sale' ? 'The idea now belongs to the buyer.' : 'The licence has started.', '/idea-offers/'.$offer->id, 'Open the deal');
+                ($offer->deal === 'sale' ? 'The idea now belongs to the buyer.' : 'The licence has started.').' Your invoice and completion certificate are on the deal page.',
+                '/idea-offers/'.$offer->id, 'Open the deal');
         }
     }
 }

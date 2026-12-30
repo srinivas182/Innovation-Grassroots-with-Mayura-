@@ -27,6 +27,10 @@ use Illuminate\Support\Carbon;
  * @property string $mime_type
  * @property int $size
  * @property string $checksum
+ * @property string|null $review_status S59 HQ's check: verified, or resubmit (a new file is needed)
+ * @property int|null $reviewed_by
+ * @property Carbon|null $reviewed_at
+ * @property string|null $review_note
  * @property Carbon $created_at
  * @property-read Model $documentable
  */
@@ -34,9 +38,14 @@ class Document extends Model
 {
     use Auditable, SoftDeletes;
 
-    protected $fillable = ['documentable_type', 'documentable_id', 'folder_id', 'checklist_item', 'uploaded_by', 'disk', 'path', 'original_name', 'mime_type', 'size', 'checksum'];
+    protected $fillable = ['documentable_type', 'documentable_id', 'folder_id', 'checklist_item', 'uploaded_by', 'disk', 'path', 'original_name', 'mime_type', 'size', 'checksum', 'review_status', 'reviewed_by', 'reviewed_at', 'review_note'];
 
     protected $hidden = ['disk', 'path'];
+
+    protected function casts(): array
+    {
+        return ['reviewed_at' => 'datetime'];
+    }
 
     /** @return MorphTo<Model, $this> */
     public function documentable(): MorphTo

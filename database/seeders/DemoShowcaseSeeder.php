@@ -69,6 +69,7 @@ use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Http\Controllers\IdeaController;
 use App\Modules\Ventures\Models\Document;
 use App\Modules\Ventures\Models\Idea;
+use App\Modules\Ventures\Models\SellerBankAccount;
 use App\Modules\Ventures\Models\IdeaBuyerProfile;
 use App\Modules\Ventures\Models\IdeaOffer;
 use App\Modules\Ventures\Models\Pitch;
@@ -160,6 +161,10 @@ class DemoShowcaseSeeder extends Seeder
                 DataConsent::grant($u, $u->date_of_birth !== null && $u->date_of_birth->age < 18 ? 'guardian' : 'demo');
             }
         });
+
+        // S59 Every demo idea seller has a (made-up) payout account, so a demo sale can be paid out.
+        Idea::query()->distinct()->pluck('owner_id')->each(fn (int $id) => SellerBankAccount::updateOrCreate(['user_id' => $id],
+            ['bank' => ['holder' => (string) User::find($id)?->name, 'bank' => 'DEMO Bank', 'account' => '000000'.str_pad((string) $id, 4, '0', STR_PAD_LEFT), 'branch' => '000000', 'type' => 'Cheque']]));
     }
 
     /**

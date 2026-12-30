@@ -3,11 +3,13 @@
 namespace App\Modules\Ventures\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Ecosystem\Support\SiteSettings;
 use App\Modules\Investing\Partners\PartnerReport;
 use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
+use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\IdeaBank\IdeaBank;
 use App\Modules\Ventures\IdeaBank\IdeaMarket;
 use App\Modules\Ventures\Models\Idea;
@@ -16,6 +18,7 @@ use App\Modules\Ventures\Models\IdeaOffer;
 use App\Modules\Ventures\Models\IdeaUnlock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
@@ -102,27 +105,41 @@ class IdeaDealsController extends Controller
         });
     }
 
-    public function act(Request $request, IdeaOffer $offer): RedirectResponse
+    /**
+     * S59 Minutes of 30 Dec, points 4-6: HQ checks the buyer's proof of payment, uploads its own receipt and marks the
+     * transaction completed (the invoice and certificate are issued). Then HQ pays the seller and uploads the payout
+     * slip, which the seller can see.
+     */
+    public function act(Request $request, IdeaOffer $offer, DocumentStorage $storage): RedirectResponse
     {
         Gate::authorize('staff');
-        $data = $request->validate(['action' => ['required', Rule::in(['received', 'released'])], 'note' => ['required', 'string', 'max:300']],
-            ['note.required' => 'Write the escrow partner\'s reference or what you checked.']);
+        /** @var User $staff */
+        $staff = $request->user();
+        $data = $request->validate([
+            'action' => ['required', Rule::in(['received', 'released'])], 'note' => ['required', 'string', 'max:300'],
+            'receipt' => ['required', 'file', 'max:10240', 'mimes:pdf,png,jpg,jpeg'],
+        ], [
+            'note.required' => 'Write the escrow partner\'s reference or what you checked.',
+            'receipt.required' => 'Upload the receipt or slip first (PDF or photo).', 'receipt.mimes' => 'Upload a PDF, PNG or JPG.', 'receipt.max' => 'The file can be up to 10 MB.',
+        ]);
+        /** @var UploadedFile $file */
+        $file = $data['receipt'];
         if ($data['action'] === 'received') {
             abort_unless($offer->status === 'concluded', 409);
+            $offer->forceFill(['hq_receipt_document_id' => $storage->store($file, $offer, $staff)->id])->save();
             IdeaBank::transfer($offer, $data['note']);
         } else {
             abort_unless($offer->status === 'transferred' && $offer->released_at === null && $offer->amount > 0, 409);
-            $offer->update(['released_at' => now(), 'escrow_note' => $data['note']]);
+            $offer->update(['released_at' => now(), 'escrow_note' => $data['note'], 'payout_proof_document_id' => $storage->store($file, $offer, $staff)->id]);
             app(Notifier::class)->send($offer->idea->owner, Category::Ventures, 'You have been paid for "'.$offer->idea->title.'"',
-                'R'.number_format($offer->amount, 0, '.', ' ').' was released from escrow to you.', '/ideas/'.$offer->idea->slug, 'Open your idea');
+                'R'.number_format($offer->amount, 0, '.', ' ').' was released from escrow to you. The payment slip is on the deal page.', '/idea-offers/'.$offer->id, 'See the slip');
         }
         app(RecordAuditEvent::class)->handle('idea.escrow_'.$data['action'], $offer, [], ['note' => $data['note']]);
-        PartnerReport::close('idea_offer', $offer->id, $data['action'], $request->user());
+        PartnerReport::close('idea_offer', $offer->id, $data['action'], $staff);
 
-        // S58 Issues 30 Dec: say what changed, for both sides.
         return back()->with('status', $data['action'] === 'received'
-            ? 'Money received. The status is now “Paid and transferred” for the buyer and the seller.'
-            : 'Seller payout recorded. The seller was told.');
+            ? 'Transaction completed. The invoice and completion certificate were issued; the buyer and the seller can see them.'
+            : 'Seller payout recorded with the slip. The seller was told.');
     }
 
     public function settings(Request $request): RedirectResponse

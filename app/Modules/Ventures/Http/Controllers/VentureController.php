@@ -107,6 +107,7 @@ class VentureController extends Controller
                     'documents' => $venture->documents->where('folder_id', $f->id)->values()->map(fn (Document $d): array => [
                         'id' => $d->id, 'name' => $d->original_name, 'size' => $d->size, 'type' => $d->mime_type,
                         'uploadedAt' => $d->created_at->toDateString(), 'url' => $storage->temporaryLink($d),
+                        'review' => $d->review_status, 'reviewNote' => $d->review_note,
                     ]),
                 ]),
             ],

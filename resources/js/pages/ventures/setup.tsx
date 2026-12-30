@@ -35,6 +35,8 @@ interface DocRow {
     size: number;
     type: string;
     uploadedAt: string;
+    review: 'verified' | 'resubmit' | null;
+    reviewNote: string | null;
     url: string;
 }
 
@@ -620,9 +622,21 @@ function DocumentsStep({ venture, limits }: { venture: VentureData; limits: NonN
                         ) : (
                             <ul className="divide-y">
                                 {f.documents.map((d) => (
-                                    <li key={d.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                                    <li key={d.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
                                         <FileText className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                                        <span className="min-w-0 flex-1 truncate">{d.name}</span>
+                                        <span className="min-w-0 flex-1 truncate">
+                                            {d.name}
+                                            {d.review === 'verified' && (
+                                                <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
+                                                    Verified by HQ
+                                                </span>
+                                            )}
+                                            {d.review === 'resubmit' && (
+                                                <span className="mt-1 block text-xs font-medium text-red-700 dark:text-red-300">
+                                                    HQ needs a new file: {d.reviewNote}
+                                                </span>
+                                            )}
+                                        </span>
                                         <span className="text-muted-foreground hidden text-xs sm:inline">
                                             {fileSize(d.size)} · {d.uploadedAt}
                                         </span>

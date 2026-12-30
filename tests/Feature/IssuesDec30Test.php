@@ -77,14 +77,16 @@ class IssuesDec30Test extends TestCase
             'commission_percent' => 10, 'commission_amount' => 500, 'escrow_reference' => 'GE-IDEA-000002']);
 
         $this->actingAs($seller)->post(route('ventures.idea-offers.paid', $offer))->assertForbidden();
-        $this->actingAs($buyer)->post(route('ventures.idea-offers.paid', $offer), ['note' => 'FNB ref 123'])
-            ->assertSessionHas('status', 'Thanks. HQ was told and will confirm when the money shows at the escrow partner.');
+        $this->actingAs($buyer)->post(route('ventures.idea-offers.paid', $offer), ['note' => 'FNB ref 123'])->assertSessionHasErrors('proof');
+        $this->actingAs($buyer)->post(route('ventures.idea-offers.paid', $offer), ['note' => 'FNB ref 123', 'proof' => UploadedFile::fake()->createWithContent('pop.pdf', '%PDF-1.4 proof')])
+            ->assertSessionHas('status', 'Proof of payment sent. HQ checks it with the escrow partner and completes the transaction; you will be told.');
         $this->assertDatabaseHas('user_notifications', ['user_id' => $admin->id, 'action_url' => '/admin/escrow#idea-sales']);
 
         $this->actingAs($admin)->get('/admin/escrow')->assertInertia(fn (Assert $p) => $p->has('ideaSales', 1)->where('ideaSales.0.step', 'received')
             ->where('ideaSales.0.reference', 'GE-IDEA-000002')->whereNot('ideaSales.0.buyerPaid', null));
-        $this->actingAs($admin)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'received', 'note' => 'TradeSafe 998'])
-            ->assertSessionHas('status', 'Money received. The status is now “Paid and transferred” for the buyer and the seller.');
+        $this->actingAs($admin)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'received', 'note' => 'TradeSafe 998',
+            'receipt' => UploadedFile::fake()->createWithContent('receipt.pdf', '%PDF-1.4 receipt')])
+            ->assertSessionHas('status', 'Transaction completed. The invoice and completion certificate were issued; the buyer and the seller can see them.');
         $this->assertSame('transferred', $offer->fresh()?->status);
         $this->actingAs($admin)->get('/admin/escrow')->assertInertia(fn (Assert $p) => $p->where('ideaSales.0.step', 'released'));
     }

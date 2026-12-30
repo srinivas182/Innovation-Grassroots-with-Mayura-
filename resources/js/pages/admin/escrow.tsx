@@ -1,6 +1,7 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { IdeaDealAction } from '@/components/ideas/deal-action';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -47,11 +48,13 @@ interface IdeaSale {
     step: 'received' | 'released';
     signed: string | null;
     buyerPaid: string | null;
+    proof: string | null;
+    invoice: string | null;
+    payTo: { holder: string; bank: string; account: string; branch: string; type: string } | null;
 }
 
 /** S58 Issues 30 Dec: an Idea Bank sale waiting for the buyer's money, or for the seller to be paid. */
 function IdeaSaleRow({ s }: { s: IdeaSale }) {
-    const form = useForm({ action: s.step, note: '' });
     const received = s.step === 'received';
     return (
         <li className="space-y-2 p-3 text-sm">
@@ -59,34 +62,37 @@ function IdeaSaleRow({ s }: { s: IdeaSale }) {
                 <strong className="flex-1">
                     {s.reference} · “{s.idea}” · {s.buyer} → {s.seller}
                 </strong>
-                <Badge variant="warning">{received ? 'Waiting for the buyer’s money' : 'Pay the seller'}</Badge>
+                <Badge variant="warning">
+                    {received ? (s.proof ? 'Proof of payment to check' : 'Waiting for the buyer’s money') : 'Pay the seller'}
+                </Badge>
             </div>
             <p className="text-muted-foreground text-xs">
                 {received
                     ? `Buyer pays ${zar(s.amount + s.commission)} (price ${zar(s.amount)} + commission ${zar(s.commission)}). Signed ${s.signed ?? ''}.`
-                    : `Money is in. Release ${zar(s.amount)} to the seller, then record it here.`}
-                {received && s.buyerPaid && <span className="block font-medium text-[#b45309]">Buyer says they paid: {s.buyerPaid}</span>}
+                    : `Transaction completed. Pay ${zar(s.amount)} to the seller from escrow, then upload the slip.`}
+                {received && s.buyerPaid && <span className="block font-medium text-[#b45309]">Buyer paid: {s.buyerPaid}</span>}
             </p>
-            <form
-                className="flex flex-wrap items-start gap-2"
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    form.post(route('ventures.admin.idea-deals.act', s.id), { preserveScroll: true });
-                }}
-            >
-                <div className="min-w-0 flex-1">
-                    <Input
-                        aria-label={`Partner reference for ${s.reference}`}
-                        placeholder="Partner's reference or what you checked"
-                        value={form.data.note}
-                        onChange={(e) => form.setData('note', e.target.value)}
-                    />
-                    <InputError message={form.errors.note} />
-                </div>
-                <Button type="submit" size="sm" disabled={form.processing}>
-                    {received ? 'Mark money received' : 'Mark seller paid'}
-                </Button>
-            </form>
+            <div className="flex flex-wrap gap-3 text-xs">
+                {s.proof && (
+                    <a className="font-medium underline" href={s.proof} target="_blank" rel="noreferrer">
+                        Open the buyer’s proof of payment
+                    </a>
+                )}
+                {s.invoice && (
+                    <a className="font-medium underline" href={s.invoice} target="_blank" rel="noreferrer">
+                        Invoice
+                    </a>
+                )}
+            </div>
+            {!received && s.payTo && (
+                <p className="rounded-lg bg-slate-50 p-2 text-xs dark:bg-slate-900">
+                    Pay to: {s.payTo.holder} · {s.payTo.bank} · account {s.payTo.account} · branch {s.payTo.branch} · {s.payTo.type}
+                </p>
+            )}
+            {!received && !s.payTo && (
+                <p className="text-xs text-[#b45309]">The seller has not added bank details yet. They were asked when the deal was signed.</p>
+            )}
+            <IdeaDealAction id={s.id} step={s.step} reference={s.reference} />
         </li>
     );
 }

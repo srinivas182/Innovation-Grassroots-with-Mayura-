@@ -137,6 +137,10 @@ class EscrowController extends Controller
                     'id' => $o->id, 'idea' => $o->idea->title, 'seller' => $o->idea->owner->name, 'buyer' => $o->buyer->name, 'reference' => $o->escrow_reference,
                     'amount' => $o->amount, 'commission' => (int) $o->commission_amount, 'step' => $o->status === 'concluded' ? 'received' : 'released',
                     'signed' => $o->concluded_at?->format('j M Y'),
+                    // S59 The buyer's proof to check, and where to pay the seller (in full, for HQ only, at the payout step).
+                    'proof' => $o->buyer_proof_document_id !== null ? '/idea-offers/'.$o->id.'/files/proof' : null,
+                    'invoice' => $o->invoice_number !== null ? '/idea-offers/'.$o->id.'/files/invoice' : null,
+                    'payTo' => $o->status === 'transferred' && $o->seller_bank !== null ? $o->seller_bank : null,
                     'buyerPaid' => $o->buyer_paid_at === null ? null : $o->buyer_paid_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i').($o->buyer_paid_note ? ' · '.$o->buyer_paid_note : ''),
                 ])->values(),
             'ventures' => Venture::whereIn('id', EscrowPayment::join('commitments', 'commitments.id', '=', 'escrow_payments.commitment_id')->select('commitments.venture_id'))

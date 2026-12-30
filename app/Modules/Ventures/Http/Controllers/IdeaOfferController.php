@@ -11,16 +11,22 @@ use App\Modules\Platform\Legal\LegalSigning;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
 use App\Modules\Platform\Support\Conversations;
+use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\IdeaBank\IdeaBank;
+use App\Modules\Ventures\IdeaBank\IdeaDealPaperwork;
+use App\Modules\Ventures\Models\Document;
 use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\IdeaOffer;
 use App\Modules\Ventures\Models\IdeaOfferMessage;
+use App\Modules\Ventures\Models\SellerBankAccount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /** S8-C Offers, counter-offers, messages and the deal (IB-07 to IB-09). */
 class IdeaOfferController extends Controller
@@ -73,6 +79,7 @@ class IdeaOfferController extends Controller
         $user = $this->user($request);
         $this->party($user, $offer);
         $idea = $offer->idea;
+        $isBuyer = $offer->buyer_id === $user->id;
 
         return Inertia::render('idea-bank/offer', [
             'offer' => [
@@ -86,6 +93,16 @@ class IdeaOfferController extends Controller
                 'escrow' => $offer->escrow_reference === null ? null : ['reference' => $offer->escrow_reference, 'toPay' => $offer->amount + (int) $offer->commission_amount,
                     'received' => $offer->funds_received_at?->format('j M Y'), 'released' => $offer->released_at?->format('j M Y'),
                     'buyerPaid' => $offer->buyer_paid_at?->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'),
+                    // S59 The deal's paperwork, as links for whoever may open each one.
+                    'files' => array_filter([
+                        'proof' => $offer->buyer_proof_document_id !== null && ($isBuyer || $user->can('staff')) ? '/idea-offers/'.$offer->id.'/files/proof' : null,
+                        'receipt' => $offer->hq_receipt_document_id !== null ? '/idea-offers/'.$offer->id.'/files/receipt' : null,
+                        'payout' => $offer->payout_proof_document_id !== null && ! $isBuyer ? '/idea-offers/'.$offer->id.'/files/payout' : null,
+                        'invoice' => $offer->invoice_number !== null ? '/idea-offers/'.$offer->id.'/files/invoice' : null,
+                        'certificate' => $offer->invoice_number !== null ? '/idea-offers/'.$offer->id.'/files/certificate' : null,
+                    ]),
+                    'invoiceNumber' => $offer->invoice_number,
+                    'paidTo' => ! $isBuyer ? SellerBankAccount::mask($offer->seller_bank) : null,
                     'instructions' => Partners::active('escrow')?->payment_instructions],
             ],
             'protection' => IdeaBank::PROTECTION_NOTICE,
@@ -107,20 +124,55 @@ class IdeaOfferController extends Controller
      * S58 Issues 30 Dec: only HQ can mark the money received (it must show at the escrow partner first). The buyer can say
      * they have paid, so HQ knows to check, and both sides see it.
      */
-    public function paid(Request $request, IdeaOffer $offer, Notifier $notifier): RedirectResponse
+    public function paid(Request $request, IdeaOffer $offer, Notifier $notifier, DocumentStorage $storage): RedirectResponse
     {
         $user = $this->user($request);
         abort_unless($offer->buyer_id === $user->id && $offer->status === 'concluded', 403);
-        $data = $request->validate(['note' => ['nullable', 'string', 'max:200']]);
-        $offer->update(['buyer_paid_at' => now(), 'buyer_paid_note' => $data['note'] ?? null]);
+        // S59 Minutes of 30 Dec, point 4: the buyer uploads the proof of payment; HQ checks it.
+        $data = $request->validate([
+            'note' => ['nullable', 'string', 'max:200'],
+            'proof' => ['required', 'file', 'max:10240', 'mimes:pdf,png,jpg,jpeg'],
+        ], ['proof.required' => 'Upload your proof of payment (the bank\'s PDF or a photo of the slip).', 'proof.mimes' => 'Upload a PDF, PNG or JPG.', 'proof.max' => 'The file can be up to 10 MB.']);
+        /** @var UploadedFile $proof */
+        $proof = $data['proof'];
+        $offer->update(['buyer_paid_at' => now(), 'buyer_paid_note' => $data['note'] ?? null, 'buyer_proof_document_id' => $storage->store($proof, $offer, $user)->id]);
         foreach (User::role(['moderator', 'admin'])->get() as $staff) {
-            $notifier->send($staff, Category::Ventures, 'Idea buyer says they paid: '.$offer->escrow_reference,
-                $user->name.' paid for "'.$offer->idea->title.'". Check the escrow partner, then mark it received.', '/admin/escrow#idea-sales', 'Open Escrow', urgent: true);
+            $notifier->send($staff, Category::Ventures, 'Proof of payment to check: '.$offer->escrow_reference,
+                $user->name.' uploaded proof of payment for "'.$offer->idea->title.'". Check it with the escrow partner, then complete the transaction.', '/admin/escrow#idea-sales', 'Open Escrow', urgent: true);
         }
-        $notifier->send($offer->idea->owner, Category::Ventures, 'The buyer says they paid for "'.$offer->idea->title.'"',
-            'HQ now checks the money at the escrow partner. You will be told when it is confirmed.', '/idea-offers/'.$offer->id, 'Open the deal');
+        $notifier->send($offer->idea->owner, Category::Ventures, 'The buyer paid for "'.$offer->idea->title.'"',
+            'They uploaded proof of payment. HQ now checks it with the escrow partner; you will be told when the transaction is completed.', '/idea-offers/'.$offer->id, 'Open the deal');
 
-        return back()->with('status', 'Thanks. HQ was told and will confirm when the money shows at the escrow partner.');
+        return back()->with('status', 'Proof of payment sent. HQ checks it with the escrow partner and completes the transaction; you will be told.');
+    }
+
+    /**
+     * S59 The deal's files, each for the people who should see it: the buyer's proof (buyer and HQ), HQ's receipt (both
+     * sides and HQ), the payout slip (seller and HQ), the invoice and the completion certificate (both sides and HQ).
+     */
+    public function file(Request $request, IdeaOffer $offer, string $kind, DocumentStorage $storage): HttpResponse
+    {
+        $user = $this->user($request);
+        $buyer = $offer->buyer_id === $user->id;
+        $seller = $offer->idea->owner_id === $user->id;
+        $staff = $user->can('staff');
+        $allowed = match ($kind) {
+            'proof' => $buyer || $staff, 'receipt', 'invoice', 'certificate' => $buyer || $seller || $staff, 'payout' => $seller || $staff, default => false,
+        };
+        abort_unless($allowed, 403);
+        if (in_array($kind, ['invoice', 'certificate'], true)) {
+            abort_if($offer->invoice_number === null, 404);
+            $body = $kind === 'invoice' ? IdeaDealPaperwork::invoicePdf($offer) : IdeaDealPaperwork::certificatePdf($offer);
+            $name = ($kind === 'invoice' ? $offer->invoice_number : 'Completion certificate '.$offer->escrow_reference).'.pdf';
+
+            return response($body, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$name.'"', 'Cache-Control' => 'private, no-store']);
+        }
+        $document = Document::find(match ($kind) {
+            'proof' => $offer->buyer_proof_document_id, 'receipt' => $offer->hq_receipt_document_id, default => $offer->payout_proof_document_id
+        });
+        abort_if($document === null, 404);
+
+        return $storage->download($document, $user);
     }
 
     public function respond(Request $request, IdeaOffer $offer, LegalSigning $signing, Notifier $notifier): RedirectResponse

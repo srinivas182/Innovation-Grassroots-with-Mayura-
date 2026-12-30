@@ -39,6 +39,8 @@ interface Props {
     grades: Record<string, string>;
     messages: { id: number; body: string; fromStaff: boolean; by: string | null; at: string }[];
     conflicts: string[];
+    company: { legalName: string | null; cipc: string | null; kind: string; founder: string | null; submitted: string | null };
+    documents: CheckDoc[];
     draft: { id: number; output: string } | null;
 }
 const STATUSES = [
@@ -84,7 +86,124 @@ function ItemRow({ reviewId, item, locked }: { reviewId: number; item: Item; loc
     );
 }
 
-export default function ReviewWorkspace({ review, listing, areas, grades, messages, conflicts, draft }: Props) {
+interface CheckDoc {
+    id: number;
+    name: string;
+    folder: string;
+    size: number;
+    uploaded: string;
+    url: string;
+    status: 'verified' | 'resubmit' | null;
+    note: string | null;
+}
+
+/** S59 Minutes of 30 Dec, point 10: the registration and each document, checked one by one. */
+function CompanyCheck({
+    reviewId,
+    company,
+    documents,
+    locked,
+}: {
+    reviewId: number;
+    company: Props['company'];
+    documents: CheckDoc[];
+    locked: boolean;
+}) {
+    const checked = documents.filter((d) => d.status === 'verified').length;
+    return (
+        <section className="bg-card space-y-3 rounded-xl border p-4 md:p-6" aria-labelledby="company-check">
+            <div className="flex flex-wrap items-baseline gap-2">
+                <h2 id="company-check" className="flex-1 font-semibold">
+                    Registration and documents
+                </h2>
+                <Badge variant={checked === documents.length && documents.length > 0 ? 'success' : 'warning'}>
+                    {checked} of {documents.length} verified
+                </Badge>
+            </div>
+            <dl className="grid gap-2 text-sm sm:grid-cols-4">
+                <div>
+                    <dt className="text-muted-foreground text-xs">Registered name</dt>
+                    <dd className="font-medium">{company.legalName ?? 'Not given'}</dd>
+                </div>
+                <div>
+                    <dt className="text-muted-foreground text-xs">CIPC number</dt>
+                    <dd className="font-medium">{company.cipc ?? 'Not registered yet'}</dd>
+                </div>
+                <div>
+                    <dt className="text-muted-foreground text-xs">Founder</dt>
+                    <dd className="font-medium">{company.founder ?? '-'}</dd>
+                </div>
+                <div>
+                    <dt className="text-muted-foreground text-xs">Sent to HQ</dt>
+                    <dd className="font-medium">{company.submitted ?? '-'}</dd>
+                </div>
+            </dl>
+            {documents.length === 0 ? (
+                <p className="text-muted-foreground text-sm">No documents uploaded yet. Ask the founder in Messages.</p>
+            ) : (
+                <ul className="divide-y rounded-xl border">
+                    {documents.map((d) => (
+                        <DocRow key={`${d.id}-${d.status}`} reviewId={reviewId} doc={d} locked={locked} />
+                    ))}
+                </ul>
+            )}
+        </section>
+    );
+}
+
+function DocRow({ reviewId, doc, locked }: { reviewId: number; doc: CheckDoc; locked: boolean }) {
+    const form = useForm({ status: '', note: '' });
+    const [asking, setAsking] = useState(false);
+    const send = (status: string) => {
+        form.transform((d) => ({ ...d, status }));
+        form.post(route('ventures.admin.reviews.document', [reviewId, doc.id]), { preserveScroll: true });
+    };
+    return (
+        <li className="space-y-2 p-3 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+                <a href={doc.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate font-medium underline">
+                    {doc.name}
+                </a>
+                <span className="text-muted-foreground text-xs">
+                    {doc.folder} · {Math.max(1, Math.round(doc.size / 1024))} KB · {doc.uploaded}
+                </span>
+                {doc.status === 'verified' && <Badge variant="success">Verified</Badge>}
+                {doc.status === 'resubmit' && <Badge variant="danger">New file needed</Badge>}
+            </div>
+            {doc.status === 'resubmit' && doc.note && <p className="text-xs text-red-800 dark:text-red-300">Asked: {doc.note}</p>}
+            {!locked && (
+                <div className="flex flex-wrap items-start gap-2">
+                    {doc.status !== 'verified' && (
+                        <Button size="sm" variant="outline" disabled={form.processing} onClick={() => send('verified')}>
+                            Verified
+                        </Button>
+                    )}
+                    {asking ? (
+                        <div className="flex min-w-64 flex-1 flex-wrap gap-2">
+                            <Textarea
+                                rows={2}
+                                aria-label={`What is wrong with ${doc.name}`}
+                                placeholder="What is wrong, and what to upload instead"
+                                value={form.data.note}
+                                onChange={(e) => form.setData('note', e.target.value)}
+                            />
+                            <Button size="sm" disabled={form.processing} onClick={() => send('resubmit')}>
+                                Ask for a new file
+                            </Button>
+                            <InputError message={form.errors.note} />
+                        </div>
+                    ) : (
+                        <Button size="sm" variant="ghost" onClick={() => setAsking(true)}>
+                            New file needed
+                        </Button>
+                    )}
+                </div>
+            )}
+        </li>
+    );
+}
+
+export default function ReviewWorkspace({ review, listing, areas, grades, messages, conflicts, draft, company, documents }: Props) {
     const { errors, flash } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const locked = conflicts.length > 0 || !review.active;
     const assessment = useForm({ risk_grade: review.grade ?? '', thesis: review.thesis ?? '' });
@@ -143,6 +262,7 @@ export default function ReviewWorkspace({ review, listing, areas, grades, messag
                         </div>
                     </div>
                 )}
+                <CompanyCheck reviewId={review.id} company={company} documents={documents} locked={locked} />
                 <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
                     <div className="bg-card rounded-xl border p-4 md:p-6">
                         <ListingCard listing={listing} />

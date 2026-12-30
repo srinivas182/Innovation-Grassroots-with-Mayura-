@@ -10,6 +10,8 @@ use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\IdeaOffer;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class IdeaBankTest extends TestCase
@@ -23,6 +25,7 @@ class IdeaBankTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake('documents');
         $this->seed(RolesSeeder::class);
         $this->innovator = User::factory()->create(['name' => 'Lerato Zulu', 'mobile' => '+27821110000', 'mobile_verified_at' => now()]);
         $this->innovator->assignRole('student');
@@ -51,7 +54,7 @@ class IdeaBankTest extends TestCase
     {
         $this->actingAs($this->innovator)->post(route('ventures.ideas.store'), $this->idea())->assertSessionHasNoErrors();
         $idea = Idea::firstOrFail();
-        $this->actingAs($this->innovator)->post(route('ventures.ideas.register', $idea), ['ownership' => 'own', 'declare' => true])->assertSessionHasNoErrors();
+        $this->actingAs($this->innovator)->post(route('ventures.ideas.register', $idea), ['ownership' => 'own', 'declare' => true, 'bank_holder' => 'T Seller', 'bank_name' => 'FNB', 'bank_account' => '62001234567', 'bank_branch' => '250655', 'bank_type' => 'Cheque'])->assertSessionHasNoErrors();
 
         return $idea->refresh();
     }
@@ -108,12 +111,12 @@ class IdeaBankTest extends TestCase
         foreach (range(1, 4) as $i) {
             $this->actingAs($this->innovator)->post(route('ventures.ideas.store'), $this->idea(['title' => 'Idea '.$i]));
             $other = Idea::where('title', 'Idea '.$i)->firstOrFail();
-            $this->actingAs($this->innovator)->post(route('ventures.ideas.register', $other), ['ownership' => 'own', 'declare' => true]);
+            $this->actingAs($this->innovator)->post(route('ventures.ideas.register', $other), ['ownership' => 'own', 'declare' => true, 'bank_holder' => 'T Seller', 'bank_name' => 'FNB', 'bank_account' => '62001234567', 'bank_branch' => '250655', 'bank_type' => 'Cheque']);
             $this->actingAs($this->buyer)->post(route('ventures.idea-bank.unlock', $other))->assertRedirect();
         }
         $this->actingAs($this->innovator)->post(route('ventures.ideas.store'), $this->idea(['title' => 'Idea six']));
         $sixth = Idea::where('title', 'Idea six')->firstOrFail();
-        $this->actingAs($this->innovator)->post(route('ventures.ideas.register', $sixth), ['ownership' => 'own', 'declare' => true]);
+        $this->actingAs($this->innovator)->post(route('ventures.ideas.register', $sixth), ['ownership' => 'own', 'declare' => true, 'bank_holder' => 'T Seller', 'bank_name' => 'FNB', 'bank_account' => '62001234567', 'bank_branch' => '250655', 'bank_type' => 'Cheque']);
         $this->actingAs($this->buyer)->post(route('ventures.idea-bank.unlock', $sixth))->assertSessionHasErrors('unlock');
         $this->travel(1)->months();
         $this->actingAs($this->buyer)->post(route('ventures.idea-bank.unlock', $sixth))->assertSessionHasNoErrors();
@@ -162,15 +165,15 @@ class IdeaBankTest extends TestCase
         $this->assertSame(1, UserNotification::where('user_id', $this->buyer->id)->where('title', 'like', 'Signed: pay%into escrow%')->count());
         $staff = User::factory()->create();
         $staff->assignRole('moderator');
-        $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'released', 'note' => 'x'])->assertStatus(409);
+        $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'released', 'note' => 'x', 'receipt' => UploadedFile::fake()->createWithContent('r.pdf', '%PDF-1.4 r')])->assertStatus(409);
         $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'received'])->assertSessionHasErrors('note');
         // The staff list names the innovator and the buyer (it failed once a deal existed, when the owner was not loaded).
         $this->actingAs($staff)->get('/admin/idea-deals')->assertOk()
             ->assertInertia(fn ($p) => $p->where('deals.0.innovator', $this->innovator->name)->where('deals.0.buyer', $this->buyer->name));
-        $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'received', 'note' => 'Escrow ref 4471'])->assertSessionHasNoErrors();
+        $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'received', 'note' => 'Escrow ref 4471', 'receipt' => UploadedFile::fake()->createWithContent('r.pdf', '%PDF-1.4 receipt')])->assertSessionHasNoErrors();
         $this->assertSame(['transferred', 'sold'], [$offer->fresh()?->status, $idea->fresh()?->status]);
         $this->assertSame(1, UserNotification::where('user_id', $this->buyer->id)->where('title', 'like', 'Deal complete%')->count());
-        $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'released', 'note' => 'Paid out'])->assertSessionHasNoErrors();
+        $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'released', 'note' => 'Paid out', 'receipt' => UploadedFile::fake()->createWithContent('s.pdf', '%PDF-1.4 slip')])->assertSessionHasNoErrors();
         $this->assertNotNull($offer->fresh()?->released_at);
         $this->actingAs($this->buyer)->get('/idea-bank')->assertInertia(fn ($p) => $p->has('ideas', 0));
     }

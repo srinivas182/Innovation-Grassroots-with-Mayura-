@@ -18,6 +18,7 @@ use App\Modules\Platform\Models\Message;
 use App\Modules\Ventures\IdeaBank\IdeaBank;
 use App\Modules\Ventures\Models\Document;
 use App\Modules\Ventures\Models\Idea;
+use App\Modules\Ventures\Models\IdeaOffer;
 use App\Modules\Ventures\Models\Venture;
 
 /** A document is visible to whoever may see what it belongs to. */
@@ -46,6 +47,11 @@ class DocumentPolicy
         // S55 Prototype proof on an idea: the seller, buyers who signed the NDA, and staff.
         if ($owner instanceof Idea) {
             return $owner->owner_id === $user->id || $user->can('staff') || IdeaBank::canSeeFull($user, $owner);
+        }
+
+        // S59 Idea deal paperwork is opened through the deal page, which decides per file; here staff and the uploader.
+        if ($owner instanceof IdeaOffer) {
+            return $user->can('staff') || $document->uploaded_by === $user->id;
         }
 
         if ($owner instanceof ProviderProfile) {
