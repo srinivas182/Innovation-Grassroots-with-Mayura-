@@ -4,6 +4,9 @@ namespace App\Modules\Ecosystem\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Ecosystem\Enums\OrganisationType;
+use App\Modules\Ecosystem\Models\Challenge;
+use App\Modules\Ecosystem\Models\ChallengeSubmission;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Ecosystem\Rewards\AmbassadorRewards;
@@ -85,6 +88,7 @@ class SponsorController extends Controller
             'profile' => ['auto_approve' => $profile->auto_approve, 'finance_email' => $profile->finance_email ?? '', 'monthly_budget' => $profile->monthly_budget],
             'budget' => ['budget' => $profile->monthly_budget, 'estimate' => $estimate, 'lastMonth' => (int) $runs->where('month', $lastMonth)->sum('total'), 'month' => $now->format('F Y')],
             'chapters' => $chapters,
+            'challenges' => self::challenges($sponsor),
             'impact' => DemographicsReport::forUserIds($referred->unique()->values(), 'People the ambassadors brought in'),
             'runs' => $runs->map(fn (PayoutRun $r): array => ['id' => $r->id, 'chapter' => $r->organisation->name, 'month' => $r->label(), 'status' => $r->status,
                 'total' => $r->total, 'lines' => $r->lines()->where('status', '!=', 'held')->count(), 'reference' => $r->escrow_reference, 'checkoutUrl' => $r->checkout_url,
@@ -193,6 +197,31 @@ class SponsorController extends Controller
         abort_unless(($organisation->isAdmin($user) && Sponsors::isSponsor($organisation)) || $user->can('admin'), 403);
 
         return $user;
+    }
+
+    /**
+     * S61 Challenges this sponsor funds: reach and results as totals. Entrants who came through a campus chapter are
+     * counted per chapter, and a chapter with fewer than 5 is shown as "under 5". Winners are named only once announced.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function challenges(Organisation $sponsor): array
+    {
+        return Challenge::with('organisation:id,name')->where('sponsor_organisation_id', $sponsor->id)->latest('closes_at')->get()->map(function (Challenge $c): array {
+            $subs = ChallengeSubmission::with(['user:id,referred_organisation_id', 'team.members:users.id,users.referred_organisation_id'])->where('challenge_id', $c->id)->whereNotNull('submitted_at')->get();
+            $people = $subs->flatMap(fn (ChallengeSubmission $s) => collect([$s->user])->merge($s->team->members ?? []))->filter()->unique('id');
+            $chapterNames = Organisation::whereIn('id', $people->pluck('referred_organisation_id')->filter()->unique())->where('type', OrganisationType::CampusChapter)->pluck('name', 'id');
+            $byChapter = $people->filter(fn ($u) => $chapterNames->has($u->referred_organisation_id))->groupBy('referred_organisation_id')
+                ->map(fn ($g, $id): array => ['chapter' => $chapterNames[$id], 'people' => $g->count() < 5 ? 'under 5' : (string) $g->count()])->values();
+
+            return [
+                'slug' => $c->slug, 'title' => $c->title, 'host' => $c->organisation->name, 'phase' => $c->phase(), 'closes' => $c->closes_at->format('j M Y'),
+                'prize' => $c->prize_description, 'prizeValue' => $c->prize_value, 'entries' => $subs->count(), 'people' => $people->count(),
+                'viaCampus' => $people->filter(fn ($u) => $chapterNames->has($u->referred_organisation_id))->count(), 'byChapter' => $byChapter,
+                'shortlisted' => $subs->whereIn('status', ['shortlisted', 'winner'])->count(),
+                'winners' => $c->winners_announced_at === null ? [] : $subs->where('status', 'winner')->map(fn (ChallengeSubmission $s): string => $s->team->name ?? $s->title)->values()->all(),
+            ];
+        })->values()->all();
     }
 
     private function user(Request $request): User

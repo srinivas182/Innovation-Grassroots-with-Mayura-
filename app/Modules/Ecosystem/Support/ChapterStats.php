@@ -3,12 +3,14 @@
 namespace App\Modules\Ecosystem\Support;
 
 use App\Models\User;
+use App\Modules\Ecosystem\Models\ChallengeSubmission;
 use App\Modules\Ecosystem\Models\Event;
 use App\Modules\Ecosystem\Models\EventRegistration;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\ReferralCode;
 use App\Modules\Learning\Models\Enrollment;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class ChapterStats
 {
-    public const POINTS = ['signup' => 10, 'course' => 5, 'event' => 3];
+    public const POINTS = ['signup' => 10, 'course' => 5, 'event' => 3, 'entry' => 15];
 
     /** @var array<string, array{0: string, 1: int, 2: string}> badge => [label, threshold, measure] */
     public const BADGES = [
@@ -25,7 +27,22 @@ final class ChapterStats
         'champion' => ['Champion: 50 sign-ups', 50, 'signups'], 'teacher' => ['Teacher: 10 courses finished by your sign-ups', 10, 'courses'],
     ];
 
-    /** @return list<array{name: string, code: string, signups: int, courses: int, events: int, points: int, badges: list<string>}> */
+    /**
+     * S61 Challenge entries by the given people (alone or for a team they are in), optionally within dates.
+     *
+     * @param  Collection<int, int>|list<int>  $ids
+     */
+    public static function entries(Collection|array $ids, ?Carbon $start = null, ?Carbon $end = null): int
+    {
+        $q = ChallengeSubmission::whereIn('user_id', $ids)->whereNotNull('submitted_at');
+        if ($start !== null && $end !== null) {
+            $q->whereBetween('submitted_at', [$start, $end]);
+        }
+
+        return $q->count();
+    }
+
+    /** @return list<array{name: string, code: string, signups: int, courses: int, events: int, entries: int, points: int, badges: list<string>}> */
     public static function leaderboard(Organisation $chapter): array
     {
         $rows = [];
@@ -36,6 +53,8 @@ final class ChapterStats
             $courses = Enrollment::whereIn('user_id', $ids)->whereNotNull('completed_at')->count();
             $events = EventRegistration::whereIn('user_id', $ids)->whereNotNull('attended_at')
                 ->whereIn('event_id', Event::where('organisation_id', $chapter->id)->select('id'))->count();
+            // S61 Township jobs story: a challenge entry by someone you brought in counts too.
+            $entries = self::entries($ids);
             $measures = ['signups' => $signups, 'courses' => $courses];
             $badges = [];
             foreach (self::BADGES as [$label, $threshold, $measure]) {
@@ -44,8 +63,8 @@ final class ChapterStats
                 }
             }
             $rows[] = [
-                'name' => $code->user->name, 'code' => $code->code, 'signups' => $signups, 'courses' => $courses, 'events' => $events,
-                'points' => $signups * self::POINTS['signup'] + $courses * self::POINTS['course'] + $events * self::POINTS['event'], 'badges' => $badges,
+                'name' => $code->user->name, 'code' => $code->code, 'signups' => $signups, 'courses' => $courses, 'events' => $events, 'entries' => $entries,
+                'points' => $signups * self::POINTS['signup'] + $courses * self::POINTS['course'] + $events * self::POINTS['event'] + $entries * self::POINTS['entry'], 'badges' => $badges,
             ];
         }
         usort($rows, fn (array $a, array $b): int => $b['points'] <=> $a['points']);

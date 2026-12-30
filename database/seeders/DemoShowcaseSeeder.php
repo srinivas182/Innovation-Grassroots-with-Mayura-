@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use App\Modules\Ecosystem\Models\Campus;
 use App\Modules\Ecosystem\Models\Challenge;
+use App\Modules\Ecosystem\Models\ChallengeSubmission;
 use App\Modules\Ecosystem\Models\Event;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\ProviderProfile;
@@ -84,6 +85,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Staging only: everything a prospect demo needs on top of DemoSeeder, with Phase 2 switched on so
@@ -159,6 +161,7 @@ class DemoShowcaseSeeder extends Seeder
         $this->marketStory($people);
         $this->ideaMarket($people);
         $this->growthDemo($people);
+        $this->townshipJobs($people);
         // S24 Demo people have given POPIA permission (under-18s through their guardian), so they can sign straight in.
         User::query()->each(function (User $u): void {
             if (DataConsent::current($u) === null) {
@@ -1001,6 +1004,71 @@ class DemoShowcaseSeeder extends Seeder
                 'need' => 'A business account that takes card payments at farmers markets, and a small asset loan for two more pumps.',
                 'status' => 'requested', 'requested_by' => $people['founder']->id,
             ]);
+        }
+    }
+
+    /**
+     * S61 The Township Jobs Challenge story: Demo City runs it, the Department of Economic Development sponsors the prize,
+     * Kamo (campus ambassador) brought in the three teams that entered, and Big Bank's mentor community can take the
+     * finalists. The challenge is open with entries in, so the story can close it, judge, announce and match mentors live.
+     *
+     * @param  Collection<string, User>  $people
+     */
+    private function townshipJobs(Collection $people): void
+    {
+        $city = Organisation::where('slug', 'demo-city-enterprise')->first();
+        $department = Organisation::where('slug', 'demo-ded')->first();
+        $chapter = Organisation::where('slug', 'demo-uj-chapter')->first();
+        $ambassador = User::where('email', 'ambassador@demo.grassroots.test')->first();
+        $judge = User::where('email', 'mentor2@demo.grassroots.test')->first();
+        if ($city === null || $department === null || $chapter === null || $ambassador === null) {
+            return;
+        }
+        $corporate = User::where('email', 'corporate@demo.grassroots.test')->first();
+        $challenge = Challenge::firstOrCreate(['slug' => 'demo-township-jobs'], [
+            'organisation_id' => $city->id, 'sponsor_organisation_id' => $department->id, 'created_by' => $corporate?->id,
+            'title' => 'Township jobs challenge', 'summary' => 'Ideas that can create 1 000 jobs in Soweto within a year.',
+            'brief' => "Soweto has more young people looking for work than jobs nearby. We want ideas that put people to work close to home within twelve months: services the township needs, ways for small businesses to hire, or skills that lead straight to paid work.\n\nTell us who would be employed, how many in the first year, what it costs per job and what you need from the city to start.",
+            'sector' => null, 'prize_description' => 'R100 000 shared by three winners, plus a paid pilot with the city', 'prize_value' => 100000,
+            'criteria' => [['name' => 'Jobs in the first year', 'weight' => 40], ['name' => 'Can start within 3 months', 'weight' => 30], ['name' => 'Cost per job', 'weight' => 30]],
+            'pathways' => ['mentoring', 'pilot'], 'opens_at' => now()->subWeeks(3), 'closes_at' => now()->addDays(10), 'published_at' => now()->subWeeks(3),
+        ]);
+        if ($judge !== null) {
+            $challenge->judges()->syncWithoutDetaching([$judge->id]);
+        }
+        $entries = [
+            ['Palesa Mokoena', 'palesa@demo.grassroots.test', '+27820000151', 'Kasi Jobs Board', 'A WhatsApp jobs board for Soweto streets',
+                'Shops, salons and builders post day jobs on WhatsApp; vetted local people take them and get paid by phone. 300 people working in year one.'],
+            ['Thabang Nkosi', 'thabang@demo.grassroots.test', '+27820000152', 'Spaza Delivery Crew', 'Bicycle delivery for spaza shops',
+                'Young people deliver stock and orders from spaza shops on cargo bikes. Each crew of 10 riders serves 40 shops. 120 jobs in year one.'],
+            ['Nandi Dlamini', 'nandi@demo.grassroots.test', '+27820000153', 'Township Tutors', 'Paid after-school tutors from the same street',
+                'Matriculants tutor primary school children after school, paid by parents and a school fund. 200 tutors in year one.'],
+        ];
+        foreach ($entries as $i => [$name, $email, $mobile, $teamName, $title, $summary]) {
+            $u = User::where('email', $email)->first() ?? User::forceCreate([
+                'name' => $name, 'email' => $email, 'mobile' => $mobile, 'password' => Hash::make(DemoSeeder::PASSWORD), 'email_verified_at' => now(),
+                'mobile_verified_at' => now()->subDays(12 - $i), 'date_of_birth' => now()->subYears(21 + $i)->toDateString(), 'status' => 'active',
+                'preferred_channel' => 'sms', 'terms_accepted_at' => now(), 'verified_at' => now()->subWeek(),
+                'referred_by' => $ambassador->id, 'referred_organisation_id' => $chapter->id,
+            ]);
+            $u->syncRoles(['student']);
+            $team = Team::firstOrCreate(['slug' => 'demo-'.Str::slug($teamName)], ['name' => $teamName, 'created_by' => $u->id, 'invite_code' => 'DTJ00'.$i,
+                'province' => 'gauteng', 'stage' => 'idea']);
+            $team->members()->syncWithoutDetaching([$u->id => ['role' => 'lead', 'joined_at' => now()->subWeeks(2)]]);
+            ChallengeSubmission::firstOrCreate(['challenge_id' => $challenge->id, 'user_id' => $u->id], [
+                'team_id' => $team->id, 'title' => $title, 'summary' => $summary,
+                'details' => $summary.' We have tested it with a few people on our street and want to grow it with the city.',
+                'fingerprint' => hash('sha256', $title), 'submitted_at' => now()->startOfMonth()->addDays($i)->min(now()), 'status' => 'submitted',
+                'pathway' => $i === 0 ? 'pilot' : 'mentoring',
+            ]);
+        }
+        // Big Bank's mentor community has two more mentors with room for finalists.
+        $bank = Organisation::where('slug', 'demo-big-bank')->first();
+        foreach (['mentor2@demo.grassroots.test', 'mentor3@demo.grassroots.test'] as $mail) {
+            $m = User::where('email', $mail)->first();
+            if ($bank !== null && $m !== null) {
+                OrganisationMentor::firstOrCreate(['organisation_id' => $bank->id, 'mentor_id' => $m->id], ['status' => 'active', 'joined_at' => now()->subMonths(2)]);
+            }
         }
     }
 

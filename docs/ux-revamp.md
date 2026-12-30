@@ -333,3 +333,14 @@ A **Grow** tab on every venture with five stages, each ticking itself off from w
 5. **Referral support** (new): the venture asks HQ for help (bank, lawyer, accountant, IP, DFI, SETA, buyer); HQ's desk (`/admin/venture-referrals`) refers it to a partner with a contact; the founder says whether it helped.
 
 Pitching comes first; the other four open together once HQ approves the venture (status Live). Demo: incubator@ (Lerato, Ubuntu Incubation Hub, open intake); Lima Water has three months of sales and a referral asked. Also: S59 PDFs left-aligned and the "·" fixed.
+
+## S61 Township jobs story: challenges, sponsors, ambassadors and mentor matching
+
+Story in three chapters for the roles not yet covered: a municipality running a challenge, a sponsor with a campus ambassador, and a support organisation managing mentors.
+
+1. **Prize sponsor on a challenge.** The challenge form has "Prize sponsor (optional)", chosen from organisations already sponsoring (chapter rewards or a sponsor profile). The public challenge says "Prize sponsored by …" (`challenges.sponsor_organisation_id`).
+2. **Ambassador share links.** The chapter page lists open challenges under "Share a challenge" with a WhatsApp button. The link `/r/{code}/c/{slug}` remembers the ambassador for 30 days and opens the challenge. Each entry from someone the ambassador brought in earns 15 points (`ChapterStats::POINTS['entry']`); the leaderboard shows entries.
+3. **Sponsor reach.** The sponsor portal's "Challenges you sponsor" shows totals only: entries, people, how many came through campus chapters, per-chapter counts (groups under 5 shown as "under 5"), the shortlist count and, after the announcement, the winners. No names or contact details.
+4. **Finalists matched with mentors.** After winners are announced, a support organisation's "Our mentors" page lists shortlisted and winning teams with no mentor. The admin picks one of their active, listed mentors with room; the mentorship starts, open requests close, and the team and mentor are told.
+
+Demo: "Township jobs challenge" by Demo City Enterprise Office (corporate@), sponsored by Demo Department of Economic Development (sponsor@), judged by mentor2@, with three entries brought in by ambassador@: palesa@ (Kasi Jobs Board), thabang@ (Spaza Delivery Crew), nandi@ (Township Tutors). mentor2@ and mentor3@ mentor for Big Bank (partner@).

@@ -35,7 +35,7 @@ class AmbassadorRewards
      * Points one ambassador earned in a month: verified sign-ups that month, courses their sign-ups finished that month,
      * and chapter events their sign-ups attended that month. Flagged referrals never count.
      *
-     * @return array{signups: int, courses: int, events: int, points: int}
+     * @return array{signups: int, courses: int, events: int, entries: int, points: int}
      */
     public static function monthPoints(Organisation $chapter, int $userId, Carbon $start, Carbon $end): array
     {
@@ -45,9 +45,11 @@ class AmbassadorRewards
         $courses = Enrollment::whereIn('user_id', $ids)->whereBetween('completed_at', [$start, $end])->count();
         $events = EventRegistration::whereIn('user_id', $ids)->whereBetween('attended_at', [$start, $end])
             ->whereIn('event_id', Event::where('organisation_id', $chapter->id)->select('id'))->count();
+        $entries = ChapterStats::entries($ids, $start, $end);
         $p = ChapterStats::POINTS;
 
-        return ['signups' => $signups, 'courses' => $courses, 'events' => $events, 'points' => $signups * $p['signup'] + $courses * $p['course'] + $events * $p['event']];
+        return ['signups' => $signups, 'courses' => $courses, 'events' => $events, 'entries' => $entries,
+            'points' => $signups * $p['signup'] + $courses * $p['course'] + $events * $p['event'] + $entries * $p['entry']];
     }
 
     /** @return array{0: int, 1: bool} rand amount and whether the cap applied */

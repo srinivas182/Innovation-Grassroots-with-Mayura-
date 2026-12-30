@@ -166,6 +166,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('mentor/apply', [MentorApplicationController::class, 'store'])->middleware('throttle:5,1')->name('apply.store');
     Route::get('mentor/status', [MentorApplicationController::class, 'status'])->name('status');
     // S19.3 organisation mentor communities and team ratings of their mentoring.
+    Route::post('organisations/{organisation}/finalists/{submission}', [OrganisationMentorController::class, 'matchFinalist'])->name('organisations.finalists.match');
     Route::get('organisations/{organisation}/mentors', [OrganisationMentorController::class, 'index'])->name('organisation.mentors');
     Route::post('organisations/{organisation}/mentors', [OrganisationMentorController::class, 'invite'])->middleware('throttle:30,60')->name('organisation.mentors.invite');
     Route::post('organisations/{organisation}/mentors/code', [OrganisationMentorController::class, 'code'])->name('organisation.mentors.code');

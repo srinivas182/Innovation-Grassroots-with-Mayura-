@@ -23,6 +23,7 @@ interface Props {
         criteria: { name: string; weight: number }[];
         nda_required: boolean;
         organisation: { name: string; slug: string; logoUrl: string | null };
+        sponsor?: string | null;
         phase: string;
         opens: string;
         closes: string;
@@ -103,6 +104,7 @@ export default function ChallengePage({ challenge: c, winners, mine, teams, canM
                                 ? ` (${zar(c.prize_value)})`
                                 : ''}
                         </p>
+                        {c.sponsor && <p className="text-muted-foreground">Prize sponsored by {c.sponsor}.</p>}
                         {c.pathways.length > 0 && (
                             <p className="text-muted-foreground">Winners can also get: {c.pathways.join(', ').toLowerCase()}.</p>
                         )}

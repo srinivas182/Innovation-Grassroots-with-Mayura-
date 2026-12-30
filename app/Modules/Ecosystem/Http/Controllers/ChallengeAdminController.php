@@ -8,6 +8,7 @@ use App\Modules\Ecosystem\Models\Challenge;
 use App\Modules\Ecosystem\Models\ChallengeSubmission;
 use App\Modules\Ecosystem\Models\Organisation;
 use App\Modules\Ecosystem\Models\Pilot;
+use App\Modules\Ecosystem\Sponsors\Sponsors;
 use App\Modules\Identity\Support\Industries;
 use App\Modules\Platform\Achievements\Achievements;
 use App\Modules\Platform\Actions\RecordAuditEvent;
@@ -55,7 +56,7 @@ class ChallengeAdminController extends Controller
         $this->admin($request, $challenge);
 
         return Inertia::render('challenges/admin/edit', [
-            'challenge' => $challenge->only(['slug', 'title', 'summary', 'brief', 'sector', 'prize_description', 'prize_value', 'criteria', 'pathways', 'nda_required', 'nda_text']) + [
+            'challenge' => $challenge->only(['slug', 'title', 'summary', 'brief', 'sector', 'prize_description', 'prize_value', 'criteria', 'pathways', 'nda_required', 'nda_text', 'sponsor_organisation_id']) + [
                 'opens_at' => $challenge->opens_at->format('Y-m-d'), 'closes_at' => $challenge->closes_at->format('Y-m-d'), 'phase' => $challenge->phase(),
             ],
             'organisation' => ['slug' => $challenge->organisation->slug, 'name' => $challenge->organisation->name, 'verified' => $challenge->organisation->verified_at !== null],
@@ -256,6 +257,7 @@ class ChallengeAdminController extends Controller
             'nda_text' => ['required_if:nda_required,true', 'nullable', 'string', 'max:5000'],
             'opens_at' => ['required', 'date'],
             'closes_at' => ['required', 'date', 'after:opens_at'],
+            'sponsor_organisation_id' => ['nullable', Rule::in(Sponsors::all()->pluck('id')->all())],
         ], [
             'brief.min' => 'Describe the problem in at least a short paragraph so entrants know what to solve.',
             'criteria.*.name.required' => 'Give every criterion a name, or remove the empty one.',
@@ -272,7 +274,9 @@ class ChallengeAdminController extends Controller
     /** @return array<string, mixed> */
     private function options(): array
     {
-        return ['sectors' => Industries::slugs(), 'pathways' => Challenge::PATHWAYS];
+        return ['sectors' => Industries::slugs(), 'pathways' => Challenge::PATHWAYS,
+            // S61 A sponsor can fund the prize and see the challenge's reach.
+            'sponsors' => Sponsors::all()->map(fn (Organisation $o): array => ['id' => $o->id, 'name' => $o->name])->values()];
     }
 
     private function orgAdmin(Request $request, Organisation $organisation): User

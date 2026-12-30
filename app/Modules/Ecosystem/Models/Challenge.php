@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
  *
  * @property int $id
  * @property int $organisation_id
+ * @property int|null $sponsor_organisation_id S61 who funds the prize
+ * @property-read Organisation|null $sponsor
  * @property int|null $created_by
  * @property string $title
  * @property string $slug
@@ -44,6 +46,7 @@ class Challenge extends Model
     ];
 
     protected $fillable = [
+        'sponsor_organisation_id',
         'organisation_id', 'created_by', 'title', 'slug', 'summary', 'brief', 'sector', 'prize_description', 'prize_value', 'criteria', 'pathways',
         'nda_required', 'nda_text', 'opens_at', 'closes_at', 'published_at', 'winners_announced_at',
     ];
@@ -54,6 +57,12 @@ class Challenge extends Model
             'criteria' => 'array', 'pathways' => 'array', 'nda_required' => 'boolean', 'prize_value' => 'integer',
             'opens_at' => 'datetime', 'closes_at' => 'datetime', 'published_at' => 'datetime', 'winners_announced_at' => 'datetime',
         ];
+    }
+
+    /** @return BelongsTo<Organisation, $this> */
+    public function sponsor(): BelongsTo
+    {
+        return $this->belongsTo(Organisation::class, 'sponsor_organisation_id');
     }
 
     public function getRouteKeyName(): string
