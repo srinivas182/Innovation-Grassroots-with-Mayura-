@@ -52,3 +52,7 @@ The stack is capped at about 2 GB (app 512 MB, worker 300 MB, scheduler 200 MB, 
 1. Set up the real server with `docs/launch/vps.md` (or the Azure server), deploy, and run the launch check.
 2. In Cloudflare, point the tunnel's public hostname away (or delete the tunnel) and add the real server's DNS.
 3. On the droplet: `cd ~/grassroots && docker compose -f compose.test.yml --env-file docker/.env.test down -v && cd ~ && rm -rf ~/grassroots` (this deletes the test data and images; there is nothing to keep, it is demo data). Remove the cron line if you added it.
+
+## Demo reset without logging in (S62)
+
+The demo reloads by itself when `scripts/deploy/demo-reset.request` changes on main: the next update (cron, every 5 minutes) runs `demo-reset` once, after the new release is live and healthy. It wipes the test database, so it is only changed when nobody is part-way through testing. It never runs on production; set `AUTO_DEMO_RESET=0` in `docker/.env.test` to turn it off. `scripts/deploy/docker.sh demo-reset` by hand still works.
