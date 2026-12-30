@@ -8,6 +8,9 @@ use App\Modules\Ventures\Http\Controllers\BbbeeReportController;
 use App\Modules\Ventures\Http\Controllers\CopilotController;
 use App\Modules\Ventures\Http\Controllers\DataRoomController;
 use App\Modules\Ventures\Http\Controllers\DocumentController;
+use App\Modules\Ventures\Http\Controllers\Growth\GrowController;
+use App\Modules\Ventures\Http\Controllers\Growth\IncubationController;
+use App\Modules\Ventures\Http\Controllers\Growth\ReferralAdminController;
 use App\Modules\Ventures\Http\Controllers\IdeaBankController;
 use App\Modules\Ventures\Http\Controllers\IdeaController;
 use App\Modules\Ventures\Http\Controllers\IdeaMarketController;
@@ -48,6 +51,20 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('ventures/{venture}/approval/request', [MentorApprovalController::class, 'request'])->name('approval.request');
     Route::get('ventures/{venture}/approval', [MentorApprovalController::class, 'show'])->name('approval');
     Route::post('ventures/{venture}/approval', [MentorApprovalController::class, 'approve'])->name('approval.approve');
+
+    // S60 Grow: the five stages after registration (pitching, market access, incubation, commercialisation, referral support).
+    Route::get('ventures/{venture}/grow', [GrowController::class, 'show'])->name('grow');
+    Route::post('ventures/{venture}/grow/incubation/{intake}', [GrowController::class, 'apply'])->middleware('throttle:10,1')->name('grow.apply');
+    Route::post('ventures/{venture}/grow/incubation-applications/{application}/withdraw', [GrowController::class, 'withdraw'])->name('grow.withdraw');
+    Route::post('ventures/{venture}/grow/traction', [GrowController::class, 'traction'])->middleware('throttle:30,1')->name('grow.traction');
+    Route::post('ventures/{venture}/grow/referrals', [GrowController::class, 'refer'])->middleware('throttle:10,1')->name('grow.refer');
+    Route::post('ventures/{venture}/grow/referrals/{referral}', [GrowController::class, 'outcome'])->name('grow.outcome');
+    Route::get('organisations/{organisation}/incubation', [IncubationController::class, 'index'])->name('incubation.index');
+    Route::post('organisations/{organisation}/incubation', [IncubationController::class, 'store'])->middleware('throttle:20,1')->name('incubation.store');
+    Route::post('incubation-intakes/{intake}/close', [IncubationController::class, 'close'])->name('incubation.close');
+    Route::post('incubation-applications/{application}/decide', [IncubationController::class, 'decide'])->name('incubation.decide');
+    Route::get('admin/venture-referrals', [ReferralAdminController::class, 'index'])->name('admin.referrals');
+    Route::post('admin/venture-referrals/{referral}', [ReferralAdminController::class, 'act'])->name('admin.referrals.act');
 
     // S4-C Review status, submission, questions, listing preview and AI copilot (founders).
     Route::get('ventures/{venture}/review', [ReviewController::class, 'status'])->name('review');

@@ -37,6 +37,7 @@ All use the password `Demo-Journey-2027!`. Sign in with the email. On test and s
 | Platform administrator (super admin) | admin@demo.grassroots.test | Every back-office screen, platform settings and the demo inbox |
 | Second administrator (for two-administrator approvals) | admin2@demo.grassroots.test | Approves a request to make someone an administrator |
 | Idea buyer | buyer@demo.grassroots.test | Browses the Idea Bank |
+| Incubator (S60) | incubator@demo.grassroots.test | Lerato at Ubuntu Incubation Hub: opens intakes, accepts or declines ventures |
 | Corporate / municipality | corporate@demo.grassroots.test | Demo City Enterprise Office |
 | Service provider | provider@demo.grassroots.test | Naledi Legal and Accounting, a verified listing |
 | Moderator | moderator@demo.grassroots.test | Staff screens without platform settings |

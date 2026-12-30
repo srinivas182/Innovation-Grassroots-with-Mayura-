@@ -71,11 +71,14 @@ use App\Modules\Ventures\Models\Document;
 use App\Modules\Ventures\Models\Idea;
 use App\Modules\Ventures\Models\IdeaBuyerProfile;
 use App\Modules\Ventures\Models\IdeaOffer;
+use App\Modules\Ventures\Models\IncubationIntake;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\PrototypeEvidence;
 use App\Modules\Ventures\Models\SellerBankAccount;
 use App\Modules\Ventures\Models\Venture;
+use App\Modules\Ventures\Models\VentureReferral;
 use App\Modules\Ventures\Models\VentureReview;
+use App\Modules\Ventures\Models\VentureTraction;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -155,6 +158,7 @@ class DemoShowcaseSeeder extends Seeder
         $this->acceptances();
         $this->marketStory($people);
         $this->ideaMarket($people);
+        $this->growthDemo($people);
         // S24 Demo people have given POPIA permission (under-18s through their guardian), so they can sign straight in.
         User::query()->each(function (User $u): void {
             if (DataConsent::current($u) === null) {
@@ -965,6 +969,42 @@ class DemoShowcaseSeeder extends Seeder
      *
      * @param  Collection<string, User>  $people
      */
+    /**
+     * S60 After registration: an incubator with an open intake (Lerato, incubator@), a few months of sales and a referral
+     * asked for Lima Water, so the Grow tab, the incubator's page and HQ's referral desk all have something to show.
+     *
+     * @param  Collection<string, User>  $people
+     */
+    private function growthDemo(Collection $people): void
+    {
+        $lerato = User::where('email', 'incubator@demo.grassroots.test')->first() ?? User::forceCreate([
+            'name' => 'Lerato Incubator', 'email' => 'incubator@demo.grassroots.test', 'mobile' => '+27820000130', 'password' => Hash::make(DemoSeeder::PASSWORD),
+            'email_verified_at' => now(), 'mobile_verified_at' => now(), 'date_of_birth' => now()->subYears(38)->toDateString(), 'status' => 'active',
+            'preferred_channel' => 'sms', 'terms_accepted_at' => now(), 'verified_at' => now()->subMonths(2),
+        ]);
+        $lerato->syncRoles(['organisation_admin']);
+        $hub = Organisation::firstOrCreate(['slug' => 'demo-ubuntu-incubator'], ['name' => 'Ubuntu Incubation Hub', 'type' => 'incubator', 'verified_at' => now(), 'province' => 'gauteng',
+            'tagline' => 'Six-month incubation for township ventures']);
+        $hub->members()->syncWithoutDetaching([$lerato->id => ['role' => 'admin']]);
+        IncubationIntake::firstOrCreate(['organisation_id' => $hub->id, 'title' => 'Township ventures, March intake'], [
+            'description' => 'Six months of weekly coaching, a shared workshop in Soweto, bookkeeping help and a demo day with buyers. For approved ventures with a working product.',
+            'sectors' => null, 'seats' => 12, 'closes_on' => now()->addWeeks(6)->toDateString(), 'status' => 'open', 'created_by' => $lerato->id,
+        ]);
+        $lima = Venture::where('slug', 'demo-lima-water')->first();
+        if ($lima !== null) {
+            foreach ([[3, 14, 18500, 3], [2, 19, 24200, 4], [1, 26, 31800, 5]] as [$ago, $customers, $revenue, $jobs]) {
+                $month = now()->subMonthsNoOverflow($ago)->startOfMonth();
+                (VentureTraction::where('venture_id', $lima->id)->whereDate('month', $month->toDateString())->first() ?? new VentureTraction(['venture_id' => $lima->id, 'month' => $month]))
+                    ->fill(['customers' => $customers, 'revenue' => $revenue, 'jobs' => $jobs, 'reported_by' => $people['founder']->id])->save();
+            }
+            VentureReferral::firstOrCreate(['venture_id' => $lima->id, 'kind' => 'banking'], [
+                'need' => 'A business account that takes card payments at farmers markets, and a small asset loan for two more pumps.',
+                'status' => 'requested', 'requested_by' => $people['founder']->id,
+            ]);
+        }
+    }
+
+    /** @param  Collection<string, User>  $people */
     private function ideaMarket(Collection $people): void
     {
         if (Idea::where('slug', 'demo-spaza-group-buying')->exists()) {
