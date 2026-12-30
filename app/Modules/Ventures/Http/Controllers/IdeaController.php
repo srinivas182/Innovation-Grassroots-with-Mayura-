@@ -14,6 +14,7 @@ use App\Modules\Ventures\Models\IdeaFee;
 use App\Modules\Ventures\Models\IdeaOffer;
 use App\Modules\Ventures\Models\IdeaTeamInterest;
 use App\Modules\Ventures\Models\IdeaUnlock;
+use App\Modules\Ventures\Models\SellerBankAccount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -86,6 +87,9 @@ class IdeaController extends Controller
             'commissionPercent' => IdeaBank::commissionPercent(),
             'ownershipOptions' => Idea::OWNERSHIP,
             'declaration' => self::DECLARATION,
+            // S59 Minutes 30 Dec, point 1: where the seller is paid, asked once and filled in next time.
+            'bankAccount' => SellerBankAccount::where('user_id', $idea->owner_id)->first()?->forForm(),
+            'bankTypes' => SellerBankAccount::TYPES,
             'listingQuote' => IdeaMarket::quote($this->user($request), 'listing', $idea),
             'featuredQuotes' => ['featured_7' => IdeaMarket::quote($this->user($request), 'featured_7', $idea), 'featured_30' => IdeaMarket::quote($this->user($request), 'featured_30', $idea)],
             'featuredSpotsLeft' => IdeaMarket::featuredSpotsLeft($idea->sector),
@@ -123,7 +127,11 @@ class IdeaController extends Controller
             'ownership' => [Rule::requiredIf($forSale), 'nullable', Rule::in(array_keys(Idea::OWNERSHIP))],
             'declare' => [Rule::requiredIf($forSale), 'accepted'],
             'proof' => [Rule::requiredIf($forSale && $idea->isPrototype() && $idea->proof_document_id === null), 'nullable', ...array_values(array_diff(DocumentStorage::rules(), ['required']))],
-        ], ['declare.required' => 'Please confirm the declaration.', 'declare.accepted' => 'Please confirm the declaration.', 'proof.required' => 'Add a photo, video or report of the working prototype.']);
+            ...($forSale ? self::bankRules($user) : []),
+        ], ['declare.required' => 'Please confirm the declaration.', 'declare.accepted' => 'Please confirm the declaration.', 'proof.required' => 'Add a photo, video or report of the working prototype.', ...self::BANK_MESSAGES]);
+        if ($forSale) {
+            self::saveBank($user, $data);
+        }
 
         if (($data['proof'] ?? null) !== null) {
             $idea->forceFill(['proof_document_id' => $storage->store($data['proof'], $idea, $user)->id, 'proof_verified_at' => null])->save();
@@ -142,6 +150,53 @@ class IdeaController extends Controller
         return $fee->status === 'covered'
             ? back()->with('status', 'Registered and listed. '.$fee->covered_reason.'.')
             : redirect('/billing/invoices/'.$fee->invoice?->reference)->with('status', 'Registered. Pay the listing fee and your idea goes live straight away.');
+    }
+
+    public const BANK_MESSAGES = [
+        'bank_holder.required' => 'Enter the name on the bank account.', 'bank_name.required' => 'Enter the bank, for example FNB or Capitec.',
+        'bank_account.required' => 'Enter the account number.', 'bank_account.regex' => 'An account number is 6 to 16 digits, with no spaces.',
+        'bank_branch.required' => 'Enter the branch code.', 'bank_branch.regex' => 'A branch code is 6 digits.',
+    ];
+
+    /**
+     * S59 Bank details for the seller's payout. The account number can be left empty when one is already saved, to keep it.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function bankRules(User $user): array
+    {
+        $saved = SellerBankAccount::where('user_id', $user->id)->exists();
+
+        return [
+            'bank_holder' => ['required', 'string', 'max:120'], 'bank_name' => ['required', 'string', 'max:60'],
+            'bank_account' => [$saved ? 'nullable' : 'required', 'regex:/^\d{6,16}$/'], 'bank_branch' => ['required', 'regex:/^\d{6}$/'],
+            'bank_type' => ['required', Rule::in(SellerBankAccount::TYPES)],
+        ];
+    }
+
+    /** @param  array<string, mixed>  $data */
+    public static function saveBank(User $user, array $data): void
+    {
+        $account = SellerBankAccount::firstOrNew(['user_id' => $user->id]);
+        $account->bank = [
+            'holder' => (string) $data['bank_holder'], 'bank' => (string) $data['bank_name'], 'branch' => (string) $data['bank_branch'], 'type' => (string) $data['bank_type'],
+            'account' => ($data['bank_account'] ?? null) ?: (string) ($account->exists ? ($account->bank['account'] ?? '') : ''),
+        ];
+        $account->save();
+        // Deals already signed and not yet paid out are paid into the new account.
+        IdeaOffer::whereIn('status', ['concluded', 'transferred'])->whereNull('released_at')->whereHas('idea', fn ($q) => $q->where('owner_id', $user->id))
+            ->get()->each(fn (IdeaOffer $o) => $o->forceFill(['seller_bank' => $account->bank])->save());
+    }
+
+    /** S59 The seller updates where they are paid, from any of their ideas. */
+    public function bank(Request $request): RedirectResponse
+    {
+        $user = $this->user($request);
+        $data = $request->validate(self::bankRules($user), self::BANK_MESSAGES);
+        self::saveBank($user, $data);
+        app(RecordAuditEvent::class)->handle('idea.seller_bank_updated', $user, [], []);
+
+        return back()->with('status', 'Bank details saved. HQ pays you into this account when an idea sells.');
     }
 
     /** S55 A featured spot at the top of the idea's category, for 7 or 30 days. */

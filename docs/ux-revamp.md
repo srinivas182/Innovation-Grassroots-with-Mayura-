@@ -311,3 +311,13 @@ HURU's detailed field names are only in its portal: every field the platform rea
 7. **Uploads.** Checked before sending (type, size, empty) with the message under the folder; the server refuses empty files and the same file twice in one venture. Each folder says what belongs in it.
 8. **Who reviews a venture.** Submitting a venture opens a round in HQ's Due diligence queue (`ReviewQueue::open`, shared with pitch submission) and notifies moderators and admins. The button says "Send to HQ for review"; the message names HQ's due diligence team and the 7-day target; status reads "In review by HQ".
 9. **Mentor and the venture.** The team registers the venture; the mentor's Investors & buyers tab says so and shows the venture's status once registered.
+
+## S59 Minutes of 30 Dec: idea deal paperwork and HQ document checks
+
+1. **Seller bank details.** Listing an idea for sale asks where HQ should pay the seller (name, bank, account, branch code, type). Stored encrypted in `seller_bank_accounts`; next time the form is filled in, with the account number masked (leave it empty to keep it). Copied onto the deal at signing (`idea_offers.seller_bank`); a seller without one is asked on the deal page. HQ sees the full number only at the payout step in Escrow.
+2. **Buyer proof of payment.** "Send proof of payment" (file required, note optional) replaces "I have paid"; HQ and the seller are told. Buyer and HQ can open it.
+3. **Transaction completed.** HQ uploads its receipt and taps "Transaction completed" (was "Mark money received"), in Escrow or Idea deals (shared `IdeaDealAction`). The idea passes to the buyer, and an invoice number (`GE-IDEA-000123`) and a certificate code are issued.
+4. **Payout slip.** HQ uploads the slip with "Mark seller paid"; the seller sees it, the buyer does not.
+5. **Invoice and completion certificate.** Made from the deal (FPDF, `IdeaDealPaperwork`), the same for buyer, seller and HQ: price paid to the seller plus Grassroots Enterprise's commission (VAT on the commission only, if registered). The certificate has a QR code to `/idea-deals/verify/{code}` (public, no names).
+6. **Deal page "Paperwork".** Invoice, certificate, HQ receipt, payout slip and your proof, each for the people who may see it (`/idea-offers/{id}/files/{kind}`).
+7. **HQ document checks.** The Due diligence workspace shows the registration (name, CIPC, founder, date) and every document: Verified, or New file needed with a reason (the founder is told and sees it on the Documents step). Ventures sent before S58 got a review round by migration.

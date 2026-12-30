@@ -8,6 +8,7 @@ use App\Modules\Mentorship\Support\VentureBuilder;
 use App\Modules\Ventures\IdeaBank\IdeaBank;
 use App\Modules\Ventures\IdeaBank\IdeaMarket;
 use App\Modules\Ventures\Models\Idea;
+use App\Modules\Ventures\Models\IdeaOffer;
 use App\Support\Labels;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -65,5 +66,19 @@ class IdeaMarketController extends Controller
             'featured' => $i->isFeatured(), 'prototypeChecked' => $i->isPrototype() && $i->proof_verified_at !== null,
             'certified' => VentureBuilder::holders()->where('user_id', $i->owner_id)->exists(),
         ];
+    }
+
+    /** S59 Check a transaction completion certificate: what was completed and when, never who. */
+    public function verify(string $code): Response
+    {
+        $offer = IdeaOffer::with('idea:id,title')->where('certificate_code', strtoupper($code))->whereIn('status', ['transferred'])->first();
+
+        return Inertia::render('public/idea-deal-verify', [
+            'code' => strtoupper($code),
+            'deal' => $offer === null ? null : [
+                'idea' => $offer->idea->title, 'kind' => $offer->deal === 'sale' ? 'sale' : 'licence',
+                'completed' => $offer->funds_received_at?->copy()->setTimezone('Africa/Johannesburg')->format('j F Y'), 'reference' => $offer->escrow_reference,
+            ],
+        ]);
     }
 }

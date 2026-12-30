@@ -1,7 +1,10 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { FileText } from 'lucide-react';
 import { useState } from 'react';
 
+import { BankFields } from '@/components/ideas/bank-fields';
 import { ProtectionNotice } from '@/components/ideas/idea-bank-extras';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
@@ -31,6 +34,9 @@ interface Props {
             received: string | null;
             released: string | null;
             buyerPaid: string | null;
+            files: Partial<Record<'proof' | 'receipt' | 'payout' | 'invoice' | 'certificate', string>>;
+            invoiceNumber: string | null;
+            paidTo: string | null;
             instructions: string | null;
         } | null;
     };
@@ -138,26 +144,26 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, 
                         <ol className="space-y-2">
                             {[
                                 [
-                                    'The buyer pays into escrow',
+                                    'The buyer pays and uploads proof',
                                     offer.escrow.buyerPaid
-                                        ? `The buyer said they paid on ${offer.escrow.buyerPaid}.`
-                                        : `${rand(offer.escrow.toPay)} (price plus commission) with the reference ${offer.escrow.reference}.`,
+                                        ? `Proof of payment uploaded on ${offer.escrow.buyerPaid}.`
+                                        : `${rand(offer.escrow.toPay)} (price plus commission) into escrow with the reference ${offer.escrow.reference}, then upload the proof here.`,
                                     'Buyer',
                                     !offer.escrow.received && !offer.escrow.buyerPaid,
                                 ],
                                 [
-                                    'HQ confirms the money arrived',
+                                    'HQ checks it and completes the transaction',
                                     offer.escrow.received
-                                        ? `Confirmed on ${offer.escrow.received}. The status is “Paid and transferred” and the idea is the buyer’s.`
-                                        : 'The escrow partner tells HQ, and HQ marks the money received. Only HQ can do this. The status then changes to “Paid and transferred” and the full idea is the buyer’s.',
+                                        ? `Completed on ${offer.escrow.received}, with HQ’s receipt. The invoice and completion certificate are below.`
+                                        : 'HQ checks the proof with the escrow partner, adds its receipt and marks the transaction completed. Only HQ can do this. The idea then passes to the buyer and the invoice and certificate are issued.',
                                     'HQ',
                                     !offer.escrow.received && !!offer.escrow.buyerPaid,
                                 ],
                                 [
                                     'HQ pays the seller',
                                     offer.escrow.released
-                                        ? `Paid on ${offer.escrow.released}.`
-                                        : `The seller receives ${rand(offer.amount)} from escrow. Both of you are told.`,
+                                        ? `Paid on ${offer.escrow.released}. The payment slip is below.`
+                                        : `The seller receives ${rand(offer.amount)} from escrow; HQ shares the payment slip with the seller.`,
                                     'HQ',
                                     !!offer.escrow.received && !offer.escrow.released,
                                 ],
@@ -186,7 +192,8 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, 
                                 {offer.escrow.instructions.replace('{reference}', offer.escrow.reference)}
                             </p>
                         )}
-                        {role === 'buyer' && offer.status === 'concluded' && !offer.escrow.buyerPaid && <PaidButton id={offer.id} />}
+                        {role === 'buyer' && offer.status === 'concluded' && !offer.escrow.buyerPaid && <ProofUpload id={offer.id} />}
+                        {role === 'innovator' && !offer.escrow.released && offer.amount > 0 && <PayoutAccount paidTo={offer.escrow.paidTo} />}
                         <p className="text-xs">You get a message at each step. This page shows the latest status whenever you open it.</p>
                     </div>
                 )}
@@ -199,6 +206,9 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, 
                               ? 'Payout to the innovator is being processed.'
                               : ''}
                     </p>
+                )}
+                {offer.escrow && Object.keys(offer.escrow.files).length > 0 && (
+                    <Paperwork files={offer.escrow.files} invoiceNumber={offer.escrow.invoiceNumber} />
                 )}
                 {protection && <ProtectionNotice text={protection} />}
                 <Conversation data={conversation} />
@@ -214,7 +224,7 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, 
                                     <Button onClick={() => respond('accept')}>Accept {rand(offer.amount)}</Button>
                                     <label className="space-y-1">
                                         <span className="block">Counter-offer (R)</span>
-                                        <Input className="w-40" type="number" min={1000} value={amount} onChange={(e) => setAmount(e.target.value)} />
+                                        <Input className="w-40" type="number" min={100} value={amount} onChange={(e) => setAmount(e.target.value)} />
                                     </label>
                                     <Button variant="outline" onClick={() => respond('counter')}>
                                         Send counter-offer
@@ -248,32 +258,94 @@ export default function IdeaOffer({ offer, role, yourTurn, buyer, conversation, 
     );
 }
 
-/** S58 Issues 30 Dec: the buyer tells HQ they have paid; HQ then checks the escrow partner and confirms. */
-function PaidButton({ id }: { id: number }) {
-    const [note, setNote] = useState('');
-    const [busy, setBusy] = useState(false);
+const FILE_LABELS: Record<string, string> = {
+    invoice: 'Invoice',
+    certificate: 'Completion certificate',
+    receipt: 'HQ receipt: money received',
+    payout: 'Payment slip: paid to the seller',
+    proof: 'Your proof of payment',
+};
+
+/** S59 The deal's paperwork, for both sides (each sees only what is theirs to see). */
+function Paperwork({ files, invoiceNumber }: { files: Partial<Record<string, string>>; invoiceNumber: string | null }) {
     return (
-        <div className="space-y-2 rounded-lg bg-white p-3 dark:bg-sky-950">
-            <p className="font-medium">Paid already? Tell HQ so they check for it.</p>
+        <section className="bg-card space-y-2 rounded-xl border p-4 text-sm" aria-labelledby="paperwork">
+            <h2 id="paperwork" className="font-semibold">
+                Paperwork{invoiceNumber ? ` · ${invoiceNumber}` : ''}
+            </h2>
+            <ul className="grid gap-2 sm:grid-cols-2">
+                {Object.entries(FILE_LABELS)
+                    .filter(([k]) => files[k])
+                    .map(([k, label]) => (
+                        <li key={k}>
+                            <a
+                                href={files[k]}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="flex min-h-11 items-center gap-2 rounded-lg border px-3 font-medium hover:bg-slate-50 dark:hover:bg-slate-900"
+                            >
+                                <FileText className="size-4 text-[#0b5f46]" aria-hidden="true" /> {label}
+                            </a>
+                        </li>
+                    ))}
+            </ul>
+        </section>
+    );
+}
+
+/** S59 Minutes of 30 Dec, point 4: after paying, the buyer uploads the proof of payment for HQ to check. */
+function ProofUpload({ id }: { id: number }) {
+    const form = useForm<{ proof: File | null; note: string }>({ proof: null, note: '' });
+    return (
+        <form
+            className="space-y-2 rounded-lg bg-white p-3 dark:bg-sky-950"
+            onSubmit={(e) => {
+                e.preventDefault();
+                form.post(route('ventures.idea-offers.paid', id), { preserveScroll: true, forceFormData: true });
+            }}
+        >
+            <p className="font-medium">Paid? Upload the proof of payment for HQ to check.</p>
+            <input
+                type="file"
+                aria-label="Proof of payment"
+                accept="application/pdf,image/png,image/jpeg"
+                className="block w-full text-sm"
+                onChange={(e) => form.setData('proof', e.target.files?.[0] ?? null)}
+            />
+            <InputError message={form.errors.proof} />
             <Input
                 aria-label="Payment reference (optional)"
                 placeholder="Bank reference or note (optional)"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
+                value={form.data.note}
+                onChange={(e) => form.setData('note', e.target.value)}
             />
-            <Button
-                size="sm"
-                disabled={busy}
-                onClick={() =>
-                    router.post(
-                        route('ventures.idea-offers.paid', id),
-                        { note },
-                        { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) },
-                    )
-                }
-            >
-                I have paid
+            <Button type="submit" size="sm" disabled={form.processing}>
+                Send proof of payment
             </Button>
+        </form>
+    );
+}
+
+/** S59 Where the seller is paid: shown masked; added or changed here before HQ pays out. */
+function PayoutAccount({ paidTo }: { paidTo: string | null }) {
+    const [open, setOpen] = useState(paidTo === null);
+    return (
+        <div className="space-y-2 rounded-lg bg-white p-3 dark:bg-sky-950">
+            {paidTo && !open ? (
+                <p className="flex flex-wrap items-center gap-2">
+                    <span className="flex-1">
+                        HQ pays you into <strong>{paidTo}</strong>.
+                    </span>
+                    <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+                        Change
+                    </Button>
+                </p>
+            ) : (
+                <>
+                    <p className="font-medium">{paidTo ? 'Change where you are paid' : 'Add your bank details so HQ can pay you'}</p>
+                    <BankFields saved={paidTo !== null} onDone={() => setOpen(false)} />
+                </>
+            )}
         </div>
     );
 }

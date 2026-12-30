@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
+import { BankInputs, bankDefaults, type BankData, type SavedBank } from '@/components/ideas/bank-fields';
 import { ProtectionNotice } from '@/components/ideas/idea-bank-extras';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -37,6 +38,7 @@ interface Props {
     };
     ownershipOptions: Record<string, string>;
     declaration: string;
+    bankAccount: SavedBank | null;
     listingQuote: Quote;
     featuredQuotes: Record<'featured_7' | 'featured_30', Quote>;
     featuredSpotsLeft: number;
@@ -108,14 +110,21 @@ function ListIt({
     ownershipOptions,
     declaration,
     quote,
+    bankAccount,
 }: {
     idea: Props['idea'];
     ownershipOptions: Record<string, string>;
     declaration: string;
     quote: Quote;
+    bankAccount: SavedBank | null;
 }) {
     const forSale = idea.deal !== 'team';
-    const form = useForm<{ ownership: string; declare: boolean; proof: File | null }>({ ownership: '', declare: false, proof: null });
+    const form = useForm<{ ownership: string; declare: boolean; proof: File | null } & BankData>({
+        ownership: '',
+        declare: false,
+        proof: null,
+        ...bankDefaults(bankAccount),
+    });
 
     return (
         <section
@@ -157,6 +166,11 @@ function ListIt({
                             <InputError message={form.errors.proof} />
                         </label>
                     )}
+                    {/* S59 Minutes of 30 Dec, point 1: where the seller is paid, filled in from last time. */}
+                    <fieldset className="space-y-2 rounded-xl bg-white p-3 dark:bg-slate-900">
+                        <legend className="font-medium">Where should HQ pay you when it sells?</legend>
+                        <BankInputs data={form.data} setData={form.setData} errors={form.errors} savedMask={bankAccount?.masked ?? null} />
+                    </fieldset>
                     <label className="flex items-start gap-2 rounded-xl bg-white p-3 dark:bg-slate-900">
                         <Checkbox
                             checked={form.data.declare}
@@ -234,6 +248,7 @@ function Promote({ idea, quotes, spotsLeft }: { idea: Props['idea']; quotes: Pro
 export default function IdeaShow({
     ownershipOptions,
     declaration,
+    bankAccount,
     listingQuote,
     featuredQuotes,
     featuredSpotsLeft,
@@ -311,7 +326,15 @@ export default function IdeaShow({
                         </div>
                     </section>
                 )}
-                {!registered && <ListIt idea={idea} ownershipOptions={ownershipOptions} declaration={declaration} quote={listingQuote} />}
+                {!registered && (
+                    <ListIt
+                        idea={idea}
+                        ownershipOptions={ownershipOptions}
+                        declaration={declaration}
+                        quote={listingQuote}
+                        bankAccount={bankAccount}
+                    />
+                )}
                 {pendingInvoice && (
                     <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
                         {pendingInvoice.label}: waiting for payment.{' '}

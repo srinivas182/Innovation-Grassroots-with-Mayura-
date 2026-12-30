@@ -63,6 +63,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::get('/', [DueDiligenceController::class, 'index'])->name('index');
         Route::get('{review}', [DueDiligenceController::class, 'show'])->name('show');
         Route::post('{review}/assign', [DueDiligenceController::class, 'assign'])->name('assign');
+        Route::post('{review}/documents/{document}', [DueDiligenceController::class, 'document'])->name('document');
         Route::patch('{review}/items/{item}', [DueDiligenceController::class, 'updateItem'])->name('items');
         Route::patch('{review}/assessment', [DueDiligenceController::class, 'assess'])->name('assess');
         Route::post('{review}/thesis-draft', [DueDiligenceController::class, 'draftThesis'])->middleware('throttle:10,1')->name('thesis.draft');
@@ -89,6 +90,8 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
 // S8-C Idea Bank: innovators register ideas; buyers unlock them with an NDA, make offers and negotiate.
 Route::get('idea-bank/verify', [IdeaController::class, 'verify'])->middleware('throttle:30,1,idea-verify')->name('idea-bank.verify');
 // S55 The public idea marketplace: categories, featured ideas and teasers, no account needed.
+// S59 Anyone can check a transaction completion certificate (no names shown).
+Route::get('idea-deals/verify/{code}', [IdeaMarketController::class, 'verify'])->middleware('throttle:30,1')->name('idea-deals.verify');
 Route::get('idea-market', [IdeaMarketController::class, 'index'])->middleware('throttle:120,1')->name('idea-market');
 Route::get('idea-market/{idea:slug}', [IdeaMarketController::class, 'show'])->middleware('throttle:120,1')->name('idea-market.show');
 Route::middleware(['auth', 'account.ready'])->group(function () {
@@ -97,6 +100,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::get('ideas/{idea}', [IdeaController::class, 'show'])->name('ideas.show');
     Route::put('ideas/{idea}', [IdeaController::class, 'update'])->name('ideas.update');
     Route::post('ideas/{idea}/register', [IdeaController::class, 'register'])->name('ideas.register');
+    Route::post('idea-bank/payout-account', [IdeaController::class, 'bank'])->middleware('throttle:10,1')->name('ideas.bank');
     Route::post('ideas/{idea}/withdraw', [IdeaController::class, 'withdraw'])->name('ideas.withdraw');
     // S55 a featured spot at the top of the category.
     Route::post('ideas/{idea}/feature', [IdeaController::class, 'feature'])->middleware('throttle:10,60')->name('ideas.feature');
@@ -121,6 +125,8 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     Route::post('idea-bank/{idea}/unlock', [IdeaBankController::class, 'unlock'])->middleware('throttle:20,60,idea-unlock')->name('idea-bank.unlock');
     Route::post('idea-bank/{idea}/offers', [IdeaOfferController::class, 'store'])->middleware('throttle:20,60,idea-offer')->name('idea-bank.offer');
     Route::get('idea-offers/{offer}', [IdeaOfferController::class, 'show'])->name('idea-offers.show');
+    Route::get('idea-offers/{offer}/files/{kind}', [IdeaOfferController::class, 'file'])->whereIn('kind', ['proof', 'receipt', 'payout', 'invoice', 'certificate'])
+        ->middleware('throttle:60,1')->name('idea-offers.file');
     Route::post('idea-offers/{offer}/paid', [IdeaOfferController::class, 'paid'])->middleware('throttle:10,60,idea-paid')->name('idea-offers.paid');
     Route::post('idea-offers/{offer}/respond', [IdeaOfferController::class, 'respond'])->middleware('throttle:60,60,idea-respond')->name('idea-offers.respond');
 });

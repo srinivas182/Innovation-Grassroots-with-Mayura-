@@ -58,7 +58,9 @@ class IdeaMarketTest extends TestCase
 
     private function list(Idea $idea, array $data = ['ownership' => 'own', 'declare' => true]): TestResponse
     {
-        return $this->actingAs($this->seller)->post(route('ventures.ideas.register', $idea), $data);
+        $bank = ['bank_holder' => 'T Seller', 'bank_name' => 'FNB', 'bank_account' => '62001234567', 'bank_branch' => '250655', 'bank_type' => 'Cheque'];
+
+        return $this->actingAs($this->seller)->post(route('ventures.ideas.register', $idea), $data + $bank);
     }
 
     public function test_anyone_can_browse_the_public_marketplace_without_seeing_the_seller_or_the_full_idea(): void

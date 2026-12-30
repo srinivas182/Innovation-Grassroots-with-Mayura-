@@ -1,7 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
-import InputError from '@/components/input-error';
+import { IdeaDealAction } from '@/components/ideas/deal-action';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -152,31 +152,10 @@ function IdeaAction({
 }
 
 function Act({ deal }: { deal: Deal }) {
-    const action = deal.status === 'concluded' ? 'received' : 'released';
-    const form = useForm({ action, note: '' });
     if (deal.status === 'transferred' && (deal.released || deal.amount === 0)) {
         return null;
     }
-    const submit: FormEventHandler = (e) => {
-        e.preventDefault();
-        form.post(route('ventures.admin.idea-deals.act', deal.id), { preserveScroll: true });
-    };
-    return (
-        <form onSubmit={submit} className="flex flex-wrap items-start gap-2">
-            <div className="min-w-56 flex-1">
-                <Input
-                    aria-label="Note"
-                    placeholder="Escrow partner's reference"
-                    value={form.data.note}
-                    onChange={(e) => form.setData('note', e.target.value)}
-                />
-                <InputError message={form.errors.note} />
-            </div>
-            <Button size="sm" type="submit" disabled={form.processing}>
-                {action === 'received' ? 'Funds received: transfer the idea' : 'Released to the innovator'}
-            </Button>
-        </form>
-    );
+    return <IdeaDealAction id={deal.id} step={deal.status === 'concluded' ? 'received' : 'released'} reference={null} />;
 }
 
 /** S19.4 Idea deals paid through escrow, and the commission and guidance prices. */
@@ -193,7 +172,7 @@ export default function IdeaDeals({ deals, negotiations, ndas, settings, levels,
             <div className="space-y-6 p-4 md:p-6">
                 <PageHeader
                     title="Idea deals"
-                    description="Signed idea sales and licences. Mark the funds received only when the escrow partner confirms them: that transfers the idea to the buyer."
+                    description="Signed idea sales and licences. Mark the transaction completed only when the escrow partner confirms the money, with HQ’s receipt: that transfers the idea and issues the invoice and certificate."
                 />
                 <section className="space-y-2">
                     <h2 className="font-semibold">Open negotiations</h2>

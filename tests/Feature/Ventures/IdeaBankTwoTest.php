@@ -38,7 +38,7 @@ class IdeaBankTwoTest extends TestCase
         $this->actingAs($this->innovator)->post(route('ventures.ideas.store'), ['title' => 'Spaza stock app '.$deal, 'teaser' => 'Spaza shops reorder stock by WhatsApp from local wholesalers.',
             'body' => str_repeat('How it works: a WhatsApp bot reads the stock photo and drafts the order. ', 4), 'sector' => 'retail', 'deal' => $deal])->assertSessionHasNoErrors();
         $idea = Idea::latest('id')->firstOrFail();
-        $this->actingAs($this->innovator)->post(route('ventures.ideas.register', $idea), ['ownership' => 'own', 'declare' => true])->assertSessionHasNoErrors();
+        $this->actingAs($this->innovator)->post(route('ventures.ideas.register', $idea), ['ownership' => 'own', 'declare' => true, 'bank_holder' => 'T Seller', 'bank_name' => 'FNB', 'bank_account' => '62001234567', 'bank_branch' => '250655', 'bank_type' => 'Cheque'])->assertSessionHasNoErrors();
 
         return $idea->refresh();
     }

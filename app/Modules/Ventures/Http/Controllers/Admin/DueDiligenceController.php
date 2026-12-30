@@ -11,7 +11,9 @@ use App\Modules\Platform\Ai\AiInteraction;
 use App\Modules\Platform\Ai\AiPrompts;
 use App\Modules\Platform\Notifications\Category;
 use App\Modules\Platform\Notifications\Notifier;
+use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Enums\VentureStatus;
+use App\Modules\Ventures\Models\Document;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\ReviewItem;
 use App\Modules\Ventures\Models\ReviewMessage;
@@ -77,9 +79,39 @@ class DueDiligenceController extends Controller
             'grades' => VentureReview::GRADES,
             'messages' => $review->messages->map(fn (ReviewMessage $m): array => ['id' => $m->id, 'body' => $m->body, 'fromStaff' => $m->from_staff, 'by' => $m->user?->name, 'at' => $m->created_at->diffForHumans()]),
             'conflicts' => $conflicts,
+            // S59 Minutes of 30 Dec, point 10: the venture's registration (company details) and documents, to check one by one.
+            'company' => [
+                'legalName' => $review->venture->legal_name, 'cipc' => $review->venture->cipc_number, 'kind' => $review->venture->kind,
+                'founder' => $review->venture->creator?->name, 'submitted' => $review->venture->submitted_at?->copy()->setTimezone('Africa/Johannesburg')->format('j M Y'),
+            ],
+            'documents' => $review->venture->documents()->with('folder:id,name')->latest()->get()->map(fn (Document $d): array => [
+                'id' => $d->id, 'name' => $d->original_name, 'folder' => $d->folder->name ?? 'Other', 'size' => $d->size,
+                'uploaded' => $d->created_at->format('j M Y'), 'url' => app(DocumentStorage::class)->temporaryLink($d),
+                'status' => $d->review_status, 'note' => $d->review_note,
+            ])->values(),
             'draft' => AiInteraction::where('subject_type', $review->getMorphClass())->where('subject_id', $review->id)->where('purpose', 'review_thesis')
                 ->where('status', AiInteraction::DRAFT)->latest('id')->first()?->only(['id', 'output']),
         ]);
+    }
+
+    /**
+     * S59 HQ checks one document: verified, or the founder must upload a new one (with the reason). The founder sees the
+     * result on the venture's Documents step and is told when a new file is needed.
+     */
+    public function document(Request $request, VentureReview $review, Document $document): RedirectResponse
+    {
+        Gate::authorize('staff');
+        abort_unless($document->documentable_type === $review->venture->getMorphClass() && $document->documentable_id === $review->venture_id, 404);
+        $data = $request->validate(['status' => ['required', Rule::in(['verified', 'resubmit'])], 'note' => ['required_if:status,resubmit', 'nullable', 'string', 'max:300']],
+            ['note.required_if' => 'Say what is wrong, so the founder knows what to upload.']);
+        $document->update(['review_status' => $data['status'], 'review_note' => $data['note'] ?? null, 'reviewed_by' => $this->user($request)->id, 'reviewed_at' => now()]);
+        app(RecordAuditEvent::class)->handle('venture.document_'.$data['status'], $document, [], ['review' => $review->id]);
+        if ($data['status'] === 'resubmit' && $review->venture->creator !== null) {
+            app(Notifier::class)->send($review->venture->creator, Category::Ventures, 'HQ needs a new document for '.$review->venture->name,
+                '"'.$document->original_name.'": '.$data['note'], '/ventures/'.$review->venture->slug.'/setup/documents', 'Upload a new file', urgent: true);
+        }
+
+        return back()->with('status', $data['status'] === 'verified' ? 'Document verified.' : 'Marked “new file needed”. The founder was told why.');
     }
 
     public function assign(Request $request, VentureReview $review): RedirectResponse
