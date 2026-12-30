@@ -321,3 +321,15 @@ HURU's detailed field names are only in its portal: every field the platform rea
 5. **Invoice and completion certificate.** Made from the deal (FPDF, `IdeaDealPaperwork`), the same for buyer, seller and HQ: price paid to the seller plus Grassroots Enterprise's commission (VAT on the commission only, if registered). The certificate has a QR code to `/idea-deals/verify/{code}` (public, no names).
 6. **Deal page "Paperwork".** Invoice, certificate, HQ receipt, payout slip and your proof, each for the people who may see it (`/idea-offers/{id}/files/{kind}`).
 7. **HQ document checks.** The Due diligence workspace shows the registration (name, CIPC, founder, date) and every document: Verified, or New file needed with a reason (the founder is told and sees it on the Documents step). Ventures sent before S58 got a review round by migration.
+
+## S60 Minutes of 30 Dec, point 9: Grow (after registration)
+
+A **Grow** tab on every venture with five stages, each ticking itself off from what the venture has done (`VentureGrowth`):
+
+1. **Pitching** (always open): pitch written, checked by the mentor, sent to HQ, approved. Links to Pitch and Review.
+2. **Market access**: investor introductions, corporate challenges and pilots, supplier pack. Links to the existing pages.
+3. **Incubation** (new): incubators are organisations with their own logins (HQ's own incubation is one more organisation). They open intakes (`/organisations/{slug}/incubation`), read each application with the venture passport and accept or decline with a reason; an accepted team joins the intake's cohort if one is linked. Ventures apply from Grow.
+4. **Commercialisation** (new): monthly customers, sales and jobs (`venture_traction`, one row per month, replaced if reported again) with a small bar chart. Funding applications open only when HQ has verified all company documents.
+5. **Referral support** (new): the venture asks HQ for help (bank, lawyer, accountant, IP, DFI, SETA, buyer); HQ's desk (`/admin/venture-referrals`) refers it to a partner with a contact; the founder says whether it helped.
+
+Pitching comes first; the other four open together once HQ approves the venture (status Live). Demo: incubator@ (Lerato, Ubuntu Incubation Hub, open intake); Lima Water has three months of sales and a referral asked. Also: S59 PDFs left-aligned and the "·" fixed.

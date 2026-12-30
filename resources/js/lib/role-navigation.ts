@@ -45,6 +45,7 @@ import {
     ShieldAlert,
     ShieldCheck,
     Sparkles,
+    Sprout,
     Star,
     Target,
     Trophy,
@@ -217,6 +218,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                                   { title: 'Find suppliers', url: `${o}/suppliers`, icon: Search },
                               ]
                             : []),
+                        ...(o ? [{ title: 'Incubation intakes', short: 'Incubation', url: `${o}/incubation`, icon: Sprout }] : []),
                         ...(o ? [{ title: 'Our mentors', short: 'Mentors', url: `${o}/mentors`, icon: Users }] : []),
                         { title: 'Mentor funds', short: 'Funds', url: '/funds', icon: HandCoins },
                         ...(o ? [{ title: 'Demographics', short: 'Reports', url: `${o}/demographics`, icon: PieChart }] : []),
@@ -293,6 +295,7 @@ function roleGroups(ctx: NavContext): NavGroup[] {
                         // S26 Part B One place for every role's verification (replaces Identity checks and Mentor vetting).
                         { title: 'Verifications', url: '/admin/verifications', icon: ShieldCheck },
                         { title: 'Due diligence', url: '/admin/reviews', icon: ClipboardCheck },
+                        { title: 'Venture referrals', short: 'Referrals', url: '/admin/venture-referrals', icon: Handshake },
                         { title: 'Prototypes', url: '/admin/prototypes', icon: Rocket },
                         { title: 'Organisations', url: '/admin/organisations', icon: Building2 },
                         { title: 'Provider checks', url: '/admin/providers', icon: Wrench },

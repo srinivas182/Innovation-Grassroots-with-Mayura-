@@ -8,10 +8,23 @@ export function VentureTabs({
     current,
 }: {
     slug: string;
-    current: 'setup' | 'pitch' | 'data-room' | 'supplier' | 'jobs' | 'investors' | 'milestones' | 'updates' | 'cap-table' | 'copilot' | 'review';
+    current:
+        | 'setup'
+        | 'grow'
+        | 'pitch'
+        | 'data-room'
+        | 'supplier'
+        | 'jobs'
+        | 'investors'
+        | 'milestones'
+        | 'updates'
+        | 'cap-table'
+        | 'copilot'
+        | 'review';
 }) {
     const tabs = [
         { key: 'setup', label: 'Details', href: `/ventures/${slug}/setup/company` },
+        { key: 'grow', label: 'Grow', href: `/ventures/${slug}/grow` },
         { key: 'pitch', label: 'Pitch', href: `/ventures/${slug}/pitch` },
         { key: 'data-room', label: 'Data room', href: `/ventures/${slug}/data-room` },
         { key: 'supplier', label: 'Supplier pack', href: `/ventures/${slug}/supplier` },

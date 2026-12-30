@@ -61,7 +61,7 @@ final class IdeaDealPaperwork
         $pdf->SetFont('Helvetica', 'B', 20);
         $pdf->Cell(0, 10, self::t('Invoice '.$offer->invoice_number), 0, 1);
         $pdf->SetFont('Helvetica', '', 10);
-        $pdf->MultiCell(0, 5, self::t('Issued '.self::date($offer->invoice_issued_at).' · Escrow reference '.$offer->escrow_reference));
+        $pdf->MultiCell(0, 5, self::t('Issued '.self::date($offer->invoice_issued_at).' · Escrow reference '.$offer->escrow_reference), 0, 'L');
         $pdf->Ln(4);
 
         $y = $pdf->GetY();
@@ -69,7 +69,7 @@ final class IdeaDealPaperwork
             $s['vat_number'] ? 'VAT '.$s['vat_number'] : null, (string) $s['address'], (string) $s['email']])));
         self::block($pdf, 110, $y, 'Bill to (buyer)', $offer->buyer->name.($offer->organisation ? "\n".$offer->organisation : '')."\n".$offer->buyer->email);
         $pdf->SetY($y + 34);
-        $pdf->MultiCell(0, 5, self::t('Seller: '.$offer->idea->owner->name.'. The price is paid to the seller through the escrow partner; Grassroots Enterprise never holds the money.'));
+        $pdf->MultiCell(0, 5, self::t('Seller: '.$offer->idea->owner->name.'. The price is paid to the seller through the escrow partner; Grassroots Enterprise never holds the money.'), 0, 'L');
         $pdf->Ln(3);
 
         $commission = (int) $offer->commission_amount;
@@ -91,7 +91,7 @@ final class IdeaDealPaperwork
         foreach ($rows as [$label, $cents]) {
             $x = $pdf->GetX();
             $top = $pdf->GetY();
-            $pdf->MultiCell(134, 7, self::t($label), 'B');
+            $pdf->MultiCell(134, 7, self::t($label), 'B', 'L');
             $h = $pdf->GetY() - $top;
             $pdf->SetXY($x + 134, $top);
             $pdf->Cell(40, $h, self::rand($cents), 'B', 1, 'R');
@@ -102,11 +102,11 @@ final class IdeaDealPaperwork
         $pdf->Ln(4);
         $pdf->SetFont('Helvetica', '', 9.5);
         $pdf->MultiCell(0, 5, self::t('Status: PAID. Money received in escrow on '.self::date($offer->funds_received_at).'.'
-            .($offer->released_at ? ' Paid to the seller on '.self::date($offer->released_at).'.' : ' The seller is paid from escrow next.')));
+            .($offer->released_at ? ' Paid to the seller on '.self::date($offer->released_at).'.' : ' The seller is paid from escrow next.')), 0, 'L');
         $pdf->Ln(2);
         $pdf->SetTextColor(91, 107, 125);
         $pdf->MultiCell(0, 4.5, self::t('Grassroots Enterprise charges VAT only on its own commission, and only if it is VAT registered. The seller is responsible for any tax on the price they receive. '
-            .'Signed agreement: on the deal page. This invoice was made automatically when HQ marked the transaction completed.'));
+            .'Signed agreement: on the deal page. This invoice was made automatically when HQ marked the transaction completed.'), 0, 'L');
 
         return (string) $pdf->Output('S');
     }
@@ -119,12 +119,12 @@ final class IdeaDealPaperwork
         MentorshipRecordPdf::qr($pdf, self::verifyUrl($offer), 152, 18, 38);
         self::kicker($pdf, 'GRASSROOTS ENTERPRISE · IDEA BANK');
         $pdf->SetFont('Helvetica', 'B', 22);
-        $pdf->MultiCell(128, 10, 'Transaction completion certificate');
+        $pdf->MultiCell(128, 10, 'Transaction completion certificate', 0, 'L');
         $pdf->Ln(2);
         $pdf->SetFont('Helvetica', '', 11);
         $deal = $offer->deal === 'sale' ? 'sale' : 'licence';
         $pdf->MultiCell(128, 6, self::t('This certifies that the '.$deal.' of the idea "'.$offer->idea->title.'" was completed through Grassroots Enterprise on '
-            .self::date($offer->funds_received_at).'.'));
+            .self::date($offer->funds_received_at).'.'), 0, 'L');
         $pdf->SetY(max($pdf->GetY(), 66));
         $pdf->Ln(4);
         $rows = [
@@ -145,7 +145,7 @@ final class IdeaDealPaperwork
         $pdf->SetTextColor(91, 107, 125);
         $pdf->SetFont('Helvetica', '', 9);
         $pdf->MultiCell(0, 4.5, self::t('Scan the code or open '.self::verifyUrl($offer).' to check this certificate. It confirms the transaction, not the legal '
-            .'protection of the idea. The signed agreement sets out what was sold or licensed.'));
+            .'protection of the idea. The signed agreement sets out what was sold or licensed.'), 0, 'L');
 
         return (string) $pdf->Output('S');
     }
@@ -170,7 +170,7 @@ final class IdeaDealPaperwork
     {
         $pdf->SetTextColor(11, 95, 70);
         $pdf->SetFont('Helvetica', 'B', 9);
-        $pdf->Cell(0, 5, $text, 0, 1);
+        $pdf->Cell(0, 5, self::t($text), 0, 1);
         $pdf->SetTextColor(16, 35, 58);
     }
 
@@ -182,7 +182,7 @@ final class IdeaDealPaperwork
         $pdf->Cell(86, 5, strtoupper($title), 0, 2);
         $pdf->SetTextColor(16, 35, 58);
         $pdf->SetFont('Helvetica', '', 10);
-        $pdf->MultiCell(86, 5, self::t($body));
+        $pdf->MultiCell(86, 5, self::t($body), 0, 'L');
     }
 
     private static function t(string $text): string
