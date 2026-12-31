@@ -37,6 +37,20 @@ interface Payment {
     partnerReport: { kind: string; reference: string; note: string | null; at: string } | null;
 }
 
+/** S64 Mohit 31 Dec, point 6: an idea sale HQ has paid out. */
+interface IdeaSaleDone {
+    id: number;
+    idea: string;
+    seller: string;
+    buyer: string;
+    invoiceNumber: string | null;
+    amount: number;
+    commission: number;
+    paid: string | null;
+    reference: string | null;
+    files: Record<string, string>;
+}
+
 interface IdeaSale {
     id: number;
     idea: string;
@@ -92,7 +106,7 @@ function IdeaSaleRow({ s }: { s: IdeaSale }) {
             {!received && !s.payTo && (
                 <p className="text-xs text-[#b45309]">The seller has not added bank details yet. They were asked when the deal was signed.</p>
             )}
-            <IdeaDealAction id={s.id} step={s.step} reference={s.reference} />
+            <IdeaDealAction key={`${s.id}-${s.step}`} id={s.id} step={s.step} reference={s.reference} />
         </li>
     );
 }
@@ -212,8 +226,10 @@ export default function AdminEscrow({
     totals,
     ventures,
     ideaSales,
+    ideaSalesDone = [],
 }: {
     ideaSales: IdeaSale[];
+    ideaSalesDone?: IdeaSaleDone[];
     payments: Payment[];
     statuses: Record<string, string>;
     filters: { status?: string };
@@ -282,6 +298,41 @@ export default function AdminEscrow({
                         <ul className="divide-y rounded-xl border">
                             {ideaSales.map((s) => (
                                 <IdeaSaleRow key={s.id} s={s} />
+                            ))}
+                        </ul>
+                    )}
+                </section>
+                <section className="space-y-2" aria-labelledby="idea-sales-done">
+                    <h2 id="idea-sales-done" className="text-lg font-semibold">
+                        Completed idea sales
+                    </h2>
+                    <p className="text-muted-foreground text-xs">
+                        Every idea sale HQ has paid out, newest first. The seller sees the same payout slip on the deal page.
+                    </p>
+                    {ideaSalesDone.length === 0 ? (
+                        <p className="text-muted-foreground text-sm">No idea sales paid out yet.</p>
+                    ) : (
+                        <ul className="divide-y rounded-xl border">
+                            {ideaSalesDone.map((s) => (
+                                <li key={s.id} className="space-y-1.5 p-3 text-sm">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <strong className="flex-1">
+                                            {s.invoiceNumber ?? 'Idea sale'} · “{s.idea}” · {s.buyer} → {s.seller}
+                                        </strong>
+                                        <Badge variant="success">Seller paid</Badge>
+                                    </div>
+                                    <p className="text-muted-foreground text-xs">
+                                        Paid {zar(s.amount)} to the seller on {s.paid}. Commission {zar(s.commission)}.
+                                        {s.reference && ` Reference: ${s.reference}.`}
+                                    </p>
+                                    <div className="flex flex-wrap gap-3 text-xs">
+                                        {Object.entries(s.files).map(([label, url]) => (
+                                            <a key={label} className="font-medium underline" href={url} target="_blank" rel="noreferrer">
+                                                {label}
+                                            </a>
+                                        ))}
+                                    </div>
+                                </li>
                             ))}
                         </ul>
                     )}

@@ -89,7 +89,7 @@ class TalentTest extends TestCase
     {
         $founder = User::factory()->create();
         $founder->assignRole('founder');
-        $this->actingAs($founder)->post(route('ventures.store'), ['kind' => 'market_ready', 'name' => 'Lima Water', 'stage' => 'pilot', 'cipc_number' => '2021/123456/07']);
+        $this->actingAs($founder)->post(route('ventures.store'), ['sector' => 'agriculture', 'province' => 'gauteng', 'kind' => 'market_ready', 'name' => 'Lima Water', 'stage' => 'pilot', 'cipc_number' => '2021/123456/07']);
         $venture = Venture::firstOrFail();
         $venture->update(['province' => 'limpopo', 'sector' => 'water_sanitation', 'status' => 'live']);
 

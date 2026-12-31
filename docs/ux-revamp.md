@@ -356,3 +356,15 @@ Brand colours on the public pages (CSS `--color-brand-green #0b5f46`, `--color-b
 5. **Impact and Startups.** The same green page header with the band; startups get a coloured cover in a brand colour (always the same colour for a venture) with their initials.
 
 Also: the sponsor card says "Finalists" (shortlisted and winners together) instead of "Shortlisted". Fixed: a month typed as "2026-11" on the 31st was read as 1 December, because the parser borrowed today's day (`createFromFormat('!Y-m')` now starts at the 1st).
+
+## S64 Mohit's issues of 31 Dec
+
+1. Match badges show a percentage everywhere ("Match 75%").
+2. Idea wizard step 3: the card preview no longer stretches over the Back / Save and continue buttons (`self-start`).
+3. Legends sit inside their box on every form (global `legend { float: left; width: 100% }`), so "Where should HQ pay you when it sells?" no longer overlaps the bank fields.
+4. Every file picker shows a styled "Choose file" button (global `::file-selector-button` style).
+5. Escrow "409 Conflict": after Transaction completed, the same form stayed on screen for Mark seller paid but still sent the first step. The form now sends the step it shows and remounts per step; a stale page gets a plain message instead of an error page. (The space in the reference was not the cause.)
+6. Admin → Escrow has **Completed idea sales**: invoice number, buyer → seller, amount paid, commission, date, the partner reference and links to the buyer's proof, HQ receipt, payout slip, invoice and certificate. The seller sees the payout slip on the deal page and was notified.
+7. Venture setup: Stage, Sector and Province are required (marked *, checked on the server).
+8. Documents: Company, Financial, Legal and Intellectual property each need a document before "Send to HQ for review" (Team optional). Each folder shows Required or Done, and the button lists what is still needed.
+9. The venture did reach HQ (it was waiting under Due diligence). Staff who open My ventures or Verifications now see how many ventures wait and a link to Due diligence.

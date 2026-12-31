@@ -58,6 +58,23 @@ class Venture extends Model
     /** Folders every venture's data room starts with. */
     public const DEFAULT_FOLDERS = ['Company', 'Financial', 'Legal', 'Intellectual property', 'Team'];
 
+    /** S64 Mohit 31 Dec, point 8: folders that need at least one document before the venture goes to HQ. */
+    public const REQUIRED_FOLDERS = ['Company', 'Financial', 'Legal', 'Intellectual property'];
+
+    /**
+     * The required folders that still have no document.
+     *
+     * @return list<string>
+     */
+    public function missingRequiredFolders(): array
+    {
+        $filled = Document::where('documentable_type', $this->getMorphClass())->where('documentable_id', $this->id)
+            ->join('data_room_folders', 'data_room_folders.id', '=', 'documents.folder_id')
+            ->distinct()->pluck('data_room_folders.name')->all();
+
+        return array_values(array_diff(self::REQUIRED_FOLDERS, $filled));
+    }
+
     /** QA GE-006 Every venture has the default data-room folders, however it was created (imports and demo data included). */
     public function ensureDefaultFolders(): void
     {

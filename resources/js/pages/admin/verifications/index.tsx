@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ShieldCheck } from 'lucide-react';
+import { ClipboardCheck, ShieldCheck } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -28,7 +28,7 @@ interface Props {
 }
 
 /** S26 Part B HQ's one list of members to verify: filter by role and by where each check is. */
-export default function Verifications({ rows, counts, roles, filters }: Props) {
+export default function Verifications({ rows, counts, roles, filters, ventureReviews = 0 }: Props & { ventureReviews?: number }) {
     const go = (next: Partial<Props['filters']>) =>
         router.get('/admin/verifications', { ...filters, ...next }, { preserveState: true, preserveScroll: true, replace: true });
 
@@ -41,6 +41,18 @@ export default function Verifications({ rows, counts, roles, filters }: Props) {
                     title="Verifications"
                     description="Every member except students is checked once: ID and selfie, code of conduct and a criminal record check, plus references for mentors and registration documents for organisations and service providers. Nobody can be approved without a criminal record check result."
                 />
+                {/* S64 Mohit 31 Dec, point 9: ventures are checked under Due diligence, not here. */}
+                <Link
+                    href="/admin/reviews"
+                    className="flex flex-wrap items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950 hover:bg-sky-100 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100"
+                >
+                    <ClipboardCheck className="size-5 shrink-0" aria-hidden />
+                    <span className="flex-1">
+                        Looking for ventures? {ventureReviews === 0 ? 'None are waiting.' : `${ventureReviews} waiting for HQ review.`} They are
+                        checked under Due diligence.
+                    </span>
+                    <span className="font-semibold underline">Open Due diligence</span>
+                </Link>
                 <div className="flex flex-wrap items-center gap-2">
                     <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Status">
                         {counts.map((c) => (

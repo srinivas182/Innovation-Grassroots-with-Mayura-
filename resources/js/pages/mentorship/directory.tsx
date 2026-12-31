@@ -124,7 +124,7 @@ export default function MentorDirectory({ mentors, filters, team, myTeams, secto
                                         </div>
                                         <div className="flex flex-col items-end gap-1">
                                             <Badge variant={m.accepting ? 'success' : 'neutral'}>{m.accepting ? 'Accepting' : 'Full'}</Badge>
-                                            {m.match && <Badge variant="info">Match {m.match.score}</Badge>}
+                                            {m.match && <Badge variant="info">Match {m.match.score}%</Badge>}
                                         </div>
                                     </div>
                                     {m.match && m.match.reasons.length > 0 && <p className="text-primary text-xs">{m.match.reasons.join(' · ')}</p>}

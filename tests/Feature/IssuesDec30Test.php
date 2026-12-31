@@ -97,7 +97,7 @@ class IssuesDec30Test extends TestCase
         $founder->assignRole('founder');
         $moderator = User::factory()->create();
         $moderator->assignRole('moderator');
-        $this->actingAs($founder)->post(route('ventures.store'), ['kind' => 'market_ready', 'name' => 'Abhi venture', 'tagline' => 'Agriculture venture',
+        $this->actingAs($founder)->post(route('ventures.store'), ['sector' => 'agriculture', 'province' => 'gauteng', 'kind' => 'market_ready', 'name' => 'Abhi venture', 'tagline' => 'Agriculture venture',
             'description' => 'Cold rooms for farmers in small towns.', 'legal_name' => 'Abhi company', 'cipc_number' => '2021/123457/07', 'stage' => 'idea',
             'black_ownership' => 50, 'black_women_ownership' => 50, 'black_youth_ownership' => 50])->assertSessionHasNoErrors();
         $venture = Venture::where('name', 'Abhi venture')->firstOrFail();
@@ -112,6 +112,7 @@ class IssuesDec30Test extends TestCase
         $this->actingAs($founder)->post(route('ventures.documents.store', $venture), ['file' => $tiny, 'folder_id' => $financial->id])->assertSessionHasErrors('file');
         $this->assertSame(1, $venture->documents()->count());
 
+        $this->fillRequiredFolders($venture);
         $this->actingAs($founder)->post(route('ventures.submit', $venture))->assertRedirect(route('ventures.index'));
         $this->assertSame(VentureStatus::InReview, $venture->fresh()?->status);
         $review = VentureReview::where('venture_id', $venture->id)->firstOrFail();

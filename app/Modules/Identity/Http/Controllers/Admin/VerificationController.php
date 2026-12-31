@@ -21,6 +21,7 @@ use App\Modules\Platform\Actions\RecordAuditEvent;
 use App\Modules\Platform\Integrations\Contracts\BackgroundCheckProvider;
 use App\Modules\Ventures\Documents\DocumentStorage;
 use App\Modules\Ventures\Models\Document;
+use App\Modules\Ventures\Models\VentureReview;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -53,6 +54,8 @@ class VerificationController extends Controller
             ->orderByRaw('submitted_at is null')->oldest('submitted_at')->oldest('id')->limit(200)->get();
 
         return Inertia::render('admin/verifications/index', [
+            // S64 Mohit 31 Dec, point 9: ventures are checked under Due diligence; say how many are waiting.
+            'ventureReviews' => VentureReview::whereIn('status', VentureReview::ACTIVE)->count(),
             'rows' => $rows->map(fn (MemberCheck $c): array => [
                 'id' => $c->id, 'name' => $c->user->name, 'role' => TrustCheck::roleLabel($c),
                 'sent' => $c->submitted_at?->format('j M Y'), // Issues 24 Dec: days waiting only while HQ still has to act.

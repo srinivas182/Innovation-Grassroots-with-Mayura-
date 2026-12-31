@@ -92,6 +92,8 @@ const FOLDER_HINTS: Record<string, string> = {
     'Intellectual property': 'Patent, trade mark or design registration, licences',
     Team: 'CVs of the founders and key people',
 };
+/** S64 Mohit 31 Dec, point 8: each of these needs at least one document before the venture goes to HQ (Team is optional). */
+const REQUIRED_FOLDERS = ['Company', 'Financial', 'Legal', 'Intellectual property'];
 const selectClass = 'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
 const pretty = (s: string) => label(s);
 const fileSize = (b: number) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
@@ -372,11 +374,13 @@ function CompanyStep({ venture, teams, canMarketReady, provinces, sectors, stage
                         fields: ['stage', 'sector', 'province'],
                         content: (
                             <>
+                                <p className="text-muted-foreground text-xs">All three are required (*).</p>
                                 <div className="grid gap-4 sm:grid-cols-3">
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="stage">Stage</Label>
+                                    <div className="grid content-start gap-2">
+                                        <Label htmlFor="stage">Stage *</Label>
                                         <select
                                             id="stage"
+                                            required
                                             className={selectClass}
                                             value={form.data.stage}
                                             onChange={(e) => form.setData('stage', e.target.value)}
@@ -387,11 +391,14 @@ function CompanyStep({ venture, teams, canMarketReady, provinces, sectors, stage
                                                 </option>
                                             ))}
                                         </select>
+                                        <InputError message={form.errors.stage} />
                                     </div>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="sector">Sector</Label>
+                                        <Label htmlFor="sector">Sector *</Label>
                                         <select
                                             id="sector"
+                                            required
+                                            aria-invalid={form.errors.sector ? true : undefined}
                                             className={selectClass}
                                             value={form.data.sector}
                                             onChange={(e) => form.setData('sector', e.target.value)}
@@ -403,11 +410,14 @@ function CompanyStep({ venture, teams, canMarketReady, provinces, sectors, stage
                                                 </option>
                                             ))}
                                         </select>
+                                        <InputError message={form.errors.sector} />
                                     </div>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="province">Province</Label>
+                                        <Label htmlFor="province">Province *</Label>
                                         <select
                                             id="province"
+                                            required
+                                            aria-invalid={form.errors.province ? true : undefined}
                                             className={selectClass}
                                             value={form.data.province}
                                             onChange={(e) => form.setData('province', e.target.value)}
@@ -419,6 +429,7 @@ function CompanyStep({ venture, teams, canMarketReady, provinces, sectors, stage
                                                 </option>
                                             ))}
                                         </select>
+                                        <InputError message={form.errors.province} />
                                     </div>
                                 </div>
                             </>
@@ -585,6 +596,7 @@ function DocumentsStep({ venture, limits }: { venture: VentureData; limits: NonN
         upload.post(route('ventures.documents.store', venture.slug), { forceFormData: true, preserveScroll: true, onFinish: () => (el.value = '') });
     };
     const serverError = upload.errors.file ?? upload.errors.folder_id;
+    const missingFolders = REQUIRED_FOLDERS.filter((name) => !venture.folders.some((f) => f.name === name && f.documents.length > 0));
 
     return (
         <div className="space-y-5">
@@ -592,12 +604,28 @@ function DocumentsStep({ venture, limits }: { venture: VentureData; limits: NonN
                 Files are private. Only you and your co-founders can open them for now. Up to {limits.maxMb} MB each:{' '}
                 {limits.extensions.join(', ').toUpperCase()}.
             </p>
+            <p className="text-sm">
+                Before you send it to HQ, add at least one document to each of Company, Financial, Legal and Intellectual property.
+            </p>
             <ul className="space-y-3">
                 {venture.folders.map((f) => (
                     <li key={f.id} className="rounded-lg border">
                         <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
                             <span className="min-w-0">
-                                <span className="block font-medium">{f.name}</span>
+                                <span className="flex flex-wrap items-center gap-2 font-medium">
+                                    {f.name}
+                                    {REQUIRED_FOLDERS.includes(f.name) &&
+                                        (f.documents.length > 0 ? (
+                                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                                                Done
+                                            </span>
+                                        ) : (
+                                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                                                Required
+                                            </span>
+                                        ))}
+                                    {f.name === 'Team' && <span className="text-muted-foreground text-xs font-normal">Optional</span>}
+                                </span>
                                 {FOLDER_HINTS[f.name] && <span className="text-muted-foreground block text-xs">{FOLDER_HINTS[f.name]}</span>}
                             </span>
                             <label className="hover:bg-muted inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-medium">
@@ -665,6 +693,9 @@ function DocumentsStep({ venture, limits }: { venture: VentureData; limits: NonN
             </ul>
             {serverError && lastFolder === null && <InputError message={serverError} />}
             <InputError message={errors.submit} />
+            {draft && missingFolders.length > 0 && (
+                <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Still needed: a document in {missingFolders.join(', ')}.</p>
+            )}
             {draft && (
                 <p className="text-muted-foreground text-sm">
                     When you submit, your venture goes to Grassroots Enterprise HQ. A reviewer checks the company details and documents, usually
@@ -676,7 +707,13 @@ function DocumentsStep({ venture, limits }: { venture: VentureData; limits: NonN
                     <Link href={route('ventures.setup', [venture.slug, 'people'])}>Back</Link>
                 </Button>
                 {draft ? (
-                    <Button onClick={() => router.post(route('ventures.submit', venture.slug))}>Send to HQ for review</Button>
+                    <Button
+                        disabled={missingFolders.length > 0}
+                        title={missingFolders.length > 0 ? `Add a document to ${missingFolders.join(', ')} first` : undefined}
+                        onClick={() => router.post(route('ventures.submit', venture.slug))}
+                    >
+                        Send to HQ for review
+                    </Button>
                 ) : (
                     <Button asChild variant="outline">
                         <Link href={route('ventures.index')}>Done</Link>

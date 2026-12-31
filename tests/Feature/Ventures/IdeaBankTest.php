@@ -165,7 +165,8 @@ class IdeaBankTest extends TestCase
         $this->assertSame(1, UserNotification::where('user_id', $this->buyer->id)->where('title', 'like', 'Signed: pay%into escrow%')->count());
         $staff = User::factory()->create();
         $staff->assignRole('moderator');
-        $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'released', 'note' => 'x', 'receipt' => UploadedFile::fake()->createWithContent('r.pdf', '%PDF-1.4 r')])->assertStatus(409);
+        $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'released', 'note' => 'x', 'receipt' => UploadedFile::fake()->createWithContent('r.pdf', '%PDF-1.4 r')])
+            ->assertSessionHasErrors(['receipt' => 'This deal has moved to its next step. Refresh the page and try again.']);
         $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'received'])->assertSessionHasErrors('note');
         // The staff list names the innovator and the buyer (it failed once a deal existed, when the owner was not loaded).
         $this->actingAs($staff)->get('/admin/idea-deals')->assertOk()
@@ -175,6 +176,13 @@ class IdeaBankTest extends TestCase
         $this->assertSame(1, UserNotification::where('user_id', $this->buyer->id)->where('title', 'like', 'Deal complete%')->count());
         $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'released', 'note' => 'Paid out', 'receipt' => UploadedFile::fake()->createWithContent('s.pdf', '%PDF-1.4 slip')])->assertSessionHasNoErrors();
         $this->assertNotNull($offer->fresh()?->released_at);
+        // S64 Mohit 31 Dec: pressing it again explains what happened instead of a "409 Conflict" page, and the payout is on record.
+        $this->actingAs($staff)->post(route('ventures.admin.idea-deals.act', $offer), ['action' => 'released', 'note' => 'Again', 'receipt' => UploadedFile::fake()->createWithContent('s.pdf', '%PDF-1.4 slip')])
+            ->assertSessionHasErrors(['receipt' => 'The seller was already marked paid. Refresh the page to see it under Completed idea sales.']);
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $this->actingAs($admin)->get('/admin/escrow')->assertInertia(fn ($p) => $p->where('ideaSalesDone.0.id', $offer->id)->where('ideaSalesDone.0.reference', 'Paid out')
+            ->where('ideaSalesDone.0.files', fn ($files) => isset($files['Payout slip'], $files['Invoice'], $files['Certificate'], $files['HQ receipt'])));
         $this->actingAs($this->buyer)->get('/idea-bank')->assertInertia(fn ($p) => $p->has('ideas', 0));
     }
 }

@@ -52,7 +52,7 @@ export default function MentorInbox({
                                         <span className="block font-medium">{r.team}</span>
                                         <span className="text-muted-foreground text-xs">{[r.sector, r.province].filter(Boolean).join(' · ')}</span>
                                     </span>
-                                    <Badge variant="info">Match {r.match}</Badge>
+                                    <Badge variant="info">Match {r.match}%</Badge>
                                     {r.status === 'waitlisted' ? (
                                         <Badge variant="warning">Waitlist #{r.waitlistPosition}</Badge>
                                     ) : (

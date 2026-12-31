@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { FileText, Plus, Rocket } from 'lucide-react';
+import { ClipboardCheck, FileText, Plus, Rocket } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,7 +22,7 @@ interface Row {
 
 const statusVariant = { draft: 'neutral', in_review: 'warning', live: 'success', closed: 'danger' } as const;
 
-export default function FounderHome({ ventures, canCreate }: { ventures: Row[]; canCreate: boolean }) {
+export default function FounderHome({ ventures, canCreate, hqQueue = null }: { ventures: Row[]; canCreate: boolean; hqQueue?: number | null }) {
     const { flash } = usePage<SharedData>().props;
     const createButton = canCreate && (
         <Button asChild>
@@ -42,6 +42,23 @@ export default function FounderHome({ ventures, canCreate }: { ventures: Row[]; 
                     description="Your projects and companies, and where each one stands."
                     actions={ventures.length > 0 && createButton}
                 />
+                {hqQueue !== null && (
+                    <Link
+                        href="/admin/reviews"
+                        className="flex flex-wrap items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950 hover:bg-sky-100 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100"
+                    >
+                        <ClipboardCheck className="size-5 shrink-0" aria-hidden />
+                        <span className="flex-1">
+                            <strong className="block">
+                                {hqQueue === 0
+                                    ? 'No ventures are waiting for HQ'
+                                    : `${hqQueue} venture${hqQueue === 1 ? ' is' : 's are'} waiting for HQ review`}
+                            </strong>
+                            This page lists only your own ventures. Founders’ submissions are checked under Checks → Due diligence.
+                        </span>
+                        <span className="font-semibold underline">Open Due diligence</span>
+                    </Link>
+                )}
                 {flash?.status === 'venture-submitted' && (
                     <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800 dark:bg-green-950/40 dark:text-green-300" role="status">
                         Sent to Grassroots Enterprise HQ. A reviewer in HQ’s due diligence team checks your company details and documents, usually

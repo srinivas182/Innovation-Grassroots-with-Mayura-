@@ -32,7 +32,7 @@ class BbbeeReportTest extends TestCase
         $founder = User::factory()->create();
         $founder->assignRole('founder');
         $venture = $this->venture($founder, 'Kasi Solar');
-        $base = ['name' => 'Kasi Solar', 'stage' => 'pilot'];
+        $base = ['name' => 'Kasi Solar', 'stage' => 'pilot', 'sector' => 'energy', 'province' => 'gauteng'];
 
         $this->actingAs($founder)->patch('/ventures/kasi-solar', $base + ['bbbee_level' => '9'])->assertSessionHasErrors('bbbee_level');
         $this->actingAs($founder)->patch('/ventures/kasi-solar', $base + ['black_ownership' => 51, 'black_women_ownership' => 60])->assertSessionHasErrors('black_women_ownership');

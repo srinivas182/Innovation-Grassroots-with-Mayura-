@@ -34,7 +34,7 @@ class VenturePassportTest extends TestCase
         $this->seed(RolesSeeder::class);
         $this->founder = User::factory()->create();
         $this->founder->assignRole('founder');
-        $this->actingAs($this->founder)->post(route('ventures.store'), ['kind' => 'market_ready', 'name' => 'Lima Water', 'stage' => 'pilot']);
+        $this->actingAs($this->founder)->post(route('ventures.store'), ['sector' => 'agriculture', 'province' => 'gauteng', 'kind' => 'market_ready', 'name' => 'Lima Water', 'stage' => 'pilot']);
         $this->venture = Venture::firstOrFail();
     }
 

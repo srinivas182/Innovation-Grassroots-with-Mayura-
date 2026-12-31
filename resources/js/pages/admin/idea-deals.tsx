@@ -155,7 +155,8 @@ function Act({ deal }: { deal: Deal }) {
     if (deal.status === 'transferred' && (deal.released || deal.amount === 0)) {
         return null;
     }
-    return <IdeaDealAction id={deal.id} step={deal.status === 'concluded' ? 'received' : 'released'} reference={null} />;
+    const step = deal.status === 'concluded' ? 'received' : 'released';
+    return <IdeaDealAction key={`${deal.id}-${step}`} id={deal.id} step={step} reference={null} />;
 }
 
 /** S19.4 Idea deals paid through escrow, and the commission and guidance prices. */

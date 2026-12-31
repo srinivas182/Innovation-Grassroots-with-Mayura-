@@ -67,7 +67,7 @@ export default function Review({ request, team, venture, hasRoom, reasons, entri
                     eyebrow={`Reply by ${request.expiresAt}`}
                     title={team.name}
                     description={team.description ?? undefined}
-                    actions={<Badge variant="info">Match {request.match}/100</Badge>}
+                    actions={<Badge variant="info">Match {request.match}%</Badge>}
                 />
                 <dl className="bg-card grid grid-cols-2 gap-3 rounded-xl border p-4 text-sm sm:grid-cols-4">
                     {[

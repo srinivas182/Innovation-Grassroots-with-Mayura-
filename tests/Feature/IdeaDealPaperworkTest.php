@@ -120,16 +120,17 @@ class IdeaDealPaperworkTest extends TestCase
         $founder->assignRole('founder');
         $moderator = User::factory()->create();
         $moderator->assignRole('moderator');
-        $this->actingAs($founder)->post(route('ventures.store'), ['kind' => 'market_ready', 'name' => 'Abhi venture', 'tagline' => 'Agriculture venture',
+        $this->actingAs($founder)->post(route('ventures.store'), ['sector' => 'agriculture', 'province' => 'gauteng', 'kind' => 'market_ready', 'name' => 'Abhi venture', 'tagline' => 'Agriculture venture',
             'description' => 'Cold rooms for farmers in small towns.', 'legal_name' => 'Abhi company', 'cipc_number' => '2021/123457/07', 'stage' => 'idea'])->assertSessionHasNoErrors();
         $venture = Venture::where('name', 'Abhi venture')->firstOrFail();
         $folder = $venture->folders()->orderBy('position')->firstOrFail();
         $this->actingAs($founder)->post(route('ventures.documents.store', $venture), ['file' => $this->pdf('cipc.pdf'), 'folder_id' => $folder->id]);
+        $this->fillRequiredFolders($venture);
         $this->actingAs($founder)->post(route('ventures.submit', $venture));
         $review = VentureReview::where('venture_id', $venture->id)->firstOrFail();
-        $document = $venture->documents()->firstOrFail();
+        $document = $venture->documents()->where('folder_id', $folder->id)->firstOrFail();
 
-        $this->actingAs($moderator)->get('/admin/reviews/'.$review->id)->assertInertia(fn (Assert $p) => $p->where('company.cipc', '2021/123457/07')->has('documents', 1)->where('documents.0.status', null));
+        $this->actingAs($moderator)->get('/admin/reviews/'.$review->id)->assertInertia(fn (Assert $p) => $p->where('company.cipc', '2021/123457/07')->has('documents', 4)->where('documents.0.status', null));
         $this->actingAs($moderator)->post(route('ventures.admin.reviews.document', [$review, $document]), ['status' => 'resubmit'])->assertSessionHasErrors('note');
         $this->actingAs($moderator)->post(route('ventures.admin.reviews.document', [$review, $document]), ['status' => 'resubmit', 'note' => 'This is not the CIPC certificate.'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('user_notifications', ['user_id' => $founder->id, 'action_url' => '/ventures/'.$venture->slug.'/setup/documents']);
