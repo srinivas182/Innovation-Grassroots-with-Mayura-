@@ -21,6 +21,8 @@ sudo -u deploy /srv/grassroots/scripts/deploy.sh deploy main
 sudo -u deploy /srv/grassroots/scripts/deploy.sh demo-reset
 ```
 
+> **On the shared test server (Docker) use `scripts/deploy/docker.sh demo-refresh`**: it tops up the demo and keeps testers' own accounts. `demo-reset` deletes every account, testers' included, and asks you to type WIPE first.
+
 `demo-reset` wipes the staging database and loads the demo. It refuses to run unless the server was set up with `ENVIRONMENT=staging` and its `.env` is not production. Run it again before each presentation for a clean start. Staging is kept out of search engines.
 
 ## Demo people
