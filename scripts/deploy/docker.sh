@@ -5,8 +5,8 @@
 #   scripts/deploy/docker.sh install      first time: settings and secrets, build, start, migrate, demo data, check
 #   scripts/deploy/docker.sh update       pull main, build, migrate, restart, check; goes back by itself if unhealthy
 #   scripts/deploy/docker.sh rollback     start the previous image again
-#   scripts/deploy/docker.sh demo-reset   wipe the database and load the demo people and data (not on production)
-#                                         (also runs by itself after an update when scripts/deploy/demo-reset.request changes)
+#   scripts/deploy/docker.sh demo-refresh top up the demo people and data; keeps every other account (safe any time)
+#   scripts/deploy/docker.sh demo-reset   WIPES THE WHOLE DATABASE (testers' accounts too) and loads the demo; asks first
 #   scripts/deploy/docker.sh cleanup      free disk space: old images, build cache and old backups
 #   scripts/deploy/docker.sh status | logs [service] | artisan <command...>
 set -euo pipefail
@@ -99,7 +99,7 @@ cmd_update() {
   git pull --ff-only -q
   new_settings
   local tag before; tag=$(git rev-parse --short HEAD); before=$(current)
-  [ "$tag" = "$before" ] && { ok "Already on $tag"; auto_demo_reset; return; }
+  [ "$tag" = "$before" ] && { ok "Already on $tag"; return; }
   build "$tag"
   start "$tag"
   if ! healthy "$tag"; then
@@ -111,22 +111,6 @@ cmd_update() {
   echo "$tag" > "$STATE/current"
   cleanup_images "$tag" "$before"
   ok "Live: $tag (previous: $before)"
-  auto_demo_reset
-}
-
-# S62 The demo is reloaded when the repository asks for it, so nobody has to log in to the server:
-# a change to scripts/deploy/demo-reset.request (merged to main) resets the demo once, after the
-# release that carries it is live and healthy. Never on production; AUTO_DEMO_RESET=0 turns it off.
-auto_demo_reset() {
-  local request=scripts/deploy/demo-reset.request done_file="$STATE/demo-reset.done" want
-  [ -f "$request" ] || return 0
-  [ "$(getenv APP_ENV)" = production ] && return 0
-  [ "$(getenv AUTO_DEMO_RESET)" = 0 ] && return 0
-  want=$(sha256sum "$request" | cut -d' ' -f1)
-  [ "$want" = "$(cat "$done_file" 2>/dev/null || true)" ] && return 0
-  say "Demo reset asked for in $request"
-  cmd_demo_reset
-  echo "$want" > "$done_file"
 }
 
 # Every update builds a new image; keep only the live one and the one before it (for rollback),
@@ -161,8 +145,22 @@ cmd_rollback() {
   ok "Back on $to"
 }
 
+# S65 Safe: re-runs the demo seeder only. Missing demo people and data come back; nothing is deleted.
+cmd_demo_refresh() {
+  [ "$(getenv APP_ENV)" = production ] && fail "demo-refresh never runs on production"
+  say "Topping up the demo people and data (other accounts are kept)"
+  artisan db:seed --class=DemoShowcaseSeeder --force
+  ok "Demo refreshed (people and password: docs/launch/demo.md)"
+}
+
+# S65 Deletes every account on the test server, testers' included. Never runs by itself; asks before it starts.
 cmd_demo_reset() {
   [ "$(getenv APP_ENV)" = production ] && fail "demo-reset never runs on production"
+  if [ "${2:-}" != "--yes-wipe-everything" ]; then
+    printf 'This deletes EVERY account and record on this server, including testers'"'"' own accounts.\nUse demo-refresh to top up the demo without deleting anyone.\nType WIPE to continue: '
+    read -r answer || answer=''
+    [ "$answer" = WIPE ] || fail "Stopped. Nothing was deleted."
+  fi
   say "Wiping the database and loading the demo"
   artisan migrate:fresh --force --seed
   artisan db:seed --class=DemoShowcaseSeeder --force
@@ -174,7 +172,8 @@ case "${1:-}" in
   install) cmd_install ;;
   update) cmd_update ;;
   rollback) cmd_rollback ;;
-  demo-reset) cmd_demo_reset ;;
+  demo-refresh) cmd_demo_refresh ;;
+  demo-reset) cmd_demo_reset "$@" ;;
   cleanup) cmd_cleanup ;;
   status) run "$(current)" ps; echo "Release: $(current)  Previous: $(previous)" ;;
   logs) shift; run "$(current)" logs --tail=200 -f "$@" ;;

@@ -368,3 +368,7 @@ Also: the sponsor card says "Finalists" (shortlisted and winners together) inste
 7. Venture setup: Stage, Sector and Province are required (marked *, checked on the server).
 8. Documents: Company, Financial, Legal and Intellectual property each need a document before "Send to HQ for review" (Team optional). Each folder shows Required or Done, and the button lists what is still needed.
 9. The venture did reach HQ (it was waiting under Due diligence). Staff who open My ventures or Verifications now see how many ventures wait and a link to Due diligence.
+
+## S65 Testers' accounts are never wiped
+
+The S62 automatic demo reset ran `migrate:fresh`, which deleted every account on the test server, including the accounts the tester registered and verified. It is removed: nothing resets the server by itself. `docker.sh demo-refresh` re-runs the demo seeder only (missing demo people and data come back, nobody is deleted). `docker.sh demo-reset` still wipes everything but now asks the person to type WIPE, and never runs from cron. Live test runs leave their records (they use unique names) instead of being cleaned up with a wipe.
