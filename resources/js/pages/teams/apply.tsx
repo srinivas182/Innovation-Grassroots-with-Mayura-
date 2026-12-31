@@ -52,7 +52,7 @@ export default function Apply({ team, mentor, match, blockers, ventures, suggest
                     }
                 />
                 <div className="bg-surface rounded-xl border p-4 text-sm">
-                    <p className="font-semibold">Match {match.score}/100</p>
+                    <p className="font-semibold">Match {match.score}%</p>
                     <p className="text-muted-foreground">
                         {match.reasons.length > 0
                             ? match.reasons.join(' · ')

@@ -168,7 +168,7 @@ class MentorOfferTest extends TestCase
 
         // The passport shows the total only after the team lead agrees.
         $lead->assignRole('founder');
-        $this->actingAs($lead)->post(route('ventures.store'), ['kind' => 'market_ready', 'name' => 'SolarCool', 'stage' => 'prototype'])->assertSessionHasNoErrors();
+        $this->actingAs($lead)->post(route('ventures.store'), ['sector' => 'agriculture', 'province' => 'gauteng', 'kind' => 'market_ready', 'name' => 'SolarCool', 'stage' => 'prototype'])->assertSessionHasNoErrors();
         $venture = Venture::latest('id')->firstOrFail();
         $venture->update(['team_id' => $team->id]);
         $this->assertNull(collect(VenturePassport::for($venture->fresh() ?? $venture)['backers'])->firstWhere('kind', 'Mentor investment'));

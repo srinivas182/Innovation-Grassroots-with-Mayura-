@@ -122,7 +122,7 @@ class InvestorOnboardingTest extends TestCase
         Storage::fake('documents');
         $founder = User::factory()->create();
         $founder->assignRole('founder');
-        $this->actingAs($founder)->post(route('ventures.store'), ['kind' => 'market_ready', 'name' => 'Lima', 'stage' => 'pilot', 'cipc_number' => '2021/123456/07']);
+        $this->actingAs($founder)->post(route('ventures.store'), ['sector' => 'agriculture', 'province' => 'gauteng', 'kind' => 'market_ready', 'name' => 'Lima', 'stage' => 'pilot', 'cipc_number' => '2021/123456/07']);
         $venture = Venture::firstOrFail();
         $this->actingAs($founder)->post(route('ventures.documents.store', $venture), ['file' => UploadedFile::fake()->create('a.pdf', 5, 'application/pdf'), 'folder_id' => $venture->folders()->firstOrFail()->id]);
         // Only ventures that passed due diligence (S4-C1) are open to investors.

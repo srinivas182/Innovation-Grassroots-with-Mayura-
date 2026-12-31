@@ -46,7 +46,7 @@ class PilotsAndSuppliersTest extends TestCase
 
         $this->founder = User::factory()->create(['name' => 'Ayanda Founder', 'mobile' => '+27824440000', 'mobile_verified_at' => now()]);
         $this->founder->assignRole('founder');
-        $this->actingAs($this->founder)->post(route('ventures.store'), ['kind' => 'market_ready', 'name' => 'Lima Water', 'stage' => 'pilot', 'cipc_number' => '2021/123456/07']);
+        $this->actingAs($this->founder)->post(route('ventures.store'), ['sector' => 'agriculture', 'province' => 'gauteng', 'kind' => 'market_ready', 'name' => 'Lima Water', 'stage' => 'pilot', 'cipc_number' => '2021/123456/07']);
         $this->venture = Venture::firstOrFail();
         $this->venture->update(['sector' => 'water_sanitation', 'province' => 'limpopo']);
     }

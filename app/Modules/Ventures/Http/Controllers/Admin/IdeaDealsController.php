@@ -124,12 +124,19 @@ class IdeaDealsController extends Controller
         ]);
         /** @var UploadedFile $file */
         $file = $data['receipt'];
+        // S64 Mohit 31 Dec, point 5: a page that still shows an earlier step gets a clear message, not a "409 Conflict" page.
+        $ready = $data['action'] === 'received'
+            ? $offer->status === 'concluded'
+            : $offer->status === 'transferred' && $offer->released_at === null && $offer->amount > 0;
+        if (! $ready) {
+            return back()->withErrors(['receipt' => $offer->released_at !== null
+                ? 'The seller was already marked paid. Refresh the page to see it under Completed idea sales.'
+                : 'This deal has moved to its next step. Refresh the page and try again.']);
+        }
         if ($data['action'] === 'received') {
-            abort_unless($offer->status === 'concluded', 409);
             $offer->forceFill(['hq_receipt_document_id' => $storage->store($file, $offer, $staff)->id])->save();
             IdeaBank::transfer($offer, $data['note']);
         } else {
-            abort_unless($offer->status === 'transferred' && $offer->released_at === null && $offer->amount > 0, 409);
             $offer->update(['released_at' => now(), 'escrow_note' => $data['note'], 'payout_proof_document_id' => $storage->store($file, $offer, $staff)->id]);
             app(Notifier::class)->send($offer->idea->owner, Category::Ventures, 'You have been paid for "'.$offer->idea->title.'"',
                 'R'.number_format($offer->amount, 0, '.', ' ').' was released from escrow to you. The payment slip is on the deal page.', '/idea-offers/'.$offer->id, 'See the slip');

@@ -140,7 +140,8 @@ export function IdeaWizard({ sectors, deals }: { sectors: string[]; deals: Recor
 
             {step === 2 && (
                 <div className="grid gap-4 md:grid-cols-[1fr_1.2fr]">
-                    <div>
+                    {/* S64 Mohit 31 Dec, point 2: self-start so the card is not stretched over the buttons below. */}
+                    <div className="self-start">
                         <p className="mb-2 text-sm font-medium">What buyers see</p>
                         <IdeaCard idea={preview} href="#" />
                     </div>

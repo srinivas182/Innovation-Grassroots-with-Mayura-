@@ -56,6 +56,8 @@ class VentureController extends Controller
                 'documents' => $v->documents_count, 'updatedAt' => $v->updated_at?->diffForHumans(),
             ]),
             'canCreate' => $user->can('create', Venture::class),
+            // S64 Mohit 31 Dec, point 9: staff who open My ventures are pointed to the HQ queue.
+            'hqQueue' => $user->can('staff') ? VentureReview::whereIn('status', VentureReview::ACTIVE)->count() : null,
         ]);
     }
 
@@ -178,8 +180,15 @@ class VentureController extends Controller
         $missing = array_filter([
             $venture->description === null ? 'a description' : null,
             $venture->kind === VentureKind::MarketReady && $venture->cipc_number === null ? 'the CIPC registration number' : null,
-            $venture->documents()->doesntExist() ? 'at least one document' : null,
         ]);
+        // S64 Mohit 31 Dec, point 8: a document in each required folder (Team is optional).
+        $missingFolders = $venture->missingRequiredFolders();
+        if ($missingFolders !== []) {
+            $missing[] = 'a document in '.implode(', ', $missingFolders);
+        }
+        if ($venture->sector === null || $venture->province === null) {
+            $missing[] = 'the sector and province (step 1)';
+        }
 
         if ($missing !== []) {
             return back()->withErrors(['submit' => 'Before submitting, add '.implode(', ', $missing).'.']);
@@ -218,8 +227,9 @@ class VentureController extends Controller
             'founded_on' => ['nullable', 'date', 'before_or_equal:today'],
             'website' => ['nullable', 'url:http,https', 'max:255'],
             'stage' => ['required', Rule::enum(VentureStage::class)],
-            'sector' => ['nullable', Rule::in(Industries::slugs())],
-            'province' => ['nullable', Rule::enum(Province::class)],
+            // S64 Mohit 31 Dec, point 7: stage, sector and province are required.
+            'sector' => ['required', Rule::in(Industries::slugs())],
+            'province' => ['required', Rule::enum(Province::class)],
             // S23.4 Optional B-BBEE profile, for reporting only.
             'bbbee_level' => ['nullable', Rule::in(array_keys(Venture::BBBEE_LEVELS))],
             'black_ownership' => ['nullable', 'numeric', 'min:0', 'max:100'],

@@ -143,6 +143,20 @@ class EscrowController extends Controller
                     'payTo' => $o->status === 'transferred' && $o->seller_bank !== null ? $o->seller_bank : null,
                     'buyerPaid' => $o->buyer_paid_at === null ? null : $o->buyer_paid_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i').($o->buyer_paid_note ? ' · '.$o->buyer_paid_note : ''),
                 ])->values(),
+            // S64 Mohit 31 Dec, point 6: the record of idea sales HQ has paid out, with every slip and document.
+            'ideaSalesDone' => IdeaOffer::with(['idea:id,title,owner_id', 'idea.owner:id,name', 'buyer:id,name'])
+                ->whereNotNull('released_at')->latest('released_at')->limit(30)->get()->map(fn (IdeaOffer $o): array => [
+                    'id' => $o->id, 'idea' => $o->idea->title, 'seller' => $o->idea->owner->name, 'buyer' => $o->buyer->name,
+                    'invoiceNumber' => $o->invoice_number, 'amount' => $o->amount, 'commission' => (int) $o->commission_amount,
+                    'paid' => $o->released_at?->copy()->setTimezone('Africa/Johannesburg')->format('j M Y H:i'), 'reference' => $o->escrow_note,
+                    'files' => array_filter([
+                        'Buyer\'s proof' => $o->buyer_proof_document_id !== null ? '/idea-offers/'.$o->id.'/files/proof' : null,
+                        'HQ receipt' => $o->hq_receipt_document_id !== null ? '/idea-offers/'.$o->id.'/files/receipt' : null,
+                        'Payout slip' => $o->payout_proof_document_id !== null ? '/idea-offers/'.$o->id.'/files/payout' : null,
+                        'Invoice' => $o->invoice_number !== null ? '/idea-offers/'.$o->id.'/files/invoice' : null,
+                        'Certificate' => $o->certificate_code !== null ? '/idea-offers/'.$o->id.'/files/certificate' : null,
+                    ]),
+                ])->values(),
             'ventures' => Venture::whereIn('id', EscrowPayment::join('commitments', 'commitments.id', '=', 'escrow_payments.commitment_id')->select('commitments.venture_id'))
                 ->orWhereNotNull('escrow_token')->orderBy('name')->get(['id', 'name', 'slug', 'escrow_token']),
         ]);

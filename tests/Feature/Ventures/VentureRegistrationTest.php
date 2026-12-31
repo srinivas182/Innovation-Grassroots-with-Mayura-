@@ -241,6 +241,10 @@ class VentureRegistrationTest extends TestCase
         $this->actingAs($founder)->post(route('ventures.documents.store', $venture), [
             'file' => UploadedFile::fake()->create('a.pdf', 5, 'application/pdf'), 'folder_id' => $venture->folders()->firstOrFail()->id,
         ]);
+        // S64 One document is not enough: Company, Financial, Legal and Intellectual property each need one.
+        $this->actingAs($founder)->post(route('ventures.submit', $venture))
+            ->assertSessionHasErrors(['submit' => 'Before submitting, add a document in Financial, Legal, Intellectual property.']);
+        $this->fillRequiredFolders($venture);
         $this->actingAs($founder)->post(route('ventures.submit', $venture))->assertRedirect(route('ventures.index'));
 
         $venture->refresh();

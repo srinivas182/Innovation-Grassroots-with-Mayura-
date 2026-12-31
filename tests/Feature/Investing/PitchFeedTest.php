@@ -38,7 +38,7 @@ class PitchFeedTest extends TestCase
         Storage::fake('documents');
         $this->founder = User::factory()->create();
         $this->founder->assignRole('founder');
-        $this->actingAs($this->founder)->post(route('ventures.store'), ['kind' => 'market_ready', 'name' => 'Lima Water', 'stage' => 'pilot', 'cipc_number' => '2021/123456/07']);
+        $this->actingAs($this->founder)->post(route('ventures.store'), ['sector' => 'agriculture', 'province' => 'gauteng', 'kind' => 'market_ready', 'name' => 'Lima Water', 'stage' => 'pilot', 'cipc_number' => '2021/123456/07']);
         $this->venture = Venture::firstOrFail();
         $this->venture->update(['status' => 'live', 'sector' => 'water_sanitation', 'province' => 'limpopo', 'listed_at' => now(), 'tagline' => 'Clean water for villages']);
         $pitch = Pitch::create(['venture_id' => $this->venture->id, 'status' => 'listed', 'deal_type' => 'equity', 'amount' => 800000,

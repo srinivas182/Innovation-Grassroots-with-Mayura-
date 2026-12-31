@@ -17,6 +17,8 @@ export function IdeaDealAction({ id, step, reference }: { id: number; step: 'rec
             className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-start"
             onSubmit={(e) => {
                 e.preventDefault();
+                // S64 Mohit 31 Dec, point 5: always send the step shown now (the form used to keep the first step after a success).
+                form.transform((d) => ({ ...d, action: step }));
                 form.post(route('ventures.admin.idea-deals.act', id), { preserveScroll: true, forceFormData: true });
             }}
         >
@@ -28,7 +30,7 @@ export function IdeaDealAction({ id, step, reference }: { id: number; step: 'rec
                     id={`receipt-${id}`}
                     type="file"
                     accept="application/pdf,image/png,image/jpeg"
-                    className="block w-full text-xs"
+                    className="mt-1 block w-full text-xs"
                     onChange={(e) => form.setData('receipt', e.target.files?.[0] ?? null)}
                 />
                 <InputError message={form.errors.receipt} />
