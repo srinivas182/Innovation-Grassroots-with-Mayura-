@@ -56,11 +56,12 @@ function FileField({
     error?: string;
 }) {
     return (
-        <div className="grid gap-1.5">
+        // S66 min-w-0 so a long file name is cut short instead of pushing into the next box.
+        <div className="grid min-w-0 gap-1.5">
             <span className="text-sm font-medium">{label}</span>
             <label
                 htmlFor={id}
-                className="hover:bg-muted flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border border-dashed px-4 py-3 text-sm"
+                className="hover:bg-muted flex min-h-14 min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-dashed px-4 py-3 text-sm"
             >
                 <Icon className="text-primary size-5 shrink-0" aria-hidden />
                 <span className="min-w-0 flex-1">

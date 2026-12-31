@@ -372,3 +372,11 @@ Also: the sponsor card says "Finalists" (shortlisted and winners together) inste
 ## S65 Testers' accounts are never wiped
 
 The S62 automatic demo reset ran `migrate:fresh`, which deleted every account on the test server, including the accounts the tester registered and verified. It is removed: nothing resets the server by itself. `docker.sh demo-refresh` re-runs the demo seeder only (missing demo people and data come back, nobody is deleted). `docker.sh demo-reset` still wipes everything but now asks the person to type WIPE, and never runs from cron. Live test runs leave their records (they use unique names) instead of being cleaned up with a wipe.
+
+## S66 Desktop fixes from Mohit's second pass
+
+1. The S64 global legend rule is removed: in forms that lay their options out in a grid (idea wizard step 1, "What are you selling?") the legend became a grid cell and pushed the cards apart. Only the payout box on the idea page changed: its heading is now a plain heading inside the box.
+2. Verification upload tiles: a long file name is cut short instead of pushing into the selfie box (`min-w-0`).
+3. Staff see "Waiting for HQ review" on their Ventures page: each waiting venture as a card that opens its review.
+
+Process: live checks now run at laptop width (1366) and phone width, in dark mode, and cover every screen a shared style touches, not only the screen named in the issue.

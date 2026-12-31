@@ -33,7 +33,7 @@ class IssuesDec31Test extends TestCase
     {
         $staff = User::factory()->create();
         $staff->assignRole('admin');
-        $this->actingAs($staff)->get('/ventures')->assertInertia(fn (Assert $p) => $p->where('hqQueue', 0));
+        $this->actingAs($staff)->get('/ventures')->assertInertia(fn (Assert $p) => $p->where('hqQueue', 0)->where('hqWaiting', []));
         $this->actingAs($staff)->get('/admin/verifications')->assertInertia(fn (Assert $p) => $p->where('ventureReviews', 0));
 
         $founder = User::factory()->create();
