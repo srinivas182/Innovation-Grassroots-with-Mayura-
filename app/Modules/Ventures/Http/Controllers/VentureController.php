@@ -58,6 +58,12 @@ class VentureController extends Controller
             'canCreate' => $user->can('create', Venture::class),
             // S64 Mohit 31 Dec, point 9: staff who open My ventures are pointed to the HQ queue.
             'hqQueue' => $user->can('staff') ? VentureReview::whereIn('status', VentureReview::ACTIVE)->count() : null,
+            // S66 Mohit 31 Dec: staff see the waiting ventures themselves here, each opening its review.
+            'hqWaiting' => $user->can('staff') ? VentureReview::with('venture:id,name,slug,tagline,stage,kind')->whereIn('status', VentureReview::ACTIVE)
+                ->oldest('submitted_at')->limit(30)->get()->map(fn (VentureReview $r): array => [
+                    'review' => $r->id, 'name' => $r->venture->name, 'tagline' => $r->venture->tagline, 'stage' => $r->venture->stage->value,
+                    'kind' => $r->venture->kind->value, 'waiting' => $r->submitted_at->diffForHumans(), 'assigned' => $r->assigned_to !== null,
+                ])->values() : [],
         ]);
     }
 

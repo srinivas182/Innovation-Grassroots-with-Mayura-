@@ -191,15 +191,6 @@
         @apply bg-background text-foreground antialiased;
     }
 
-    /* S64 Mohit 31 Dec, point 3: a legend sits inside its box (by default browsers draw it on the box's top edge). */
-    legend {
-        float: left;
-        width: 100%;
-    }
-    legend + * {
-        clear: both;
-    }
-
     /* S64 Mohit 31 Dec, point 4: every file picker shows a clear "Choose file" button. */
     input[type='file'] {
         @apply text-sm;

@@ -167,10 +167,13 @@ function ListIt({
                         </label>
                     )}
                     {/* S59 Minutes of 30 Dec, point 1: where the seller is paid, filled in from last time. */}
-                    <fieldset className="space-y-2 rounded-xl bg-white p-3 dark:bg-slate-900">
-                        <legend className="font-medium">Where should HQ pay you when it sells?</legend>
+                    {/* S66 A heading inside the box (a legend sits on the box's top edge and overlapped the fields). */}
+                    <div role="group" aria-labelledby="payout-heading" className="space-y-2 rounded-xl bg-white p-3 dark:bg-slate-900">
+                        <p id="payout-heading" className="font-medium">
+                            Where should HQ pay you when it sells?
+                        </p>
                         <BankInputs data={form.data} setData={form.setData} errors={form.errors} savedMask={bankAccount?.masked ?? null} />
-                    </fieldset>
+                    </div>
                     <label className="flex items-start gap-2 rounded-xl bg-white p-3 dark:bg-slate-900">
                         <Checkbox
                             checked={form.data.declare}

@@ -129,6 +129,8 @@ class IdeaDealPaperworkTest extends TestCase
         $this->actingAs($founder)->post(route('ventures.submit', $venture));
         $review = VentureReview::where('venture_id', $venture->id)->firstOrFail();
         $document = $venture->documents()->where('folder_id', $folder->id)->firstOrFail();
+        // S66 Staff see the waiting venture on their Ventures page, opening its review.
+        $this->actingAs($moderator)->get('/ventures')->assertInertia(fn (Assert $p) => $p->where('hqWaiting.0.review', $review->id)->where('hqWaiting.0.name', 'Abhi venture'));
 
         $this->actingAs($moderator)->get('/admin/reviews/'.$review->id)->assertInertia(fn (Assert $p) => $p->where('company.cipc', '2021/123457/07')->has('documents', 4)->where('documents.0.status', null));
         $this->actingAs($moderator)->post(route('ventures.admin.reviews.document', [$review, $document]), ['status' => 'resubmit'])->assertSessionHasErrors('note');
