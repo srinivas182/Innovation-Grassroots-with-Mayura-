@@ -354,7 +354,7 @@ export default function SponsorPortal(props: SponsorPortalProps) {
                                         ['Entries', c.entries],
                                         ['People reached', c.people],
                                         ['Through campus ambassadors', c.viaCampus],
-                                        ['Shortlisted', c.shortlisted],
+                                        ['Finalists', c.shortlisted],
                                     ].map(([label, value]) => (
                                         <div key={label} className="rounded-lg bg-white p-3 dark:bg-slate-900">
                                             <p className="text-muted-foreground text-xs">{label}</p>

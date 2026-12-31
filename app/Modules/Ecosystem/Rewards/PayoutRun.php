@@ -81,6 +81,6 @@ class PayoutRun extends Model
 
     public function label(): string
     {
-        return Carbon::createFromFormat('Y-m', $this->month)?->format('F Y') ?? $this->month;
+        return Carbon::createFromFormat('!Y-m', $this->month)?->format('F Y') ?? $this->month;
     }
 }

@@ -99,11 +99,11 @@ class GrowController extends Controller
             'customers' => ['required', 'integer', 'min:0', 'max:10000000'], 'revenue' => ['required', 'integer', 'min:0', 'max:10000000000'],
             'jobs' => ['required', 'integer', 'min:0', 'max:100000'], 'note' => ['nullable', 'string', 'max:500'],
         ], ['month.before_or_equal' => 'The month cannot be in the future.', 'month.after_or_equal' => 'Report months from the last two years.']);
-        $month = Carbon::createFromFormat('Y-m', $data['month'])->startOfMonth();
+        $month = Carbon::createFromFormat('!Y-m', $data['month'])->startOfMonth();
         $row = VentureTraction::where('venture_id', $venture->id)->whereDate('month', $month->toDateString())->first() ?? new VentureTraction(['venture_id' => $venture->id, 'month' => $month]);
         $row->fill(['customers' => $data['customers'], 'revenue' => $data['revenue'], 'jobs' => $data['jobs'], 'note' => $data['note'] ?? null, 'reported_by' => $this->user($request)->id])->save();
 
-        return back()->with('status', 'Saved '.Carbon::createFromFormat('Y-m', $data['month'])->format('F Y').'. It counts towards your Commercialisation stage.');
+        return back()->with('status', 'Saved '.Carbon::createFromFormat('!Y-m', $data['month'])->format('F Y').'. It counts towards your Commercialisation stage.');
     }
 
     /** Referral support: the venture says what it needs; HQ refers it to a partner. */
