@@ -344,3 +344,15 @@ Story in three chapters for the roles not yet covered: a municipality running a 
 4. **Finalists matched with mentors.** After winners are announced, a support organisation's "Our mentors" page lists shortlisted and winning teams with no mentor. The admin picks one of their active, listed mentors with room; the mentorship starts, open requests close, and the team and mentor are told.
 
 Demo: "Township jobs challenge" by Demo City Enterprise Office (corporate@), sponsored by Demo Department of Economic Development (sponsor@), judged by mentor2@, with three entries brought in by ambassador@: palesa@ (Kasi Jobs Board), thabang@ (Spaza Delivery Crew), nandi@ (Township Tutors). mentor2@ and mentor3@ mentor for Big Bank (partner@).
+
+## S63 Colourful public website
+
+Brand colours on the public pages (CSS `--color-brand-green #0b5f46`, `--color-brand-leaf #1fa971`, `--color-sun #f7b32b`, `--color-sky #2f80ed`, `--color-berry #d6336c`, `--color-ink #10233a`), shared pieces in `components/public/brand.tsx`:
+
+1. **Home hero.** Green gradient, "investment" in sun yellow, a sun-yellow main button, and an illustration of founders around a solar prototype (to be swapped for real founder photos when the client sends them). One card shows a sample mentor sign-off; the other shows the real amount raised on the platform.
+2. **Pattern band.** A row of small coloured triangles under the hero, under each page header and above the footer, tying every page together.
+3. **Numbers.** The live figures sit in tiles with a coloured top edge. No trend lines, because there is no monthly history to draw them from yet.
+4. **Five steps.** A colour-coded card per step (yellow, berry, sky, green, ink), each naming who does it (You, You + mentor, Team + mentor, Mentor + HQ, Investors).
+5. **Impact and Startups.** The same green page header with the band; startups get a coloured cover in a brand colour (always the same colour for a venture) with their initials.
+
+Also: the sponsor card says "Finalists" (shortlisted and winners together) instead of "Shortlisted". Fixed: a month typed as "2026-11" on the 31st was read as 1 December, because the parser borrowed today's day (`createFromFormat('!Y-m')` now starts at the 1st).

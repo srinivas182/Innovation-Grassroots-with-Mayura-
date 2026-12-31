@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { Info } from 'lucide-react';
 
 import { GoalBars, type GoalRow } from '@/components/ops/goal-bars';
+import { PageHero } from '@/components/public/brand';
 import { formatCount, formatRand, type Impact } from '@/components/public/format';
 import { Label } from '@/components/ui/label';
 import { StatTile } from '@/components/ui/stat-tile';
@@ -35,15 +36,9 @@ export default function ImpactDashboard({ impact, filters, provinces, sectors, u
     return (
         <PublicLayout>
             <Head title="Impact dashboard" />
-            <section className="bg-navy text-white">
-                <div className="mx-auto max-w-6xl px-4 py-12 md:px-6">
-                    <p className="text-amber text-xs font-semibold tracking-[0.18em] uppercase">Public impact dashboard</p>
-                    <h1 className="font-display mt-2 text-4xl font-semibold">What the ecosystem has achieved</h1>
-                    <p className="mt-3 max-w-2xl text-white/75">
-                        Totals only, never names or personal details. Figures count verified results and refresh every {updatedEvery} minutes.
-                    </p>
-                </div>
-            </section>
+            <PageHero kicker="Public impact dashboard" title="What the ecosystem has achieved">
+                Totals only, never names or personal details. Figures count verified results and refresh every {updatedEvery} minutes.
+            </PageHero>
             <div className="mx-auto max-w-6xl space-y-10 px-4 py-10 md:px-6">
                 <section aria-labelledby="ventures-heading" className="space-y-4">
                     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">

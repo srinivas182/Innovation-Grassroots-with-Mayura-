@@ -1,4 +1,5 @@
 import AppLogoIcon from '@/components/app-logo-icon';
+import { PatternBand } from '@/components/public/brand';
 import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
@@ -116,6 +117,7 @@ export default function PublicLayout({ children, appShell }: { children: ReactNo
                 )}
             </header>
             <main id="main">{children}</main>
+            <PatternBand />
             <footer className="bg-navy text-white/70">
                 <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 md:grid-cols-4 md:px-6">
                     <div className="space-y-3">

@@ -25,6 +25,13 @@
     --color-amber-50: #fef3c7;
     --color-ink-muted: #4a5a68;
     --color-surface: #f6f8fa;
+    /* S63 Public site brand colours */
+    --color-brand-green: #0b5f46;
+    --color-brand-leaf: #1fa971;
+    --color-sun: #f7b32b;
+    --color-sky: #2f80ed;
+    --color-berry: #d6336c;
+    --color-ink: #10233a;
 
     /* Status colours (text on light background passes 4.5:1) */
     --color-success: #166534;

@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { HeroIllustration, JourneyCard, PatternBand, StatTile } from '@/components/public/brand';
 import { formatCount, formatRand, type Impact } from '@/components/public/format';
 import PublicLayout from '@/layouts/public-layout';
 import { plural } from '@/lib/labels';
@@ -174,91 +175,6 @@ function JourneyLine() {
         </div>
     );
 }
-
-function HeroProduct() {
-    return (
-        <div className="relative mx-auto w-full max-w-[34rem]" role="img" aria-label="The founder dashboard (sample data)">
-            <Window url="grassrootsenterprise.co.za/dashboard">
-                <div className="grid grid-cols-[3rem_1fr]">
-                    <div className="flex flex-col items-center gap-3 border-r border-slate-100 py-4">
-                        <span className="bg-primary flex size-7 items-center justify-center rounded-lg">
-                            <TrendingUp className="size-4 text-white" />
-                        </span>
-                        {[Target, BookOpen, Users, HandCoins].map((I, i) => (
-                            <span
-                                key={i}
-                                className={cn(
-                                    'flex size-7 items-center justify-center rounded-lg',
-                                    i === 0 ? 'bg-emerald-50 text-emerald-700 dark:text-emerald-300' : 'text-slate-400 dark:text-slate-300',
-                                )}
-                            >
-                                <I className="size-4" />
-                            </span>
-                        ))}
-                    </div>
-                    <div className="space-y-4 p-5">
-                        <div className="flex items-start justify-between gap-3">
-                            <div>
-                                <p className="text-xs text-slate-500 dark:text-slate-300">Good morning, Thandi</p>
-                                <p className="font-display text-lg font-semibold">Team SolarCool</p>
-                            </div>
-                            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                                In mentoring
-                            </span>
-                        </div>
-                        <div className="grid grid-cols-3 gap-2">
-                            {[
-                                ['Readiness', '68', 'out of 100'],
-                                ['Next session', 'Thu', '14:00 with T. Mokoena'],
-                                ['Goals', '2 of 3', 'on track'],
-                            ].map(([label, big, small]) => (
-                                <div key={label} className="rounded-xl bg-slate-50 p-2.5 text-slate-900 dark:bg-white/5 dark:text-slate-200">
-                                    <p className="text-[10px] text-slate-500 dark:text-slate-300">{label}</p>
-                                    <p className="font-display text-base font-semibold">{big}</p>
-                                    <p className="truncate text-[10px] text-slate-500 dark:text-slate-300">{small}</p>
-                                </div>
-                            ))}
-                        </div>
-                        <div className="rounded-xl border border-slate-100 p-3">
-                            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-300">
-                                <span>Pilot customers per month</span>
-                                <span className="font-medium text-emerald-700 dark:text-emerald-300">+38%</span>
-                            </div>
-                            <div className="mt-2 flex h-16 items-end gap-1.5">
-                                {[22, 30, 26, 38, 44, 41, 55, 62, 70, 86].map((h, i) => (
-                                    <span
-                                        key={i}
-                                        className={cn('flex-1 rounded-t', i > 6 ? 'bg-primary' : 'bg-primary/25')}
-                                        style={{ height: `${h}%` }}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-2 rounded-lg border border-slate-100 p-2 text-xs">
-                            <MessageCircle className="text-primary size-4" /> &ldquo;Charge per farm or per crate?&rdquo;
-                            <span className="ml-auto text-emerald-700 dark:text-emerald-300">Mentor replied</span>
-                        </div>
-                    </div>
-                </div>
-            </Window>
-            <div className="absolute -bottom-14 -left-8 hidden w-60 rounded-2xl bg-white p-4 text-[#0B1B2B] shadow-2xl ring-1 ring-slate-200 sm:block dark:bg-[#12283b] dark:text-white dark:ring-white/10">
-                <div className="flex items-center gap-2 text-xs font-semibold">
-                    <BadgeCheck className="size-4 text-emerald-600 dark:text-emerald-300" /> Venture passport
-                </div>
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-300">Prototype verified by mentor · 46 mentor hours</p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 text-slate-900 dark:bg-white/5 dark:text-slate-200">
-                    <div className="h-full w-[78%] rounded-full bg-gradient-to-r from-emerald-500 to-teal-400" />
-                </div>
-            </div>
-            <div className="bg-navy absolute -top-5 -right-4 hidden items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-white shadow-xl ring-1 ring-white/15 sm:flex">
-                <BadgeCheck className="text-amber size-4" /> Mentor approved: ready to pitch
-            </div>
-            <p className="mt-3 text-right text-[11px] text-white/65">Sample data</p>
-        </div>
-    );
-}
-
-/* ------------------------------------------------------------- role switch */
 
 function CoursesMock() {
     return (
@@ -513,13 +429,35 @@ function AudienceSwitcher() {
 
 /* ------------------------------------------------------------------- page */
 
-const STEPS: [string, string, LucideIcon][] = [
-    ['Join and learn', 'Free courses on your phone or on WhatsApp. Earn your certificate.', BookOpen],
-    ['Choose a mentor', 'Compare offers side by side, then apply alone or as a team.', Handshake],
-    ['Build the prototype', 'Goals, sessions and feedback in your workspace; the mentor verifies the result.', Target],
-    ['Get the sign-off', "Only when your mentor says it's ready can you pitch to investors.", BadgeCheck],
-    ['Pitch and grow', 'Meet investors with your venture passport, raise, and report progress.', TrendingUp],
+const STEPS: [string, string, LucideIcon, string][] = [
+    ['Join and learn', 'Free courses on your phone or on WhatsApp. Earn your certificate.', BookOpen, 'You'],
+    ['Choose a mentor', 'Compare offers side by side, then apply alone or as a team.', Handshake, 'You + mentor'],
+    ['Build the prototype', 'Goals, sessions and feedback in your workspace; the mentor verifies the result.', Target, 'Team + mentor'],
+    ['Get the sign-off', "Only when your mentor says it's ready can you pitch to investors.", BadgeCheck, 'Mentor + HQ'],
+    ['Pitch and grow', 'Meet investors with your venture passport, raise, and report progress.', TrendingUp, 'Investors'],
 ];
+
+/** S63 Illustrated hero with two small cards: a mentor sign-off (sample) and the real amount raised on the platform. */
+function HeroArt({ raised }: { raised: number }) {
+    return (
+        <div className="relative mx-auto w-full max-w-[34rem]">
+            <HeroIllustration />
+            <div className="absolute top-[6%] left-0 w-52 rounded-2xl bg-white p-4 text-[#10233a] shadow-xl" aria-hidden>
+                <p className="text-xs text-slate-500">Mentor sign-off</p>
+                <p className="mt-0.5 font-semibold">Prototype complete ✓</p>
+                <span className="mt-2 block h-1.5 rounded-full bg-[#e4f5ec]">
+                    <span className="block h-full w-4/5 rounded-full bg-[#1fa971]" />
+                </span>
+                <p className="mt-1.5 text-xs text-slate-500">Sample team · 4 of 5 steps</p>
+            </div>
+            <div className="absolute top-0 right-0 w-44 rounded-2xl bg-white p-4 text-[#10233a] shadow-xl">
+                <p className="text-xs text-slate-500">Raised by ventures</p>
+                <p className="font-display text-2xl font-semibold">{formatRand(raised)}</p>
+                <p className="mt-1 text-xs text-slate-500">Live total on the platform</p>
+            </div>
+        </div>
+    );
+}
 
 function Tile({ className, children, tone = 'light' }: { className?: string; children: ReactNode; tone?: 'light' | 'dark' | 'green' }) {
     return (
@@ -570,23 +508,20 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
             `}</style>
 
             {/* Hero */}
-            <section className="bg-navy relative overflow-hidden text-white">
-                <div
-                    className="absolute inset-0 bg-[radial-gradient(60rem_40rem_at_85%_10%,rgba(14,124,102,0.55),transparent_60%),radial-gradient(40rem_30rem_at_0%_100%,rgba(245,165,36,0.12),transparent_60%)]"
-                    aria-hidden
-                />
+            <section className="relative overflow-hidden bg-[linear-gradient(140deg,#073d2e_0%,#0b5f46_55%,#11805c_100%)] text-white">
                 <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 pt-16 pb-10 md:px-6 md:pt-24 lg:grid-cols-[1.05fr_1fr]">
                     <div>
                         <a
                             href="#whats-new"
                             className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 py-1 pr-3 pl-1 text-sm text-white/85 hover:bg-white/10"
                         >
-                            <span className="bg-amber rounded-full px-2 py-0.5 text-xs font-semibold text-[#0B1B2B]">New</span>
+                            <span className="rounded-full bg-[#f7b32b] px-2 py-0.5 text-xs font-semibold text-[#10233a]">New</span>
                             Venture passports and mentor offers
                             <ArrowRight className="size-3.5" aria-hidden />
                         </a>
                         <h1 className="font-display mt-6 text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.02em] sm:text-6xl lg:text-[4.1rem]">
-                            From an idea, to a product and to investment, guided by mentors who have done it all.
+                            From an idea, to a product and to <span className="text-[#f7b32b]">investment</span>, guided by mentors who have done it
+                            all.
                         </h1>
                         <p className="mt-6 max-w-xl text-lg text-white/75">
                             South Africa&apos;s innovation ecosystem: learn the basics, get selected by a vetted mentor, build your prototype step by
@@ -595,7 +530,7 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                             <Link
                                 href="/register?role=innovator"
-                                className="inline-flex min-h-13 items-center justify-center gap-2 rounded-xl bg-[#0b7f67] px-7 text-base font-semibold text-white shadow-lg shadow-emerald-900/30 hover:brightness-110"
+                                className="inline-flex min-h-13 items-center justify-center gap-2 rounded-xl bg-[#f7b32b] px-7 text-base font-semibold text-[#10233a] shadow-lg shadow-black/20 hover:brightness-105"
                             >
                                 Join free as a student or innovator
                             </Link>
@@ -618,10 +553,11 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                             </span>
                         </p>
                     </div>
-                    <HeroProduct />
+                    <HeroArt raised={impact.investmentRaised} />
                 </div>
                 <JourneyLine />
                 <div className="h-14" />
+                <PatternBand />
             </section>
 
             {/* Live figures */}
@@ -630,14 +566,14 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
                     <h2 id="impact-heading" className="sr-only">
                         Impact so far
                     </h2>
-                    <dl className="grid grid-cols-2 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x">
-                        {stats.map((s) => (
-                            <div key={s.label} className="flex flex-col-reverse lg:px-6 lg:first:pl-0">
-                                <dt className="text-muted-foreground text-sm">{s.label}</dt>
-                                <dd className="font-display text-4xl font-semibold tracking-tight">
-                                    <CountUp value={s.value} format={s.format} />
-                                </dd>
-                            </div>
+                    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                        {stats.map((s, i) => (
+                            <StatTile
+                                key={s.label}
+                                label={s.label}
+                                tone={(['leaf', 'berry', 'sky', 'ink', 'sun'] as const)[i % 5]}
+                                value={<CountUp value={s.value} format={s.format} />}
+                            />
                         ))}
                     </dl>
                     <p className="text-muted-foreground mt-6 text-xs">
@@ -651,31 +587,22 @@ export default function Landing({ impact, faqs, pricing, stories = [] }: Props) 
             </section>
 
             {/* How it works: a real sequence, so it is numbered */}
-            <section id="how-it-works" className="bg-surface scroll-mt-20 border-b">
+            <section id="how-it-works" className="scroll-mt-20 border-b">
                 <div className="mx-auto max-w-6xl px-4 py-20 md:px-6 md:py-24">
                     <h2 className="font-display max-w-2xl text-3xl font-semibold tracking-tight md:text-4xl">Five steps from idea to investment</h2>
                     <p className="text-muted-foreground mt-3 max-w-2xl">
                         Every venture follows the same path, so investors know exactly what a mentor-approved pitch has been through.
                     </p>
-                    <ol className="relative mt-12 grid gap-8 lg:grid-cols-5 lg:gap-6">
-                        <span className="bg-primary/20 absolute top-5 right-[10%] left-[10%] hidden h-0.5 lg:block" aria-hidden />
-                        {STEPS.map(([title, text, Icon], i) => (
-                            <li key={title} className="relative flex gap-4 lg:block">
-                                <span
-                                    className={cn(
-                                        'relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full font-semibold ring-8 ring-[var(--color-surface)]',
-                                        i === STEPS.length - 1 ? 'bg-amber text-[#0B1B2B]' : 'bg-[#0b7f67] text-white',
-                                    )}
-                                >
-                                    {i + 1}
-                                </span>
-                                <div className="lg:mt-5">
-                                    <h3 className="flex items-center gap-2 font-semibold">
-                                        <Icon className="text-primary size-4" aria-hidden /> {title}
-                                    </h3>
-                                    <p className="text-muted-foreground mt-1.5 text-sm">{text}</p>
-                                </div>
-                            </li>
+                    <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                        {STEPS.map(([title, text, Icon, who], i) => (
+                            <JourneyCard
+                                key={title}
+                                icon={Icon}
+                                title={`${i + 1}. ${title}`}
+                                text={text}
+                                who={who}
+                                tone={(['sun', 'berry', 'sky', 'leaf', 'ink'] as const)[i]}
+                            />
                         ))}
                     </ol>
                 </div>
