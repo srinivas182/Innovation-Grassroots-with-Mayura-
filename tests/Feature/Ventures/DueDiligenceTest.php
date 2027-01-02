@@ -160,6 +160,8 @@ class DueDiligenceTest extends TestCase
 
         $billing = app(Billing::class);
         $invoice = $billing->start($this->founder, Plan::where('key', 'listing_package')->firstOrFail(), null, null, $this->venture->id);
+        // S69 Paying again reopens the same unpaid invoice.
+        $this->assertSame($invoice->id, $billing->start($this->founder, Plan::where('key', 'listing_package')->firstOrFail(), null, null, $this->venture->id)->id);
         $billing->paid($invoice, 'eft');
         $this->assertSame(['listed', VentureStatus::Live], [Pitch::firstOrFail()->status, $this->venture->fresh()?->status]);
         $this->assertNotNull($this->venture->fresh()?->listing_fee_paid_at);
