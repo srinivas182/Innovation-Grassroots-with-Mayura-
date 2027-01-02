@@ -28,7 +28,8 @@ final class VentureGrowth
 
     public static function approved(Venture $venture): bool
     {
-        return $venture->status === VentureStatus::Live;
+        // S68 Mohit 2 Jan: Grow opens once HQ approves, also while the listing package is still to be paid.
+        return $venture->status === VentureStatus::Live || $venture->awaitingListingFee();
     }
 
     /** Company documents all checked by HQ: needed before funding applications. */
@@ -68,7 +69,8 @@ final class VentureGrowth
                 ['label' => 'Pitch written', 'done' => $review !== null || ($pitch !== null && filled($pitch->problem))],
                 ['label' => 'Checked by your mentor', 'done' => $pitch?->mentor_approved_at !== null],
                 ['label' => 'Sent to HQ for due diligence', 'done' => $review !== null],
-                ['label' => 'Approved by HQ and shown to matched investors', 'done' => $open],
+                ['label' => 'Approved by HQ', 'done' => $open],
+                ['label' => $venture->awaitingListingFee() ? 'Listing package paid, then shown to matched investors' : 'Shown to matched investors', 'done' => $venture->status === VentureStatus::Live],
             ], $open),
             'market' => $stage('market', [
                 ['label' => 'Introduced to investors ('.$intros.')', 'done' => $intros > 0],

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ventures;
 
+use App\Modules\Ventures\Growth\VentureGrowth;
 use App\Models\User;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\Team;
@@ -145,6 +146,12 @@ class DueDiligenceTest extends TestCase
 
         // S6-C2: passed, but not live until the listing package is paid.
         $this->assertSame(['awaiting_fee', VentureStatus::InReview], [Pitch::firstOrFail()->status, $this->venture->fresh()?->status]);
+        // S68 Mohit 2 Jan: the founder sees it as approved (not "In review by HQ"), with the payment as the next step, and Grow opens.
+        $this->actingAs($this->founder)->get(route('ventures.index'))->assertInertia(fn ($p) => $p->where('ventures.0.status', 'approved')
+            ->where('ventures.0.statusLabel', 'Approved by HQ · pay the listing package')->where('ventures.0.payUrl', '/billing/checkout/listing_package?venture=lima'));
+        $this->assertTrue(VentureGrowth::approved($this->venture->fresh()));
+        $this->assertSame('done', VentureGrowth::stages($this->venture->fresh())['pitching']['status']);
+        $this->assertSame('to_do', VentureGrowth::stages($this->venture->fresh())['incubation']['status']);
         $this->actingAs($this->founder)->get(route('investing.founder.index', $this->venture))
             ->assertInertia(fn ($p) => $p->where('listingFee.url', '/billing/checkout/listing_package?venture=lima'));
         $this->actingAs($this->founder)->get('/billing/checkout/listing_package?venture=lima')->assertInertia(fn ($p) => $p->where('venture.name', 'Lima Cold Rooms'));

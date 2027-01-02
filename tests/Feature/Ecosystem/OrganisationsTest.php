@@ -126,6 +126,20 @@ class OrganisationsTest extends TestCase
             ->assertInertia(fn ($p) => $p->where('licences.growth.price', 60000)->where('licences.starter.price', 24000)->where('licences.enterprise.price', null));
     }
 
+    public function test_a_mobile_number_that_is_not_south_african_is_refused_with_a_reason(): void
+    {
+        $admin = $this->user();
+        $cohort = $this->cohort($this->register($admin), $admin);
+        // S68 Mohit 2 Jan: a number that is not a South African mobile number is refused with a reason, not skipped quietly.
+        $this->actingAs($admin)->post(route('ecosystem.cohorts.participants', $cohort), ['name' => 'Atul Yadav', 'mobile' => '0824444444444444444'])
+            ->assertSessionHasErrors(['mobile' => 'Enter a South African mobile number: 10 digits starting with 06, 07 or 08 (like 082 123 4567), or +27.']);
+        $this->actingAs($admin)->post(route('ecosystem.cohorts.participants', $cohort), ['name' => 'Atul Yadav'])
+            ->assertSessionHasErrors(['mobile' => 'Add a mobile number or an email address, so the person can be invited.']);
+        $bad = "name,mobile,email\nAtul Yadav,0824444444444444444,\n";
+        $this->actingAs($admin)->post(route('ecosystem.cohorts.participants', $cohort), ['csv' => UploadedFile::fake()->createWithContent('bad.csv', $bad)])
+            ->assertSessionHas('status', 'Added 0 participants, skipped 1 (missing details or already added). Rows with a mobile number that is not South African: 2.');
+    }
+
     public function test_participants_from_csv_invites_on_whatsapp_and_join_by_link(): void
     {
         $admin = $this->user();

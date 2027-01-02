@@ -109,7 +109,20 @@ class CohortController extends Controller
     {
         $organisation = $cohort->programme->organisation;
         $this->admin($request, $organisation);
-        $request->validate(['csv' => ['nullable', 'file', 'mimes:csv,txt', 'max:1024'], 'name' => ['nullable', 'required_without:csv', 'string', 'max:255'], 'mobile' => ['nullable', 'string'], 'email' => ['nullable', 'email']]);
+        // S68 Mohit 2 Jan: a mobile number that is not South African is refused with a clear message (it was skipped quietly).
+        $request->validate([
+            'csv' => ['nullable', 'file', 'mimes:csv,txt', 'max:1024'],
+            'name' => ['nullable', 'required_without:csv', 'string', 'max:255'],
+            'mobile' => ['nullable', 'string', 'max:20', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (filled($value) && MobileNumber::normalise((string) $value) === null) {
+                    $fail('Enter a South African mobile number: 10 digits starting with 06, 07 or 08 (like 082 123 4567), or +27.');
+                }
+            }],
+            'email' => ['nullable', 'email', 'max:255'],
+        ], ['name.required_without' => 'Enter the person’s name.']);
+        if (! $request->hasFile('csv') && ! filled($request->input('mobile')) && ! filled($request->input('email'))) {
+            throw ValidationException::withMessages(['mobile' => 'Add a mobile number or an email address, so the person can be invited.']);
+        }
 
         $rows = [];
         $file = $request->file('csv');
@@ -141,9 +154,14 @@ class CohortController extends Controller
 
         $added = 0;
         $skipped = 0;
-        foreach ($rows as $row) {
+        $badMobile = [];
+        foreach ($rows as $n => $row) {
             $mobile = $row['mobile'] ? MobileNumber::normalise((string) $row['mobile']) : null;
             $email = filter_var($row['email'], FILTER_VALIDATE_EMAIL) ? strtolower((string) $row['email']) : null;
+            if (filled($row['mobile']) && $mobile === null) {
+                // A spreadsheet row (header is row 1) with a number that is not a South African mobile number.
+                $badMobile[] = $n + 2;
+            }
             if ($row['name'] === '' || ($mobile === null && $email === null)) {
                 $skipped++;
 
@@ -162,7 +180,9 @@ class CohortController extends Controller
             $added++;
         }
 
-        return back()->with('status', 'Added '.Labels::plural($added, 'participant').($skipped > 0 ? ", skipped {$skipped} (missing details or already added)" : '').'.');
+        $badNote = $badMobile === [] ? '' : ' Rows with a mobile number that is not South African: '.implode(', ', array_slice($badMobile, 0, 20)).(count($badMobile) > 20 ? '…' : '').'.';
+
+        return back()->with('status', 'Added '.Labels::plural($added, 'participant').($skipped > 0 ? ", skipped {$skipped} (missing details or already added)" : '').'.'.$badNote);
     }
 
     public function sendInvites(Request $request, Cohort $cohort, WhatsAppGateway $whatsApp): RedirectResponse

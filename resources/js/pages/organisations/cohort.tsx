@@ -66,10 +66,22 @@ function AssignMentor({ cohortId, teamId, mentors }: { cohortId: number; teamId:
     );
 }
 
+/** S68 A South African mobile number: 0 + 9 digits starting 6, 7 or 8, or 27 + the same. Empty is fine (email can be used). */
+function mobileError(value: string): string | null {
+    const digits = value.replace(/\D+/g, '');
+    if (digits === '') return null;
+    const local = digits.startsWith('27') ? '0' + digits.slice(2) : digits;
+    return /^0[6-8]\d{8}$/.test(local)
+        ? null
+        : 'Enter a South African mobile number: 10 digits starting with 06, 07 or 08 (like 082 123 4567), or +27.';
+}
+
 export default function CohortPage({ organisation, cohort, participants, teams, availableTeams, mentors, goals, metrics, teamGoals, report }: Props) {
     const { errors, flash } = usePage<SharedData & { errors: Errors }>().props;
     const opts = { preserveScroll: true };
     const person = useForm({ name: '', mobile: '', email: '' });
+    // S68 Mohit 2 Jan: the same check as the server, shown while typing (10 digits from 06/07/08, or +27).
+    const mobileProblem = mobileError(person.data.mobile);
     const csv = useForm<{ csv: File | null }>({ csv: null });
     const goal = useForm({ title: '', metric: metrics[0] ?? 'customers', target: '', due_on: '' });
     const [team, setTeam] = useState('');
@@ -147,12 +159,19 @@ export default function CohortPage({ organisation, cohort, participants, teams, 
                                 value={person.data.name}
                                 onChange={(e) => person.setData('name', e.target.value)}
                             />
+                            <InputError message={person.errors.name} />
                             <Input
                                 aria-label="Mobile"
+                                type="tel"
+                                inputMode="tel"
+                                autoComplete="tel"
+                                maxLength={16}
                                 placeholder="Mobile, e.g. 082 123 4567"
                                 value={person.data.mobile}
+                                aria-invalid={mobileProblem || person.errors.mobile ? true : undefined}
                                 onChange={(e) => person.setData('mobile', e.target.value)}
                             />
+                            <InputError message={mobileProblem ?? person.errors.mobile} />
                             <Input
                                 aria-label="Email"
                                 type="email"
@@ -160,8 +179,8 @@ export default function CohortPage({ organisation, cohort, participants, teams, 
                                 value={person.data.email}
                                 onChange={(e) => person.setData('email', e.target.value)}
                             />
-                            <InputError message={person.errors.name} />
-                            <Button size="sm" type="submit" disabled={!person.data.name}>
+                            <InputError message={person.errors.email} />
+                            <Button size="sm" type="submit" disabled={!person.data.name || mobileProblem !== null}>
                                 Add
                             </Button>
                         </form>
