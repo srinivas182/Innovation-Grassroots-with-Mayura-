@@ -391,3 +391,9 @@ Process: live checks now run at laptop width (1366) and phone width, in dark mod
 - Settings and help pages, recently opened pages and items (kept in the browser), matched words underlined.
 - Items: ventures, mentors, courses, challenges, events, Idea Bank ideas (as before), plus the person's own ideas and teams, and for staff: people, organisations and ventures waiting for HQ review.
 - Full screen on phones; keyboard hints on laptops.
+
+## S68 Mohit's issues of 2 Jan
+
+1. **Approved venture still "In review by HQ" (blocker).** When HQ approves a registered business that owes the listing package, the venture waits for the payment before investors see it (S6-C2). The founder's pages still said "In review by HQ". Now the status reads "Approved by HQ · pay the listing package", with a Pay the listing package button on the venture card and at the top of the venture page.
+2. **Grow would not open.** Grow now opens once HQ approves, also while the listing package is unpaid. The Pitching stage shows "Approved by HQ" done and "Listing package paid, then shown to matched investors" as the next step.
+3. **Cohort mobile numbers.** A number that is not a South African mobile number (10 digits from 06/07/08, or +27) is refused with a clear message while typing and on the server; a person needs a mobile number or an email. CSV uploads list the rows with a bad number.

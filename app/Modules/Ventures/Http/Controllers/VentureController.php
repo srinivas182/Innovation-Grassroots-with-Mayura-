@@ -20,6 +20,7 @@ use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\Venture;
 use App\Modules\Ventures\Models\VenturePerson;
 use App\Modules\Ventures\Models\VentureReview;
+use App\Modules\Ventures\Support\ListingFee;
 use App\Modules\Ventures\Support\ReviewQueue;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -52,7 +53,8 @@ class VentureController extends Controller
             'ventures' => $ventures->map(fn (Venture $v): array => [
                 'slug' => $v->slug, 'name' => $v->name, 'tagline' => $v->tagline,
                 'kind' => $v->kind->value, 'stage' => $v->stage->value,
-                'status' => $v->status->value, 'statusLabel' => $v->status->label(),
+                'status' => $v->awaitingListingFee() ? 'approved' : $v->status->value, 'statusLabel' => $v->statusLabel(),
+                'payUrl' => $v->awaitingListingFee() ? ListingFee::checkoutUrl($v) : null,
                 'documents' => $v->documents_count, 'updatedAt' => $v->updated_at?->diffForHumans(),
             ]),
             'canCreate' => $user->can('create', Venture::class),
@@ -105,7 +107,8 @@ class VentureController extends Controller
                 'stage' => $venture->stage->value, 'sector' => $venture->sector, 'province' => $venture->province,
                 'bbbee_level' => $venture->bbbee_level, 'black_ownership' => $venture->black_ownership, 'black_women_ownership' => $venture->black_women_ownership,
                 'black_youth_ownership' => $venture->black_youth_ownership,
-                'status' => $venture->status->value, 'statusLabel' => $venture->status->label(),
+                'status' => $venture->awaitingListingFee() ? 'approved' : $venture->status->value, 'statusLabel' => $venture->statusLabel(),
+                'payUrl' => $venture->awaitingListingFee() ? ListingFee::checkoutUrl($venture) : null,
                 'people' => $venture->people->map(fn (VenturePerson $p): array => [
                     'id' => $p->id, 'name' => $p->name, 'role' => $p->role->value, 'is_founder' => $p->is_founder,
                     'shareholding' => $p->shareholding !== null ? (float) $p->shareholding : null, 'linked' => $p->user_id !== null,

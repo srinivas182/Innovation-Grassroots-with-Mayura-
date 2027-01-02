@@ -15,13 +15,14 @@ interface Row {
     tagline: string | null;
     kind: 'team_project' | 'market_ready';
     stage: string;
-    status: 'draft' | 'in_review' | 'live' | 'closed';
+    status: 'draft' | 'in_review' | 'approved' | 'live' | 'closed';
     statusLabel: string;
+    payUrl?: string | null;
     documents: number;
     updatedAt: string | null;
 }
 
-const statusVariant = { draft: 'neutral', in_review: 'warning', live: 'success', closed: 'danger' } as const;
+const statusVariant = { draft: 'neutral', in_review: 'warning', approved: 'success', live: 'success', closed: 'danger' } as const;
 
 interface Waiting {
     review: number;
@@ -147,6 +148,15 @@ export default function FounderHome({
                                         {v.updatedAt && <span>Updated {v.updatedAt}</span>}
                                     </div>
                                 </Link>
+                                {/* S68 Approved by HQ: the listing package is the one step left before investors see it. */}
+                                {v.payUrl && (
+                                    <Link
+                                        href={v.payUrl}
+                                        className="bg-primary text-primary-foreground mt-2 flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold"
+                                    >
+                                        Pay the listing package
+                                    </Link>
+                                )}
                             </li>
                         ))}
                     </ul>

@@ -147,6 +147,18 @@ class Venture extends Model
         return $this->hasMany(VenturePerson::class)->orderBy('id');
     }
 
+    /** S68 HQ approved the venture; it waits only for the listing package before investors see it. */
+    public function awaitingListingFee(): bool
+    {
+        return $this->status === VentureStatus::InReview && Pitch::where('venture_id', $this->id)->where('status', 'awaiting_fee')->exists();
+    }
+
+    /** S68 What the founder sees as the venture's status ("In review by HQ" was shown even after HQ approved). */
+    public function statusLabel(): string
+    {
+        return $this->awaitingListingFee() ? 'Approved by HQ · pay the listing package' : $this->status->label();
+    }
+
     /** @return HasOne<Pitch, $this> */
     public function pitch(): HasOne
     {

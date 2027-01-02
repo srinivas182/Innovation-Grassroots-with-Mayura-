@@ -60,6 +60,7 @@ interface VentureData {
     province: string | null;
     status: string;
     statusLabel: string;
+    payUrl?: string | null;
     people: Person[];
     folders: { id: number; name: string; documents: DocRow[] }[];
 }
@@ -740,8 +741,29 @@ export default function VentureSetup(props: Props) {
                 <PageHeader
                     eyebrow={`Step ${current + 1} of ${steps.length}`}
                     title={venture ? venture.name : 'Register your venture'}
-                    actions={venture && <Badge variant={venture.status === 'draft' ? 'neutral' : 'warning'}>{venture.statusLabel}</Badge>}
+                    actions={
+                        venture && (
+                            <Badge
+                                variant={
+                                    venture.status === 'draft' ? 'neutral' : ['approved', 'live'].includes(venture.status) ? 'success' : 'warning'
+                                }
+                            >
+                                {venture.statusLabel}
+                            </Badge>
+                        )
+                    }
                 />
+                {venture?.payUrl && (
+                    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100">
+                        <p className="flex-1">
+                            <strong className="block">HQ approved {venture.name}.</strong>
+                            The Grow tab is open. Pay the listing package so matched investors can see your pitch.
+                        </p>
+                        <Link href={venture.payUrl} className="bg-primary text-primary-foreground rounded-lg px-4 py-2 font-semibold">
+                            Pay the listing package
+                        </Link>
+                    </div>
+                )}
                 {venture && <VentureTabs slug={venture.slug} current="setup" />}
                 <ol className="grid grid-cols-3 gap-2" aria-label="Steps">
                     {steps.map((s, i) => {
