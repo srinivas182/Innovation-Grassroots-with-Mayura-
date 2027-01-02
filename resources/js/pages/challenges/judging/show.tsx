@@ -1,4 +1,5 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { useEffect } from 'react';
 
 import { NdaGate } from '@/components/challenges/nda-gate';
 import InputError from '@/components/input-error';
@@ -133,6 +134,12 @@ function ScoreCard({ slug, entry, criteria, open }: { slug: string; entry: Entry
 export default function JudgeChallenge({ challenge: c, ndaAccepted, submissions }: Props) {
     const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const open = c.phase === 'judging';
+    // S69 Mohit 2 Jan: a judge who opened this page before entries closed sees scoring appear without reloading.
+    useEffect(() => {
+        if (c.phase !== 'open' && c.phase !== 'upcoming') return;
+        const timer = window.setInterval(() => router.reload({ only: ['challenge', 'submissions'] }), 30000);
+        return () => window.clearInterval(timer);
+    }, [c.phase]);
 
     return (
         <AppLayout
