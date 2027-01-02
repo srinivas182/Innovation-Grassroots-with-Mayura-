@@ -380,3 +380,14 @@ The S62 automatic demo reset ran `migrate:fresh`, which deleted every account on
 3. Staff see "Waiting for HQ review" on their Ventures page: each waiting venture as a card that opens its review.
 
 Process: live checks now run at laptop width (1366) and phone width, in dark mode, and cover every screen a shared style touches, not only the screen named in the issue.
+
+## S67 Menus that fold, and search that finds pages by everyday words
+
+**Menu groups.** Main stays open. Every other group folds with a tap on its name; the group holding the current page always opens; the choice is remembered per role in the browser. By default the role's own groups are open and the long lists (Explore, Platform pages, Content, Platform, Account) are folded. A folded group shows how many items it holds and the sum of its counters, so nothing waiting is hidden. With the sidebar shrunk to icons, everything shows.
+
+**Search (Ctrl K, or /).**
+- Pages of every role the person holds; a page of another role says "as Mentor (switches role)" and switches first.
+- Everyday words: "money" finds Escrow and Idea deals, "verify" finds Verifications and Verified member, "bank" finds the idea payout account, "dark" finds Appearance. Word endings are forgiven (verify / verified / verifications).
+- Settings and help pages, recently opened pages and items (kept in the browser), matched words underlined.
+- Items: ventures, mentors, courses, challenges, events, Idea Bank ideas (as before), plus the person's own ideas and teams, and for staff: people, organisations and ventures waiting for HQ review.
+- Full screen on phones; keyboard hints on laptops.
