@@ -27,6 +27,15 @@ class Billing
     public function start(User $user, Plan $plan, ?Organisation $organisation, ?Coupon $coupon, ?int $ventureId = null): Invoice
     {
         return DB::transaction(function () use ($user, $plan, $organisation, $coupon, $ventureId): Invoice {
+            // S69 Paying again for the same thing (same person, plan, organisation or venture, discount) reopens the
+            // unpaid invoice instead of making a second one.
+            $open = Invoice::where('user_id', $user->id)->where('plan_id', $plan->id)->where('kind', 'new')->where('status', 'open')
+                ->where('coupon_id', $coupon?->id)
+                ->whereHas('subscription', fn ($s) => $s->where('status', 'pending')->where('organisation_id', $organisation?->id)->where('venture_id', $ventureId))
+                ->latest('id')->first();
+            if ($open !== null) {
+                return $open;
+            }
             $subscription = Subscription::create(['user_id' => $user->id, 'organisation_id' => $organisation?->id, 'venture_id' => $ventureId, 'plan_id' => $plan->id, 'status' => 'pending']);
             [$start, $end] = $this->period($plan, now());
 
