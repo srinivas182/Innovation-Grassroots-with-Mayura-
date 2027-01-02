@@ -130,7 +130,9 @@ class ChallengeController extends Controller
 
         return Inertia::render('challenges/judging/show', [
             'challenge' => ['slug' => $challenge->slug, 'title' => $challenge->title, 'phase' => $challenge->phase(), 'criteria' => $challenge->criteria,
-                'ndaRequired' => $challenge->nda_required, 'ndaText' => $challenge->nda_text, 'closes' => $challenge->closes_at->format('j M Y')],
+                'ndaRequired' => $challenge->nda_required, 'ndaText' => $challenge->nda_text, 'closes' => $challenge->closes_at->format('j M Y'),
+                // S69 Mohit 2 Jan: judges see the exact closing time and who can open scoring early.
+                'closesAt' => $challenge->closes_at->copy()->setTimezone('Africa/Johannesburg')->format('j M Y \a\t H:i'), 'organisation' => $challenge->organisation->name],
             'ndaAccepted' => $ndaOk,
             // Judges see only their own scores, never each other's.
             'submissions' => $ndaOk ? $challenge->submissions()->get()->map(fn (ChallengeSubmission $s): array => [

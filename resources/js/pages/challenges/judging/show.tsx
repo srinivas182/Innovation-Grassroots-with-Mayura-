@@ -29,6 +29,8 @@ interface Props {
         ndaRequired: boolean;
         ndaText: string | null;
         closes: string;
+        closesAt?: string;
+        organisation?: string;
     };
     ndaAccepted: boolean;
     submissions: Entry[];
@@ -147,7 +149,7 @@ export default function JudgeChallenge({ challenge: c, ndaAccepted, submissions 
                     description={
                         open
                             ? 'Score every entry from 1 to 10 on each criterion. Other judges cannot see your scores.'
-                            : `Scoring opens when entries close on ${c.closes}.`
+                            : `Scoring opens when entries close: ${c.closesAt ?? c.closes} (South African time), or earlier if ${c.organisation ?? 'the organiser'} closes entries and starts judging. You will get a notification when you can score. Until then you can read every entry below.`
                     }
                 />
                 <InputError message={errors.scores} />

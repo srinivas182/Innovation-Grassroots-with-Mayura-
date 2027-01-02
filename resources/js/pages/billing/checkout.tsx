@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Lock } from 'lucide-react';
 import { useState } from 'react';
 
@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import AppLayout from '@/layouts/app-layout';
 import { rand } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { type SharedData } from '@/types';
 
 import { type PlanRow } from './index';
 
@@ -26,6 +27,8 @@ interface Props {
 }
 
 export default function Checkout({ plan, organisation, venture, amounts, vat, coupon, couponError, methods }: Props) {
+    // S69 Mohit 2 Jan: with no payment method on, staff are told where to switch one on.
+    const isStaff = usePage<SharedData>().props.auth.isStaff === true;
     const [code, setCode] = useState(coupon ?? '');
     const form = useForm<{ method: string; coupon: string; save_card: boolean; organisation: string; venture: string }>({
         method: methods[0]?.key ?? '',
@@ -92,7 +95,21 @@ export default function Checkout({ plan, organisation, venture, amounts, vat, co
                 {couponError && <p className="text-sm text-red-700 dark:text-red-300">{couponError}</p>}
                 <section className="space-y-2">
                     <h2 className="font-semibold">How would you like to pay?</h2>
-                    {methods.length === 0 && <p className="text-sm">Payments are not switched on yet. Please contact us.</p>}
+                    {methods.length === 0 &&
+                        (isStaff ? (
+                            <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+                                No payment method is switched on. Switch one on under{' '}
+                                <Link href="/admin/billing?tab=methods" className="font-semibold underline">
+                                    Admin → Billing → Payment methods
+                                </Link>{' '}
+                                (EFT needs no set-up). A listing package can also be waived under Admin → Deals.
+                            </p>
+                        ) : (
+                            <p className="text-sm">
+                                Online payment is not switched on yet. Please contact Grassroots Enterprise HQ: they can switch on bank transfer (EFT)
+                                for you, or waive the fee.
+                            </p>
+                        ))}
                     <div className="space-y-2" role="radiogroup" aria-label="Payment method">
                         {methods.map((m) => (
                             <button
