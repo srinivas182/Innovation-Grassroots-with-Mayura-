@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Ventures;
 
-use App\Modules\Ventures\Growth\VentureGrowth;
 use App\Models\User;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\Team;
@@ -13,6 +12,7 @@ use App\Modules\Platform\Integrations\Drivers\AnthropicAiDriver;
 use App\Modules\Platform\Models\ConflictDeclaration;
 use App\Modules\Platform\Models\UserNotification;
 use App\Modules\Ventures\Enums\VentureStatus;
+use App\Modules\Ventures\Growth\VentureGrowth;
 use App\Modules\Ventures\Models\Pitch;
 use App\Modules\Ventures\Models\ReviewItem;
 use App\Modules\Ventures\Models\Venture;
