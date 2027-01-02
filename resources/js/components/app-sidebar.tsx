@@ -18,11 +18,13 @@ import {
     SidebarMenuBadge,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
-import { navGroups, type NavContext } from '@/lib/role-navigation';
+import { navGroups, type NavContext, type NavGroup } from '@/lib/role-navigation';
 import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
-import { Check, ChevronsUpDown, LifeBuoy, Plus, Settings, ShieldCheck } from 'lucide-react';
+import { Check, ChevronRight, ChevronsUpDown, LifeBuoy, Plus, Settings, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
 import AppLogo from './app-logo';
 
 /** S21.1 The sidebar: a role switcher, then the menu for the role being viewed, grouped, with counters. */
@@ -65,32 +67,8 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent className="gap-0">
-                {groups.map((g) => (
-                    <SidebarGroup key={g.label} className="px-2 py-1">
-                        <SidebarGroupLabel className="text-sidebar-foreground/80 text-[10.5px] font-semibold tracking-[0.07em] uppercase">
-                            {g.label}
-                        </SidebarGroupLabel>
-                        <SidebarMenu>
-                            {g.items.map((item) => {
-                                const count = nav?.counts?.[item.url] ?? 0;
-                                return (
-                                    <SidebarMenuItem key={item.url}>
-                                        <SidebarMenuButton asChild isActive={item.url === active} tooltip={item.title}>
-                                            <Link href={item.url} prefetch>
-                                                {item.icon && <item.icon />}
-                                                <span>{item.title}</span>
-                                            </Link>
-                                        </SidebarMenuButton>
-                                        {count > 0 && (
-                                            <SidebarMenuBadge className="rounded-full bg-[#c2413b] px-1.5 text-[10.5px] text-white">
-                                                {count > 99 ? '99+' : count}
-                                            </SidebarMenuBadge>
-                                        )}
-                                    </SidebarMenuItem>
-                                );
-                            })}
-                        </SidebarMenu>
-                    </SidebarGroup>
+                {groups.map((g, gi) => (
+                    <MenuGroup key={g.label} group={g} first={gi === 0} active={active} counts={nav?.counts ?? {}} role={nav?.role ?? 'member'} />
                 ))}
             </SidebarContent>
 
@@ -144,5 +122,111 @@ function RoleSwitcher({ nav }: { nav: NavContext }) {
                 </DropdownMenuContent>
             </DropdownMenu>
         </SidebarMenuItem>
+    );
+}
+
+/** S67 Which groups a person has opened or closed, per role, kept in this browser. */
+const OPEN_KEY = 'ge-menu-open';
+function readOpen(role: string): Record<string, boolean> {
+    try {
+        return (JSON.parse(window.localStorage.getItem(OPEN_KEY) ?? '{}') as Record<string, Record<string, boolean>>)[role] ?? {};
+    } catch {
+        return {};
+    }
+}
+function saveOpen(role: string, label: string, open: boolean) {
+    try {
+        const all = JSON.parse(window.localStorage.getItem(OPEN_KEY) ?? '{}') as Record<string, Record<string, boolean>>;
+        all[role] = { ...(all[role] ?? {}), [label]: open };
+        window.localStorage.setItem(OPEN_KEY, JSON.stringify(all));
+    } catch {
+        // Private browsing: the group simply opens again next time.
+    }
+}
+
+/**
+ * S67 A menu group that folds away. Main stays open; the group holding the current page always opens; the others
+ * remember what the person chose (by default the role's own groups are open and Explore / Platform pages are folded).
+ * A folded group shows how many items it holds and the sum of its counters, so nothing waiting is hidden.
+ */
+function MenuGroup({
+    group,
+    first,
+    active,
+    counts,
+    role,
+}: {
+    group: NavGroup;
+    first: boolean;
+    active: string | undefined;
+    counts: Record<string, number>;
+    role: string;
+}) {
+    const { state, isMobile } = useSidebar();
+    const holdsActive = group.items.some((i) => i.url === active);
+    const foldedByDefault = ['Explore', 'Platform pages', 'Account', 'Content', 'Platform'].includes(group.label);
+    const [chosen, setChosen] = useState<boolean | undefined>(() => (typeof window === 'undefined' ? undefined : readOpen(role)[group.label]));
+    const iconsOnly = state === 'collapsed' && !isMobile;
+    const open = first || iconsOnly || holdsActive || (chosen ?? !foldedByDefault);
+    const waiting = group.items.reduce((n, i) => n + (counts[i.url] ?? 0), 0);
+    const id = `menu-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+
+    const toggle = () => {
+        const next = !open;
+        setChosen(next);
+        saveOpen(role, group.label, next);
+    };
+
+    return (
+        <SidebarGroup className="px-2 py-1">
+            {first || iconsOnly ? (
+                <SidebarGroupLabel className="text-sidebar-foreground/80 text-[10.5px] font-semibold tracking-[0.07em] uppercase">
+                    {group.label}
+                </SidebarGroupLabel>
+            ) : (
+                <button
+                    type="button"
+                    onClick={toggle}
+                    aria-expanded={open}
+                    aria-controls={id}
+                    disabled={holdsActive}
+                    title={holdsActive ? 'This group holds the page you are on' : open ? 'Fold this group' : 'Open this group'}
+                    className="text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-sidebar-ring flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-[10.5px] font-semibold tracking-[0.07em] uppercase outline-none focus-visible:ring-2 disabled:cursor-default disabled:hover:bg-transparent"
+                >
+                    <ChevronRight aria-hidden className={`size-3.5 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} />
+                    <span className="flex-1 truncate text-left">{group.label}</span>
+                    {!open && (
+                        <span className="text-sidebar-foreground/60 text-[10.5px] font-medium tracking-normal normal-case">{group.items.length}</span>
+                    )}
+                    {!open && waiting > 0 && (
+                        <span className="rounded-full bg-[#c2413b] px-1.5 text-[10.5px] font-medium tracking-normal text-white normal-case">
+                            {waiting > 99 ? '99+' : waiting}
+                        </span>
+                    )}
+                </button>
+            )}
+            {open && (
+                <SidebarMenu id={id}>
+                    {group.items.map((item) => {
+                        const count = counts[item.url] ?? 0;
+                        return (
+                            <SidebarMenuItem key={item.url}>
+                                <SidebarMenuButton asChild isActive={item.url === active} tooltip={item.title}>
+                                    <Link href={item.url} prefetch>
+                                        {item.icon && <item.icon />}
+                                        <span>{item.title}</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                                {count > 0 && (
+                                    <SidebarMenuBadge className="rounded-full bg-[#c2413b] px-1.5 text-[10.5px] text-white">
+                                        {count > 99 ? '99+' : count}
+                                    </SidebarMenuBadge>
+                                )}
+                            </SidebarMenuItem>
+                        );
+                    })}
+                </SidebarMenu>
+            )}
+        </SidebarGroup>
     );
 }
