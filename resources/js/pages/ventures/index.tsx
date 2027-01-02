@@ -125,10 +125,10 @@ export default function FounderHome({
                 ) : (
                     <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                         {ventures.map((v) => (
-                            <li key={v.slug}>
+                            <li key={v.slug} className="flex flex-col">
                                 <Link
                                     href={route('ventures.setup', [v.slug, 'company'])}
-                                    className="bg-card hover:border-primary/60 flex h-full flex-col gap-3 rounded-xl border p-4 transition-colors"
+                                    className="bg-card hover:border-primary/60 flex flex-1 flex-col gap-3 rounded-xl border p-4 transition-colors"
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <Badge variant={statusVariant[v.status]}>{v.statusLabel}</Badge>
